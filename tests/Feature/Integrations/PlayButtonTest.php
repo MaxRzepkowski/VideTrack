@@ -1,5 +1,6 @@
 <?php
 
+use App\Accounts\Preferences\UserPreferences;
 use App\Integrations\Nuvio\NuvioApp;
 use App\Integrations\Stremio\StremioApp;
 use App\Integrations\Stremio\StremioWebApp;
@@ -20,7 +21,7 @@ beforeEach(function () {
 
 function viewerPlayingIn(?string $app): User
 {
-    return User::factory()->create(['preferences' => [WatchAppRegistry::PREFERENCE => $app]]);
+    return User::factory()->create(['preferences' => [UserPreferences::WATCH_APP => $app]]);
 }
 
 test('the play button stays off until the viewer picks an app', function () {
@@ -77,12 +78,12 @@ test('the setting takes an app on offer, and empty turns the button off', functi
         ->get(route('settings.preferences.edit'))
         ->assertInertia(fn (Assert $page) => $page->where('watchApps', app(WatchAppRegistry::class)->names()));
 
-    $this->actingAs($user)->patch(route('settings.preferences.update'), [WatchAppRegistry::PREFERENCE => NuvioApp::CODE])->assertSessionHasNoErrors();
+    $this->actingAs($user)->patch(route('settings.preferences.update'), [UserPreferences::WATCH_APP => NuvioApp::CODE])->assertSessionHasNoErrors();
 
-    expect($user->refresh()->preferences->resolved()[WatchAppRegistry::PREFERENCE])->toBe(NuvioApp::CODE);
+    expect($user->refresh()->preferences->resolved()[UserPreferences::WATCH_APP])->toBe(NuvioApp::CODE);
 
-    $this->actingAs($user)->patch(route('settings.preferences.update'), [WatchAppRegistry::PREFERENCE => 'gone-app'])->assertSessionHasErrors(WatchAppRegistry::PREFERENCE);
-    $this->actingAs($user)->patch(route('settings.preferences.update'), [WatchAppRegistry::PREFERENCE => ''])->assertSessionHasNoErrors();
+    $this->actingAs($user)->patch(route('settings.preferences.update'), [UserPreferences::WATCH_APP => 'gone-app'])->assertSessionHasErrors(UserPreferences::WATCH_APP);
+    $this->actingAs($user)->patch(route('settings.preferences.update'), [UserPreferences::WATCH_APP => ''])->assertSessionHasNoErrors();
 
-    expect($user->refresh()->preferences->resolved()[WatchAppRegistry::PREFERENCE])->toBeNull();
+    expect($user->refresh()->preferences->resolved()[UserPreferences::WATCH_APP])->toBeNull();
 });
