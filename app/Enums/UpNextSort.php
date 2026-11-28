@@ -31,7 +31,7 @@ enum UpNextSort: string
     case Title = 'title';
 
     /**
-     * Every order but the default one falls back to the most recent activity
+     * Every order but Activity falls back to the most recent activity
      * on a tie, so entries that compare equal keep a stable and meaningful
      * order instead of a database one.
      */

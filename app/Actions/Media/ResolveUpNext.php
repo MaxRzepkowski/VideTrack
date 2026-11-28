@@ -33,7 +33,7 @@ final readonly class ResolveUpNext
 
     /**
      * @param  Collection<int, MediaItem>|null  $roots  the shows to look in (the progress shelf adds the paused ones); the watched ones by default
-     * @return list<UpNextEntry> entries in the user's chosen order (default: most recent play)
+     * @return list<UpNextEntry> entries in the user's chosen order
      */
     public function execute(User $user, ?Collection $roots = null): array
     {

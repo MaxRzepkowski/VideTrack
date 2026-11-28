@@ -27,9 +27,9 @@ test('an account that never chose anything reads every default', function () {
 test('the typed reads of an untouched account', function () {
     $preferences = UserPreferences::fromStored([]);
 
-    expect($preferences->spoilerProtection())->toBeTrue()
+    expect($preferences->spoilerProtection())->toBeFalse()
         ->and($preferences->region())->toBeNull()
-        ->and($preferences->upNextSort())->toBe(UpNextSort::Activity)
+        ->and($preferences->upNextSort())->toBe(UpNextSort::Remaining)
         ->and($preferences->personFollowScope())->toBe(PersonFollowScope::KnownFor)
         ->and($preferences->companyFollowScope())->toBe(CompanyFollowScope::Both)
         // A long-lived game is announced DLC often: those wait until asked for.
@@ -72,8 +72,10 @@ test('a choice that no longer means anything reads as the default', function () 
         'region' => 'Poland',
     ]);
 
-    expect($preferences->spoilerProtection())->toBeTrue()
-        ->and($preferences->upNextSort())->toBe(UpNextSort::Activity)
+    $untouched = UserPreferences::fromStored([]);
+
+    expect($preferences->spoilerProtection())->toBe($untouched->spoilerProtection())
+        ->and($preferences->upNextSort())->toBe($untouched->upNextSort())
         ->and($preferences->resolved()['timezone'])->toBeNull()
         ->and($preferences->region())->toBeNull()
         ->and($preferences->resolved()['region'])->toBeNull()
@@ -108,12 +110,12 @@ test('the timezone chosen wins over the one the browser reported', function () {
 test('a partial write keeps every other choice, unknown ones too, and stores no defaults', function () {
     $preferences = UserPreferences::fromStored(['calendar_dropped' => false, 'future_setting' => 'kept']);
 
-    $merged = $preferences->merge(['spoiler_protection' => false, 'timezone' => null]);
+    $merged = $preferences->merge(['spoiler_protection' => true, 'timezone' => null]);
 
-    expect($merged->toStored())->toBe(['calendar_dropped' => false, 'future_setting' => 'kept', 'spoiler_protection' => false, 'timezone' => null])
-        ->and($merged->spoilerProtection())->toBeFalse()
+    expect($merged->toStored())->toBe(['calendar_dropped' => false, 'future_setting' => 'kept', 'spoiler_protection' => true, 'timezone' => null])
+        ->and($merged->spoilerProtection())->toBeTrue()
         ->and($merged->matrix(Surface::Calendar))->not->toContain(TrackingSource::Dropped)
-        ->and($preferences->spoilerProtection())->toBeTrue();
+        ->and($preferences->spoilerProtection())->toBeFalse();
 });
 
 test("a kind of title's own sources are its whole say on a surface, the rest follows the defaults", function () {

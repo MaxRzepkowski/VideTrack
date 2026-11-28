@@ -1,5 +1,5 @@
 {
-    "spoiler_protection": true,
+    "spoiler_protection": false,
     "timezone": null,
     "detected_timezone": null,
     "time_format": "auto",
@@ -7,7 +7,7 @@
     "region": null,
     "up_next_target": "season",
     "up_next_keep_finished": true,
-    "up_next_sort": "activity",
+    "up_next_sort": "remaining",
     "watch_app": null,
     "calendar_active": true,
     "calendar_dropped": true,
