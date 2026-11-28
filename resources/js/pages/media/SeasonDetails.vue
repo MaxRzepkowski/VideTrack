@@ -25,6 +25,7 @@ import { episodeCode, formatCalendarDate, formatRuntime, formatTime, formatTotal
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { mediaUrl } from '@/lib/urls';
 import type { SeasonExtra, SeasonNeighbour } from '@/types/extras';
+import type { PlayLink } from '@/types/generated';
 import type { DetailRow, MediaDetails, MediaSummary, WatchAvailability } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -41,6 +42,8 @@ const props = defineProps<{
     /** The provider did not answer; this page was rebuilt from the local library. */
     fromLibrary?: boolean;
     removedAtSource?: boolean;
+    /** Deferred: the play button, once the show's ids are read; null with it off. */
+    playLink?: PlayLink | null;
 }>();
 
 // Marking the season reaches every episode on the page.
@@ -184,7 +187,7 @@ const episodeRows = computed(() =>
         </template>
 
         <template #panels>
-            <MediaStatusPanel :media="season" />
+            <MediaStatusPanel :media="season" :play-link="playLink" />
             <StickyActionsPanel :media="season" :rate-label="trans('media.rate_this_season')" />
             <WatchNextPanel :media="season" />
         </template>

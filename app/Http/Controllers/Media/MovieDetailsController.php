@@ -11,6 +11,7 @@ use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderRegistry;
 use App\Catalog\WhereToWatch;
 use App\Http\Controllers\Controller;
+use App\Integrations\WatchApps\PlayLinks;
 use App\Library\LibraryStates;
 use App\Library\RecentViews;
 use App\Models\User;
@@ -31,6 +32,7 @@ class MovieDetailsController extends Controller
         ResolveTitleCollection $titleCollection,
         RecentViews $recentViews,
         ResolveRelatedTitles $relatedTitles,
+        PlayLinks $playLinks,
         string $ref,
     ): Response {
         $provider = $providers->forType($types->get('movie'));
@@ -49,6 +51,7 @@ class MovieDetailsController extends Controller
             'movie' => $details,
             'fromLibrary' => $fromLibrary,
             'removedAtSource' => $title->removedAtSource,
+            'playLink' => $playLinks->forFilm($viewer, $details),
             'recentlyViewed' => fn (): array => $recentViews->recent($viewer, except: $details->summary),
             'collection' => $fromLibrary
                 ? null

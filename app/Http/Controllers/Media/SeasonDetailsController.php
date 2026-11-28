@@ -10,6 +10,8 @@ use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderRegistry;
 use App\Catalog\WhereToWatch;
 use App\Http\Controllers\Controller;
+use App\Integrations\WatchApps\PlayLink;
+use App\Integrations\WatchApps\PlayLinks;
 use App\Library\LibraryStates;
 use App\Models\User;
 use App\Tracking\EpisodeTimes;
@@ -30,6 +32,7 @@ class SeasonDetailsController extends Controller
         EpisodeTimes $episodeTimes,
         ResolveTotalRuntime $totalRuntime,
         WhereToWatch $whereToWatch,
+        PlayLinks $playLinks,
         string $ref,
         int $number,
     ): Response {
@@ -46,6 +49,8 @@ class SeasonDetailsController extends Controller
             'season' => $details,
             'fromLibrary' => $fromLibrary,
             'removedAtSource' => $title->removedAtSource,
+            // Deferred with the broadcast times: it reads the show's page, and only for a viewer with an app chosen.
+            'playLink' => Inertia::defer(fn (): ?PlayLink => $playLinks->forPartOf($viewer, $ref, $number, null, App::getLocale())),
             // Watch time of the whole season — its episodes summed (they come
             // with the page, so no extra provider call). The stored tree
             // carries the same total, so the row survives the outage.

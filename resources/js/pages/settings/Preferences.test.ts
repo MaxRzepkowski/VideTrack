@@ -6,7 +6,7 @@ import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-function page(timezone: string | null, matureContent: MatureContentOption[] = []) {
+function page(timezone: string | null, matureContent: MatureContentOption[] = [], watchApp: string | null = null) {
     setPageProps({
         auth: {
             user: {
@@ -18,13 +18,13 @@ function page(timezone: string | null, matureContent: MatureContentOption[] = []
                 is_private: false,
                 locale: 'en',
                 avatar: null,
-                preferences: userPreferences({ timezone }),
+                preferences: userPreferences({ timezone, watch_app: watchApp }),
             },
         },
     });
 
     return mount(Preferences, {
-        props: { regions: { PL: 'Poland' }, defaultRegion: 'PL', matureContent },
+        props: { regions: { PL: 'Poland' }, defaultRegion: 'PL', matureContent, watchApps: { 'app-one': 'App One', 'app-two': 'App Two' } },
         global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
     });
 }
@@ -100,6 +100,24 @@ describe('Preferences', () => {
         await wrapper.find('form').trigger('submit');
 
         expect(visit.mock.lastCall?.[1]).toMatchObject({ data: { mature_content: { films: 'adult', comics: 'safe' } } });
+    });
+
+    it('keeps the play button off until an app is picked, and sends the one picked', async () => {
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
+        const wrapper = page(null);
+        const select = wrapper.find('select#watch-app');
+
+        expect(select.findAll('option').map((option) => option.text())).toEqual(['Off', 'App One', 'App Two']);
+        expect((select.element as HTMLSelectElement).value).toBe('');
+
+        await select.setValue('app-two');
+        await wrapper.find('form').trigger('submit');
+
+        expect(visit.mock.lastCall?.[1]).toMatchObject({ data: { watch_app: 'app-two' } });
+    });
+
+    it('shows the app picked before', () => {
+        expect((page(null, [], 'app-one').find('select#watch-app').element as HTMLSelectElement).value).toBe('app-one');
     });
 
     it('leaves the adult content card out where no provider files adult material', () => {

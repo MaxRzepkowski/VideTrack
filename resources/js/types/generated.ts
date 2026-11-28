@@ -868,6 +868,12 @@ export type PlayEntry = {
     readonly cycle: number;
     readonly source: string | null;
 };
+export type PlayLink = {
+    readonly url: string;
+    readonly app: string;
+    readonly wholeShow: boolean;
+    readonly opensBeside: boolean;
+};
 export type PlayOutcome = 'completed' | 'dropped';
 export type PlayingEntry = {
     readonly media: MediaSummary;

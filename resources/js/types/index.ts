@@ -103,6 +103,8 @@ export interface UserPreferences {
     up_next_keep_finished: boolean;
     /** Order of the dashboard's in-progress sections (Up Next, Currently Playing / Reading). */
     up_next_sort: UpNextSort;
+    /** The app the play button opens titles in; null = the button is off. */
+    watch_app: string | null;
     calendar_active: boolean;
     calendar_dropped: boolean;
     calendar_on_hold: boolean;

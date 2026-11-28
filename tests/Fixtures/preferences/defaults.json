@@ -8,6 +8,7 @@
     "up_next_target": "season",
     "up_next_keep_finished": true,
     "up_next_sort": "activity",
+    "watch_app": null,
     "calendar_active": true,
     "calendar_dropped": true,
     "calendar_on_hold": true,

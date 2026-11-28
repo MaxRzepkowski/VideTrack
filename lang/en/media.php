@@ -141,6 +141,8 @@ return [
     'mark_as_read' => 'Mark as read',
     'mark_as_watched' => 'Mark as watched',
     'mark_next_as_watched' => 'Mark next as watched',
+    'play_in_app' => 'Play in :app',
+    'open_show_in_app' => 'Open the show in :app',
     'minute' => 'minute|minutes',
     'duration_term' => ':value :unit',
     'duration_term_short' => ':value:unit',

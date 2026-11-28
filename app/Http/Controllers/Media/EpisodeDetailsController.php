@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Media;
 use App\Actions\Media\ResolveTitleDetails;
 use App\Catalog\HierarchyPath;
 use App\Http\Controllers\Controller;
+use App\Integrations\WatchApps\PlayLink;
+use App\Integrations\WatchApps\PlayLinks;
 use App\Library\LibraryStates;
 use App\Models\User;
 use App\Tracking\EpisodeTimes;
@@ -21,6 +23,7 @@ class EpisodeDetailsController extends Controller
         ResolveTitleDetails $resolve,
         HierarchyPath $path,
         EpisodeTimes $episodeTimes,
+        PlayLinks $playLinks,
         string $ref,
         int $number,
         int $episode,
@@ -35,6 +38,8 @@ class EpisodeDetailsController extends Controller
             'episode' => $details,
             'fromLibrary' => $title->fromLibrary,
             'removedAtSource' => $title->removedAtSource,
+            // Deferred with the air time: it reads the show's page, and only for a viewer with an app chosen.
+            'playLink' => Inertia::defer(fn (): ?PlayLink => $playLinks->forPartOf($viewer, $ref, $number, $episode, App::getLocale())),
             // Deferred so TVmaze never blocks the render: the page paints with
             // the TMDB air date, then Inertia fills in the exact broadcast
             // instant (null for streaming / unmatched shows).

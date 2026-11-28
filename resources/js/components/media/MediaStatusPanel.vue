@@ -8,8 +8,10 @@ import { backlogOf } from '@/lib/lists';
 import { episodeShare, formatProgress, hasProgress, isPositionCounter, playActionLabels, timesFinished } from '@/lib/progress';
 import { shownStatus, shownStatusVisual, STATUS_VISUALS } from '@/lib/status';
 import type { SharedData } from '@/types';
+import type { PlayLink } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
+import { Play } from '@lucide/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
@@ -22,9 +24,14 @@ import { computed } from 'vue';
 // books) the hour / position counter baked into the status line. Logging a
 // session has no button of its own — the modal a title in progress opens
 // already leads with it.
-const props = defineProps<{
-    media: MediaSummary;
-}>();
+const props = withDefaults(
+    defineProps<{
+        media: MediaSummary;
+        /** The title in the app the viewer plays in; none with the button off or a page without one. */
+        playLink?: PlayLink | null;
+    }>(),
+    { playLink: null },
+);
 
 const { stateOf, isPlayable, markWatchedIfUntouched } = useMediaActions();
 const { openWatched } = useMediaModals();
@@ -32,6 +39,10 @@ const { openWatched } = useMediaModals();
 const page = usePage<SharedData>();
 
 const state = stateOf(() => props.media);
+
+const playLabel = computed(() =>
+    props.playLink ? trans(props.playLink.wholeShow ? 'media.open_show_in_app' : 'media.play_in_app', { app: props.playLink.app }) : null,
+);
 
 // "Backlog" means the system watchlist specifically — membership in a custom
 // list is a lists concern (the lists surface below), not a viewing status.
@@ -227,6 +238,17 @@ function markWatchedNow(): void {
                     <MetaLine :parts="statusValue" :tone="status.filled ? 'accent' : 'surface'" />
                 </span>
             </button>
+            <a
+                v-if="playLink"
+                v-tooltip="playLabel"
+                :href="playLink.url"
+                :aria-label="playLabel ?? undefined"
+                :target="playLink.opensBeside ? '_blank' : undefined"
+                :rel="playLink.opensBeside ? 'noopener' : undefined"
+                class="bg-highlight/5 hover:bg-highlight/10 flex shrink-0 items-center justify-center rounded-xl px-4 transition-colors duration-150"
+            >
+                <Play class="text-ink size-6" :stroke-width="2.2" />
+            </a>
         </div>
 
         <!-- Containers: the episode progress bar. On a season page the counters

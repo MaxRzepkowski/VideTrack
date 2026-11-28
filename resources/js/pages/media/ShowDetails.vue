@@ -23,6 +23,7 @@ import { alternativeTitlesLine, countryName, episodeCode, formatCalendarDate, fo
 import { showTypeLabel } from '@/lib/showTypes';
 import { titleStatusLabel } from '@/lib/titleStatus';
 import type { ShowExtra } from '@/types/extras';
+import type { PlayLink } from '@/types/generated';
 import type { Chip, DetailRow, MediaDetails, MediaSummary, SeasonRatings, TitleTie, WatchAvailability } from '@/types/media';
 import { Deferred, Head } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -43,6 +44,8 @@ const props = defineProps<{
     /** The provider did not answer; this page was rebuilt from the local library. */
     fromLibrary?: boolean;
     removedAtSource?: boolean;
+    /** The play button; null with it off. */
+    playLink: PlayLink | null;
 }>();
 
 // Marking the show or a season reaches every season and episode on the page.
@@ -143,7 +146,7 @@ function episodeCountOf(season: MediaSummary): string {
         </template>
 
         <template #panels>
-            <MediaStatusPanel :media="show" />
+            <MediaStatusPanel :media="show" :play-link="playLink" />
             <StickyActionsPanel :media="show" />
             <WatchNextPanel :media="show" />
         </template>

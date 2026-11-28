@@ -19,6 +19,7 @@ import { episodeCode, formatCalendarDate, formatRuntime, formatTime } from '@/li
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { ratingPercent } from '@/lib/ratings';
 import type { EpisodeExtra, EpisodeNeighbour } from '@/types/extras';
+import type { PlayLink } from '@/types/generated';
 import type { DetailRow, MediaDetails } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -33,6 +34,8 @@ const props = defineProps<{
     /** The provider did not answer; this page was rebuilt from the local library. */
     fromLibrary?: boolean;
     removedAtSource?: boolean;
+    /** Deferred: the play button, once the show's ids are read; null with it off. */
+    playLink?: PlayLink | null;
 }>();
 
 const showTitle = computed(() => props.episode.extra.showTitle ?? '');
@@ -170,7 +173,7 @@ const videosBlurred = computed(() => preferences.value.spoiler_protection && !re
                     <!-- Mobile action surface: the sticky sidebar is lg-only, so
                          below lg the status / rating / list / favorite actions live here. -->
                     <div class="space-y-5 lg:hidden">
-                        <MediaStatusPanel :media="episode" />
+                        <MediaStatusPanel :media="episode" :play-link="playLink" />
                         <StickyActionsPanel :media="episode" :rate-label="trans('media.rate_this_episode')" />
                     </div>
 
@@ -192,7 +195,7 @@ const videosBlurred = computed(() => preferences.value.spoiler_protection && !re
 
                 <div class="hidden pt-8 lg:block">
                     <div class="sticky top-24 space-y-5">
-                        <MediaStatusPanel :media="episode" />
+                        <MediaStatusPanel :media="episode" :play-link="playLink" />
                         <StickyActionsPanel :media="episode" :rate-label="trans('media.rate_this_episode')" />
                     </div>
                 </div>

@@ -10,6 +10,7 @@ use App\Catalog\ProviderRegistry;
 use App\Catalog\ViewerRegion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PreferencesUpdateRequest;
+use App\Integrations\WatchApps\WatchAppRegistry;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
@@ -19,12 +20,13 @@ use Inertia\Response;
 
 class PreferencesController extends Controller
 {
-    public function edit(#[CurrentUser] User $viewer, ProviderRegistry $providers, MatureContentOptions $mature): Response
+    public function edit(#[CurrentUser] User $viewer, ProviderRegistry $providers, MatureContentOptions $mature, WatchAppRegistry $watchApps): Response
     {
         return Inertia::render('settings/Preferences', [
             'regions' => fn (): array => $this->regions($providers),
             'defaultRegion' => ViewerRegion::default(App::getLocale()),
             'matureContent' => fn (): array => $mature->for($viewer->preferences),
+            'watchApps' => $watchApps->names(),
         ]);
     }
 
