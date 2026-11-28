@@ -85,7 +85,7 @@ class PreferencesUpdateRequest extends FormRequest
             // How the dashboard's in-progress sections are ordered.
             'up_next_sort' => ['sometimes', 'string', Rule::enum(UpNextSort::class)],
             // The app the play button opens titles in; empty = the button is off.
-            WatchAppRegistry::PREFERENCE => ['sometimes', 'nullable', 'string', Rule::in(app(WatchAppRegistry::class)->codes())],
+            UserPreferences::WATCH_APP => ['sometimes', 'nullable', 'string', Rule::in(app(WatchAppRegistry::class)->codes())],
             // How many of each unit the user reads in an hour, for the estimated reading time.
             'reading_pace_pages' => ['sometimes', 'integer', 'min:1', 'max:'.UserPreferences::READING_PACE_MAX],
             'reading_pace_chapters' => ['sometimes', 'integer', 'min:1', 'max:'.UserPreferences::READING_PACE_MAX],

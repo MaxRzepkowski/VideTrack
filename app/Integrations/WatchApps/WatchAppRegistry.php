@@ -3,7 +3,6 @@
 namespace App\Integrations\WatchApps;
 
 use App\Accounts\Preferences\UserPreferences;
-use App\Support\Payload;
 use App\Support\ServiceRegistry;
 
 /**
@@ -13,13 +12,10 @@ use App\Support\ServiceRegistry;
  */
 final class WatchAppRegistry extends ServiceRegistry
 {
-    /** The setting the chosen app's code is stored under; none chosen keeps the button off. */
-    public const PREFERENCE = 'watch_app';
-
     /** The app this user plays titles in; null with the button off, or when their app is no longer offered. */
     public function chosenBy(UserPreferences $preferences): ?WatchApp
     {
-        $code = Payload::string($preferences->toStored(), self::PREFERENCE);
+        $code = $preferences->watchApp();
 
         return $code === null ? null : $this->find($code);
     }
