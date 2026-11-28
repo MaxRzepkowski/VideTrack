@@ -22,7 +22,7 @@ function shelfOrder(UpNextSort $sort, array $entries): array
     return array_map(fn (UpNextOrderKeys $entry): string => $entry->title, $entries);
 }
 
-test('the default order is the most recent activity', function () {
+test('activity puts the most recently touched first', function () {
     expect(shelfOrder(UpNextSort::Activity, [
         shelfEntry('Old', activity: '2026-01-01'),
         shelfEntry('Never'),

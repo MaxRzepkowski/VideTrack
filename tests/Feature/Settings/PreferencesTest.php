@@ -20,8 +20,8 @@ test('the preferences page renders', function () {
         ->assertInertia(fn (Assert $page) => $page->component('settings/Preferences'));
 });
 
-test('spoiler protection defaults to enabled', function () {
-    expect(User::factory()->create()->preferences->spoilerProtection())->toBeTrue();
+test('spoiler protection is off until asked for', function () {
+    expect(User::factory()->create()->preferences->spoilerProtection())->toBeFalse();
 });
 
 test('updating spoiler protection persists and keeps unknown keys', function () {
@@ -31,12 +31,12 @@ test('updating spoiler protection persists and keeps unknown keys', function () 
 
     $this->actingAs($user)
         ->from('/settings/preferences')
-        ->patch('/settings/preferences', ['spoiler_protection' => false])
+        ->patch('/settings/preferences', ['spoiler_protection' => true])
         ->assertRedirect('/settings/preferences');
 
     $user->refresh();
 
-    expect($user->preferences->spoilerProtection())->toBeFalse()
+    expect($user->preferences->spoilerProtection())->toBeTrue()
         ->and($user->preferences->toStored()['future_setting'])->toBe('kept');
 });
 
@@ -321,13 +321,13 @@ test('the calendar episode image preference persists and is validated', function
 test('the up next sort preference persists and is validated', function () {
     $user = User::factory()->create();
 
-    expect($user->preferences->upNextSort())->toBe(UpNextSort::Activity);
+    expect($user->preferences->upNextSort())->toBe(UpNextSort::Remaining);
 
     $this->actingAs($user)
-        ->patch('/settings/preferences', ['spoiler_protection' => true, 'up_next_sort' => 'remaining'])
+        ->patch('/settings/preferences', ['spoiler_protection' => true, 'up_next_sort' => 'activity'])
         ->assertRedirect();
 
-    expect($user->refresh()->preferences->upNextSort())->toBe(UpNextSort::Remaining);
+    expect($user->refresh()->preferences->upNextSort())->toBe(UpNextSort::Activity);
 
     $this->actingAs($user)
         ->from('/settings/preferences')

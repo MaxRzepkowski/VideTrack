@@ -19,7 +19,7 @@ final class PreferenceDefaults
      * @var array<string, bool|int|BackedEnum|null>
      */
     public const ALL = [
-        'spoiler_protection' => true,
+        'spoiler_protection' => false,
         // null = automatic: the browser's timezone.
         'timezone' => null,
         // What "automatic" resolved to in the browser, for work done in a queue.
@@ -31,7 +31,7 @@ final class PreferenceDefaults
         'up_next_target' => UpNextTarget::Season,
         // A finished show's card lingers until the user leaves the page.
         'up_next_keep_finished' => true,
-        'up_next_sort' => UpNextSort::Activity,
+        'up_next_sort' => UpNextSort::Remaining,
         UserPreferences::WATCH_APP => null,
 
         // The tracking matrix: rows × surfaces, plus each surface's own

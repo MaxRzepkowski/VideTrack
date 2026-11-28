@@ -9,6 +9,7 @@ use App\Actions\Media\ResolveUpNext;
 use App\Catalog\Data\MediaSummary;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
+use App\Enums\UpNextSort;
 use App\Exceptions\CannotStartRewatch;
 use App\Exceptions\NoRewatchToCancel;
 use App\Library\Data\UserMediaState;
@@ -322,7 +323,7 @@ test('stamps specials with the active cycle without moving the regular gap', fun
 });
 
 test('returns a reset show to up next and keeps activity sorting based on all history', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['preferences' => ['up_next_sort' => UpNextSort::Activity->value]]);
     $older = makeShowTree([1 => ['2025-01-01', '2025-01-08']]);
     $newer = makeShowTree([1 => ['2025-01-01', '2025-01-08']]);
     $older->update(['title' => 'Older']);

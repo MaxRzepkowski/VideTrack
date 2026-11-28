@@ -9,6 +9,7 @@ use App\Catalog\EpisodeBadge;
 use App\Catalog\TitleStatus;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
+use App\Enums\UpNextSort;
 use App\Library\ClosesRun;
 use App\Library\Data\EpisodeSegment;
 use App\Library\Data\UpNextEntry;
@@ -168,7 +169,7 @@ test('a completed show returns when a new episode airs', function () {
 });
 
 test('entries sort by the most recent play, specials plays included', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['preferences' => ['up_next_sort' => UpNextSort::Activity->value]]);
     $first = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     $second = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
 
@@ -350,7 +351,7 @@ test('the section order follows the up next sort preference', function () {
         ->and(upNextTitles($user, 'released'))->toBe(['Zulu', 'Alpha', 'Mike'])
         ->and(upNextTitles($user, 'title'))->toBe(['Alpha', 'Mike', 'Zulu'])
         // An unknown value is not an error — the default order stands.
-        ->and(upNextTitles($user, 'nonsense'))->toBe(['Zulu', 'Mike', 'Alpha']);
+        ->and(upNextTitles($user, 'nonsense'))->toBe(upNextTitles($user, jsonFixture('preferences/defaults')['up_next_sort']));
 });
 
 test('an episode with no runtime costs what the show declares an episode costs', function () {
