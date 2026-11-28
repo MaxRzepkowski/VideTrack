@@ -13,6 +13,7 @@ use App\Accounts\Preferences\WeekStart;
 use App\Catalog\MatureContent;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\UpNextSort;
+use App\Integrations\WatchApps\WatchAppRegistry;
 use App\Support\Payload;
 use App\Tracking\Settings\TypePanels;
 use App\Tracking\Surface;
@@ -83,6 +84,8 @@ class PreferencesUpdateRequest extends FormRequest
             'up_next_keep_finished' => ['sometimes', 'boolean'],
             // How the dashboard's in-progress sections are ordered.
             'up_next_sort' => ['sometimes', 'string', Rule::enum(UpNextSort::class)],
+            // The app the play button opens titles in; empty = the button is off.
+            WatchAppRegistry::PREFERENCE => ['sometimes', 'nullable', 'string', Rule::in(app(WatchAppRegistry::class)->codes())],
             // How many of each unit the user reads in an hour, for the estimated reading time.
             'reading_pace_pages' => ['sometimes', 'integer', 'min:1', 'max:'.UserPreferences::READING_PACE_MAX],
             'reading_pace_chapters' => ['sometimes', 'integer', 'min:1', 'max:'.UserPreferences::READING_PACE_MAX],

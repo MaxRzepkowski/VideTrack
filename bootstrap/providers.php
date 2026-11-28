@@ -44,6 +44,7 @@ use App\Integrations\Simkl\SimklServiceProvider;
 use App\Integrations\Steam\SteamServiceProvider;
 use App\Integrations\StoryGraph\StoryGraphServiceProvider;
 use App\Integrations\Storyteller\StorytellerServiceProvider;
+use App\Integrations\Stremio\StremioServiceProvider;
 use App\Integrations\Tautulli\TautulliServiceProvider;
 use App\Integrations\Tmdb\TmdbAccountServiceProvider;
 use App\Integrations\Tracearr\TracearrServiceProvider;
@@ -106,6 +107,7 @@ return [
     SimklServiceProvider::class,
     MdbListServiceProvider::class,
     TracearrServiceProvider::class,
+    StremioServiceProvider::class,
     NuvioServiceProvider::class,
     AudiobookshelfServiceProvider::class,
     StorytellerServiceProvider::class,

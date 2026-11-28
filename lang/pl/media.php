@@ -141,6 +141,8 @@ return [
     'mark_as_read' => 'Oznacz jako przeczytaną',
     'mark_as_watched' => 'Oznacz jako obejrzane',
     'mark_next_as_watched' => 'Oznacz następny jako obejrzany',
+    'play_in_app' => 'Odtwórz w :app',
+    'open_show_in_app' => 'Otwórz serial w :app',
     'minute' => 'minuta|minuty|minut',
     'duration_term' => ':value :unit',
     'duration_term_short' => ':value:unit',

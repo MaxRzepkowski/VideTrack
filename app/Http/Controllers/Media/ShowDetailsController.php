@@ -12,6 +12,7 @@ use App\Catalog\ProviderCalls;
 use App\Catalog\ProviderRegistry;
 use App\Catalog\WhereToWatch;
 use App\Http\Controllers\Controller;
+use App\Integrations\WatchApps\PlayLinks;
 use App\Library\LibraryStates;
 use App\Library\RecentViews;
 use App\Models\User;
@@ -34,6 +35,7 @@ class ShowDetailsController extends Controller
         ResolveTotalRuntime $totalRuntime,
         RecentViews $recentViews,
         ResolveRelatedTitles $relatedTitles,
+        PlayLinks $playLinks,
         string $ref,
     ): Response {
         $provider = $providers->forType($types->get('show'));
@@ -52,6 +54,7 @@ class ShowDetailsController extends Controller
             'show' => $details,
             'fromLibrary' => $fromLibrary,
             'removedAtSource' => $title->removedAtSource,
+            'playLink' => $playLinks->forShow($viewer, $details),
             'recentlyViewed' => fn (): array => $recentViews->recent($viewer, except: $details->summary),
             // Watch time of the whole series (every episode summed). Instant
             // for a tracked show — the stored tree already carries the total —

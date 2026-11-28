@@ -18,6 +18,7 @@ import { isDirector, keyCrew, wroteScreenplay } from '@/lib/credits';
 import { alternativeTitlesLine, countryName, formatCalendarDate, formatMoney, formatRuntime } from '@/lib/format';
 import { titleStatusLabel } from '@/lib/titleStatus';
 import type { MovieExtra } from '@/types/extras';
+import type { PlayLink } from '@/types/generated';
 import type { Chip, CollectionBannerData, DetailRow, MediaDetails, MediaSummary, TitleTie, WatchAvailability } from '@/types/media';
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -35,6 +36,8 @@ const props = defineProps<{
     /** The provider did not answer; this page was rebuilt from the local library. */
     fromLibrary?: boolean;
     removedAtSource?: boolean;
+    /** The play button; null with it off. */
+    playLink: PlayLink | null;
 }>();
 
 const certificationChip = computed<Chip | null>(() => {
@@ -101,7 +104,7 @@ const detailRows = computed<DetailRow[]>(() => [
         </template>
 
         <template #panels>
-            <MediaStatusPanel :media="movie" />
+            <MediaStatusPanel :media="movie" :play-link="playLink" />
             <StickyActionsPanel :media="movie" />
         </template>
 

@@ -1,7 +1,7 @@
 import MediaStatusPanel from '@/components/media/MediaStatusPanel.vue';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { setPageProps } from '@/test/page';
-import type { UserMediaState } from '@/types/generated';
+import type { PlayLink, UserMediaState } from '@/types/generated';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -28,4 +28,35 @@ describe('MediaStatusPanel', () => {
         expect(statusRow('movie', {})).toContain('Mark as watched');
         expect(statusRow('movie', { listIds: [5] })).toContain('Backlog');
     });
+
+    it('leaves the play button out without a link', () => {
+        expect(panel(null).find('a').exists()).toBe(false);
+    });
+
+    it('opens the title in the app, named in the button', () => {
+        const button = panel({ url: 'app-one://title/1', app: 'App One', wholeShow: false, opensBeside: false }).find('a');
+
+        expect(button.attributes('href')).toBe('app-one://title/1');
+        expect(button.attributes('aria-label')).toBe('Play in App One');
+        expect(button.attributes('target')).toBeUndefined();
+    });
+
+    it('says when the app opens the show rather than this season or episode', () => {
+        expect(panel({ url: 'app-one://show/1', app: 'App One', wholeShow: true, opensBeside: false }).find('a').attributes('aria-label')).toBe(
+            'Open the show in App One',
+        );
+    });
+
+    it('opens a web app beside the page instead of in its place', () => {
+        const button = panel({ url: 'https://app.example.com/title/1', app: 'App Web', wholeShow: false, opensBeside: true }).find('a');
+
+        expect(button.attributes('target')).toBe('_blank');
+        expect(button.attributes('rel')).toBe('noopener');
+    });
 });
+
+function panel(playLink: PlayLink | null) {
+    setPageProps({ userLists: [], userStates: { 'movie:1': userState({}) } });
+
+    return mount(MediaStatusPanel, { props: { media: mediaSummary({ type: 'movie', ref: '1' }), playLink } });
+}

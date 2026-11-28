@@ -8,6 +8,7 @@ use App\Catalog\ProgressUnit;
 use App\Catalog\RelatedReleaseKind;
 use App\Enums\ReleaseDateMode;
 use App\Enums\UpNextSort;
+use App\Integrations\WatchApps\WatchAppRegistry;
 use App\Support\Payload;
 use App\Tracking\Surface;
 use App\Tracking\TrackingSource;
@@ -58,6 +59,8 @@ final readonly class UserPreferences
         // A finished show's card lingers until the user leaves the page.
         'up_next_keep_finished' => true,
         'up_next_sort' => UpNextSort::Activity,
+        // null = the play button is off; else the code of the app it opens titles in.
+        WatchAppRegistry::PREFERENCE => null,
 
         // The tracking matrix: rows × surfaces, plus each surface's own
         // options. Notifications are quieter than the calendar: the paused

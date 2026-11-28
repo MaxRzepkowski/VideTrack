@@ -22,6 +22,8 @@ const props = defineProps<{
     regions: Record<string, string>;
     defaultRegion: string;
     matureContent: MatureContentOption[];
+    /** The apps the play button can open titles in, name by code. */
+    watchApps: Record<string, string>;
 }>();
 
 const preferences = usePreferences().value;
@@ -36,6 +38,8 @@ const form = useForm({
     up_next_target: preferences.up_next_target,
     up_next_keep_finished: preferences.up_next_keep_finished,
     up_next_sort: preferences.up_next_sort,
+    // null = off, the select's empty option.
+    watch_app: preferences.watch_app ?? '',
     reading_pace_pages: preferences.reading_pace_pages,
     reading_pace_chapters: preferences.reading_pace_chapters,
     reading_pace_issues: preferences.reading_pace_issues,
@@ -196,6 +200,20 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
                             <select id="region" v-model="form.region" :class="[SETTINGS_FIELD_CLASS, 'block w-full']">
                                 <option value="">{{ trans('settings.automatic_region', { region: defaultRegionLabel }) }}</option>
                                 <option v-for="(name, code) in regions" :key="code" :value="code">{{ name }}</option>
+                            </select>
+                        </SettingsRow>
+                    </SettingsCard>
+
+                    <SettingsCard>
+                        <SettingsRow
+                            :title="trans('settings.play_button')"
+                            :description="trans('settings.play_button_description')"
+                            for="watch-app"
+                            :error="form.errors.watch_app"
+                        >
+                            <select id="watch-app" v-model="form.watch_app" :class="[SETTINGS_FIELD_CLASS, 'block w-full']">
+                                <option value="">{{ trans('settings.play_button_off') }}</option>
+                                <option v-for="(name, code) in watchApps" :key="code" :value="code">{{ name }}</option>
                             </select>
                         </SettingsRow>
                     </SettingsCard>
