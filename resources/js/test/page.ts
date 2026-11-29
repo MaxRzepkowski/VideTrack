@@ -1,4 +1,5 @@
 import { userPreferences, userState } from '@/test/factories';
+import type { UserPreferences } from '@/types';
 import { reactive } from 'vue';
 
 /**
@@ -50,4 +51,11 @@ export function setPageProps(props: Record<string, unknown>): void {
 /** A partial reload landing: Inertia lays the answered props over the ones it had. */
 export function reloadProps(props: Record<string, unknown>): void {
     testPage.props = { ...testPage.props, ...props };
+}
+
+/** The signed-in user's settings, the defaults with `overrides` on top. */
+export function setPreferences(overrides: Partial<UserPreferences>): void {
+    const auth = testPage.props.auth as { user: Record<string, unknown> };
+
+    testPage.props.auth = { ...auth, user: { ...auth.user, preferences: userPreferences(overrides) } };
 }
