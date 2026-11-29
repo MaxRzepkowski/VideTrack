@@ -1,6 +1,7 @@
 import type { JsonFetchOptions } from '@/lib/http';
 import EventPage from '@/pages/media/EventPage.vue';
 import { useMediaTypes } from '@/test/factories';
+import { appLayoutStub } from '@/test/stubs';
 import type { EventPage as EventPageData } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -36,7 +37,7 @@ function page(overrides: Partial<EventPageData> = {}, stream: string | null = 'h
                 ...overrides,
             },
         },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Head: true } },
+        global: { stubs: { AppLayout: appLayoutStub, Head: true } },
     });
 }
 

@@ -1,4 +1,5 @@
 import Export from '@/pages/settings/Export.vue';
+import { settingsPageStubs } from '@/test/stubs';
 import type { ExportShelf } from '@/types/generated';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +18,7 @@ function page(offered: Format[]) {
         props: {
             formats: offered,
         },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { ...settingsPageStubs } },
     });
 }
 

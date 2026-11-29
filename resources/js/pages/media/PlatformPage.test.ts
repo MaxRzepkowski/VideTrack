@@ -1,5 +1,6 @@
 import PlatformPage from '@/pages/media/PlatformPage.vue';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
+import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -24,7 +25,7 @@ function page(upcoming = [game('Coming')], topRated = [game('Best')]) {
                 topRated,
             },
         },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Head: true, MediaCard } },
+        global: { stubs: { AppLayout: appLayoutStub, Head: true, MediaCard } },
     });
 }
 

@@ -5,6 +5,7 @@ import TypeFilter from '@/components/TypeFilter.vue';
 import Shelf from '@/pages/suggestions/Shelf.vue';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
+import { appLayoutStub } from '@/test/stubs';
 import type { OpenedSubject, Suggestion, SuggestionOrigin, SuggestionSubject } from '@/types/suggestions';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -41,7 +42,7 @@ function page(given: {
         },
         global: {
             stubs: {
-                AppLayout: { template: '<div><slot /></div>' },
+                AppLayout: appLayoutStub,
                 PageToolbar: { template: '<div><slot name="search" /><slot name="filters" /><slot name="sort" /></div>' },
                 MediaCard: true,
                 Head: true,

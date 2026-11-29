@@ -1,5 +1,6 @@
 import { jsonFetch } from '@/lib/http';
 import Tasks from '@/pages/settings/instance/Tasks.vue';
+import { settingsPageStubs } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,7 +57,7 @@ function page(runs: Run[], schedule: Entry[] = [], canClear = false) {
     return mount(Tasks, {
         props: { runs, schedule, canClear },
         global: {
-            stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } },
+            stubs: { ...settingsPageStubs },
         },
     });
 }

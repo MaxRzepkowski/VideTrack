@@ -1,5 +1,6 @@
 import Channels from '@/pages/settings/Channels.vue';
 import { channelData, channelKind } from '@/test/factories';
+import { settingsPageStubs } from '@/test/stubs';
 import type { ChannelData } from '@/types/generated';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -13,8 +14,7 @@ function mountPage(channels: ChannelData[]) {
         props: { page: { channels, kinds, labelMax: 60, digestHour: 8, defaultMode: 'digest', push: null } },
         global: {
             stubs: {
-                AppLayout: { template: '<div><slot /></div>' },
-                SettingsLayout: { template: '<div><slot /></div>' },
+                ...settingsPageStubs,
                 ChannelPanel: {
                     props: ['channel', 'kind'],
                     template: '<div class="panel">{{ channel.label }}: {{ kind ? kind.label : "none" }}</div>',

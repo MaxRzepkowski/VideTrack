@@ -6,6 +6,7 @@ import DetailsModal from '@/components/media/DetailsModal.vue';
 import CreatorPage from '@/pages/media/CreatorPage.vue';
 import { useMediaTypes } from '@/test/factories';
 import { nth } from '@/test/lists';
+import { appLayoutStub } from '@/test/stubs';
 import type { CompanyDetails, PersonDetails } from '@/types/media';
 import { shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,7 +44,7 @@ const hbo: CompanyDetails = {
 function render(props: { kind: 'person'; creator: PersonDetails } | { kind: 'company' | 'network'; creator: CompanyDetails }) {
     return shallowMount(CreatorPage, {
         props: { provider: 'tmdb', ...props },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { AppLayout: appLayoutStub } },
     });
 }
 

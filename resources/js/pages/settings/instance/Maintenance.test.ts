@@ -1,5 +1,6 @@
 import { jsonFetch } from '@/lib/http';
 import Maintenance from '@/pages/settings/instance/Maintenance.vue';
+import { settingsPageStubs } from '@/test/stubs';
 import type { MaintenanceCheckEntry } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -25,7 +26,7 @@ function page(checks: MaintenanceCheckEntry[]) {
     return mount(Maintenance, {
         props: { checks },
         global: {
-            stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } },
+            stubs: { ...settingsPageStubs },
         },
     });
 }

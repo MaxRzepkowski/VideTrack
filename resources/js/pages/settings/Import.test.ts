@@ -1,6 +1,7 @@
 import Import from '@/pages/settings/Import.vue';
 import { credentialField } from '@/test/factories';
 import { answerWith, sent } from '@/test/http';
+import { settingsPageStubs } from '@/test/stubs';
 import type { ImportManifest, ImportSourceDef } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -37,7 +38,7 @@ function manifest(preselected: [boolean, boolean, boolean]): ImportManifest {
     };
 }
 
-const STUBS = { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } };
+const STUBS = { ...settingsPageStubs };
 
 const mountImport = (sources: ImportSourceDef[] = [source], selected: string | null = null) =>
     mount(Import, { props: { sources, maxFileMegabytes: 100, selected }, global: { stubs: STUBS } });

@@ -1,5 +1,6 @@
 import Identities from '@/pages/settings/Identities.vue';
 import { setPageProps } from '@/test/page';
+import { settingsPageStubs } from '@/test/stubs';
 import type { LinkedIdentity } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -17,7 +18,7 @@ function page(identities: LinkedIdentity[] = []) {
 
     return mount(Identities, {
         props: { identities },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { ...settingsPageStubs } },
     });
 }
 

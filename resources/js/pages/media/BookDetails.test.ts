@@ -4,23 +4,20 @@ import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import RecommendationsBand from '@/components/media/RecommendationsBand.vue';
 import BookDetails from '@/pages/media/BookDetails.vue';
-import { credit, mediaSummary, useMediaTypes } from '@/test/factories';
+import { credit, mediaDetails, mediaSummary, useMediaTypes } from '@/test/factories';
+import { titlePageStubs } from '@/test/stubs';
+import type { BookExtra } from '@/types/extras';
 import type { CreditData } from '@/types/generated';
 import type { CollectionBannerData, MediaDetails, MediaSummary } from '@/types/media';
 import { shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-function book(extra: Record<string, unknown> = {}, crew: CreditData[] = []): MediaDetails {
-    const details = {
-        ...mediaSummary({ type: 'book', ref: '2459845', provider: 'hardcover', title: 'The Hobbit' }),
-        extra,
-    } as MediaDetails;
-
-    return { ...details, crew };
+function book(extra: Partial<MediaDetails<BookExtra>['extra']> = {}, crew: CreditData[] = []): MediaDetails<BookExtra> {
+    return mediaDetails<BookExtra>({ type: 'book', ref: '2459845', provider: 'hardcover', title: 'The Hobbit', crew, extra });
 }
 
 function render(props: {
-    book: MediaDetails;
+    book: MediaDetails<BookExtra>;
     fromLibrary?: boolean;
     removedAtSource?: boolean;
     collection?: CollectionBannerData | null;
@@ -28,7 +25,7 @@ function render(props: {
 }) {
     return shallowMount(BookDetails, {
         props,
-        global: { stubs: { TitlePageLayout: false, AppLayout: { template: '<div><slot /></div>' }, LibraryFallbackNotice: false } },
+        global: { stubs: { ...titlePageStubs, LibraryFallbackNotice: false } },
     });
 }
 
@@ -88,10 +85,13 @@ describe('BookDetails', () => {
 
     it('credits the translator and illustrator in their parts after the authors', () => {
         const illustrator = [credit({ personRef: '205738', provider: 'hardcover', name: 'Alan Lee', department: 'art', role: 'illustrator' })];
-        const details = book({ authorLinks: [{ name: 'J.R.R. Tolkien', kind: 'person', ref: '132049', provider: 'hardcover' }] }, illustrator);
+        const details = book(
+            { authorLinks: [{ name: 'J.R.R. Tolkien', kind: 'person', ref: '132049', provider: 'hardcover', logoPath: null }] },
+            illustrator,
+        );
 
         expect(render({ book: details }).findComponent(OverviewSection).props('people')).toEqual([
-            { name: 'J.R.R. Tolkien', kind: 'person', ref: '132049', provider: 'hardcover', roles: ['Author'] },
+            { name: 'J.R.R. Tolkien', kind: 'person', ref: '132049', provider: 'hardcover', logoPath: null, roles: ['Author'] },
             { name: 'Alan Lee', ref: '205738', provider: 'hardcover', kind: 'person', roles: ['Illustrator'] },
         ]);
     });

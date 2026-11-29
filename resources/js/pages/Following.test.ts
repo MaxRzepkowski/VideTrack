@@ -2,6 +2,7 @@ import Following from '@/pages/Following.vue';
 import { openFilters } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { reloadAtOnce, sent } from '@/test/http';
+import { appLayoutStub } from '@/test/stubs';
 import type { FollowEntry } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -44,7 +45,7 @@ function page(entries: FollowEntry[], props: Partial<PageProps> = {}): VueWrappe
         },
         global: {
             stubs: {
-                AppLayout: { template: '<div><slot /></div>' },
+                AppLayout: appLayoutStub,
                 // The cards have tests of their own; here only the row's action matters.
                 MediaCard: true,
                 CreatorCard: true,

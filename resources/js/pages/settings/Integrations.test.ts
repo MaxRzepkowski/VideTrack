@@ -1,4 +1,5 @@
 import Integrations from '@/pages/settings/Integrations.vue';
+import { settingsPageStubs } from '@/test/stubs';
 import type { ConnectionCard, ConnectionSourceData, IntegrationsPage, ScrobbleSourceData } from '@/types/integrations';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -57,8 +58,7 @@ const mountPage = (data: IntegrationsPage = page()) =>
         attachTo: document.body,
         global: {
             stubs: {
-                AppLayout: { template: '<div><slot /></div>' },
-                SettingsLayout: { template: '<div><slot /></div>' },
+                ...settingsPageStubs,
                 WebhookSourceCard: Card('webhook'),
                 AccountSourceCard: Card('account'),
             },

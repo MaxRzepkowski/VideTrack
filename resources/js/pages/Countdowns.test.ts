@@ -5,6 +5,7 @@ import TypeFilter from '@/components/TypeFilter.vue';
 import Countdowns from '@/pages/Countdowns.vue';
 import { useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
+import { appLayoutStub } from '@/test/stubs';
 import type { EventCountdown, EventEntry, TypeCount } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -41,7 +42,7 @@ function page(entries: EventCountdown[] = [], types: TypeCount[] = []) {
         },
         global: {
             stubs: {
-                AppLayout: { template: '<div><slot /></div>' },
+                AppLayout: appLayoutStub,
                 PageToolbar: { template: '<div><slot name="search" /><slot name="filters" /><slot name="sort" /></div>' },
                 Head: true,
                 Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },

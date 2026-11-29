@@ -4,6 +4,7 @@ import { RATING_MAX, RATING_MIN } from '@/lib/ratings';
 import Statistics from '@/pages/Statistics.vue';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
+import { appLayoutStub } from '@/test/stubs';
 import type { StatisticsPage, TypeTally } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -76,7 +77,7 @@ function page(props: StatisticsPage) {
         props: { page: props },
         global: {
             stubs: {
-                AppLayout: { template: '<div><slot /></div>' },
+                AppLayout: appLayoutStub,
                 Head: true,
                 Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
             },

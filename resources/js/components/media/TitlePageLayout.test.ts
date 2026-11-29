@@ -1,4 +1,5 @@
 import TitlePageLayout from '@/components/media/TitlePageLayout.vue';
+import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
@@ -13,7 +14,7 @@ function layout(props: { fromLibrary?: boolean; removedAtSource?: boolean } = {}
             below: '<section class="below" />',
             after: '<section class="after" />',
         },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { AppLayout: appLayoutStub } },
     });
 }
 
@@ -38,7 +39,7 @@ describe('TitlePageLayout', () => {
     it('closes the page with recently viewed after everything else, and draws no frame without it', () => {
         const withRecent = mount(TitlePageLayout, {
             slots: { after: '<section class="after">After</section>', recent: '<section class="recent">Recent</section>' },
-            global: { stubs: { AppLayout: { template: '<div><slot /></div>' } } },
+            global: { stubs: { AppLayout: appLayoutStub } },
         });
         const html = withRecent.html();
 

@@ -15,7 +15,7 @@ import type {
     WebhookGroupOption,
 } from '@/types/generated';
 import type { ScrobbleSourceData, WebhookEndpointData } from '@/types/integrations';
-import type { MediaSummary } from '@/types/media';
+import type { MediaDetails, MediaSummary } from '@/types/media';
 import type { NotificationEntry } from '@/types/notifications';
 import { trans } from 'laravel-vue-i18n';
 import ALL_MODULES_TYPES from '../../../tests/Fixtures/media-types/all-modules.json';
@@ -268,5 +268,45 @@ export function scrobbleSource(overrides: Partial<ScrobbleSourceData> = {}): Scr
         endpointLimit: 3,
         endpoints: [],
         ...overrides,
+    };
+}
+
+/** What a test may say about a title's page; the rest stays empty. */
+export type MediaDetailsFields<E extends object = object> = Partial<Omit<MediaDetails<E>, 'extra'>> & { extra?: Partial<MediaDetails<E>['extra']> };
+
+/**
+ * A title's page as the server sends it: the card's fields plus everything a
+ * page draws, all empty. `E` is what the type's provider keeps in `extra`.
+ */
+export function mediaDetails<E extends object = object>(overrides: MediaDetailsFields<E> = {}): MediaDetails<E> {
+    const { extra, ...fields } = overrides;
+
+    return {
+        ...mediaSummary(),
+        tagline: null,
+        overview: null,
+        runtime: null,
+        genres: [],
+        status: null,
+        originalLanguage: null,
+        certification: null,
+        certifications: [],
+        releases: [],
+        platformReleases: [],
+        keywords: [],
+        externalLinks: {},
+        children: [],
+        cast: [],
+        crew: [],
+        videos: [],
+        backdrops: [],
+        posters: [],
+        logos: [],
+        related: [],
+        similar: [],
+        rankings: [],
+        ...fields,
+        // Every key of a type's extras is optional, but TypeScript cannot see that through the generic `E`.
+        extra: { ...extra } as MediaDetails<E>['extra'],
     };
 }
