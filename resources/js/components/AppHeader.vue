@@ -16,7 +16,7 @@ import type { NotificationEntry } from '@/types/notifications';
 import { Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { Bell, Search, X } from '@lucide/vue';
-import { DialogClose } from 'radix-vue';
+import { DialogClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'radix-vue';
 import { computed, ref, watch } from 'vue';
 
 // The header is part of the app layout, which only a signed-in user sees.
@@ -50,12 +50,13 @@ const UNREAD_COUNT =
     'bg-brand text-on-accent absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-sm leading-none font-semibold tabular-nums';
 
 /**
- * Every route out of the dropdown closes it first. Left open, an Inertia visit
- * tears the whole header down mid-animation, and radix never gets to undo the
- * `pointer-events: none` it puts on <body> for a modal menu — the app looks
- * frozen. The visit is async, so closing here always lands first.
+ * Every route out of the bell closes it first, the desktop's panel and the
+ * phone's sheet alike. Left open, an Inertia visit tears the whole header down
+ * mid-animation, and radix never gets to undo the `pointer-events: none` the
+ * sheet, a modal dialog, puts on <body>: the app looks frozen. The visit is
+ * async, so closing here always lands first.
  */
-function leaveDropdown(): void {
+function closeBell(): void {
     bellOpen.value = false;
     sheetOpen.value = false;
 }
@@ -81,7 +82,7 @@ async function openNotification(item: NotificationEntry, event: MouseEvent): Pro
     }
 
     event.preventDefault();
-    leaveDropdown();
+    closeBell();
     await markRead(item);
     router.visit(item.href);
 }
@@ -129,33 +130,38 @@ async function openNotification(item: NotificationEntry, event: MouseEvent): Pro
                 <template v-if="unread !== null">
                     <!-- One bell, two holders: a panel dropping from it on a desktop,
                          a sheet rising from the bottom on a phone. -->
-                    <DropdownMenu v-model:open="bellOpen">
-                        <DropdownMenuTrigger v-tooltip="trans('common.notifications')" :aria-label="bellLabel" :class="[BELL, 'hidden md:flex']">
+                    <PopoverRoot v-model:open="bellOpen">
+                        <PopoverTrigger v-tooltip="trans('common.notifications')" :aria-label="bellLabel" :class="[BELL, 'hidden md:flex']">
                             <Bell class="text-ink size-4.5" />
                             <span v-if="unread > 0" :class="UNREAD_COUNT" aria-hidden="true">{{ formatBadgeCount(unread) }}</span>
-                        </DropdownMenuTrigger>
-                        <!-- Right edge in line with the avatar; the arrow points back up at the bell. -->
-                        <DropdownMenuContent
-                            align="end"
-                            :align-offset="-50"
-                            :side-offset="10"
-                            :collision-padding="12"
-                            class="border-line-strong bg-surface text-ink shadow-float w-110 max-w-[calc(100vw-1.5rem)] overflow-visible rounded-xl p-0"
-                        >
-                            <span
-                                class="border-line-strong bg-surface absolute -top-1.5 right-16 size-3 rotate-45 border-t border-l"
-                                aria-hidden="true"
-                            />
-                            <NotificationPanel
-                                :unread="unread"
-                                :recent="recent"
-                                :following-href="followingHref"
-                                @mark-all-read="markAllRead"
-                                @open="openNotification"
-                                @leave="leaveDropdown"
-                            />
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                        </PopoverTrigger>
+                        <!-- Right edge in line with the avatar; the arrow points back up at the bell.
+                             A panel of its own buttons and links, not a menu of choices:
+                             a popover, so a reader hears a dialog, not an empty menu. -->
+                        <PopoverPortal>
+                            <PopoverContent
+                                :aria-label="trans('common.notifications')"
+                                align="end"
+                                :align-offset="-50"
+                                :side-offset="10"
+                                :collision-padding="12"
+                                class="border-line-strong bg-surface text-ink shadow-float data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 z-50 w-110 max-w-[calc(100vw-1.5rem)] overflow-visible rounded-xl border p-0 focus:outline-none"
+                            >
+                                <span
+                                    class="border-line-strong bg-surface absolute -top-1.5 right-16 size-3 rotate-45 border-t border-l"
+                                    aria-hidden="true"
+                                />
+                                <NotificationPanel
+                                    :unread="unread"
+                                    :recent="recent"
+                                    :following-href="followingHref"
+                                    @mark-all-read="markAllRead"
+                                    @open="openNotification"
+                                    @leave="closeBell"
+                                />
+                            </PopoverContent>
+                        </PopoverPortal>
+                    </PopoverRoot>
 
                     <button type="button" :aria-label="bellLabel" :class="[BELL, 'md:hidden']" @click="sheetOpen = true">
                         <Bell class="text-ink size-4.5" />
@@ -168,7 +174,7 @@ async function openNotification(item: NotificationEntry, event: MouseEvent): Pro
                             :following-href="followingHref"
                             @mark-all-read="markAllRead"
                             @open="openNotification"
-                            @leave="leaveDropdown"
+                            @leave="closeBell"
                         >
                             <template #close>
                                 <DialogClose

@@ -1,4 +1,6 @@
 import DeleteUser from '@/components/DeleteUser.vue';
+import { expectAccessible } from '@/test/axe';
+import { screen } from '@/test/dom';
 import { userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { router } from '@inertiajs/vue3';
@@ -21,6 +23,12 @@ async function openDialog(passwordSignIn: boolean) {
 }
 
 describe('deleting the account', () => {
+    it('has nothing axe finds wrong', async () => {
+        await openDialog(true);
+
+        await expectAccessible(screen().get('[role="dialog"]'));
+    });
+
     it('is confirmed with the password where it signs in', async () => {
         await openDialog(true);
 

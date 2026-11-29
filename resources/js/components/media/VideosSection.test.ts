@@ -1,9 +1,13 @@
 import VideosSection from '@/components/media/VideosSection.vue';
+import { expectAccessible } from '@/test/axe';
+import { buttonTexts, screen } from '@/test/dom';
 import { video } from '@/test/factories';
-import { mount } from '@vue/test-utils';
+import { nth } from '@/test/lists';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-const titles = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('img').map((image) => image.attributes('alt'));
+/** The videos on offer, by the name each tile shows. */
+const titles = (wrapper: ReturnType<typeof mount>) => buttonTexts(wrapper);
 
 describe('VideosSection', () => {
     it('offers the kinds present, in offer order, named in the reader’s language', () => {
@@ -37,6 +41,30 @@ describe('VideosSection', () => {
         await wrapper.find('select').setValue('Clip');
 
         expect(titles(wrapper)).toEqual(['A clip']);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = mount(VideosSection, {
+            props: {
+                videos: [
+                    video({ key: 'final', name: 'Official Trailer', publishedAt: '2024-05-01' }),
+                    video({ key: 'first', name: 'Teaser Trailer', publishedAt: '2023-12-01' }),
+                    video({ key: 'vimeo', site: 'Vimeo', name: 'Festival Trailer' }),
+                    video({ key: 'clip', name: 'The Chase', type: 'Clip', publishedAt: '2024-05-10' }),
+                    video({ key: 'bts', name: 'Making Of', type: 'Behind the Scenes' }),
+                ],
+            },
+            attachTo: document.body,
+        });
+
+        await expectAccessible(wrapper);
+
+        await nth(wrapper.findAll('section button'), 0).trigger('click');
+        await flushPromises();
+
+        await expectAccessible(screen().get('[role="dialog"]'));
+
+        wrapper.unmount();
     });
 
     it('renders nothing for a title without videos', () => {

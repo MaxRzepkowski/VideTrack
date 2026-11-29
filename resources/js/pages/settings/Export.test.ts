@@ -1,4 +1,5 @@
 import Export from '@/pages/settings/Export.vue';
+import { expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import type { ExportShelf } from '@/types/generated';
 import { mount } from '@vue/test-utils';
@@ -29,6 +30,10 @@ const downloads = (wrapper: ReturnType<typeof page>) =>
         .filter(([, href]) => href?.startsWith('/settings.export.download'));
 
 describe('Export', () => {
+    it('has nothing axe finds wrong', async () => {
+        await expectAccessible(page(formats));
+    });
+
     it('offers every format the server registered, each on its shelf and in its order', () => {
         const wrapper = page(formats);
 

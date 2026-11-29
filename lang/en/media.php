@@ -179,6 +179,8 @@ return [
     'percent_complete' => 'Percent complete',
     'person' => 'Person',
     'photos' => 'Photos',
+    'photo_n_of_total' => 'Photo :n of :total',
+    'count_more_photos' => '{1} :count more photo|[2,*] :count more photos',
     'place_of_birth' => 'Place of birth',
     'origin' => 'From',
     'platforms' => 'Platforms',

@@ -1,6 +1,8 @@
 import RateModal from '@/components/media/RateModal.vue';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { RATING_MAX } from '@/lib/ratings';
+import { expectAccessible } from '@/test/axe';
+import { screen } from '@/test/dom';
 import { mediaSummary, userState } from '@/test/factories';
 import { stubMediaQueries } from '@/test/media';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -87,6 +89,17 @@ describe('RateModal', () => {
         await flushPromises();
 
         expect(rate).toHaveBeenCalledWith(DUNE, null);
+
+        wrapper.unmount();
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        // A rated title on a touch screen: the score, every star, the save button and the removal row.
+        stubMediaQueries((query) => query === '(any-pointer: coarse)');
+        const wrapper = modal(7);
+        await flushPromises();
+
+        await expectAccessible(screen().get('[role="dialog"]'));
 
         wrapper.unmount();
     });

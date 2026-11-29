@@ -5,12 +5,13 @@ import OverviewSection from '@/components/media/OverviewSection.vue';
 import RecommendationsBand from '@/components/media/RecommendationsBand.vue';
 import RelatedTitles from '@/components/media/RelatedTitles.vue';
 import MangaDetails from '@/pages/media/MangaDetails.vue';
+import { expectAccessible } from '@/test/axe';
 import { detailValue } from '@/test/details';
 import { mediaDetails, mediaSummary, useMediaTypes } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
 import type { MangaExtra } from '@/types/extras';
 import type { DetailRow, MediaDetails, TitleTie } from '@/types/media';
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 function manga(extra: Partial<MediaDetails<MangaExtra>['extra']> = {}): MediaDetails<MangaExtra> {
@@ -31,6 +32,55 @@ function rows(extra: Partial<MediaDetails<MangaExtra>['extra']>): DetailRow[] {
 beforeEach(() => useMediaTypes());
 
 describe('MangaDetails', () => {
+    it('has nothing axe finds wrong', async () => {
+        const details = mediaDetails<MangaExtra>({
+            type: 'manga',
+            ref: '23390',
+            provider: 'mal',
+            title: 'Attack on Titan',
+            year: 2009,
+            posterPath: '/aot.jpg',
+            releaseDate: '2009-09-09',
+            status: 'finished',
+            communityRating: 8.5,
+            overview: 'Humanity lives behind walls that keep out the man-eating Titans.',
+            genres: ['Action', 'Drama'],
+            rankings: [
+                { kind: 'score', position: 1 },
+                { kind: 'popularity', position: 12 },
+            ],
+            related: [mediaSummary({ type: 'manga', ref: '656', provider: 'mal', title: 'Vagabond', posterPath: '/vagabond.jpg' })],
+            extra: {
+                authors: ['Hajime Isayama'],
+                authorRoles: { 'Hajime Isayama': ['story', 'art'] },
+                chapters: 141,
+                volumes: 34,
+                mangaFormat: 'manga',
+                magazine: 'Bessatsu Shounen Magazine',
+                readersCount: 600000,
+                ratingsCount: 300000,
+                endDate: '2021-04-09',
+                originalTitle: '進撃の巨人',
+                alternativeTitles: ['Shingeki no Kyojin'],
+                background: 'Won the Kodansha Manga Award.',
+            },
+        });
+        const relatedTitles: TitleTie[] = [
+            {
+                relation: 'spin_off',
+                label: 'Spin-off',
+                media: mediaSummary({ type: 'manga', ref: '44001', provider: 'mal', title: 'Before the Fall' }),
+            },
+        ];
+        const otherMedia: TitleTie[] = [
+            { relation: 'adaptation', label: null, media: mediaSummary({ type: 'show', ref: '1429', title: 'Attack on Titan', year: 2013 }) },
+        ];
+
+        const wrapper = mount(MangaDetails, { props: { manga: details, relatedTitles, otherMedia }, global: { stubs: titlePageStubs } });
+
+        await expectAccessible(wrapper);
+    });
+
     it('names the original title and the other names the manga goes by', () => {
         const detailRows = rows({ originalTitle: '進撃の巨人', alternativeTitles: ['Shingeki no Kyojin', 'AoT'] });
 

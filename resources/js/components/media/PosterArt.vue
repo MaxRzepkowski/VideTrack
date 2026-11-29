@@ -34,7 +34,7 @@ const srcset = computed(() => mediaImageSrcSet(source.value, [185, 342, 500]));
             loading="lazy"
             class="h-full w-full object-cover"
         />
-        <div v-else class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
+        <div v-else role="img" :aria-label="media.title" class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
         <div
             class="text-ink shadow-card xs:top-3 xs:left-3 xs:px-2.5 xs:py-1 bg-scrim/80 absolute top-2 left-2 rounded-md px-1.5 py-0.5 text-sm font-extrabold backdrop-blur-sm"
         >

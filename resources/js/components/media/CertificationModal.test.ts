@@ -1,4 +1,5 @@
 import CertificationModal from '@/components/media/CertificationModal.vue';
+import { expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import type { CertificationRow } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -64,6 +65,47 @@ describe('CertificationModal', () => {
 
         expect(screen().text()).toContain('From 16');
         expect(screen().findAll('li .text-base')).toHaveLength(1);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const pegi = { src: '/images/age-ratings/pegi/18.png', width: 425, height: 519 };
+
+        wrapper = mount(CertificationModal, {
+            props: {
+                label: 'PEGI 18',
+                meaning: 'Suitable for adults only',
+                image: pegi,
+                rows: [
+                    row({
+                        key: 'PEGI',
+                        name: 'PEGI',
+                        code: '18',
+                        meaning: 'Suitable for adults only',
+                        image: pegi,
+                        descriptors: [
+                            { text: 'Violence', image: { src: '/images/age-ratings/pegi/descriptors/violence.png', width: 1, height: 1 } },
+                            { text: 'Bad Language', image: null },
+                        ],
+                    }),
+                    row({
+                        key: 'ESRB',
+                        name: 'ESRB',
+                        code: 'M',
+                        descriptors: [{ text: 'Blood and Gore', image: null }],
+                        synopsis: 'An action game where the player fights through hordes of enemies.',
+                    }),
+                    row({ key: 'GRAC', name: 'GRAC', code: '18+' }),
+                ],
+            },
+            attachTo: document.body,
+        });
+
+        await expectAccessible(wrapper);
+
+        await wrapper.find('button').trigger('click');
+        await flushPromises();
+
+        await expectAccessible(screen().get('[role="dialog"]'));
     });
 
     it("draws a board's mark where one is kept, the code where not, and the mark on the chip", async () => {

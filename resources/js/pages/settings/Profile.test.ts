@@ -1,4 +1,5 @@
 import Profile from '@/pages/settings/Profile.vue';
+import { expectAccessible } from '@/test/axe';
 import { userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
@@ -14,7 +15,7 @@ function page() {
     });
 }
 
-function signedIn(passwordSignIn = true): void {
+function signedIn(passwordSignIn = true, profile: { bio?: string; avatar?: string } = {}): void {
     setPageProps({
         auth: {
             user: {
@@ -28,6 +29,7 @@ function signedIn(passwordSignIn = true): void {
                 avatar: null,
                 preferences: userPreferences(),
                 password_sign_in: passwordSignIn,
+                ...profile,
             },
         },
     });
@@ -36,6 +38,15 @@ function signedIn(passwordSignIn = true): void {
 const button = (wrapper: ReturnType<typeof page>, text: string) => wrapper.findAll('button').find((candidate) => candidate.text() === text);
 
 describe('Profile', () => {
+    it('has nothing axe finds wrong', async () => {
+        signedIn(true, { bio: 'Films on Sundays.', avatar: '/storage/avatars/ada.png' });
+        const wrapper = page();
+
+        await wrapper.find('input#email').setValue('ada@example.com');
+
+        await expectAccessible(wrapper);
+    });
+
     it('keeps a picked avatar waiting for the save, and lets discard take it back', async () => {
         signedIn();
         vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:avatar');

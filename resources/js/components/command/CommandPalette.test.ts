@@ -1,5 +1,9 @@
 import CommandPalette from '@/components/command/CommandPalette.vue';
 import { useCommandPalette } from '@/composables/useCommandPalette';
+import type { PaletteItem } from '@/lib/commands';
+import { expectAccessible } from '@/test/axe';
+import { screen } from '@/test/dom';
+import { useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { withSetup } from '@/test/withSetup';
 import type { PaletteList } from '@/types/generated';
@@ -9,12 +13,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const asked: string[] = [];
 let lists: PaletteList[] = [];
+let titles: PaletteItem[] = [];
 
 vi.mock('@/lib/http', () => ({
     jsonFetch: (url: string) => {
         asked.push(url);
 
-        return Promise.resolve(new Response(JSON.stringify({ recent: [], results: [], lists }), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ recent: titles, results: titles, lists }), { status: 200 }));
     },
 }));
 
@@ -25,6 +30,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     asked.length = 0;
     lists = [];
+    titles = [];
     setPageProps({});
     wrapper = mount(CommandPalette);
     palette = withSetup(() => useCommandPalette());
@@ -40,6 +46,28 @@ afterEach(() => {
 const input = () => new DOMWrapper(document.body).find('input');
 
 describe('CommandPalette', () => {
+    it('has nothing axe finds wrong', async () => {
+        useMediaTypes();
+        titles = [
+            { type: 'movie', ref: '438631', provider: 'tmdb', title: 'Dune', year: 2021, posterPath: '/dune.jpg' },
+            { type: 'show', ref: '95396', provider: 'tmdb', title: 'Severance', year: null, posterPath: null },
+        ];
+        lists = [{ id: 4, title: 'Weekend films', href: '/user/alex/lists/4', itemCount: 3, isCollection: false }];
+        palette.result.open.value = true;
+        await flushPromises();
+
+        // axe waits on real timers, so each state is reached on the fake ones first.
+        vi.useRealTimers();
+        await expectAccessible(screen().get('[role="dialog"]'));
+
+        vi.useFakeTimers();
+        await input().setValue('weekend');
+        await vi.advanceTimersByTimeAsync(500);
+        await flushPromises();
+        vi.useRealTimers();
+        await expectAccessible(screen().get('[role="dialog"]'));
+    });
+
     it('asks for nothing once the box it was waiting on is emptied', async () => {
         palette.result.open.value = true;
         await flushPromises();

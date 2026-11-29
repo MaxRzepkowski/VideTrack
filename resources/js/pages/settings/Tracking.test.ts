@@ -1,5 +1,6 @@
 import { trackingSources } from '@/lib/tracking';
 import Tracking from '@/pages/settings/Tracking.vue';
+import { expectAccessible } from '@/test/axe';
 import { typePanels, useMediaTypes, userPreferences } from '@/test/factories';
 import { setPageProps, testPage } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
@@ -29,6 +30,23 @@ const shown = (wrapper: ReturnType<typeof page>, name: string) =>
     (wrapper.get(`#tracking-panel-${name}`).element as HTMLElement).style.display !== 'none';
 
 describe('Tracking', () => {
+    // Three reads of a page this size outlast the default five seconds on a machine running the whole suite.
+    it('has nothing axe finds wrong', { timeout: 20_000 }, async () => {
+        const wrapper = page();
+
+        await open(wrapper, 'views', 'movie');
+        await open(wrapper, 'views', 'book');
+        await ownSwitch(wrapper, 'views', 'book').setValue(true);
+        await expectAccessible(wrapper);
+
+        await wrapper.get('#tracking-tab-notifications').trigger('click');
+        await open(wrapper, 'notifications', 'movie');
+        await expectAccessible(wrapper);
+
+        await wrapper.get('#tracking-tab-creators').trigger('click');
+        await expectAccessible(wrapper);
+    });
+
     it('opens on the calendar and countdowns, or on the tab its address names', () => {
         expect(shown(page(), 'views')).toBe(true);
 

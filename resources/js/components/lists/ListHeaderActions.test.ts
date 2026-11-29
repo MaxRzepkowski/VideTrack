@@ -1,4 +1,5 @@
 import ListHeaderActions from '@/components/lists/ListHeaderActions.vue';
+import { expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { buttonNamed, buttonTexts, screen } from '@/test/dom';
 import { listDetails, listItemEntry, mediaSummary } from '@/test/factories';
@@ -181,6 +182,30 @@ describe("the owner's menu", () => {
     }
 
     const press = (wrapper: ReturnType<typeof actions>, label: string) => buttonNamed(wrapper, label).trigger('click');
+
+    it('has nothing axe finds wrong', async () => {
+        mounted = mount(ListHeaderActions, {
+            props: { list: ownList(), itemCount: 3, editing: false, positions: [listItemEntry()] },
+            attachTo: document.body,
+        });
+        await expectAccessible(mounted);
+
+        await mounted.get('[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' });
+        await flushPromises();
+        await expectAccessible(screen().get('[role="menu"]'));
+
+        const edit = screen()
+            .findAll('[role="menuitem"]')
+            .find((item) => item.text() === 'Edit details');
+
+        if (edit === undefined) {
+            throw new Error('No "Edit details" in the menu.');
+        }
+
+        await edit.trigger('click');
+        await flushPromises();
+        await expectAccessible(screen().get('[role="dialog"]'));
+    });
 
     it('makes a private list public, keeping its name and line', async () => {
         await press(actions(), 'Make public');

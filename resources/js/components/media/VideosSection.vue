@@ -63,15 +63,7 @@ const playing = ref<VideoData | null>(null);
                 class="border-line-subtle hover:border-brand bg-surface-raised relative aspect-video overflow-hidden rounded-xl border transition-colors duration-150"
                 @click="playing = video"
             >
-                <img
-                    v-if="still"
-                    :src="still"
-                    :alt="video.name"
-                    width="480"
-                    height="360"
-                    loading="lazy"
-                    class="absolute inset-0 h-full w-full object-cover"
-                />
+                <img v-if="still" :src="still" alt="" width="480" height="360" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
                 <!-- Thumbnail-less tiles keep the play button and the title, so
                      the grid stays one shape whatever the video sits on. -->
                 <div class="absolute inset-0 flex items-center justify-center" :class="still ? 'bg-scrim/30' : ''">

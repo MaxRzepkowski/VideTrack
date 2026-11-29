@@ -1,4 +1,5 @@
 import About from '@/pages/About.vue';
+import { expectAccessible } from '@/test/axe';
 import { setPageProps } from '@/test/page';
 import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
@@ -6,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 beforeEach(() => setPageProps({}));
 
-function about(sourceUrl = 'https://github.com/example/fork') {
+function about(sourceUrl = 'https://github.com/example/fork', stubs: Record<string, unknown> = { SectionHeading: true }) {
     setPageProps({ version: '1.2.3', sourceUrl });
 
     return mount(About, {
@@ -24,7 +25,7 @@ function about(sourceUrl = 'https://github.com/example/fork') {
                 },
             ],
         },
-        global: { stubs: { AppLayout: appLayoutStub, Head: true, SectionHeading: true } },
+        global: { stubs: { AppLayout: appLayoutStub, Head: true, ...stubs } },
     });
 }
 
@@ -47,5 +48,9 @@ describe('the about page', () => {
                 .find((anchor) => anchor.text() === 'CC0')
                 ?.attributes('href'),
         ).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        await expectAccessible(about('https://github.com/example/fork', {}));
     });
 });

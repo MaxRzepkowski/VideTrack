@@ -179,6 +179,8 @@ return [
     'percent_complete' => 'Procent ukończenia',
     'person' => 'Osoba',
     'photos' => 'Zdjęcia',
+    'photo_n_of_total' => 'Zdjęcie :n z :total',
+    'count_more_photos' => 'Jeszcze :count zdjęcie|Jeszcze :count zdjęcia|Jeszcze :count zdjęć',
     'place_of_birth' => 'Miejsce urodzenia',
     'origin' => 'Pochodzenie',
     'platforms' => 'Platformy',

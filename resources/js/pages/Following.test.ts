@@ -1,4 +1,5 @@
 import Following from '@/pages/Following.vue';
+import { expectAccessible } from '@/test/axe';
 import { openFilters } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { reloadAtOnce, sent } from '@/test/http';
@@ -129,4 +130,38 @@ describe('the filters', () => {
 
 it('points to the bell while nothing is followed', () => {
     expect(page([]).text()).toContain('Nothing followed yet. Use the bell on a title or person page.');
+});
+
+describe('the following page', () => {
+    it('has nothing axe finds wrong', async () => {
+        const following = mount(Following, {
+            props: {
+                entries: [
+                    entry('manual', { type: 'show', ref: '7', title: 'Severance', posterPath: '/poster.jpg' }),
+                    entry('via', { type: 'movie', ref: '8', title: 'Dune' }, 'Denis Villeneuve'),
+                    entry('person', { type: 'person', ref: '137427', title: 'Denis Villeneuve' }),
+                    entry('company', { type: 'company', ref: '49', title: 'HBO', extra: { kind: 'network' } }),
+                    entry('muted', { type: 'collection', ref: '119', title: 'The Lord of the Rings Collection' }),
+                ],
+                types: [
+                    { type: 'show', count: 1 },
+                    { type: 'movie', count: 1 },
+                ],
+                activeType: null,
+                kinds: [
+                    { kind: 'manual', count: 3 },
+                    { kind: 'via', count: 2 },
+                ],
+                activeKind: null,
+                pagination: { currentPage: 1, totalPages: 2, total: 30 },
+                userStates: {},
+                creatorStates: {},
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await openFilters(following);
+
+        await expectAccessible(following);
+    });
 });

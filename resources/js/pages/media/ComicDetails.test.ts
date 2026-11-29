@@ -1,11 +1,12 @@
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import ComicDetails from '@/pages/media/ComicDetails.vue';
-import { mediaDetails, useMediaTypes, type MediaDetailsFields } from '@/test/factories';
+import { expectAccessible } from '@/test/axe';
+import { mediaDetails, mediaSummary, useMediaTypes, type MediaDetailsFields } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
 import type { ComicExtra } from '@/types/extras';
 import type { MediaDetails } from '@/types/media';
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 beforeEach(() => useMediaTypes());
@@ -21,6 +22,24 @@ function page(details: MediaDetails<ComicExtra>) {
 }
 
 describe('ComicDetails', () => {
+    it('has nothing axe finds wrong', async () => {
+        const details = comic({
+            posterPath: '/saga.jpg',
+            releaseDate: '2012-03-14',
+            overview: 'Two soldiers from opposite sides of a galactic war fall in love.',
+            genres: ['Science fiction'],
+            extra: { publisher: 'Image', issues: 66, creators: ['Brian K. Vaughan', 'Fiona Staples'] },
+        });
+        const otherMedia = [
+            { relation: 'adaptation' as const, label: null, media: mediaSummary({ type: 'show', ref: '1', title: 'Saga', year: 2027 }) },
+        ];
+        const recentlyViewed = [mediaSummary({ type: 'comic', ref: '4050-1', provider: 'comicvine', title: 'Paper Girls', year: 2015 })];
+
+        const wrapper = mount(ComicDetails, { props: { comic: details, otherMedia, recentlyViewed }, global: { stubs: titlePageStubs } });
+
+        await expectAccessible(wrapper);
+    });
+
     it('chips the publisher and how many issues the volume runs to', () => {
         const chips = page(comic({ extra: { publisher: 'Image', issues: 66 } }))
             .findComponent(MediaTitleHeader)

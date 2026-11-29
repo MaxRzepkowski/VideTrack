@@ -1,4 +1,5 @@
 import UserProgress from '@/pages/users/UserProgress.vue';
+import { expectAccessible } from '@/test/axe';
 import { buttonNamed, fieldLabelled, openFilters } from '@/test/dom';
 import { episodePointer, mediaSummary, profile, upNextEntry, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
@@ -77,6 +78,35 @@ describe('the shelves', () => {
     it('says the search found nothing, or that there is nothing yet', () => {
         expect(page([], { q: 'lost' }).text()).toContain('No results for “lost”.');
         expect(page([]).text()).toContain('Nothing here yet.');
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const progress = mount(UserProgress, {
+            props: {
+                profile: profile({ memberSince: '2026-01-01' }),
+                entries: [
+                    entry('Severance', { section: 'in_progress', upNext: upNextEntry() }),
+                    entry('Dark', {
+                        section: 'in_progress',
+                        media: mediaSummary({ type: 'show', ref: 'dark', title: 'Dark', posterPath: '/dark.jpg' }),
+                        nextEpisode: episodePointer({ seasonNumber: 2, number: 4, title: 'The Travelers' }),
+                        watchedEpisodes: 11,
+                        airedEpisodes: 26,
+                    }),
+                    entry('Hades', { section: 'on_hold', media: mediaSummary({ type: 'game', ref: 'hades', title: 'Hades' }), progress: 90 }),
+                ],
+                types: [
+                    { type: 'show', count: 2 },
+                    { type: 'game', count: 1 },
+                ],
+                filters: { type: null, status: null, q: null, sort: 'activity', dir: 'asc' },
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await openFilters(progress);
+
+        await expectAccessible(progress);
     });
 });
 

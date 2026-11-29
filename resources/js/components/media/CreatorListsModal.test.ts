@@ -1,6 +1,7 @@
 import CreatorListsModal from '@/components/media/CreatorListsModal.vue';
 import { useMediaModals } from '@/composables/useMediaModals';
 import type { JsonFetchOptions } from '@/lib/http';
+import { expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { reloadAtOnce } from '@/test/http';
 import { setPageProps } from '@/test/page';
@@ -125,6 +126,21 @@ describe('CreatorListsModal', () => {
         await flushPromises();
 
         expect(writes()).toEqual([expect.objectContaining({ method: 'PUT', body: { list_ids: [4, 7] } })]);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        setPageProps({
+            userLists: [
+                { id: 4, title: 'Directors', systemKey: null, itemCount: 12 },
+                { id: 7, title: 'Actors', systemKey: null, itemCount: 30 },
+                { id: 9, title: 'Composers worth hearing again', systemKey: null, itemCount: 0 },
+                { id: 1, title: 'Backlog', systemKey: 'watchlist', itemCount: 5 },
+            ],
+        });
+        await open();
+        await answerMembership(200, [4, 9]);
+
+        await expectAccessible(screen().get('[role="dialog"]'));
     });
 
     it('says so when the lists could not be read, and stays read-only', async () => {

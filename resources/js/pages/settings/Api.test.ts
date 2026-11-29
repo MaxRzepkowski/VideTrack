@@ -1,4 +1,5 @@
 import Api from '@/pages/settings/Api.vue';
+import { expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import type { ApiTokenItem } from '@/types/generated';
 import { mount } from '@vue/test-utils';
@@ -16,6 +17,15 @@ function page(tokens: ApiTokenItem[] = [], createdToken: string | null = null, m
 }
 
 describe('the API settings page', () => {
+    it('has nothing axe finds wrong', async () => {
+        const tokens = [
+            token(),
+            token({ id: 2, name: 'Sync job', abilities: ['read', 'write'], lastUsedAt: '2026-10-09T08:00:00Z', expiresAt: '2027-01-01T00:00:00Z' }),
+        ];
+
+        await expectAccessible(page(tokens, 'plain-token-shown-once'));
+    });
+
     it('links the API reference kept with the source, in a new tab', () => {
         const link = page()
             .findAll('a')

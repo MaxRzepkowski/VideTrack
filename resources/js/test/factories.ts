@@ -9,6 +9,7 @@ import type {
     ListDetailsData,
     ListItemEntry,
     OutgoingWebhookData,
+    TaskRunItem,
     TypePanel,
     UpNextEntry,
     UserMediaState,
@@ -340,4 +341,20 @@ export function video(overrides: Partial<VideoData> = {}): VideoData {
 /** A user's profile as the user pages head it: Alex, public, nothing filled in. */
 export function profile(overrides: Partial<ProfileData> = {}): ProfileData {
     return { id: 1, name: 'Alex', username: 'alex', bio: null, avatar: null, isPrivate: false, memberSince: null, ...overrides };
+}
+
+/** A finished run of a background task: an import from Trakt that went through, this morning. */
+export function taskRun(overrides: Partial<TaskRunItem> = {}): TaskRunItem {
+    return {
+        id: 1,
+        name: 'import-trakt',
+        label: 'Import from Trakt.tv',
+        status: 'success',
+        summary: 'Processed 3 entries.',
+        errors: [],
+        details: [],
+        queuedAt: '2026-10-10T11:00:00+00:00',
+        finishedAt: '2026-10-10T11:01:00+00:00',
+        ...overrides,
+    };
 }

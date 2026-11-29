@@ -1,4 +1,5 @@
 import Notifications from '@/pages/Notifications.vue';
+import { expectAccessible } from '@/test/axe';
 import { notificationEntry } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { NotificationEntry } from '@/types/notifications';
@@ -132,5 +133,27 @@ describe('Notifications', () => {
         await wrapper.find('button[aria-label="Next"]').trigger('click');
 
         expect(get).toHaveBeenCalledWith('/notifications.index', { page: 2 }, expect.anything());
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = mount(Notifications, {
+            props: {
+                entries: [
+                    notification(),
+                    notification({
+                        id: 'n2',
+                        event: 'date_changed',
+                        label: 'New release date',
+                        facts: [],
+                        change: { from: 'Nov 25', to: 'Nov 24, 2026' },
+                    }),
+                    notification({ id: 'n3', readAt: '2026-10-09T13:00:00+00:00', createdAt: '2026-10-08T09:00:00+00:00', imagePath: null }),
+                ],
+                pagination: { currentPage: 1, totalPages: 3, total: 50, perPage: 20 },
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await expectAccessible(wrapper);
     });
 });

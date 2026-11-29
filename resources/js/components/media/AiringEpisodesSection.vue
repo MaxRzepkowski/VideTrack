@@ -95,7 +95,7 @@ function isBlurred(episode: MediaSummary): boolean {
                                 :src="image"
                                 :srcset="mediaImageSrcSet(stillPath(episode), [342, 500])"
                                 sizes="(min-width: 640px) 340px, 100vw"
-                                alt=""
+                                :alt="episode.title"
                                 width="500"
                                 height="281"
                                 loading="lazy"
@@ -103,6 +103,8 @@ function isBlurred(episode: MediaSummary): boolean {
                             />
                             <div
                                 v-else
+                                role="img"
+                                :aria-label="episode.title"
                                 class="absolute inset-0"
                                 style="background: linear-gradient(135deg, var(--color-surface-raised), var(--color-line))"
                             ></div>

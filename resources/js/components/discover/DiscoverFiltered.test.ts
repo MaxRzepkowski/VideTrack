@@ -3,6 +3,8 @@ import DiscoverFilters from '@/components/discover/DiscoverFilters.vue';
 import MediaCardSkeleton from '@/components/media/MediaCardSkeleton.vue';
 import Pagination from '@/components/Pagination.vue';
 import SortControl from '@/components/SortControl.vue';
+import { expectAccessible } from '@/test/axe';
+import { screen } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { nth } from '@/test/lists';
 import type { DiscoverActiveFilters, DiscoverFilter } from '@/types/media';
@@ -82,6 +84,59 @@ beforeEach(() => {
 afterEach(() => wrapper.unmount());
 
 describe('DiscoverFiltered', () => {
+    it('has nothing axe finds wrong', async () => {
+        const years: DiscoverFilter = {
+            key: 'years',
+            label: 'Years',
+            kind: 'range',
+            options: [],
+            default: null,
+            unavailable: false,
+            open: true,
+            rangeMin: 1950,
+            rangeMax: 2027,
+        };
+        const country: DiscoverFilter = {
+            key: 'country',
+            label: 'Country',
+            kind: 'select',
+            options: [
+                { value: 'US', label: 'United States' },
+                { value: 'PL', label: 'Poland' },
+            ],
+            default: null,
+            unavailable: false,
+            open: true,
+            rangeMin: null,
+            rangeMax: null,
+        };
+        wrapper = mount(DiscoverFiltered, {
+            props: {
+                type: 'show',
+                availableTypes: ['show', 'movie'],
+                trending: [],
+                popular: [],
+                upcoming: [],
+                filters: [...filters, years, country],
+                activeFilters: { genres: ['18'], years: { from: 2000, to: null } },
+                filterCount: 2,
+                filteredItems: [
+                    mediaSummary({ type: 'show', ref: '1396', title: 'Breaking Bad', year: 2008, posterPath: '/bb.jpg', communityRating: 8.9 }),
+                    mediaSummary({ type: 'show', ref: '1399', title: 'Game of Thrones', year: 2011 }),
+                ],
+                filteredPagination: { currentPage: 1, totalPages: 3, total: 60 },
+                failed: false,
+            },
+            attachTo: document.body,
+        });
+
+        await expectAccessible(wrapper);
+
+        await wrapper.get('button[aria-expanded]').trigger('click');
+
+        await expectAccessible(screen().get('[role="dialog"]'));
+    });
+
     it('splits a directional sort into an axis and a direction, and joins them back', async () => {
         render();
         const sort = wrapper.findComponent(SortControl);

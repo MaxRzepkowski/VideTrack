@@ -261,7 +261,7 @@ function submit(): void {
                             <button type="button" class="text-brand-soft text-sm font-medium hover:underline" @click="fileInput?.click()">
                                 {{ trans('import.browse_files') }}
                             </button>
-                            <input ref="fileInput" type="file" class="hidden" :accept="source.accept ?? undefined" @change="pickFile" />
+                            <input ref="fileInput" type="file" hidden :accept="source.accept ?? undefined" @change="pickFile" />
                             <p class="text-ink-muted text-sm">{{ trans('import.maximum_file_size', { size: String(props.maxFileMegabytes) }) }}</p>
                             <InputError :message="form.errors.file" />
                         </div>

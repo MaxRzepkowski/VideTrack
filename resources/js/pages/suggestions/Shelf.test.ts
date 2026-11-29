@@ -3,6 +3,8 @@ import SortControl from '@/components/SortControl.vue';
 import SubjectCard from '@/components/suggestions/SubjectCard.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import Shelf from '@/pages/suggestions/Shelf.vue';
+import { expectAccessible } from '@/test/axe';
+import { openFilters } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { appLayoutStub } from '@/test/stubs';
@@ -20,13 +22,19 @@ beforeEach(() => {
     setPageProps({});
 });
 
-function page(given: {
-    subject?: OpenedSubject | null;
-    subjects?: SuggestionSubject[] | null;
-    suggestions?: Suggestion[];
-    origins?: SuggestionOrigin[];
-    decades?: { decade: number; count: number }[];
-}) {
+/** The toolbar drawn as its slots and the cards as stubs, unless a test wants them drawn. */
+const shallowParts = { PageToolbar: { template: '<div><slot name="search" /><slot name="filters" /><slot name="sort" /></div>' }, MediaCard: true };
+
+function page(
+    given: {
+        subject?: OpenedSubject | null;
+        subjects?: SuggestionSubject[] | null;
+        suggestions?: Suggestion[];
+        origins?: SuggestionOrigin[];
+        decades?: { decade: number; count: number }[];
+    },
+    parts: Record<string, unknown> = shallowParts,
+) {
     return mount(Shelf, {
         props: {
             shelf: { key: 'missing-from-collections', title: 'Missing from collections', description: 'Parts you have not seen.' },
@@ -43,9 +51,8 @@ function page(given: {
         global: {
             stubs: {
                 AppLayout: appLayoutStub,
-                PageToolbar: { template: '<div><slot name="search" /><slot name="filters" /><slot name="sort" /></div>' },
-                MediaCard: true,
                 Head: true,
+                ...parts,
             },
         },
     });
@@ -166,5 +173,33 @@ describe('a kind of suggestion', () => {
             ['/suggestions.show/missing-from-collections', { type: 'movie' }],
             ['/suggestions.subject/missing-from-collections/tmdb-10', { type: 'movie' }],
         ]);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const ways = {
+            origins: [{ key: 'listed', label: 'On a list', count: 4 }],
+            decades: [
+                { decade: 2020, count: 5 },
+                { decade: 1980, count: 2 },
+            ],
+        };
+        const subjects = page({ subjects: [saga, { ...saga, key: 'tmdb-11', title: 'The Other Saga', posterPath: null }], ...ways }, {});
+        const titles = page(
+            {
+                subject: opened,
+                suggestions: [
+                    { media: mediaSummary({ ref: '2', title: 'Part Two', posterPath: '/two.jpg' }), reason: ['The Saga', '1 of 3 watched'] },
+                    { media: mediaSummary({ ref: '3', title: 'Part Three' }), reason: ['The Saga'] },
+                ],
+                ...ways,
+            },
+            {},
+        );
+
+        await openFilters(subjects);
+        await openFilters(titles);
+
+        await expectAccessible(subjects);
+        await expectAccessible(titles);
     });
 });

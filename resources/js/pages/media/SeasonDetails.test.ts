@@ -4,13 +4,14 @@ import NeighbourArrow from '@/components/media/NeighbourArrow.vue';
 import SpoilerBlur from '@/components/media/SpoilerBlur.vue';
 import UserRatingBadge from '@/components/media/UserRatingBadge.vue';
 import SeasonDetails from '@/pages/media/SeasonDetails.vue';
-import { mediaDetails, mediaSummary, useMediaTypes, userState, type MediaDetailsFields } from '@/test/factories';
+import { expectAccessible } from '@/test/axe';
+import { credit, mediaDetails, mediaSummary, useMediaTypes, userState, type MediaDetailsFields } from '@/test/factories';
 import { nth } from '@/test/lists';
 import { setPageProps, setPreferences } from '@/test/page';
 import { titlePageStubs } from '@/test/stubs';
 import type { SeasonExtra } from '@/types/extras';
 import type { MediaDetails, MediaSummary } from '@/types/media';
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 beforeEach(() => useMediaTypes());
@@ -46,6 +47,32 @@ function page(details: MediaDetails<SeasonExtra> = season(), props: { totalRunti
 const protectSpoilers = () => setPreferences({ spoiler_protection: true });
 
 describe('the episodes', () => {
+    it('has nothing axe finds wrong', async () => {
+        setPageProps({ userStates: { 'episode:95396:1:1': userState({ watched: true, plays: 1, rating: 9 }) } });
+        const details = season({
+            year: 2022,
+            posterPath: '/season-1.jpg',
+            releaseDate: '2022-02-18',
+            overview: 'Mark leads a team whose memories have been surgically divided.',
+            cast: [credit({ personRef: '1', name: 'Adam Scott', role: 'Mark Scout', profilePath: '/adam.jpg', episodeCount: 9 })],
+            children: [GOOD_NEWS, HALF_LOOP, episode(9, { releaseDate: '2022-04-08', extra: { runtime: 40, episodeType: 'finale' } })],
+            extra: { prevSeason: { ref: '95396:0', number: 0, title: 'Specials' }, nextSeason: { ref: '95396:2', number: 2, title: 'Season 2' } },
+        });
+
+        const wrapper = mount(SeasonDetails, {
+            props: {
+                season: details,
+                totalRuntime: 480,
+                watchProviders: { region: 'US', link: null, stream: [{ name: 'Apple TV+', logoPath: '/apple.png' }], free: [], rent: [], buy: [] },
+                episodeTimes: { 1: '2022-02-19T02:00:00Z' },
+                playLink: { url: 'https://app.plex.tv/season/1', app: 'Plex', wholeShow: false, opensBeside: true },
+            },
+            global: { stubs: titlePageStubs },
+        });
+
+        await expectAccessible(wrapper);
+    });
+
     it("codes each episode by the season's number and links it to its page", () => {
         const wrapper = page();
 

@@ -1,6 +1,7 @@
 import ListsModal from '@/components/media/ListsModal.vue';
 import { absorbUserStates } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
+import { expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { answerWith, landed, reloadAtOnce, sent } from '@/test/http';
@@ -76,6 +77,21 @@ describe('ListsModal', () => {
             { url: '/ui.lists.store', method: 'POST', body: { title: 'Rainy days' } },
             { url: '/ui.media.lists.update/movie/949', method: 'PUT', body: { list_ids: [7, 12] } },
         ]);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        setPageProps({
+            userLists: [
+                { id: 1, title: 'Backlog', systemKey: 'watchlist', itemCount: 40 },
+                { id: 4, title: 'Weekend', systemKey: null, itemCount: 2 },
+                { id: 7, title: 'Classics', systemKey: null, itemCount: 9 },
+                { id: 8, title: 'Films to watch with the whole family on a rainy afternoon', systemKey: null, itemCount: 0 },
+            ],
+        });
+        absorbUserStates({ 'movie:949': userState({ listIds: [1, 7] }) });
+        await open();
+
+        await expectAccessible(screen().get('[role="dialog"]'));
     });
 
     it('is closed until a title asks for it', () => {

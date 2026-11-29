@@ -12,3 +12,6 @@ export const titlePageStubs = { TitlePageLayout: false, AppLayout: appLayoutStub
 
 /** A settings page: the app's frame and the settings frame inside it, both drawn as what they hold. */
 export const settingsPageStubs = { AppLayout: appLayoutStub, SettingsLayout: appLayoutStub };
+
+/** Inertia's `<Link>` as the plain link it renders, its address on it: no visit, nothing to wire. */
+export const linkStub = { props: ['href'], template: '<a :href="href"><slot /></a>' };

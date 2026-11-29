@@ -1,4 +1,6 @@
 import AppModal from '@/components/modal/AppModal.vue';
+import { expectAccessible } from '@/test/axe';
+import { screen } from '@/test/dom';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
@@ -9,6 +11,19 @@ function modal(slots: Record<string, string>, size?: 'base' | 'confirm') {
 const dialog = () => document.querySelector<HTMLElement>('[role=dialog]')!;
 
 describe('AppModal', () => {
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = modal({
+            leading: '<img src="/poster.jpg" alt="" width="40" height="60" loading="lazy">',
+            meta: '<span>Movie</span><span>2021</span>',
+            default: '<p>Body</p><button type="button">Mark as watched</button>',
+        });
+        await flushPromises();
+
+        await expectAccessible(screen().get('[role="dialog"]'));
+
+        wrapper.unmount();
+    });
+
     it('heads with the title and its facts, which describe the dialog, over the body', async () => {
         const wrapper = modal({ meta: '<span>Watched</span>', default: '<p>Body</p>' });
         await flushPromises();

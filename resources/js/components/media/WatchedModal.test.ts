@@ -1,6 +1,7 @@
 import WatchedModal from '@/components/media/WatchedModal.vue';
 import { absorbUserStates } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
+import { expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { buttonNamed, buttonTexts, screen } from '@/test/dom';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
@@ -385,6 +386,41 @@ describe('a status already on', () => {
         await button('Drop this title').trigger('click');
 
         expect(writes()[0]).toMatchObject({ body: { status: 'dropped', amount: null, dropped_at: 'now' } });
+    });
+});
+
+describe('what axe reads', () => {
+    it('has nothing axe finds wrong', async () => {
+        // A show in its second run, halfway through, with the runs behind it: progress, the action and every row under it.
+        history.cycles = [
+            {
+                number: 2,
+                plays: 4,
+                isActive: true,
+                canCancel: true,
+                startedAt: '2026-09-15T20:00:00Z',
+                watchedEpisodes: 4,
+                airedEpisodes: 9,
+                completed: false,
+                firstPlayAt: null,
+                lastPlayAt: null,
+            },
+            {
+                number: 1,
+                plays: 9,
+                isActive: false,
+                canCancel: false,
+                startedAt: null,
+                watchedEpisodes: 9,
+                airedEpisodes: 9,
+                completed: true,
+                firstPlayAt: null,
+                lastPlayAt: null,
+            },
+        ];
+        await open(show, { status: 'in_progress', watchedEpisodes: 4, airedEpisodes: 9, plays: 13, cycle: 2 });
+
+        await expectAccessible(screen().get('[role="dialog"]'));
     });
 });
 

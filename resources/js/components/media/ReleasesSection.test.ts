@@ -1,4 +1,5 @@
 import ReleasesSection from '@/components/media/ReleasesSection.vue';
+import { expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
 import type { ReleaseEntry } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -91,6 +92,27 @@ describe('the tiles', () => {
 });
 
 describe('the dialog', () => {
+    it('has nothing axe finds wrong', async () => {
+        const page = section([
+            release('DE', 'premiere', '2024-02-15', 'Berlinale'),
+            release('US', 'limited', '2024-02-23'),
+            release('US', 'theatrical', '2024-03-01'),
+            release('GB', 'theatrical', '2024-03-01'),
+            release('PL', 'theatrical', '2024-03-08'),
+            release('JP', 'theatrical', '2024-04-12', 'IMAX'),
+            release('US', 'digital', '2024-04-16'),
+            release('GB', 'digital', '2024-04-22'),
+            release('US', 'disc', '2024-05-14', '4K Blu-ray'),
+            release('US', 'tv', '2026-01-01'),
+        ]);
+
+        await expectAccessible(page);
+
+        await openTile(page, 'Premiere');
+
+        await expectAccessible(screen().get('[role="dialog"]'));
+    });
+
     it('opens on the tile it was opened from', async () => {
         const page = section([release('US', 'premiere', '2024-02-15'), release('GB', 'digital', '2024-04-16')]);
 

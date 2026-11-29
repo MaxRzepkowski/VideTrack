@@ -3,9 +3,11 @@ import MediaTypeBadge from '@/components/media/MediaTypeBadge.vue';
 import SortControl from '@/components/SortControl.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import Countdowns from '@/pages/Countdowns.vue';
+import { expectAccessible } from '@/test/axe';
+import { openFilters } from '@/test/dom';
 import { useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
-import { appLayoutStub } from '@/test/stubs';
+import { appLayoutStub, linkStub } from '@/test/stubs';
 import type { EventCountdown, EventEntry, TypeCount } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -45,7 +47,7 @@ function page(entries: EventCountdown[] = [], types: TypeCount[] = []) {
                 AppLayout: appLayoutStub,
                 PageToolbar: { template: '<div><slot name="search" /><slot name="filters" /><slot name="sort" /></div>' },
                 Head: true,
-                Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
+                Link: linkStub,
             },
         },
     });
@@ -91,5 +93,27 @@ describe('Countdowns', () => {
                 .findAll('option')
                 .map((option) => option.text()),
         ).toEqual(['All (7)', 'Movie (3)', 'TV (2)', 'Event (2)']);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = mount(Countdowns, {
+            props: {
+                entries: [
+                    countdown(show('1', '2026-10-10T11:30:00Z', '2026-10-10T12:30:00Z')),
+                    countdown(show('2', '2026-10-11T12:00:00Z', '2026-10-11T13:00:00Z')),
+                ],
+                types: [
+                    { type: 'movie', count: 3 },
+                    { type: 'event', count: 2 },
+                ],
+                filters: { type: null, q: null, sort: 'premiere', dir: 'asc' },
+                pagination: { currentPage: 1, totalPages: 3, total: 50 },
+            },
+            global: { stubs: { AppLayout: appLayoutStub, Head: true, Link: linkStub } },
+        });
+
+        await openFilters(wrapper);
+
+        await expectAccessible(wrapper);
     });
 });

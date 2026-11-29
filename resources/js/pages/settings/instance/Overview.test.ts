@@ -1,4 +1,5 @@
 import Overview from '@/pages/settings/instance/Overview.vue';
+import { expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -13,6 +14,31 @@ function page(props: InstanceType<typeof Overview>['$props']) {
 }
 
 describe('Overview', () => {
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = page({
+            attention: [
+                {
+                    level: 'problem',
+                    title: 'The scheduler is not running',
+                    details: [
+                        { text: 'Nothing refreshes and no notifications or digests go out.', moments: {} },
+                        { text: 'Restart the container.', moments: {} },
+                    ],
+                    since: '2026-10-10T11:00:00+00:00',
+                },
+                {
+                    level: 'warning',
+                    title: 'TMDB refuses the key',
+                    details: [{ text: 'Answered 401 at :time.', moments: { time: '2026-10-08T10:30:00Z' } }],
+                    since: '2026-10-08T10:30:00+00:00',
+                },
+            ],
+            checkedAt: '2026-10-10T11:52:00+00:00',
+        });
+
+        await expectAccessible(wrapper);
+    });
+
     it('lists what needs the admin, with what to do', () => {
         const text = page({
             attention: [

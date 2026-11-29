@@ -4,11 +4,12 @@ import CreatorActions from '@/components/creators/CreatorActions.vue';
 import PersonWork from '@/components/creators/PersonWork.vue';
 import DetailsModal from '@/components/media/DetailsModal.vue';
 import CreatorPage from '@/pages/media/CreatorPage.vue';
-import { useMediaTypes } from '@/test/factories';
+import { expectAccessible } from '@/test/axe';
+import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { nth } from '@/test/lists';
 import { appLayoutStub } from '@/test/stubs';
 import type { CompanyDetails, PersonDetails } from '@/types/media';
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const keanu: PersonDetails = {
@@ -54,6 +55,62 @@ beforeEach(() => {
 });
 
 describe('CreatorPage', () => {
+    it('has nothing axe finds wrong', async () => {
+        const film = (ref: string, title: string, year: number) =>
+            mediaSummary({ ref, title, year, posterPath: `/${ref}.jpg`, communityRating: 7.9 });
+        const person = mount(CreatorPage, {
+            props: {
+                provider: 'tmdb',
+                kind: 'person',
+                creator: {
+                    ...keanu,
+                    profilePath: '/keanu.jpg',
+                    biography: 'Keanu Charles Reeves is a Canadian actor.',
+                    photos: ['/keanu.jpg', '/keanu-2.jpg'],
+                    externalLinks: { imdb: 'https://www.imdb.example/name/nm0000206', homepage: 'https://keanu.example' },
+                    credits: [
+                        { media: film('603', 'The Matrix', 1999), department: 'acting', role: 'Neo', popularity: 90 },
+                        { media: film('245891', 'John Wick', 2014), department: 'acting', role: 'John Wick', popularity: 80 },
+                        {
+                            media: mediaSummary({ type: 'show', ref: '1', title: 'Swedish Dicks', year: 2016 }),
+                            department: 'production',
+                            role: 'Executive Producer',
+                            popularity: 5,
+                        },
+                    ],
+                },
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+        const network = mount(CreatorPage, {
+            props: {
+                provider: 'tmdb',
+                kind: 'network',
+                creator: {
+                    ...hbo,
+                    logoPath: '/hbo.png',
+                    description: 'An American pay television network.',
+                    founded: '1972-11-08',
+                    parentName: 'Warner Bros. Discovery',
+                    parentRef: '3',
+                    externalLinks: { homepage: 'https://hbo.example' },
+                    credits: [
+                        {
+                            media: mediaSummary({ type: 'show', ref: '1399', title: 'Game of Thrones', year: 2011 }),
+                            role: 'network',
+                            category: 'show',
+                        },
+                        { media: mediaSummary({ type: 'show', ref: '1396', title: 'The Wire', year: 2002 }), role: 'network', category: 'show' },
+                    ],
+                },
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await expectAccessible(person);
+        await expectAccessible(network);
+    });
+
     it("shows a person's facts with their age, and their work below", () => {
         const wrapper = render({ kind: 'person', creator: keanu });
 

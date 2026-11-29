@@ -1,4 +1,5 @@
 import ListDetails from '@/pages/lists/ListDetails.vue';
+import { expectAccessible } from '@/test/axe';
 import { buttonNamed, nthLabelled, openFilters } from '@/test/dom';
 import { listDetails, listItemEntry, mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { answerWith, refusal, reloadAtOnce, sent } from '@/test/http';
@@ -172,5 +173,45 @@ describe('editing the list', () => {
         expect(sent).toEqual([{ url: '/ui.lists.items.reorder/12', method: 'PUT', body: { item_ids: [1, 3, 2] } }]);
         expect(editedCards(list)).toEqual(titled('Dune', 'Alien', 'Heat'));
         expect(error).toHaveBeenCalledWith('This list changed elsewhere.');
+    });
+});
+
+describe('a list page', () => {
+    it('has nothing axe finds wrong', async () => {
+        const items = [
+            listItemEntry({ id: 1, mediaItemId: 1, media: mediaSummary({ ref: '1', title: 'Dune', posterPath: '/dune.jpg', year: 2021 }) }),
+            listItemEntry({
+                id: 2,
+                mediaItemId: 2,
+                media: mediaSummary({ type: 'show', ref: '2', title: 'Severance', posterPath: '/severance.jpg' }),
+            }),
+            ALIEN,
+        ];
+        setPageProps({ userStates: { 'movie:1': userState({ watched: true, plays: 1, rating: 8 }) } });
+        const wrapper = mount(ListDetails, {
+            props: {
+                list: listDetails({
+                    description: 'Films for a slow weekend.',
+                    isPublic: true,
+                    backdropPath: '/backdrop.jpg',
+                    posters: ['/dune.jpg', '/severance.jpg'],
+                }),
+                items,
+                stats: {
+                    ...STATS,
+                    types: [
+                        { type: 'movie', count: 2 },
+                        { type: 'show', count: 1 },
+                    ],
+                    trackableCount: 3,
+                    completedCount: 1,
+                    inProgressCount: 1,
+                },
+                collectionOverview: null,
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await expectAccessible(wrapper);
     });
 });

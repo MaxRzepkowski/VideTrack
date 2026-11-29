@@ -1,4 +1,6 @@
 import ChannelKindDialog from '@/components/settings/channels/ChannelKindDialog.vue';
+import { expectAccessible } from '@/test/axe';
+import { buttonNamed, screen } from '@/test/dom';
 import { channelKind } from '@/test/factories';
 import type { ChannelKindData } from '@/types/generated';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -28,6 +30,17 @@ function mountDialog() {
 }
 
 describe('ChannelKindDialog', () => {
+    it('has nothing axe finds wrong', async () => {
+        const dialog = mountDialog();
+        await flushPromises();
+
+        await buttonNamed(screen(), 'Show all 3 services').trigger('click');
+
+        await expectAccessible(screen().get('[role="dialog"]'));
+
+        dialog.unmount();
+    });
+
     it('opens on the popular services, each a tile with its logo over its name', async () => {
         const dialog = mountDialog();
         await flushPromises();

@@ -1,5 +1,6 @@
 import Search from '@/pages/media/Search.vue';
-import { useMediaTypes } from '@/test/factories';
+import { expectAccessible } from '@/test/axe';
+import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -25,6 +26,36 @@ beforeEach(() => {
 });
 
 describe('Search', () => {
+    it('has nothing axe finds wrong', async () => {
+        const results = [
+            mediaSummary({ ref: '603', title: 'The Matrix', year: 1999, posterPath: '/matrix.jpg', communityRating: 8.2 }),
+            mediaSummary({ type: 'show', ref: '1399', title: 'Game of Thrones', year: 2011 }),
+            mediaSummary({
+                type: 'person',
+                ref: '6384',
+                title: 'Keanu Reeves',
+                posterPath: '/keanu.jpg',
+                year: null,
+                extra: { knownForDepartment: 'acting', knownFor: ['The Matrix'] },
+            }),
+            mediaSummary({ type: 'company', ref: '49', title: 'HBO', year: null, extra: { kind: 'network' } }),
+            mediaSummary({
+                type: 'collection',
+                ref: '2344',
+                title: 'The Matrix Collection',
+                year: null,
+                posterPath: '/saga.jpg',
+                extra: { itemCount: 4 },
+            }),
+        ];
+        const wrapper = mount(Search, {
+            props: { query: 'matrix', scope: 'tmdb', scopes: SCOPES, results, unavailable: false },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await expectAccessible(wrapper);
+    });
+
     it('takes the cursor as it opens', () => {
         const wrapper = page();
 

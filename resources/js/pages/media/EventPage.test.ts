@@ -1,6 +1,7 @@
 import type { JsonFetchOptions } from '@/lib/http';
 import EventPage from '@/pages/media/EventPage.vue';
-import { useMediaTypes } from '@/test/factories';
+import { expectAccessible } from '@/test/axe';
+import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { EventPage as EventPageData } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
@@ -47,6 +48,26 @@ beforeEach(() => {
 });
 
 describe('EventPage', () => {
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = page({
+            event: {
+                provider: 'igdb',
+                ref: '6045',
+                name: 'Summer Game Fest 2026',
+                startsAt: '2026-10-10T11:30:00Z',
+                endsAt: '2026-10-10T13:30:00Z',
+                liveStreamUrl: 'https://www.youtube.com/watch?v=sgf',
+                logoPath: '/sgf.png',
+            },
+            titles: [
+                mediaSummary({ type: 'game', ref: '1', provider: 'igdb', title: 'Marathon', posterPath: '/marathon.jpg', releaseDate: '2026-11-30' }),
+                mediaSummary({ type: 'game', ref: '2', provider: 'igdb', title: 'Hollow Knight: Silksong', year: 2025 }),
+            ],
+        });
+
+        await expectAccessible(wrapper);
+    });
+
     it('says when it runs, where it streams and in whose zone it is timed', () => {
         const wrapper = page();
 

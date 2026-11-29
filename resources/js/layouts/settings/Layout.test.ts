@@ -1,4 +1,5 @@
 import SettingsLayout from '@/layouts/settings/Layout.vue';
+import { expectAccessible } from '@/test/axe';
 import { testPage } from '@/test/page';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -17,5 +18,14 @@ describe('settings Layout', () => {
         await nextTick();
 
         expect(current()).toEqual(['Tracking']);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        testPage.url = '/settings.preferences.edit';
+        const wrapper = mount(SettingsLayout, {
+            slots: { default: '<h2>Preferences</h2><label for="language">Language</label><select id="language"><option>English</option></select>' },
+        });
+
+        await expectAccessible(wrapper);
     });
 });

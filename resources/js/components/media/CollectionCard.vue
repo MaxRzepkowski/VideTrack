@@ -48,7 +48,12 @@ const subtitle = computed(() => {
                         loading="lazy"
                         class="h-full w-full object-cover"
                     />
-                    <div v-else class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br">
+                    <div
+                        v-else
+                        role="img"
+                        :aria-label="collection.title"
+                        class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br"
+                    >
                         <Layers class="text-ink-muted size-10" />
                     </div>
                     <div
