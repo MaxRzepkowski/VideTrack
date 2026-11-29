@@ -1,11 +1,7 @@
 import VideosSection from '@/components/media/VideosSection.vue';
-import type { VideoData } from '@/types/media';
+import { video } from '@/test/factories';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-
-function video(overrides: Partial<VideoData>): VideoData {
-    return { key: 'k', site: 'YouTube', type: 'Trailer', name: 'Trailer', official: true, publishedAt: null, ...overrides };
-}
 
 const titles = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('img').map((image) => image.attributes('alt'));
 

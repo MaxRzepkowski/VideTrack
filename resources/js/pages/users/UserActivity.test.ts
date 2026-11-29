@@ -1,7 +1,7 @@
 import ActivityPanel from '@/components/users/ActivityPanel.vue';
 import UserActivity from '@/pages/users/UserActivity.vue';
 import { answerConfirm } from '@/test/confirm';
-import { mediaSummary, useMediaTypes } from '@/test/factories';
+import { mediaSummary, profile, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { ActivityEntry, ActivityFilters } from '@/types/media';
 import { flushPromises, shallowMount } from '@vue/test-utils';
@@ -42,7 +42,7 @@ function page(panel: 'history' | 'ratings' | 'favorites') {
     return shallowMount(UserActivity, {
         props: {
             panel,
-            profile: { id: 1, name: 'Alex', username: 'alex', bio: null, avatar: null, isPrivate: false, memberSince: '2026-01-01' },
+            profile: profile({ memberSince: '2026-01-01' }),
             isOwner: true,
             entries: [entry],
             pagination: null,

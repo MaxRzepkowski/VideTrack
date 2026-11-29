@@ -1,0 +1,109 @@
+import UserProgress from '@/pages/users/UserProgress.vue';
+import { buttonNamed, fieldLabelled, openFilters } from '@/test/dom';
+import { episodePointer, mediaSummary, profile, upNextEntry, useMediaTypes } from '@/test/factories';
+import { appLayoutStub } from '@/test/stubs';
+import type { ProgressEntry } from '@/types/media';
+import { router } from '@inertiajs/vue3';
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+
+type Filters = InstanceType<typeof UserProgress>['$props']['filters'];
+
+let get: MockInstance<typeof router.get>;
+
+beforeEach(() => {
+    useMediaTypes();
+    get = vi.spyOn(router, 'get').mockImplementation(() => undefined);
+});
+
+/** Where each control change went, and with which query. */
+const visits = () => get.mock.calls.map(([url, params]) => ({ url, params }));
+
+const entry = (title: string, fields: Partial<ProgressEntry> = {}): ProgressEntry => ({
+    id: null,
+    at: null,
+    media: mediaSummary({ type: 'show', ref: title, title }),
+    ...fields,
+});
+
+function page(entries: ProgressEntry[], filters: Partial<Filters> = {}): VueWrapper {
+    return mount(UserProgress, {
+        props: { profile: profile(), entries, types: [], filters: { type: null, status: null, q: null, sort: 'activity', dir: 'asc', ...filters } },
+        global: {
+            stubs: {
+                AppLayout: appLayoutStub,
+                UserHeader: true,
+                // The cards have tests of their own; here they are the title in their place.
+                MediaCard: { props: ['media', 'subtitle'], template: '<article>{{ media.title }} {{ (subtitle ?? []).join(" ") }}</article>' },
+                UpNextCard: { props: ['entry'], template: '<article>Up next: {{ entry.show.title }}</article>' },
+            },
+        },
+    });
+}
+
+describe('the shelves', () => {
+    it('shows what is under way first and what is on hold after it, each under its heading', () => {
+        const progress = page([entry('Dark', { section: 'on_hold' }), entry('Severance', { section: 'in_progress' })]);
+
+        expect(progress.findAll('h2').map((heading) => heading.text())).toEqual(['In progress', 'On hold']);
+        expect(progress.findAll('article').map((card) => card.text())).toEqual(['Severance', 'Dark']);
+    });
+
+    it('needs no heading while nothing is on hold', () => {
+        expect(page([entry('Severance')]).findAll('h2')).toHaveLength(0);
+    });
+
+    it('lets a show in the middle ride on its Up Next card', () => {
+        expect(
+            page([entry('Severance', { upNext: upNextEntry() })])
+                .find('article')
+                .text(),
+        ).toBe('Up next: Severance');
+    });
+
+    it('names the episode a show is up to and how far through it is', () => {
+        const progress = page([
+            entry('Dark', {
+                nextEpisode: episodePointer({ seasonNumber: 2, number: 4, title: 'The Travelers' }),
+                watchedEpisodes: 11,
+                airedEpisodes: 26,
+            }),
+        ]);
+
+        expect(progress.find('article').text()).toBe('Dark S02E04 The Travelers');
+        expect(progress.find('[role="progressbar"]').attributes('aria-valuetext')).toBe('11 of 26 episodes watched');
+    });
+
+    it('says the search found nothing, or that there is nothing yet', () => {
+        expect(page([], { q: 'lost' }).text()).toContain('No results for “lost”.');
+        expect(page([]).text()).toContain('Nothing here yet.');
+    });
+});
+
+describe('the controls', () => {
+    it('narrow to one shelf with a visit, keeping what else was chosen', async () => {
+        const progress = page([entry('Dark')], { type: 'show', q: 'dar' });
+
+        await openFilters(progress);
+        await fieldLabelled(progress, 'Status').setValue('on_hold');
+
+        expect(visits()).toEqual([{ url: '/users.progress/alex', params: { type: 'show', status: 'on_hold', q: 'dar' } }]);
+    });
+
+    it('send a sort only when it is not the default, with its direction', async () => {
+        const progress = page([entry('Dark')]);
+
+        await progress.find('select[aria-label="Sort"]').setValue('remaining');
+
+        expect(visits()).toEqual([{ url: '/users.progress/alex', params: { sort: 'remaining' } }]);
+    });
+
+    it('clear the filters but leave the search as it was', async () => {
+        const progress = page([entry('Dark')], { type: 'game', status: 'on_hold', q: 'dar' });
+
+        await openFilters(progress);
+        await buttonNamed(progress, 'Clear filters').trigger('click');
+
+        expect(visits()).toEqual([{ url: '/users.progress/alex', params: { q: 'dar' } }]);
+    });
+});

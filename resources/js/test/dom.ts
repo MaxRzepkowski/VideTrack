@@ -42,3 +42,14 @@ export function nthLabelled(root: VueWrapper | DOMWrapper<Element>, label: strin
 
     return found;
 }
+
+/** The form control under the label whose caption is `caption` (a select, a date, a box), failing the test by name when there is none. */
+export function fieldLabelled(root: VueWrapper | DOMWrapper<Element>, caption: string): DOMWrapper<Element> {
+    const label = root.findAll('label').find((candidate) => candidate.find('span').exists() && candidate.find('span').text() === caption);
+
+    if (label === undefined) {
+        throw new Error(`No field labelled "${caption}".`);
+    }
+
+    return label.find('select, input');
+}
