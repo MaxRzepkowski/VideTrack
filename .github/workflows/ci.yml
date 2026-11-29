@@ -79,8 +79,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # Each published platform is started on a runner of its own architecture,
+  # so an arm64 image that builds but does not start fails here, before a
+  # release ships it.
   smoke:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    name: smoke (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -105,10 +117,11 @@ jobs:
           load: true
           tags: videtrack:ci
           build-args: APP_VERSION=ci-${{ github.sha }}
-          # One cache per image shape: an amd64-only export under the name the
-          # multi-arch builds use would replace theirs and drop the arm64 layers.
-          cache-from: type=gha,scope=prod-amd64
-          cache-to: type=gha,scope=prod-amd64,mode=max
+          # One cache per image shape: a single-platform export under the name
+          # the multi-arch builds use would replace theirs and drop the other
+          # platform's layers.
+          cache-from: type=gha,scope=prod-${{ matrix.arch }}
+          cache-to: type=gha,scope=prod-${{ matrix.arch }},mode=max
 
       - name: Fresh start
         run: scripts/smoke.sh videtrack:ci
@@ -154,4 +167,5 @@ jobs:
           cache-from: |
             type=gha,scope=prod-multiarch
             type=gha,scope=prod-amd64
+            type=gha,scope=prod-arm64
           cache-to: type=gha,scope=prod-multiarch,mode=max
