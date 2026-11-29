@@ -1,19 +1,30 @@
 import MediaStatusPanel from '@/components/media/MediaStatusPanel.vue';
+import { useMediaModals } from '@/composables/useMediaModals';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
+import { reloadAtOnce, sent } from '@/test/http';
 import { setPageProps } from '@/test/page';
 import type { PlayLink, UserMediaState } from '@/types/generated';
-import { mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-beforeEach(() => useMediaTypes());
+vi.mock('@/lib/http', () => import('@/test/http'));
+
+beforeEach(() => {
+    useMediaTypes();
+    reloadAtOnce();
+});
+
+afterEach(() => useMediaModals().close());
 
 /** The first row's words, for a title of this type in this state. */
 function statusRow(type: string, state: Partial<UserMediaState>): string {
+    return card(type, state).find('button').text();
+}
+
+function card(type: string, state: Partial<UserMediaState>) {
     setPageProps({ userLists: [{ id: 5, systemKey: 'watchlist', itemCount: 0 }], userStates: { [`${type}:1`]: userState(state) } });
 
-    return mount(MediaStatusPanel, { props: { media: mediaSummary({ type, ref: '1' }) } })
-        .find('button')
-        .text();
+    return mount(MediaStatusPanel, { props: { media: mediaSummary({ type, ref: '1' }) } });
 }
 
 describe('MediaStatusPanel', () => {
@@ -27,6 +38,63 @@ describe('MediaStatusPanel', () => {
     it('reads as its action while nothing is set, and as the backlog once it is on it', () => {
         expect(statusRow('movie', {})).toContain('Mark as watched');
         expect(statusRow('movie', { listIds: [5] })).toContain('Backlog');
+    });
+
+    it('names a reading in progress for a book, and a hold that came from the show', () => {
+        expect(statusRow('book', { status: 'in_progress', progress: 40 })).toContain('Reading');
+        expect(statusRow('season', { status: 'on_hold', statusInherited: true })).toContain('On hold with the show');
+    });
+
+    it('names the cycle a show is in once it has been started over', () => {
+        expect(statusRow('show', { watchedEpisodes: 3, airedEpisodes: 10, cycle: 2 })).toContain('Cycle 2');
+        expect(statusRow('show', { watchedEpisodes: 3, airedEpisodes: 10, cycle: 1 })).not.toContain('Cycle');
+    });
+
+    it('shows the date of a single viewing, and how many there were once there are more', () => {
+        expect(statusRow('movie', { watched: true, plays: 1, watchedAt: '2026-10-01T20:00:00Z' })).toContain('Oct 1, 2026');
+        expect(statusRow('movie', { watched: true, plays: 2, completedCycles: 2, watchedAt: '2026-10-01T20:00:00Z' })).toContain('2 plays');
+    });
+
+    it('keeps the hours sunk into a dropped game beside it, and when it was dropped', () => {
+        const row = statusRow('game', { status: 'dropped', droppedAmount: 150, droppedAt: '2026-09-20T18:00:00Z' });
+
+        expect(row).toContain('Dropped');
+        expect(row).toContain('2.5h');
+        expect(row).toContain('Sep 20, 2026');
+    });
+
+    it('counts the episodes of a show under way', () => {
+        expect(card('show', { watchedEpisodes: 3, airedEpisodes: 10 }).text()).toContain('3 of 10 episodes watched');
+    });
+
+    it('offers to change a status that is set, and reads as its action while none is', () => {
+        expect(statusRow('movie', { watched: true })).toContain('Change status');
+        expect(statusRow('movie', {})).not.toContain('Change status');
+    });
+
+    it('asks the dialog to open on the view of the status the title has', async () => {
+        await card('game', { status: 'dropped' }).find('button').trigger('click');
+
+        expect(useMediaModals().modals.watchedTab).toBe('dropped');
+    });
+
+    it('marks an untouched title watched now on a right-click, and leaves a watched one alone', async () => {
+        await card('movie', {}).find('button').trigger('contextmenu');
+        await flushPromises();
+
+        expect(sent).toEqual([
+            {
+                url: '/ui.media.plays.store/movie/1',
+                method: 'POST',
+                body: { watched_at: 'now', amount: null, new_attempt: false, merge_hours: true },
+            },
+        ]);
+
+        sent.splice(0);
+        await card('movie', { watched: true, plays: 1 }).find('button').trigger('contextmenu');
+        await flushPromises();
+
+        expect(sent).toEqual([]);
     });
 
     it('leaves the play button out without a link', () => {

@@ -7,7 +7,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/http', () => ({ jsonFetch: vi.fn() }));
-vi.mock('@/composables/useConfirm', () => ({ confirm: vi.fn(() => Promise.resolve(true)) }));
+vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
 const fetchMock = vi.mocked(jsonFetch);
 

@@ -9,6 +9,8 @@ import { parseAll } from 'laravel-vue-i18n/loader';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { createApp } from 'vue';
+import { answerConfirm } from './confirm';
+import { resetHttp } from './http';
 import { resetPage, testPage } from './page';
 import { route } from './route';
 
@@ -64,6 +66,9 @@ const FROZEN_NOW = new Date('2026-10-10T12:00:00Z');
 beforeEach(() => {
     vi.useFakeTimers({ now: FROZEN_NOW, toFake: ['Date'] });
     resetPage();
+    // The stand-ins a test may mock in start each test over: nothing sent, the user going ahead.
+    resetHttp();
+    answerConfirm.mockReset();
     vueWarnings.length = 0;
 });
 

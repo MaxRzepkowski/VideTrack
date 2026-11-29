@@ -5,7 +5,7 @@ import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/composables/useConfirm', () => ({ confirm: vi.fn(() => Promise.resolve(true)) }));
+vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
 function page(identities: LinkedIdentity[] = []) {
     setPageProps({

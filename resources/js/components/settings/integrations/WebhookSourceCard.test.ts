@@ -1,35 +1,17 @@
 import WebhookSourceCard from '@/components/settings/integrations/WebhookSourceCard.vue';
-import type { ScrobbleSourceData, WebhookEndpointData } from '@/types/integrations';
+import { scrobbleSource, webhookEndpoint } from '@/test/factories';
+import type { ScrobbleSourceData } from '@/types/integrations';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-function endpoint(id: number): WebhookEndpointData {
-    return {
-        id,
-        label: null,
-        enabled: true,
-        serverUsername: null,
-        url: `https://example.test/hooks/${id}`,
-        loopback: false,
-        lastReceivedAt: null,
-        lastError: null,
-        deliveries: [],
-    };
-}
-
-function source(endpoints: number, endpointLimit = 3): ScrobbleSourceData {
-    return {
-        code: 'jellyfin',
-        name: 'Jellyfin',
-        description: 'What you finish on your Jellyfin server.',
-        notice: null,
-        instructions: [],
-        canTest: false,
+const source = (endpoints: number, endpointLimit = 3): ScrobbleSourceData =>
+    scrobbleSource({
         endpointLimit,
-        endpoints: Array.from({ length: endpoints }, (_, index) => endpoint(index + 1)),
-    };
-}
+        endpoints: Array.from({ length: endpoints }, (_, index) =>
+            webhookEndpoint({ id: index + 1, url: `https://example.test/hooks/${index + 1}` }),
+        ),
+    });
 
 const mountCard = (data: ScrobbleSourceData) =>
     mount(WebhookSourceCard, { props: { source: data }, global: { stubs: { WebhookEndpointPanel: true } } });

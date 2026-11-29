@@ -1,6 +1,7 @@
 import type { Creator } from '@/composables/useCreatorActions';
 import { useEntityFollow } from '@/composables/useEntityFollow';
 import type { JsonFetchOptions } from '@/lib/http';
+import { reloadAtOnce } from '@/test/http';
 import { nth } from '@/test/lists';
 import { setPageProps } from '@/test/page';
 import { router } from '@inertiajs/vue3';
@@ -27,7 +28,7 @@ const network: Creator = { kind: 'network', provider: 'tmdb', ref: '49' };
 beforeEach(() => {
     calls.length = 0;
     status = 200;
-    vi.spyOn(router, 'reload').mockImplementation(((options: { onFinish: () => void }) => options.onFinish()) as never);
+    reloadAtOnce();
 });
 
 describe('useEntityFollow', () => {
