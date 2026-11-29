@@ -1,5 +1,5 @@
 import NotificationDetails from '@/pages/NotificationDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, notificationEntry, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { NotificationEntry } from '@/types/notifications';
@@ -65,7 +65,7 @@ describe('NotificationDetails', () => {
         expect(card.props('cornerBadge')).toBe('S01E02');
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         useMediaTypes();
         const wrapper = mount(NotificationDetails, {
             props: {

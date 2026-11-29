@@ -1,6 +1,6 @@
 import DetailsModal from '@/components/media/DetailsModal.vue';
 import RefreshButton from '@/components/media/RefreshButton.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { nth } from '@/test/lists';
 import type { CreatorLink, KeywordData } from '@/types/media';
@@ -130,7 +130,7 @@ describe('DetailsModal', () => {
         expect(links()).toEqual([]);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         wrapper = mount(DetailsModal, {
             props: {
                 title: 'Details',

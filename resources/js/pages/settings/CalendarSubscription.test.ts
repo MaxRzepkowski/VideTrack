@@ -1,5 +1,5 @@
 import CalendarSubscription from '@/pages/settings/CalendarSubscription.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { useMediaTypes } from '@/test/factories';
 import { settingsPageStubs } from '@/test/stubs';
@@ -26,7 +26,7 @@ function card() {
 const address = (wrapper: ReturnType<typeof card>, id: string) => (wrapper.get(`#${id}`).element as HTMLInputElement).value;
 
 describe('CalendarSubscription', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         await expectAccessible(card());
     });
 

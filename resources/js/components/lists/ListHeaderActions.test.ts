@@ -1,5 +1,5 @@
 import ListHeaderActions from '@/components/lists/ListHeaderActions.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { buttonNamed, buttonTexts, screen } from '@/test/dom';
 import { listDetails, listItemEntry, mediaSummary } from '@/test/factories';
@@ -183,7 +183,7 @@ describe("the owner's menu", () => {
 
     const press = (wrapper: ReturnType<typeof actions>, label: string) => buttonNamed(wrapper, label).trigger('click');
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         mounted = mount(ListHeaderActions, {
             props: { list: ownList(), itemCount: 3, editing: false, positions: [listItemEntry()] },
             attachTo: document.body,

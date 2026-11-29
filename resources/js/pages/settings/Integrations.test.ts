@@ -1,5 +1,5 @@
 import Integrations from '@/pages/settings/Integrations.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed } from '@/test/dom';
 import { credentialField, scrobbleSource, webhookEndpoint } from '@/test/factories';
 import { settingsPageStubs } from '@/test/stubs';
@@ -76,7 +76,7 @@ const sections = (wrapper: ReturnType<typeof mountPage>) =>
     }));
 
 describe('Integrations', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const jellyfin = scrobbleSource({
             description: 'What you finish on your Jellyfin server.',
             instructions: [

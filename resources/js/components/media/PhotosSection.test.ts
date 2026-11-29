@@ -1,5 +1,5 @@
 import PhotosSection from '@/components/media/PhotosSection.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
 import { nth } from '@/test/lists';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -103,7 +103,7 @@ describe('the gallery', () => {
         expect(galleryImages()).toEqual([expect.stringContaining('/p0.jpg'), expect.stringContaining('/p1.jpg')]);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = section({ backdrops: paths('b', 12), posters: paths('p', 8), logos: paths('l', 3) });
 
         await expectAccessible(wrapper);

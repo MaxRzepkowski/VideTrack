@@ -1,5 +1,5 @@
 import CertificationModal from '@/components/media/CertificationModal.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import type { CertificationRow } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -67,7 +67,7 @@ describe('CertificationModal', () => {
         expect(screen().findAll('li .text-base')).toHaveLength(1);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const pegi = { src: '/images/age-ratings/pegi/18.png', width: 425, height: 519 };
 
         wrapper = mount(CertificationModal, {

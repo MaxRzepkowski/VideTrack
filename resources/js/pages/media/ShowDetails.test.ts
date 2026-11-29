@@ -2,7 +2,7 @@ import MediaCard from '@/components/media/MediaCard.vue';
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import ShowDetails from '@/pages/media/ShowDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { chipLabels, detailValue } from '@/test/details';
 import { credit, mediaDetails, mediaSummary, useMediaTypes, video, type MediaDetailsFields } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
@@ -86,7 +86,7 @@ describe('the header', () => {
 });
 
 describe('the page body', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const episode = (number: number, releaseDate: string) =>
             mediaSummary({
                 type: 'episode',

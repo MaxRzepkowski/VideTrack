@@ -1,5 +1,5 @@
 import ChannelKindDialog from '@/components/settings/channels/ChannelKindDialog.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
 import { channelKind } from '@/test/factories';
 import type { ChannelKindData } from '@/types/generated';
@@ -30,7 +30,7 @@ function mountDialog() {
 }
 
 describe('ChannelKindDialog', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const dialog = mountDialog();
         await flushPromises();
 

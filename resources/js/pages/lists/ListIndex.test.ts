@@ -1,6 +1,6 @@
 import ListCardFooter from '@/components/lists/ListCardFooter.vue';
 import ListIndex from '@/pages/lists/ListIndex.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, buttonTexts, nthLabelled, screen } from '@/test/dom';
 import { profile } from '@/test/factories';
 import { answerWith, refusal, reloadAtOnce, sent } from '@/test/http';
@@ -205,7 +205,7 @@ describe('making a list', () => {
 });
 
 describe('the lists page', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const posters = ['/a.jpg', '/b.jpg', '/c.jpg'].map((path) => ({ path, logo: false }));
 
         await expectAccessible(page([{ ...BACKLOG, posterPaths: posters }, { ...WEEKEND, isPublic: true, posterPaths: posters }, ANIME]));

@@ -1,6 +1,6 @@
 import { jsonFetch } from '@/lib/http';
 import Maintenance from '@/pages/settings/instance/Maintenance.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import type { MaintenanceCheckEntry } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
@@ -39,7 +39,7 @@ describe('Maintenance', () => {
         vi.mocked(jsonFetch).mockReset();
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = page([
             check({
                 lines: [

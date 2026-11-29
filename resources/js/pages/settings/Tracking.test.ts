@@ -1,6 +1,6 @@
 import { trackingSources } from '@/lib/tracking';
 import Tracking from '@/pages/settings/Tracking.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { typePanels, useMediaTypes, userPreferences } from '@/test/factories';
 import { setPageProps, testPage } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
@@ -30,8 +30,7 @@ const shown = (wrapper: ReturnType<typeof page>, name: string) =>
     (wrapper.get(`#tracking-panel-${name}`).element as HTMLElement).style.display !== 'none';
 
 describe('Tracking', () => {
-    // Three reads of a page this size outlast the default five seconds on a machine running the whole suite.
-    it('has nothing axe finds wrong', { timeout: 20_000 }, async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = page();
 
         await open(wrapper, 'views', 'movie');

@@ -1,5 +1,5 @@
 import VideosSection from '@/components/media/VideosSection.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonTexts, screen } from '@/test/dom';
 import { video } from '@/test/factories';
 import { nth } from '@/test/lists';
@@ -43,7 +43,7 @@ describe('VideosSection', () => {
         expect(titles(wrapper)).toEqual(['A clip']);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = mount(VideosSection, {
             props: {
                 videos: [

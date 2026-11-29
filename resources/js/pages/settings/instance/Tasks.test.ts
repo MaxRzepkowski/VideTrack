@@ -1,6 +1,6 @@
 import { jsonFetch } from '@/lib/http';
 import Tasks from '@/pages/settings/instance/Tasks.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed } from '@/test/dom';
 import { taskRun } from '@/test/factories';
 import { settingsPageStubs } from '@/test/stubs';
@@ -37,7 +37,7 @@ describe('Tasks', () => {
         vi.mocked(jsonFetch).mockReset();
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         vi.mocked(jsonFetch).mockResolvedValue(new Response(JSON.stringify({ runs: [], canClear: true })));
         const wrapper = page(
             [

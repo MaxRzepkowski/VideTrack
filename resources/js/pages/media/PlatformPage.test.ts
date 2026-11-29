@@ -1,5 +1,5 @@
 import PlatformPage from '@/pages/media/PlatformPage.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
@@ -33,7 +33,7 @@ function page(upcoming = [game('Coming')], topRated = [game('Best')]) {
 beforeEach(() => useMediaTypes());
 
 describe('PlatformPage', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = mount(PlatformPage, {
             props: {
                 provider: 'igdb',

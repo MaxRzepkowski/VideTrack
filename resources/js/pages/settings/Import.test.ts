@@ -1,5 +1,5 @@
 import Import from '@/pages/settings/Import.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { credentialField } from '@/test/factories';
 import { answerWith, sent } from '@/test/http';
 import { settingsPageStubs } from '@/test/stubs';
@@ -73,7 +73,7 @@ const ticked = (wrapper: Awaited<ReturnType<typeof analyzed>>) =>
         .map((label) => [label.find('span.text-ink').text(), label.find('[role="checkbox"]').attributes('data-state')]);
 
 describe('Import', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         answer = { ...manifest([true, false, true]), lists: [{ id: 'l1', name: 'Rainy days', itemCount: 4, isPublic: false }] };
         const noted: ImportSourceDef = {
             ...source,

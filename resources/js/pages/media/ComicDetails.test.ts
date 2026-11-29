@@ -1,7 +1,7 @@
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import ComicDetails from '@/pages/media/ComicDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaDetails, mediaSummary, useMediaTypes, type MediaDetailsFields } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
 import type { ComicExtra } from '@/types/extras';
@@ -22,7 +22,7 @@ function page(details: MediaDetails<ComicExtra>) {
 }
 
 describe('ComicDetails', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const details = comic({
             posterPath: '/saga.jpg',
             releaseDate: '2012-03-14',

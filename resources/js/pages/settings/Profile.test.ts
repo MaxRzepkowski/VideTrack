@@ -1,5 +1,5 @@
 import Profile from '@/pages/settings/Profile.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
@@ -38,7 +38,7 @@ function signedIn(passwordSignIn = true, profile: { bio?: string; avatar?: strin
 const button = (wrapper: ReturnType<typeof page>, text: string) => wrapper.findAll('button').find((candidate) => candidate.text() === text);
 
 describe('Profile', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         signedIn(true, { bio: 'Films on Sundays.', avatar: '/storage/avatars/ada.png' });
         const wrapper = page();
 

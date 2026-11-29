@@ -5,7 +5,7 @@ import OverviewSection from '@/components/media/OverviewSection.vue';
 import RecommendationsBand from '@/components/media/RecommendationsBand.vue';
 import RelatedTitles from '@/components/media/RelatedTitles.vue';
 import MangaDetails from '@/pages/media/MangaDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { detailValue } from '@/test/details';
 import { mediaDetails, mediaSummary, useMediaTypes } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
@@ -32,7 +32,7 @@ function rows(extra: Partial<MediaDetails<MangaExtra>['extra']>): DetailRow[] {
 beforeEach(() => useMediaTypes());
 
 describe('MangaDetails', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const details = mediaDetails<MangaExtra>({
             type: 'manga',
             ref: '23390',

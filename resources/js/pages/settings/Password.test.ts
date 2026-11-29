@@ -1,5 +1,5 @@
 import Password from '@/pages/settings/Password.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
@@ -17,7 +17,7 @@ function page() {
 const button = (wrapper: ReturnType<typeof page>, text: string) => wrapper.findAll('button').find((candidate) => candidate.text() === text);
 
 describe('Password', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = page();
 
         await wrapper.find('#current_password').setValue('old-secret');

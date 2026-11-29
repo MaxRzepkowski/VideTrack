@@ -1,7 +1,7 @@
 import { useCommandPalette } from '@/composables/useCommandPalette';
 import { useMediaModals } from '@/composables/useMediaModals';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { withSetup } from '@/test/withSetup';
@@ -104,7 +104,7 @@ describe('AppLayout', () => {
         wrapper.unmount();
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         setPageProps({ unreadNotifications: 3, version: '1.2.3', sourceUrl: 'https://github.com/example/fork' });
         // In the document, as the app draws it: the frame holds the page's one <main>.
         const wrapper = mount(AppLayout, { slots: { default: '<h1>Page</h1><p>What the page holds.</p>' }, attachTo: document.body });

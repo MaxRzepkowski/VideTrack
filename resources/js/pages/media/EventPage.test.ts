@@ -1,6 +1,6 @@
 import type { JsonFetchOptions } from '@/lib/http';
 import EventPage from '@/pages/media/EventPage.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { EventPage as EventPageData } from '@/types/generated';
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 describe('EventPage', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = page({
             event: {
                 provider: 'igdb',

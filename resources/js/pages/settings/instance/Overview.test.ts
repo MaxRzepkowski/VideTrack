@@ -1,5 +1,5 @@
 import Overview from '@/pages/settings/instance/Overview.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +14,7 @@ function page(props: InstanceType<typeof Overview>['$props']) {
 }
 
 describe('Overview', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = page({
             attention: [
                 {

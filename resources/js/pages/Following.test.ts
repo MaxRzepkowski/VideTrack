@@ -1,5 +1,5 @@
 import Following from '@/pages/Following.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { openFilters } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { reloadAtOnce, sent } from '@/test/http';
@@ -133,7 +133,7 @@ it('points to the bell while nothing is followed', () => {
 });
 
 describe('the following page', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const following = mount(Following, {
             props: {
                 entries: [

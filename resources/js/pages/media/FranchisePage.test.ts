@@ -1,6 +1,6 @@
 import SortControl from '@/components/SortControl.vue';
 import FranchisePage from '@/pages/media/FranchisePage.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
@@ -26,7 +26,7 @@ function page(series = [game('Resident Evil', '1996-03-22', 8.8), game('Resident
 beforeEach(() => useMediaTypes());
 
 describe('FranchisePage', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = mount(FranchisePage, {
             props: {
                 provider: 'igdb',

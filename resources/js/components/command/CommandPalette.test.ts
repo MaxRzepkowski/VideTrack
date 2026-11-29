@@ -1,7 +1,7 @@
 import CommandPalette from '@/components/command/CommandPalette.vue';
 import { useCommandPalette } from '@/composables/useCommandPalette';
 import type { PaletteItem } from '@/lib/commands';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
@@ -46,7 +46,7 @@ afterEach(() => {
 const input = () => new DOMWrapper(document.body).find('input');
 
 describe('CommandPalette', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         useMediaTypes();
         titles = [
             { type: 'movie', ref: '438631', provider: 'tmdb', title: 'Dune', year: 2021, posterPath: '/dune.jpg' },

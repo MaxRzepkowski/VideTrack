@@ -1,5 +1,5 @@
 import MediaHero from '@/components/media/MediaHero.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { video } from '@/test/factories';
 import type { VideoData } from '@/types/media';
@@ -45,7 +45,7 @@ describe('MediaHero', () => {
         expect(await playTrailer(hero({ videos: [clip('clip', 'Clip', true)] }))).toContain('clip');
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const page = hero({ backdropPath: '/dune.jpg', videos: [clip('clip', 'Clip', true), clip('official', 'Trailer', true)] });
 
         await expectAccessible(page);

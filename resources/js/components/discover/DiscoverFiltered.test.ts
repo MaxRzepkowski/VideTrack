@@ -3,7 +3,7 @@ import DiscoverFilters from '@/components/discover/DiscoverFilters.vue';
 import MediaCardSkeleton from '@/components/media/MediaCardSkeleton.vue';
 import Pagination from '@/components/Pagination.vue';
 import SortControl from '@/components/SortControl.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { nth } from '@/test/lists';
@@ -84,7 +84,7 @@ beforeEach(() => {
 afterEach(() => wrapper.unmount());
 
 describe('DiscoverFiltered', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const years: DiscoverFilter = {
             key: 'years',
             label: 'Years',

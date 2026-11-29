@@ -4,7 +4,7 @@ import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import RecommendationsBand from '@/components/media/RecommendationsBand.vue';
 import BookDetails from '@/pages/media/BookDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { credit, mediaDetails, mediaSummary, useMediaTypes } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
 import type { BookExtra } from '@/types/extras';
@@ -33,7 +33,7 @@ function render(props: {
 beforeEach(() => useMediaTypes());
 
 describe('BookDetails', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const details = mediaDetails<BookExtra>({
             type: 'book',
             ref: '2459845',

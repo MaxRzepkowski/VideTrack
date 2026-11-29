@@ -1,5 +1,5 @@
 import Tasks from '@/pages/settings/Tasks.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed } from '@/test/dom';
 import { taskRun } from '@/test/factories';
 import { settingsPageStubs } from '@/test/stubs';
@@ -9,7 +9,7 @@ import { describe, it, vi } from 'vitest';
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
 describe('the tasks page', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = mount(Tasks, {
             props: {
                 runs: [

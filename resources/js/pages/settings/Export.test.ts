@@ -1,5 +1,5 @@
 import Export from '@/pages/settings/Export.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import type { ExportShelf } from '@/types/generated';
 import { mount } from '@vue/test-utils';
@@ -30,7 +30,7 @@ const downloads = (wrapper: ReturnType<typeof page>) =>
         .filter(([, href]) => href?.startsWith('/settings.export.download'));
 
 describe('Export', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         await expectAccessible(page(formats));
     });
 

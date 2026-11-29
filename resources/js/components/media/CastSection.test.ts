@@ -1,6 +1,6 @@
 import CastSection from '@/components/media/CastSection.vue';
 import type { CastPerson } from '@/lib/credits';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
 import { credit } from '@/test/factories';
 import type { CollectionCredit, CreditData } from '@/types/generated';
@@ -111,7 +111,7 @@ describe('the full list', () => {
         expect(people()).toEqual(['Peter GouldWriter', 'Vince GilliganWriter']);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const cast = [
             showCredit({ profilePath: '/bryan.jpg' }),
             credit({

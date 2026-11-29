@@ -1,5 +1,5 @@
 import UserProgress from '@/pages/users/UserProgress.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, fieldLabelled, openFilters } from '@/test/dom';
 import { episodePointer, mediaSummary, profile, upNextEntry, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
@@ -80,7 +80,7 @@ describe('the shelves', () => {
         expect(page([]).text()).toContain('Nothing here yet.');
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const progress = mount(UserProgress, {
             props: {
                 profile: profile({ memberSince: '2026-01-01' }),

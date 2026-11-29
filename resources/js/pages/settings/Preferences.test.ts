@@ -1,5 +1,5 @@
 import Preferences from '@/pages/settings/Preferences.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { useMediaTypes, userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
@@ -38,7 +38,10 @@ const zoneValues = (wrapper: ReturnType<typeof page>) =>
         .map((option) => option.attributes('value'));
 
 describe('Preferences', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
+        // The runtime lists some four hundred zones, each the same kind of option: two tell axe as much, in a
+        // fraction of the time.
+        vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue(['Europe/Warsaw', 'America/New_York']);
         useMediaTypes();
         const matureContent: MatureContentOption[] = [
             { provider: 'films', types: ['movie', 'show'], levels: ['suggestive', 'adult'], level: 'suggestive' },

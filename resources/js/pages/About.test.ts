@@ -1,5 +1,5 @@
 import About from '@/pages/About.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { setPageProps } from '@/test/page';
 import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
@@ -50,7 +50,7 @@ describe('the about page', () => {
         ).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         await expectAccessible(about('https://github.com/example/fork', {}));
     });
 });

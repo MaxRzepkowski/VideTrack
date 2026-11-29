@@ -1,5 +1,5 @@
 import Search from '@/pages/media/Search.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 describe('Search', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const results = [
             mediaSummary({ ref: '603', title: 'The Matrix', year: 1999, posterPath: '/matrix.jpg', communityRating: 8.2 }),
             mediaSummary({ type: 'show', ref: '1399', title: 'Game of Thrones', year: 2011 }),

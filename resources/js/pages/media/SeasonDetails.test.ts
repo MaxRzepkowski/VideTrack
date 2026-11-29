@@ -4,7 +4,7 @@ import NeighbourArrow from '@/components/media/NeighbourArrow.vue';
 import SpoilerBlur from '@/components/media/SpoilerBlur.vue';
 import UserRatingBadge from '@/components/media/UserRatingBadge.vue';
 import SeasonDetails from '@/pages/media/SeasonDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { credit, mediaDetails, mediaSummary, useMediaTypes, userState, type MediaDetailsFields } from '@/test/factories';
 import { nth } from '@/test/lists';
 import { setPageProps, setPreferences } from '@/test/page';
@@ -47,7 +47,7 @@ function page(details: MediaDetails<SeasonExtra> = season(), props: { totalRunti
 const protectSpoilers = () => setPreferences({ spoiler_protection: true });
 
 describe('the episodes', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         setPageProps({ userStates: { 'episode:95396:1:1': userState({ watched: true, plays: 1, rating: 9 }) } });
         const details = season({
             year: 2022,

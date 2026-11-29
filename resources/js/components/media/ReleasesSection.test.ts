@@ -1,5 +1,5 @@
 import ReleasesSection from '@/components/media/ReleasesSection.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
 import type { ReleaseEntry } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -92,7 +92,7 @@ describe('the tiles', () => {
 });
 
 describe('the dialog', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const page = section([
             release('DE', 'premiere', '2024-02-15', 'Berlinale'),
             release('US', 'limited', '2024-02-23'),

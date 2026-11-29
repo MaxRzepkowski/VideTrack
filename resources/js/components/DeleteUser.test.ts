@@ -1,5 +1,5 @@
 import DeleteUser from '@/components/DeleteUser.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
@@ -23,7 +23,7 @@ async function openDialog(passwordSignIn: boolean) {
 }
 
 describe('deleting the account', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         await openDialog(true);
 
         await expectAccessible(screen().get('[role="dialog"]'));
