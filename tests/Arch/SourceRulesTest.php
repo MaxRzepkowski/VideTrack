@@ -191,3 +191,33 @@ test('PHPStan runs at its top level', function () {
     // values nobody typed (a raw row's column, an untyped closure parameter).
     expect((string) file_get_contents(dirname(__DIR__, 2).'/phpstan.neon'))->toMatch('/^\s*level:\s*(10|max)\s*$/m');
 });
+
+test('a workflow runs each action at the commit it was pinned to', function () {
+    // A tag can be moved to another commit by whoever holds the action's
+    // repository; a commit cannot. The comment names the release, so
+    // Dependabot moves the commit and the comment together.
+    $root = dirname(__DIR__, 2);
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/.github", FilesystemIterator::SKIP_DOTS));
+    $actions = 0;
+    $unpinned = [];
+
+    foreach ($files as $file) {
+        if (! in_array($file->getExtension(), ['yml', 'yaml'], true)) {
+            continue;
+        }
+
+        preg_match_all('/^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/m', (string) file_get_contents($file->getPathname()), $uses, PREG_SET_ORDER);
+
+        foreach ($uses as [, $action, $comment]) {
+            $actions++;
+
+            // A local action (./…) is code of this repository, at this commit.
+            if (! str_starts_with($action, './') && (preg_match('/@[0-9a-f]{40}$/', $action) !== 1 || preg_match('/^\s+# v?\d+(\.\d+)*$/', $comment) !== 1)) {
+                $unpinned[] = substr($file->getPathname(), strlen("{$root}/")).": {$action}{$comment}";
+            }
+        }
+    }
+
+    expect($actions)->toBeGreaterThan(0)
+        ->and($unpinned)->toBe([]);
+});
