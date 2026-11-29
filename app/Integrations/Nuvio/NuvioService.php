@@ -95,10 +95,11 @@ class NuvioService implements AuthorizesByForm, RevokesAccess
                     ...$session,
                 ],
                 accountLabel: "{$values['email']} – {$profile['name']}",
-                settings: [
+                settings: $values['history'] === '1' ? ['profile' => $profile['index']] : [
                     'profile' => $profile['index'],
-                    // From now on: the feed's position as the account is connected.
-                    'start_event_id' => $values['history'] === '1' ? null : $this->client->cursorNow($server, $session['access_token'], $profile['index']),
+                    // From now on: each feed's position as the account is connected.
+                    'start_event_id' => $this->client->cursorNow($server, $session['access_token'], $profile['index'], NuvioFeed::History),
+                    'start_progress_event_id' => $this->client->cursorNow($server, $session['access_token'], $profile['index'], NuvioFeed::Progress),
                 ],
             );
         }

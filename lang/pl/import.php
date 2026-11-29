@@ -405,7 +405,7 @@ return [
     'import_from_kavita' => 'Import z Kavity',
     'skip_kavita_no_title' => 'Seria z Kavity bez tytułu.',
     'skip_kavita_library_of_a_type_off' => 'Biblioteka Kavity „:library” pominięta: ta instancja nie śledzi tego typu.',
-    'movies_and_episodes_you_watched_in_nuvio' => 'Filmy i odcinki obejrzane w Nuvio, tak jak liczy je Nuvio: po przekroczeniu 90%.',
+    'movies_and_episodes_you_watched_in_nuvio' => 'Filmy i odcinki obejrzane w Nuvio: odtworzone co najmniej w :percent% albo oznaczone w Nuvio jako obejrzane.',
     'import_from_nuvio' => 'Import z Nuvio',
     'nuvio_signs_in_with_your_account' => 'Logowanie kontem Nuvio. Hasło służy tylko do zalogowania i nigdy nie jest zapisywane; ta instancja trzyma własną sesję, którą odłączenie kończy bez wylogowania Twoich aplikacji.',
     'your_own_nuvio_server' => 'Własny serwer Nuvio (opcjonalnie)',

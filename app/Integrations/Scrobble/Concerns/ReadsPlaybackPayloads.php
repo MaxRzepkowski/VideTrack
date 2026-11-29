@@ -4,6 +4,7 @@ namespace App\Integrations\Scrobble\Concerns;
 
 use App\Catalog\ExternalIdSource;
 use App\Integrations\EpisodeLabel;
+use App\Library\PlaybackCompletion;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -111,7 +112,7 @@ trait ReadsPlaybackPayloads
             return null;
         }
 
-        return min(100.0, round($position / $runtime * 100, 2));
+        return PlaybackCompletion::shareAt($position, $runtime);
     }
 
     /**

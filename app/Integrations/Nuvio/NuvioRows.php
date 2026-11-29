@@ -15,19 +15,25 @@ use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
+use App\Library\PlaybackCompletion;
 use App\Library\RecordKind;
 use App\Support\Payload;
 use App\Support\ServiceBusy;
+use Carbon\CarbonImmutable;
 
 /**
- * One entry of a Nuvio history as the import's row. Nuvio names a title by
- * what the add-on that played it uses: an IMDb id (Cinemeta), `tmdb:N`, or
- * `kitsu:N` from an anime add-on, which Kitsu's mappings turn into a
- * MyAnimeList entry and the anime id map into a TVDB season. Episodes keep
- * the add-on's numbering; anything else Nuvio names is reported by its id.
+ * One entry of a Nuvio history or progress as the import's row. Nuvio
+ * names a title by what the add-on that played it uses: an IMDb id
+ * (Cinemeta), `tmdb:N`, or `kitsu:N` from an anime add-on, which Kitsu's
+ * mappings turn into a MyAnimeList entry and the anime id map into a TVDB
+ * season. Episodes keep the add-on's numbering; anything else Nuvio names
+ * is reported by its id.
  */
 class NuvioRows
 {
+    /** Nuvio's own floor: a playback shorter than a minute (a trailer, an intro) is no viewing however far it went. */
+    public const SHORTEST_VIEWING_MS = 60_000;
+
     /** @var array<int, AnimeMapping|SkipRow> a Kitsu title's place, looked up once a run */
     private array $kitsu = [];
 
@@ -44,6 +50,38 @@ class NuvioRows
      */
     public function row(array $item): MediaRow|SkipRow|null
     {
+        return $this->viewing($item, Payload::epochMilliseconds($item, 'watched_at'));
+    }
+
+    /**
+     * A playback Nuvio keeps the progress of, as a viewing once it stopped
+     * past the point this instance counts as watched ({@see PlaybackCompletion})
+     * rather than Nuvio's own 90%, which an episode stopped in its credits
+     * can fall short of. Null before that point, and as for {@see row()}.
+     *
+     * @param  array<array-key, mixed>  $progress
+     *
+     * @throws AnimeListUnavailable|ServiceBusy
+     */
+    public function finishedPlayback(array $progress): MediaRow|SkipRow|null
+    {
+        $position = Payload::int($progress, 'position');
+        $duration = Payload::int($progress, 'duration');
+
+        if ($position === null || $duration === null || $duration < self::SHORTEST_VIEWING_MS || ! PlaybackCompletion::reachedAt($position, $duration)) {
+            return null;
+        }
+
+        return $this->viewing($progress, Payload::epochMilliseconds($progress, 'last_watched'));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $item
+     *
+     * @throws AnimeListUnavailable|ServiceBusy
+     */
+    private function viewing(array $item, ?CarbonImmutable $at): MediaRow|SkipRow|null
+    {
         $id = Payload::string($item, 'content_id');
 
         if ($id === null) {
@@ -51,9 +89,10 @@ class NuvioRows
         }
 
         $title = Payload::string($item, 'title') ?? $id;
-        // Nuvio records a viewing again each time playback passes its end, so a
-        // few seeks there are one viewing: weighed as a media server's log is.
-        $plays = [new ImportPlay(Payload::epochMilliseconds($item, 'watched_at'), record: RecordKind::PlaybackLog)];
+        // Nuvio records a viewing again each time playback passes its end, and
+        // its progress says the same viewing once more, so a few records close
+        // together are one viewing: weighed as a media server's log is.
+        $plays = [new ImportPlay($at, record: RecordKind::PlaybackLog)];
 
         $season = Payload::int($item, 'season');
         $episode = Payload::int($item, 'episode');

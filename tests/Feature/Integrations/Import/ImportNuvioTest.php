@@ -6,8 +6,10 @@ use App\Integrations\Connections\ConnectionStatus;
 use App\Integrations\Connections\OwnServerClient;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Nuvio\NuvioClient;
+use App\Integrations\Nuvio\NuvioRows;
 use App\Integrations\Nuvio\NuvioService;
 use App\Integrations\Nuvio\NuvioSource;
+use App\Library\PlaybackCompletion;
 use App\Models\MediaItem;
 use App\Models\ServiceConnection;
 use App\Models\User;
@@ -62,12 +64,43 @@ function nuvioItem(string $contentId, string $type, ?int $season = null, ?int $e
 }
 
 /**
- * The account's RPCs: $changes answered by the event they start after.
+ * One entry of the progress or its change feed: a playback $duration long,
+ * stopped at $position (both in milliseconds).
+ */
+function nuvioProgress(string $contentId, string $type, ?int $season, ?int $episode, int $position, int $duration = 2_400_000, string $at = '2026-10-01 20:00:00', int $event = 1, string $operation = 'upsert'): array
+{
+    return [
+        'event_id' => $event,
+        'operation' => $operation,
+        'progress_key' => $season === null ? $contentId : "{$contentId}_s{$season}e{$episode}",
+        'content_id' => $contentId,
+        'content_type' => $type,
+        'video_id' => $season === null ? $contentId : "{$contentId}:{$season}:{$episode}",
+        'season' => $season,
+        'episode' => $episode,
+        'position' => $position,
+        'duration' => $duration,
+        'last_watched' => (int) (strtotime($at.' UTC') * 1000),
+    ];
+}
+
+/** Where a playback $duration long counts as watched, as this instance sets it, or $short percent before it. */
+function completionPoint(int $duration = 2_400_000, int $short = 0): int
+{
+    return intdiv($duration * (PlaybackCompletion::threshold() - $short), 100);
+}
+
+/**
+ * The account's RPCs: $changes and $progressChanges answered by the event
+ * they start after, $progress filtered as Nuvio documents it (last played
+ * after the moment asked, up to the limit).
  *
  * @param  array<int, list<array<string, mixed>>>  $changes
  * @param  list<list<array<string, mixed>>>  $history
+ * @param  list<array<string, mixed>>  $progress
+ * @param  array<int, list<array<string, mixed>>>  $progressChanges
  */
-function nuvioFakes(array $changes = [], array $history = [], int $cursor = 40): array
+function nuvioFakes(array $changes = [], array $history = [], int $cursor = 40, array $progress = [], array $progressChanges = [], int $progressCursor = 70): array
 {
     return [
         'api.nuvio.tv/auth/v1/token?grant_type=password' => Http::response(nuvioSession()),
@@ -79,6 +112,13 @@ function nuvioFakes(array $changes = [], array $history = [], int $cursor = 40):
         'api.nuvio.tv/rest/v1/rpc/sync_get_watched_items_delta_cursor' => Http::response((string) $cursor, 200, ['Content-Type' => 'application/json']),
         'api.nuvio.tv/rest/v1/rpc/sync_pull_watched_items' => fn (Request $request) => Http::response($history[$request['p_page'] - 1] ?? []),
         'api.nuvio.tv/rest/v1/rpc/sync_pull_watched_items_delta' => fn (Request $request) => Http::response($changes[$request['p_since_event_id']] ?? []),
+        'api.nuvio.tv/rest/v1/rpc/sync_get_watch_progress_delta_cursor' => Http::response((string) $progressCursor, 200, ['Content-Type' => 'application/json']),
+        'api.nuvio.tv/rest/v1/rpc/sync_pull_watch_progress' => fn (Request $request) => Http::response(array_slice(
+            array_values(array_filter($progress, fn (array $entry) => $entry['last_watched'] > $request['p_since_last_watched'])),
+            0,
+            $request['p_limit'],
+        )),
+        'api.nuvio.tv/rest/v1/rpc/sync_pull_watch_progress_delta' => fn (Request $request) => Http::response($progressChanges[$request['p_since_event_id']] ?? []),
         ...providerDictionaryFakes(),
     ];
 }
@@ -135,7 +175,7 @@ test('a wrong e-mail or password is asked about once', function () {
     expect(requestsTo('/auth/v1/token'))->toBe(1);
 });
 
-test('connecting keeps a session of its own, never the password, and starts from now unless the history is asked for', function (string $history, ?int $start) {
+test('connecting keeps a session of its own, never the password, and starts from now unless the history is asked for', function (string $history, ?int $start, ?int $progressStart) {
     Http::fake(nuvioFakes(cursor: 40));
     $user = User::factory()->create();
 
@@ -153,15 +193,17 @@ test('connecting keeps a session of its own, never the password, and starts from
         ->and($connection->credentials)->not->toHaveKey('password')
         ->and($connection->credential('key'))->toBeNull()
         ->and($connection->setting('profile'))->toBe('2')
-        ->and($connection->setting('start_event_id'))->toBe($start === null ? null : (string) $start);
+        ->and($connection->setting('start_event_id'))->toBe($start === null ? null : (string) $start)
+        ->and($connection->setting('start_progress_event_id'))->toBe($progressStart === null ? null : (string) $progressStart);
 
-    // The feed's position is asked of the profile picked.
+    // Each feed's position is asked of the profile picked.
     if ($start !== null) {
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sync_get_watched_items_delta_cursor') && $request['p_profile_id'] === 2);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sync_get_watch_progress_delta_cursor') && $request['p_profile_id'] === 2);
     }
 })->with([
-    'from now' => ['', 40],
-    'the whole history' => ['1', null],
+    'from now' => ['', 40, 70],
+    'the whole history' => ['1', null, null],
 ]);
 
 test('a run from now reads the changes since connecting and keeps where it stopped', function () {
@@ -186,21 +228,26 @@ test('a run from now reads the changes since connecting and keeps where it stopp
         ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 2)->id)->exists())->toBeFalse()
         ->and($user->plays()->count())->toBe(2)
         ->and($run->errors)->toContain('Fullmetal Alchemist S01E01: Nuvio names it mal:5114, which this instance cannot place.')
-        ->and($connection->refresh()->state)->toBe(['event_id' => 45])
+        ->and($connection->refresh()->state)->toBe(['event_id' => 45, 'progress_event_id' => 70])
         ->and(rpcCalls('sync_pull_watched_items'))->toBe(0);
 });
 
-test('the next run asks only for what changed after the last event, and an empty answer is one request', function () {
+test('the next run asks only for what changed after the last events, and an empty answer is one request a feed', function () {
     Http::fake(nuvioFakes());
-    $connection = nuvioConnection(User::factory()->create(), attributes: ['state' => ['event_id' => 45]]);
+    $connection = nuvioConnection(User::factory()->create(), attributes: ['state' => ['event_id' => 45, 'progress_event_id' => 72]]);
 
     runConnectionImport($connection, NuvioSource::CODE);
 
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sync_pull_watched_items_delta')
         && $request->data() === ['p_profile_id' => 1, 'p_since_event_id' => 45, 'p_limit' => NuvioClient::CHANGES_PAGE]);
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sync_pull_watch_progress_delta')
+        && $request->data() === ['p_profile_id' => 1, 'p_since_event_id' => 72, 'p_limit' => NuvioClient::CHANGES_PAGE]);
 
     expect(rpcCalls('sync_pull_watched_items_delta'))->toBe(1)
-        ->and($connection->refresh()->state)->toBe(['event_id' => 45]);
+        ->and(rpcCalls('sync_pull_watch_progress_delta'))->toBe(1)
+        ->and(rpcCalls('sync_get_watch_progress_delta_cursor'))->toBe(0)
+        ->and(rpcCalls('sync_pull_watch_progress'))->toBe(0)
+        ->and($connection->refresh()->state)->toBe(['event_id' => 45, 'progress_event_id' => 72]);
 });
 
 test('a full page of changes asks for the next one', function () {
@@ -211,7 +258,7 @@ test('a full page of changes asks for the next one', function () {
     runConnectionImport($connection, NuvioSource::CODE);
 
     expect(rpcCalls('sync_pull_watched_items_delta'))->toBe(2)
-        ->and($connection->refresh()->state)->toBe(['event_id' => NuvioClient::CHANGES_PAGE + 1]);
+        ->and($connection->refresh()->state)->toBe(['event_id' => NuvioClient::CHANGES_PAGE + 1, 'progress_event_id' => 70]);
 });
 
 test('the whole history comes in page by page, then what changed while it was read', function () {
@@ -231,7 +278,7 @@ test('the whole history comes in page by page, then what changed while it was re
         ->and($user->plays()->where('media_item_id', $matrix->id)->count())->toBe(1)
         ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 1)->id)->count())->toBe(1)
         ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 2)->id)->count())->toBe(1)
-        ->and($connection->refresh()->state)->toBe(['event_id' => 41]);
+        ->and($connection->refresh()->state)->toBe(['event_id' => 41, 'progress_event_id' => 70]);
 
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sync_pull_watched_items')
         && $request->data() === ['p_profile_id' => 1, 'p_page' => 1, 'p_page_size' => NuvioClient::HISTORY_PAGE]);
@@ -323,6 +370,7 @@ test('an own Nuvio server is found by the key it announces, and kept with it', f
         'nuvio.lan:8080/auth/v1/logout*' => Http::response(null, 204),
         'nuvio.lan:8080/rest/v1/rpc/sync_pull_profiles' => Http::response([['profile_index' => 1, 'name' => 'Main']]),
         'nuvio.lan:8080/rest/v1/rpc/sync_get_watched_items_delta_cursor' => Http::response('3', 200, ['Content-Type' => 'application/json']),
+        'nuvio.lan:8080/rest/v1/rpc/sync_get_watch_progress_delta_cursor' => Http::response('5', 200, ['Content-Type' => 'application/json']),
     ]);
     $user = User::factory()->create();
 
@@ -415,10 +463,10 @@ test('an anime film is placed by its own IMDb id; a Kitsu id with no title is re
         ->and($run->errors)->toContain('Gone S01E01: Kitsu holds no title under this id, so it cannot be placed.');
 });
 
-test('a cursor Nuvio answers in a shape it does not document stops the connect, rather than reading from the start', function () {
+test('a cursor Nuvio answers in a shape it does not document stops the connect, rather than reading from the start', function (string $function) {
     Http::fake([
         ...nuvioFakes(),
-        'api.nuvio.tv/rest/v1/rpc/sync_get_watched_items_delta_cursor' => Http::response(['cursor' => 40]),
+        "api.nuvio.tv/rest/v1/rpc/{$function}" => Http::response(['cursor' => 40]),
     ]);
     $user = User::factory()->create();
 
@@ -430,7 +478,7 @@ test('a cursor Nuvio answers in a shape it does not document stops the connect, 
     // Not connected: the session made for it is ended too.
     expect($user->serviceConnections()->exists())->toBeFalse()
         ->and(requestsTo('/auth/v1/logout'))->toBe(1);
-});
+})->with(['the history\'s' => 'sync_get_watched_items_delta_cursor', 'the progress\'s' => 'sync_get_watch_progress_delta_cursor']);
 
 test('an account without a profile is told so instead of offering nothing to pick', function () {
     Http::fake([
@@ -489,7 +537,7 @@ test('a title Kitsu will not show is reported, and the rest of the feed still co
 
     expect($run->errors)->toContain('Hidden S01E01: Kitsu would not show this title, so it cannot be placed.')
         ->and($user->plays()->where('media_item_id', $matrix->id)->count())->toBe(1)
-        ->and($connection->refresh()->state)->toBe(['event_id' => 2]);
+        ->and($connection->refresh()->state)->toBe(['event_id' => 2, 'progress_event_id' => 70]);
 });
 
 test('an anime viewing waits for the anime id map rather than being skipped for good', function () {
@@ -514,4 +562,111 @@ test('an entry of a kind the add-on made up is reported by its kind', function (
     $connection = nuvioConnection(User::factory()->create(), ['profile' => 1, 'start_event_id' => 0]);
 
     expect(runConnectionImport($connection, NuvioSource::CODE)->errors)->toContain('News 24: Nuvio files it as channel, which this instance does not track.');
+});
+
+test('a playback stopped past this instance\'s threshold is a viewing even short of Nuvio\'s 90%, and one before it is not', function () {
+    ['matrix' => $matrix, 'got' => $got] = nuvioCatalogue();
+    Http::fake(nuvioFakes(progressChanges: [72 => [
+        // Stopped in the credits: Nuvio never writes it to its history.
+        nuvioProgress('tmdb:1399', 'series', 1, 1, completionPoint(), event: 73),
+        nuvioProgress('tmdb:1399', 'series', 1, 2, completionPoint(short: 1), event: 74),
+        // A trailer played to its end.
+        nuvioProgress('tmdb:603', 'movie', null, null, NuvioRows::SHORTEST_VIEWING_MS - 1, duration: NuvioRows::SHORTEST_VIEWING_MS - 1, event: 75),
+        // A removal in Nuvio, past the threshold: the library only learns.
+        nuvioProgress('tmdb:603', 'movie', null, null, completionPoint(), event: 76, operation: 'delete'),
+    ]]));
+    $user = User::factory()->create();
+    $connection = nuvioConnection($user, attributes: ['state' => ['event_id' => 45, 'progress_event_id' => 72]]);
+
+    runConnectionImport($connection, NuvioSource::CODE);
+
+    expect($user->plays()->where('media_item_id', episodeOf($got, 1, 1)->id)->sole()->watched_at->toIso8601String())->toBe('2026-10-01T20:00:00+00:00')
+        ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 2)->id)->exists())->toBeFalse()
+        ->and($user->plays()->where('media_item_id', $matrix->id)->exists())->toBeFalse()
+        ->and($connection->refresh()->state)->toBe(['event_id' => 45, 'progress_event_id' => 76]);
+});
+
+test('a viewing Nuvio writes to its history and its progress alike is one viewing', function () {
+    ['got' => $got] = nuvioCatalogue();
+    Http::fake(nuvioFakes(
+        changes: [45 => [nuvioItem('tmdb:1399', 'series', 1, 1, at: '2026-10-01 20:00:00', event: 46)]],
+        progressChanges: [72 => [
+            nuvioProgress('tmdb:1399', 'series', 1, 1, completionPoint(), at: '2026-10-01 19:59:00', event: 73),
+            nuvioProgress('tmdb:1399', 'series', 1, 1, 2_400_000, at: '2026-10-01 20:02:00', event: 74),
+        ]],
+    ));
+    $user = User::factory()->create();
+
+    runConnectionImport(nuvioConnection($user, attributes: ['state' => ['event_id' => 45, 'progress_event_id' => 72]]), NuvioSource::CODE);
+
+    expect($user->plays()->where('media_item_id', episodeOf($got, 1, 1)->id)->count())->toBe(1);
+});
+
+test('a connection made before the progress was followed reads it first from the moment it was made, or all of it with the whole history, then its changes', function (array $settings, string $since) {
+    ['matrix' => $matrix, 'got' => $got] = nuvioCatalogue();
+    Http::fake(nuvioFakes(
+        progress: [
+            nuvioProgress('tmdb:603', 'movie', null, null, completionPoint(), at: '2026-10-05 20:00:00'),
+            nuvioProgress('tmdb:1399', 'series', 1, 1, completionPoint(), at: '2026-10-08 20:00:00'),
+        ],
+        progressChanges: [70 => [nuvioProgress('tmdb:1399', 'series', 1, 2, completionPoint(), at: '2026-10-09 20:00:00', event: 71)]],
+    ));
+    $user = User::factory()->create();
+    $connection = nuvioConnection($user, $settings, ['created_at' => '2026-10-07 12:00:00', 'state' => ['event_id' => 45]]);
+
+    runConnectionImport($connection, NuvioSource::CODE);
+
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sync_pull_watch_progress')
+        && $request->data() === ['p_profile_id' => 1, 'p_since_last_watched' => $since === '' ? 0 : (int) (strtotime($since.' UTC') * 1000), 'p_limit' => NuvioClient::PROGRESS_PAGE]);
+
+    expect($user->plays()->where('media_item_id', $matrix->id)->exists())->toBe($since === '')
+        ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 1)->id)->count())->toBe(1)
+        ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 2)->id)->count())->toBe(1)
+        ->and($connection->refresh()->state)->toBe(['event_id' => 45, 'progress_event_id' => 71]);
+})->with([
+    'from the moment it was made' => [['profile' => 1, 'start_event_id' => 40], '2026-10-07 12:00:00'],
+    'the whole history' => [['profile' => 1], ''],
+]);
+
+test('a full page of progress asks for the next from its latest moment, a millisecond back', function () {
+    $first = nuvioProgress('tt0000001', 'movie', null, null, 1, at: '2026-10-01 20:00:00');
+    $page = array_fill(0, NuvioClient::PROGRESS_PAGE, $first);
+    Http::fake(nuvioFakes(progress: [...$page, nuvioProgress('tt0000002', 'movie', null, null, 1, at: '2026-10-02 20:00:00')]));
+    $connection = nuvioConnection(User::factory()->create(), ['profile' => 1], ['state' => ['event_id' => 45]]);
+
+    runConnectionImport($connection, NuvioSource::CODE);
+
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/sync_pull_watch_progress')
+        && $request['p_since_last_watched'] === $first['last_watched'] - 1);
+
+    expect(rpcCalls('sync_pull_watch_progress'))->toBe(2);
+});
+
+test('a playback of exactly a minute is long enough to count', function () {
+    ['matrix' => $matrix] = nuvioCatalogue();
+    $minute = NuvioRows::SHORTEST_VIEWING_MS;
+    Http::fake(nuvioFakes(progressChanges: [72 => [nuvioProgress('tmdb:603', 'movie', null, null, completionPoint($minute), duration: $minute, event: 73)]]));
+    $user = User::factory()->create();
+
+    runConnectionImport(nuvioConnection($user, attributes: ['state' => ['event_id' => 45, 'progress_event_id' => 72]]), NuvioSource::CODE);
+
+    expect($user->plays()->where('media_item_id', $matrix->id)->count())->toBe(1);
+});
+
+test('a connection made from now reads the progress from where it stood then, not from when the connection was first made', function () {
+    ['matrix' => $matrix] = nuvioCatalogue();
+    Http::fake(nuvioFakes(
+        // Played between the first connect and a reconnect that started from now.
+        progress: [nuvioProgress('tmdb:603', 'movie', null, null, completionPoint(), at: '2026-10-05 20:00:00')],
+        progressChanges: [70 => []],
+    ));
+    $user = User::factory()->create();
+    $connection = nuvioConnection($user, ['profile' => 1, 'start_event_id' => 40, 'start_progress_event_id' => 70], ['created_at' => '2026-10-01 12:00:00']);
+
+    runConnectionImport($connection, NuvioSource::CODE);
+
+    expect(rpcCalls('sync_pull_watch_progress'))->toBe(0)
+        ->and(rpcCalls('sync_get_watch_progress_delta_cursor'))->toBe(0)
+        ->and($user->plays()->where('media_item_id', $matrix->id)->exists())->toBeFalse()
+        ->and($connection->refresh()->state)->toBe(['event_id' => 40, 'progress_event_id' => 70]);
 });

@@ -25,6 +25,21 @@ final class PlaybackCompletion
         return $percent >= self::threshold();
     }
 
+    /** Whether a stop at $position of a playback $length long counts, both in one unit. */
+    public static function reachedAt(int $position, int $length): bool
+    {
+        return $length > 0 && self::reached(self::shareAt($position, $length));
+    }
+
+    /**
+     * How far in a stop at $position of a playback $length long got, in
+     * percent to two places: a webhook and an import weigh one stop alike.
+     */
+    public static function shareAt(int $position, int $length): float
+    {
+        return $length > 0 ? min((float) self::PERCENT, round($position / $length * self::PERCENT, 2)) : 0.0;
+    }
+
     /** Whether $seconds of playback cover a runtime of $minutes. */
     public static function covers(int $seconds, int $minutes): bool
     {
