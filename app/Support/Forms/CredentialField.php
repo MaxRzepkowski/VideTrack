@@ -12,6 +12,13 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final readonly class CredentialField
 {
+    /**
+     * Has to be filled before the form is sent: a checkbox is an opt-in, and an
+     * optional field may stay empty. Sent with the field, so the page that
+     * holds back its button reads the rule the request validates with.
+     */
+    public bool $required;
+
     public function __construct(
         public string $key,
         public string $label,
@@ -21,10 +28,7 @@ final readonly class CredentialField
         public bool $optional = false,
         /** A credential: once saved, it never comes back to the page; an empty field keeps it. */
         public bool $secret = false,
-    ) {}
-
-    public function required(): bool
-    {
-        return $this->type !== CredentialFieldType::Checkbox && ! $this->optional;
+    ) {
+        $this->required = $type !== CredentialFieldType::Checkbox && ! $optional;
     }
 }

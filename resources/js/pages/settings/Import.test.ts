@@ -1,4 +1,5 @@
 import Import from '@/pages/settings/Import.vue';
+import { credentialField } from '@/test/factories';
 import { answerWith, sent } from '@/test/http';
 import type { ImportManifest, ImportSourceDef } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
@@ -206,8 +207,8 @@ describe('starting the import', () => {
             label: 'Serializd',
             inputKind: 'credentials',
             credentials: [
-                { key: 'username', label: 'Username', type: 'text', help: null, optional: false, secret: false },
-                { key: 'reviews', label: 'Reviews too', type: 'checkbox', help: null, optional: false, secret: false },
+                credentialField({ key: 'username', label: 'Username', type: 'text' }),
+                credentialField({ key: 'reviews', label: 'Reviews too', type: 'checkbox', required: false }),
             ],
         };
         const wrapper = mountImport([signedIn]);
@@ -223,6 +224,35 @@ describe('starting the import', () => {
         expect(post).toHaveBeenCalledWith(
             '/settings.import.store',
             expect.objectContaining({ source: 'serializd', file: null, credentials: { username: 'alex' } }),
+            expect.anything(),
+        );
+    });
+
+    it('starts with an optional field left empty, once the required one is filled', async () => {
+        const ownServer: ImportSourceDef = {
+            ...source,
+            code: 'selfhosted',
+            label: 'Self-hosted',
+            inputKind: 'credentials',
+            credentials: [
+                credentialField({ key: 'token', label: 'Token', type: 'text', secret: true }),
+                credentialField({ key: 'url', label: 'Your own server', optional: true, required: false }),
+            ],
+        };
+        const post = vi.spyOn(router, 'post').mockImplementation(() => undefined);
+        const wrapper = mountImport([ownServer]);
+
+        expect(startButton(wrapper).attributes('disabled')).toBeDefined();
+
+        await wrapper.find('#credential-token').setValue('token-of-alex');
+
+        expect(startButton(wrapper).attributes('disabled')).toBeUndefined();
+
+        await wrapper.find('form').trigger('submit');
+
+        expect(post).toHaveBeenCalledWith(
+            '/settings.import.store',
+            expect.objectContaining({ source: 'selfhosted', credentials: { token: 'token-of-alex' } }),
             expect.anything(),
         );
     });

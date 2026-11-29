@@ -66,8 +66,7 @@ const canSubmit = computed(() => {
     }
 
     if (source.value.inputKind === 'credentials') {
-        // A checkbox is an opt-in; every other field has to be filled.
-        return source.value.credentials.every((field) => field.type === 'checkbox' || (form.credentials[field.key] ?? '').trim() !== '');
+        return source.value.credentials.every((field) => !field.required || (form.credentials[field.key] ?? '').trim() !== '');
     }
 
     if (!form.file || !manifest.value?.valid) {
