@@ -106,6 +106,7 @@ class PlexScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
                 )
                 : null,
             serverUsername: $this->text($this->field($payload, ['Account.title'])),
+            lengthSeconds: $kind === ScrobbleEventKind::Stop ? $this->lengthSeconds($this->field($payload, ['Metadata.duration']), self::MS_PER_SECOND) : null,
         );
     }
 

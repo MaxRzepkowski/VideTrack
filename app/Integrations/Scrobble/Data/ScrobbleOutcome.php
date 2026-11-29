@@ -13,9 +13,10 @@ final readonly class ScrobbleOutcome
         public ?DeliveryNote $note,
     ) {}
 
-    public static function accepted(): self
+    /** Saved; a note says what more it did than the event alone asked. */
+    public static function accepted(?DeliveryNote $note = null): self
     {
-        return new self(WebhookDeliveryStatus::Accepted, null);
+        return new self(WebhookDeliveryStatus::Accepted, $note);
     }
 
     public static function ignored(DeliveryNote $note): self

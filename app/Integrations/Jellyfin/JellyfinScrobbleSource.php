@@ -152,6 +152,7 @@ class JellyfinScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
                 : null,
             occurredAt: $this->moment($this->field($payload, ['occurred_at', 'UtcTimestamp'])),
             serverUsername: $this->text($this->field($payload, ['username', 'NotificationUsername'])),
+            lengthSeconds: $kind === ScrobbleEventKind::Stop ? $this->lengthSeconds($this->field($payload, ['runtime_ticks', 'RunTimeTicks']), self::TICKS_PER_SECOND) : null,
         );
     }
 

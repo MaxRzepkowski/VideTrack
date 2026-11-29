@@ -49,7 +49,7 @@ final class ImportRun
     private array $errors = [];
 
     /** @var list<Closure(): void> */
-    private array $statuses = [];
+    private array $afterHistory = [];
 
     public function __construct(
         public readonly User $user,
@@ -126,28 +126,29 @@ final class ImportRun
     }
 
     /**
-     * A status the file gives a title — on hold, dropped — written once the
-     * run's history is in. It is what the title is now: a viewing a later row
-     * brings must not close it, nor refuse it, so the order of the rows does
-     * not decide.
+     * What waits for the run's history to be in, so the order of the rows
+     * does not decide: a status the file gives a title (on hold, dropped),
+     * which is what the title is now, so a viewing a later row brings must
+     * not close it nor refuse it; a note that a playback fell short, which a
+     * later row may still make count.
      *
-     * @param  Closure(): void  $write
+     * @param  Closure(): void  $step
      */
-    public function afterHistory(Closure $write): void
+    public function afterHistory(Closure $step): void
     {
-        $this->statuses[] = $write;
+        $this->afterHistory[] = $step;
     }
 
     /**
-     * The statuses held back by {@see afterHistory()}, each given once.
+     * The steps held back by {@see afterHistory()}, each given once.
      *
      * @return list<Closure(): void>
      */
-    public function takeStatuses(): array
+    public function takeAfterHistory(): array
     {
-        [$statuses, $this->statuses] = [$this->statuses, []];
+        [$steps, $this->afterHistory] = [$this->afterHistory, []];
 
-        return $statuses;
+        return $steps;
     }
 
     /**

@@ -4,17 +4,21 @@ use App\Actions\Library\ClearUserData;
 use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Connections\ConnectionStatus;
+use App\Library\Data\ReportedPlayback;
+use App\Library\PlaybackReports;
 use App\Models\Favorite;
 use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Person;
 use App\Models\Play;
+use App\Models\PlaybackReport;
 use App\Models\Rating;
 use App\Models\RecentView;
 use App\Models\ServiceConnection;
 use App\Models\User;
 use App\Models\WatchCycle;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -117,7 +121,7 @@ test('deleting the account revokes its API tokens, ends its sessions everywhere 
         ->and(DB::table('notifications')->count())->toBe(0);
 });
 
-test('clearing data also drops follows, rewatch cycles and recently viewed, and rereads connected accounts', function () {
+test('clearing data also drops follows, rewatch cycles, recently viewed and the playbacks seen lately, and rereads connected accounts', function () {
     $user = User::factory()->create(['password' => 'secret-password']);
     $movie = MediaItem::factory()->movie()->create();
     $person = Person::factory()->create(['provider' => 'tmdb', 'provider_ref' => '6384', 'name' => 'Keanu Reeves']);
@@ -126,6 +130,8 @@ test('clearing data also drops follows, rewatch cycles and recently viewed, and 
     Follow::factory()->create(['user_id' => $user->id, 'person_id' => $person->id, 'mode' => FollowMode::Follow]);
     WatchCycle::factory()->create(['user_id' => $user->id, 'media_item_id' => $movie->id, 'number' => 2, 'started_at' => now()]);
     RecentView::query()->create(['user_id' => $user->id, 'type' => 'movie', 'provider_ref' => '603', 'title' => 'The Matrix', 'viewed_at' => now()]);
+    $show = makeShowTree([1 => ['2020-01-01']]);
+    app(PlaybackReports::class)->record($user, episodeOf($show, 1, 1), ReportedPlayback::playing(CarbonImmutable::now()));
     $connection = ServiceConnection::factory()->create([
         'user_id' => $user->id,
         'service' => 'simkl',
@@ -139,6 +145,7 @@ test('clearing data also drops follows, rewatch cycles and recently viewed, and 
     expect(Follow::query()->where('user_id', $user->id)->count())->toBe(0)
         ->and(WatchCycle::query()->where('user_id', $user->id)->count())->toBe(0)
         ->and(RecentView::query()->where('user_id', $user->id)->count())->toBe(0)
+        ->and(PlaybackReport::query()->where('user_id', $user->id)->count())->toBe(0)
         // The account stays connected, but its next import reads everything
         // again, so the cleared library can be filled anew.
         ->and($connection->refresh()->status)->toBe(ConnectionStatus::Active)

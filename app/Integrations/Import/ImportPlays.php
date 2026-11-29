@@ -4,62 +4,148 @@ namespace App\Integrations\Import;
 
 use App\Actions\Library\BackfillPlay;
 use App\Integrations\Import\Data\ImportPlay;
+use App\Integrations\Import\Data\ImportPlayback;
+use App\Library\CatalogRuntime;
+use App\Library\Data\RecordedPlayback;
+use App\Library\Data\ReportedPlayback;
 use App\Library\Playback;
 use App\Library\PlaybackCompletion;
+use App\Library\PlaybackReports;
+use App\Library\RecordKind;
 use App\Library\ScrobbleDedup;
 use App\Models\MediaItem;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The plays a row brings for one placed title, each written unless the
- * library already heard of it. A playback a source could only time
- * ({@see ImportPlay::$playedSeconds}) stands as a viewing when it covers
- * enough of the title's runtime; a title whose runtime nobody knows cannot
- * tell, and says so rather than guessing.
+ * library already heard of it. A playback a source reports only by how far
+ * it got ({@see ImportPlay::$playback}) stands as a viewing when it counts
+ * as watched, by its own length or the title's runtime; a title whose
+ * length nobody knows cannot tell, and says so rather than guessing. An
+ * episode stopped in its credits counts once the next one is seen to start
+ * ({@see PlaybackReports}), in this run or a later one.
  */
 final readonly class ImportPlays
 {
-    private const SECONDS_PER_MINUTE = 60;
-
-    public function __construct(private ScrobbleDedup $dedup, private BackfillPlay $play) {}
+    public function __construct(
+        private ScrobbleDedup $dedup,
+        private BackfillPlay $play,
+        private PlaybackReports $reports,
+        private CatalogRuntime $runtime,
+    ) {}
 
     /** @param  list<ImportPlay>  $plays */
     public function write(ImportRun $run, MediaItem $item, string $label, array $plays): void
     {
-        $user = $run->user;
-
         foreach ($plays as $play) {
-            if ($this->dedup->heardBefore($user, $item, $play->at, $play->dating, $play->outcome, $play->record)) {
+            if ($this->dedup->heardBefore($run->user, $item, $play->at, $play->dating, $play->outcome, $play->record)) {
+                // Already a viewing here: as good as finished, and still a sign of what it followed.
+                if ($play->playback !== null) {
+                    $this->report($run, $item, ReportedPlayback::finished($play->playback->began));
+                }
+
                 continue;
             }
 
-            if ($play->playedSeconds !== null && ! $this->covers($run, $item, $label, $play->playedSeconds)) {
-                continue;
+            if ($play->playback === null) {
+                $this->writePlay($run, $item, $play);
+            } else {
+                $this->weigh($run, $item, $label, $play, $play->playback);
             }
-
-            $run->wrote('plays', $this->play->execute($user, $item, $play->at, $play->outcome, $play->amount, $play->cycle, $play->dating, $play->source));
         }
     }
 
-    /** Whether a timed playback stands as a viewing; why not is said in the run's report. */
-    private function covers(ImportRun $run, MediaItem $item, string $label, int $seconds): bool
+    private function weigh(ImportRun $run, MediaItem $item, string $label, ImportPlay $play, ImportPlayback $playback): void
     {
-        if ($item->runtime === null || $item->runtime <= 0) {
-            $run->skip('import.skip_play_runtime_unknown', ['label' => $label]);
+        $runtime = $this->runtime->seconds($item);
+        $length = $playback->length ?? ($runtime === null ? null : $runtime * $playback->unitsPerSecond);
 
-            return false;
+        if ($length === null) {
+            if ($playback->stop === PlaybackStop::Final) {
+                $run->skip('import.skip_play_runtime_unknown', ['label' => $label]);
+            }
+
+            if ($playback->began !== null) {
+                $this->report($run, $item, ReportedPlayback::playing($playback->began));
+            }
+
+            return;
         }
 
-        $playback = Playback::at($seconds, $item->runtime * self::SECONDS_PER_MINUTE);
+        $measured = Playback::at($playback->position, $length, $playback->unitsPerSecond);
 
-        if (PlaybackCompletion::finished($playback)) {
-            return true;
+        if (PlaybackCompletion::finished($measured)) {
+            $this->writePlay($run, $item, $play);
+            $this->report($run, $item, ReportedPlayback::finished($playback->began));
+
+            return;
         }
 
-        $run->skip('import.skip_play_too_short', [
-            'label' => $label,
-            'share' => (int) floor($playback->share),
-            'threshold' => PlaybackCompletion::threshold(),
-        ]);
+        $recorded = $playback->stoppedAt === null
+            ? new RecordedPlayback
+            : $this->report($run, $item, ReportedPlayback::stoppedShort($playback->began, $playback->stoppedAt, $measured, $play->at ?? $playback->stoppedAt));
+
+        if ($playback->stop === PlaybackStop::Latest || $this->countedItself($recorded, $item)) {
+            return;
+        }
+
+        $short = function () use ($run, $label, $measured): void {
+            $run->skip('import.skip_play_too_short', [
+                'label' => $label,
+                'share' => (int) floor($measured->share),
+                'threshold' => PlaybackCompletion::threshold(),
+            ]);
+        };
+        $open = $recorded->openStop;
+
+        if ($open === null) {
+            $short();
+
+            return;
+        }
+
+        // The next episode may still come later in the file and make it count.
+        $run->afterHistory(function () use ($open, $short): void {
+            if (! $this->reports->counted($open)) {
+                $short();
+            }
+        });
+    }
+
+    /**
+     * The report kept for the rule of the next episode, and the viewings of
+     * the episodes stopped in their credits it makes count, at their stops:
+     * together, or a stop marked counted could lose its viewing to a failure.
+     */
+    private function report(ImportRun $run, MediaItem $item, ReportedPlayback $report): RecordedPlayback
+    {
+        return DB::transaction(function () use ($run, $item, $report): RecordedPlayback {
+            $recorded = $this->reports->record($run->user, $item, $report);
+
+            foreach ($recorded->counted as $stop) {
+                $play = new ImportPlay($stop->at, record: RecordKind::PlaybackLog);
+
+                if (! $this->dedup->heardBefore($run->user, $stop->episode, $play->at, $play->dating, $play->outcome, $play->record)) {
+                    $this->writePlay($run, $stop->episode, $play);
+                }
+            }
+
+            return $recorded;
+        });
+    }
+
+    private function writePlay(ImportRun $run, MediaItem $item, ImportPlay $play): void
+    {
+        $run->wrote('plays', $this->play->execute($run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle, $play->dating, $play->source));
+    }
+
+    private function countedItself(RecordedPlayback $recorded, MediaItem $item): bool
+    {
+        foreach ($recorded->counted as $stop) {
+            if ($stop->episode->is($item)) {
+                return true;
+            }
+        }
 
         return false;
     }

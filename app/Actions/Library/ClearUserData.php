@@ -5,6 +5,7 @@ namespace App\Actions\Library;
 use App\Library\Events\LibraryCleared;
 use App\Library\LibraryProjector;
 use App\Library\MutationContext;
+use App\Library\PlaybackReports;
 use App\Models\HiddenEvent;
 use App\Models\RecentView;
 use App\Models\User;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\Event;
 /**
  * Wipes the whole library of one user (settings danger zone): plays and
  * rewatch cycles, ratings, favorites, viewing statuses, follows (bells on
- * titles and creators), every list and the recently viewed titles. The
+ * titles and creators), every list, the recently viewed titles and the
+ * playbacks seen lately for the rule of the next episode. The
  * account, its preferences, API tokens, webhooks and connected accounts stay;
  * a connected account forgets how far it had read, so its next import fills
  * the cleared library anew. List items and follow sponsors leave with their
@@ -25,7 +27,7 @@ use Illuminate\Support\Facades\Event;
 final readonly class ClearUserData
 {
     /** Every table keyed by the user that the wipe empties for them (the watchlist row itself stays, emptied). */
-    public const CLEARED = ['plays', 'watch_cycles', 'ratings', 'favorites', 'media_user_states', 'library_entries', 'follows', 'hidden_events', 'lists', 'recent_views'];
+    public const CLEARED = ['plays', 'watch_cycles', 'ratings', 'favorites', 'media_user_states', 'library_entries', 'follows', 'hidden_events', 'lists', 'recent_views', 'playback_reports'];
 
     /** Tables keyed by the user that belong to the account, not to the library. */
     public const KEPT = ['service_connections', 'webhook_endpoints', 'task_runs', 'sessions', 'identities', 'notification_channels', 'outgoing_webhooks'];
@@ -33,6 +35,7 @@ final readonly class ClearUserData
     public function __construct(
         private MutationContext $mutations,
         private LibraryProjector $projector,
+        private PlaybackReports $playbacks,
     ) {}
 
     public function execute(User $user): void
@@ -51,6 +54,8 @@ final readonly class ClearUserData
             $user->watchlist()->items()->delete();
             RecentView::query()->where('user_id', $user->id)->delete();
             $user->serviceConnections()->update(['state' => null]);
+            // Nor does a stop it saw lately count when the next episode starts.
+            $this->playbacks->forget($user);
 
             // One intent, one fact: consumers rebuild from nothing rather than
             // hear of every row that went.

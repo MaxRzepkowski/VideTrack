@@ -8,6 +8,7 @@ use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 const PLAYBACK_REPORTING_FIXTURE = 'PlaybackReportingBackup-20240510-120000.tsv';
 
@@ -63,7 +64,7 @@ test('a Playback Reporting backup brings over the chosen user\'s playbacks that 
         ->and($taskRun->summary)->toContain('plays: 2', 'skipped entries: 3')
         ->and($taskRun->errors)->toBe([
             // 600 seconds of a 136-minute film.
-            'The Matrix: the playback covers 7% of the runtime, short of '.config('tracker.scrobble.completion_threshold').'%.',
+            'The Matrix: the playback covers 7% of the runtime, short of '.config('tracker.scrobble.completion_threshold').'% and of its last few minutes.',
             'Breaking Bad - s00e00 - Behind the Scenes: no season and episode number in the name.',
             'Lost Reel: the runtime is unknown, so the playback cannot count as watched.',
         ]);
@@ -74,6 +75,42 @@ test('a Playback Reporting backup brings over the chosen user\'s playbacks that 
         // Nobody else's viewing came along.
         ->and(Play::query()->count())->toBe(2);
 });
+
+test('a playback that reached the title\'s closing minutes counts short of the threshold', function () {
+    $user = User::factory()->create();
+    $catalog = playbackReportingCatalog();
+    // The 600-second playback, of a film two minutes longer: stopped in its credits.
+    $catalog['matrix']->update(['runtime' => 12]);
+
+    putTransferFixture('jellyfin', PLAYBACK_REPORTING_FIXTURE);
+    runImportFile($user, 'jellyfin-playback-reporting', 'imports/'.PLAYBACK_REPORTING_FIXTURE, new ImportSelection([PLAYBACK_REPORTING_ME]));
+
+    expect($user->plays()->where('media_item_id', $catalog['matrix']->id)->count())->toBe(2);
+});
+
+test('an episode stopped in its credits counts once the next one starts soon after, and is not reported as too short', function (bool $newestFirst) {
+    $user = User::factory()->create();
+    $show = MediaItem::factory()->show()->create(['provider_ref' => '1396', 'title' => 'Breaking Bad']);
+    $season = MediaItem::factory()->season($show, 1)->create();
+    $pilot = MediaItem::factory()->episode($season, 1, '2008-01-20')->create(['runtime' => 58]);
+    MediaItem::factory()->episode($season, 2, '2008-01-27')->create(['runtime' => 48]);
+    Http::fake(['*/search/multi*' => tmdbSearchAnswer(['Breaking Bad' => ['id' => 1396, 'media_type' => 'tv', 'name' => 'Breaking Bad', 'first_air_date' => '2008-01-20']])]);
+    // Two thirds of the pilot, then the next episode a minute after it stopped.
+    $lines = [
+        "2024-05-04 22:00:00.0000000\t".PLAYBACK_REPORTING_ME."\tb1\tEpisode\tBreaking Bad - s01e01 - Pilot\tDirectPlay\tJellyfin Web\tFirefox\t2400",
+        "2024-05-04 22:41:00.0000000\t".PLAYBACK_REPORTING_ME."\tb2\tEpisode\tBreaking Bad - s01e02 - Cat's in the Bag\tDirectPlay\tJellyfin Web\tFirefox\t2700",
+    ];
+    Storage::disk('local')->put('imports/backup.tsv', implode("\n", $newestFirst ? array_reverse($lines) : $lines)."\n");
+
+    $taskRun = runImportFile($user, 'jellyfin-playback-reporting', 'imports/backup.tsv', new ImportSelection([PLAYBACK_REPORTING_ME]));
+
+    expect($taskRun->errors)->toBeEmpty()
+        ->and($user->plays()->where('media_item_id', $pilot->id)->sole()->watched_at->toDateTimeString())->toBe('2024-05-04 22:00:00')
+        ->and($user->plays()->count())->toBe(2);
+})->with([
+    'oldest first' => [false],
+    'newest first' => [true],
+]);
 
 test('a playback the webhook already logged minutes apart is not a second viewing', function () {
     $user = User::factory()->create();

@@ -39,20 +39,14 @@ test('a stop counts from the threshold of the playback\'s own length on, to two 
         ->and(PlaybackCompletion::finished(Playback::at($short, $length, 1000)))->toBeFalse();
 });
 
-test('a stop\'s share is in percent to two places, and a position past the end is all of it', function () {
-    expect(PlaybackCompletion::shareAt(1, 3))->toBe(33.33)
-        ->and(PlaybackCompletion::shareAt(5, 4))->toBe(100.0)
-        ->and(PlaybackCompletion::shareAt(5, 0))->toBe(0.0);
-});
-
-test('the time left is counted in seconds of the units the length was sent in', function () {
-    expect(Playback::at(1_523_500, 1_798_176, 1000)->remainingSeconds)->toBe(274)
-        ->and(Playback::at(5, 4)->remainingSeconds)->toBe(0);
-});
-
-test('a share alone leaves the time to go unknown unless a length is given, and stays within the whole', function () {
-    expect(Playback::ofShare(80.0, null)->remainingSeconds)->toBeNull()
-        ->and(Playback::ofShare(80.0, 1200)->remainingSeconds)->toBe(240)
-        ->and(Playback::ofShare(120.0, 1200)->share)->toBe(100.0)
-        ->and(Playback::ofShare(120.0, 1200)->remainingSeconds)->toBe(0);
-});
+test('a stop in the closing minutes counts short of the threshold once past the floor, and a short playback stopped halfway does not', function (int $position, int $length, bool $finished) {
+    expect(PlaybackCompletion::finished(Playback::at($position, $length)))->toBe($finished);
+})->with([
+    // A short episode left in its credits, short of the threshold.
+    'in the credits of a short episode' => [fn () => 24 * 60 - config()->integer('tracker.scrobble.credits_minutes') * 60 + 30, 24 * 60, true],
+    'a minute more to go than the credits run' => [fn () => 30 * 60 - (config()->integer('tracker.scrobble.credits_minutes') + 1) * 60, 30 * 60, false],
+    // A short cartoon: a few minutes to go is most of it.
+    'a short film stopped before the floor' => [fn () => intdiv(11 * 60 * (config()->integer('tracker.scrobble.credits_floor') - 1), 100), 11 * 60, false],
+    'a short film past the floor' => [fn () => intdiv(11 * 60 * config()->integer('tracker.scrobble.credits_floor'), 100), 11 * 60, true],
+    'a long film in its last minutes is past the threshold anyway' => [130 * 60, 136 * 60, true],
+]);

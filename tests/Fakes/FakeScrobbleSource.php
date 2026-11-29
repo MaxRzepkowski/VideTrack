@@ -70,6 +70,7 @@ class FakeScrobbleSource implements ScrobbleSource
             rating: $request->filled('rating') ? (int) $request->input('rating') : null,
             occurredAt: Payload::instant($request->input('occurred_at')),
             serverUsername: $request->input('username'),
+            lengthSeconds: $request->filled('length_seconds') ? (int) $request->input('length_seconds') : null,
         );
     }
 

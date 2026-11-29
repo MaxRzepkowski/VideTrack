@@ -19,6 +19,13 @@ describe('DeliveryLog', () => {
         expect(text).toContain('Saved to your library');
     });
 
+    it('says what more a saved delivery did instead of only that it was saved', () => {
+        const text = mountLog([delivery({ status: 'accepted', kind: 'start', label: 'Show - S01E06', message: 'previous_episode_counted' })]).text();
+
+        expect(text).toContain('The episode before it stopped in the credits and this one started');
+        expect(text).not.toContain('Saved to your library');
+    });
+
     it('says in words why a delivery ended as it did', () => {
         const text = mountLog([delivery({ kind: 'complete', label: 'The Matrix (1999)', message: 'already_played' })]).text();
 
@@ -59,6 +66,7 @@ describe('DeliveryLog', () => {
         const notes: DeliveryNote[] = [
             'already_played',
             'below_threshold',
+            'counted_as_the_next_episode_started',
             'duplicate_delivery',
             'invalid_payload',
             'kind_not_actionable',
@@ -67,6 +75,7 @@ describe('DeliveryLog', () => {
             'not_an_event',
             'parse_failed',
             'payload_too_large',
+            'previous_episode_counted',
             'processing_failed',
             'rating_not_imported',
             'rating_out_of_range',

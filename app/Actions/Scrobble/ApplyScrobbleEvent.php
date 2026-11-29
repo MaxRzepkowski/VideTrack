@@ -11,20 +11,26 @@ use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Integrations\Scrobble\Data\ScrobbleOutcome;
 use App\Integrations\Scrobble\DeliveryNote;
 use App\Integrations\Scrobble\ScrobbleEventKind;
+use App\Library\CatalogRuntime;
+use App\Library\Data\ReportedPlayback;
 use App\Library\Playback;
 use App\Library\PlaybackCompletion;
+use App\Library\PlaybackReports;
 use App\Library\RatingScale;
 use App\Library\ScrobbleDedup;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What a playback event means for one title, written through the ordinary
  * library actions: a finish is a play, a partial stop on a type that counts
- * its progress is a session, a rating is a rating. A media server reports a
- * stop, not a verdict, so "watched" starts at the completion threshold.
+ * its progress is a session, a rating is a rating, and an episode stopped in
+ * its credits is a play once the next one starts. A media server reports a
+ * stop, not a verdict, so whether it was watched is {@see PlaybackCompletion}'s
+ * to say.
  */
 final readonly class ApplyScrobbleEvent
 {
@@ -34,6 +40,8 @@ final readonly class ApplyScrobbleEvent
         private LogProgress $logProgress,
         private RateItem $rate,
         private ScrobbleDedup $dedup,
+        private PlaybackReports $reports,
+        private CatalogRuntime $runtime,
     ) {}
 
     public function execute(User $user, MediaItem $item, ScrobbleEvent $event): ScrobbleOutcome
@@ -57,7 +65,11 @@ final readonly class ApplyScrobbleEvent
             return ScrobbleOutcome::accepted();
         }
 
-        if ($this->completes($event)) {
+        $playback = $this->playbackOf($item, $event);
+
+        if ($event->kind === ScrobbleEventKind::Complete || ($event->kind === ScrobbleEventKind::Stop && $playback !== null && PlaybackCompletion::finished($playback))) {
+            $this->reports->record($user, $item, ReportedPlayback::finished(null));
+
             if ($this->dedup->alreadyPlayed($user, $item, $occurredAt)) {
                 return ScrobbleOutcome::ignored(DeliveryNote::AlreadyPlayed);
             }
@@ -66,6 +78,8 @@ final readonly class ApplyScrobbleEvent
 
             return ScrobbleOutcome::accepted();
         }
+
+        $counted = $this->countFollowed($user, $item, $event, $playback, $occurredAt);
 
         // Below the threshold, but on a type that counts its own progress
         // (pages, minutes, chapters, issues), a partial stop is real
@@ -79,6 +93,10 @@ final readonly class ApplyScrobbleEvent
                 return ScrobbleOutcome::accepted();
             }
 
+            if ($counted !== null) {
+                return ScrobbleOutcome::accepted($counted);
+            }
+
             // A film has no page to be on: the report was fine, the type
             // just has nowhere to keep it.
             if ($event->kind === ScrobbleEventKind::Progress && $this->types->get($item->type)->progressUnit === null) {
@@ -88,20 +106,54 @@ final readonly class ApplyScrobbleEvent
             return ScrobbleOutcome::ignored(DeliveryNote::BelowThreshold);
         }
 
-        // Start / Added mean nothing to the framework. A source that wants
-        // them to mean something says so in its own parse().
+        if ($counted !== null) {
+            return ScrobbleOutcome::accepted($counted);
+        }
+
+        // A start, or an added title, means nothing more to the framework.
+        // A source that wants it to say something says so in its own parse().
         return ScrobbleOutcome::ignored(DeliveryNote::KindNotActionable);
     }
 
-    private function completes(ScrobbleEvent $event): bool
+    /** How far a stop got, by the length the sender gives or else the catalog's; null for an event that says nothing of it. */
+    private function playbackOf(MediaItem $item, ScrobbleEvent $event): ?Playback
     {
-        if ($event->kind === ScrobbleEventKind::Complete) {
-            return true;
+        return $event->progressPercent === null ? null : Playback::ofShare($event->progressPercent, $event->lengthSeconds ?? $this->runtime->seconds($item));
+    }
+
+    /**
+     * The rule of the next episode ({@see PlaybackReports}): what this event
+     * says of a playback, and the episodes stopped in their credits it makes
+     * count, written as viewings at their stops. The note says which way it
+     * came; null when none counted.
+     */
+    private function countFollowed(User $user, MediaItem $item, ScrobbleEvent $event, ?Playback $playback, CarbonImmutable $occurredAt): ?DeliveryNote
+    {
+        $report = match (true) {
+            $event->kind === ScrobbleEventKind::Stop && $playback !== null => ReportedPlayback::stoppedShort(null, $occurredAt, $playback, $occurredAt),
+            in_array($event->kind, [ScrobbleEventKind::Start, ScrobbleEventKind::Pause, ScrobbleEventKind::Progress], true) => ReportedPlayback::playing($occurredAt),
+            default => null,
+        };
+
+        if ($report === null) {
+            return null;
         }
 
-        return $event->kind === ScrobbleEventKind::Stop
-            && $event->progressPercent !== null
-            && PlaybackCompletion::finished(Playback::ofShare($event->progressPercent, null));
+        // Together: a stop marked counted must not lose its viewing to a failure the retry cannot undo.
+        return DB::transaction(function () use ($user, $item, $report): ?DeliveryNote {
+            $note = null;
+
+            foreach ($this->reports->record($user, $item, $report)->counted as $stop) {
+                if ($this->dedup->alreadyPlayed($user, $stop->episode, $stop->at)) {
+                    continue;
+                }
+
+                $this->mark->execute($user, $stop->episode, WatchedAt::at($stop->at));
+                $note = $stop->episode->is($item) ? DeliveryNote::CountedAsTheNextEpisodeStarted : DeliveryNote::PreviousEpisodeCounted;
+            }
+
+            return $note;
+        });
     }
 
     /**

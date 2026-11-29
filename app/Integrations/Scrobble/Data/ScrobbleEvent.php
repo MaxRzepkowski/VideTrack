@@ -29,6 +29,10 @@ final readonly class ScrobbleEvent
      * @param  string|null  $title  context for the delivery log and for debugging;
      *                              the framework never matches on it
      * @param  float|null  $progressPercent  0–100
+     * @param  int|null  $lengthSeconds  how long the playback runs, when the
+     *                                   sender says: the time a stop had
+     *                                   still to go follows from it, else
+     *                                   from the catalog's runtime
      * @param  int|null  $position  how far in, in the type's own unit (pages,
      *                              minutes, chapters, issues) — for senders
      *                              that count rather than estimate
@@ -51,6 +55,7 @@ final readonly class ScrobbleEvent
         public ?int $rating = null,
         public ?CarbonImmutable $occurredAt = null,
         public ?string $serverUsername = null,
+        public ?int $lengthSeconds = null,
     ) {}
 
     /** What the delivery log shows the user: "Dune (2021)". */
