@@ -116,9 +116,12 @@ jobs:
           load: true
           tags: videtrack:ci
           build-args: APP_VERSION=ci-${{ github.sha }}
-          # One cache per platform, which a release builds from.
+          # One cache per platform, which a release builds from. The final
+          # stage installs its packages anew, as a release does, so the image
+          # tried and scanned here carries what a release would.
           cache-from: type=gha,scope=prod-${{ matrix.arch }}
           cache-to: type=gha,scope=prod-${{ matrix.arch }},mode=max
+          no-cache-filters: app
 
       - name: Fresh start
         run: scripts/smoke.sh videtrack:ci
@@ -136,3 +139,16 @@ jobs:
           previous="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
           docker pull "$previous"
           scripts/smoke.sh videtrack:ci "$previous"
+
+      # A report in the job summary, not a gate: a fix published today must
+      # not hold up work that did not cause it, nor a scanner that could not
+      # fetch its database. The release is where a fixable vulnerability
+      # stops (release.yml), and the published image is scanned every week
+      # (image-scan.yml). Both platforms install the same packages, so one
+      # report covers them.
+      - name: Known vulnerabilities
+        if: matrix.arch == 'amd64'
+        continue-on-error: true
+        uses: ./.github/actions/scan-image
+        with:
+          image: docker:videtrack:ci

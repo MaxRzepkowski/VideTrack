@@ -3,11 +3,20 @@
 # the image for it. The token is a fine-grained one of this repository
 # (contents and pull requests: write): a PR opened with the built-in token
 # would never run CI, so it could never be merged.
+#
+# Run by hand, it builds, tries, scans and publishes the latest release once
+# more: the way out when a release was tagged but its image stopped, on a
+# vulnerability fixed since or on an exception added to .grype.yaml on main.
 name: release
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The latest release, to publish again (e.g. 0.6.0)
+        required: true
 
 permissions:
   contents: read
@@ -17,31 +26,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release-please:
+  # Runs release-please, and names the version whose image is published:
+  # the one just released, or the one asked for by hand.
+  release:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
     outputs:
-      created: ${{ steps.release.outputs.release_created }}
-      version: ${{ steps.release.outputs.version }}
-      major: ${{ steps.release.outputs.major }}
-      minor: ${{ steps.release.outputs.minor }}
+      # Empty when there is no image to publish.
+      version: ${{ steps.target.outputs.version }}
     steps:
       - id: release
+        if: github.event_name == 'push'
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: .github/release-please-config.json
           manifest-file: .github/release-please-manifest.json
 
+      # An older release published again would take latest back to it.
+      - id: target
+        if: steps.release.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASED: ${{ steps.release.outputs.version }}
+          ASKED: ${{ inputs.version }}
+        run: |
+          # The scan reads its exceptions from the run's commit.
+          if [ -n "$ASKED" ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::A release is published again from main only."
+            exit 1
+          fi
+          if [ -n "$ASKED" ]; then
+            latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+            if [ "$latest" != "v$ASKED" ]; then
+              echo "::error::Only the latest release, $latest, can be published again."
+              exit 1
+            fi
+          fi
+          echo "version=${RELEASED:-$ASKED}" >> "$GITHUB_OUTPUT"
+
   # Each platform is built on a runner of its own architecture and pushed by
   # its digest alone, then started from the registry: no tag points at it, so
   # nobody is offered it until both platforms have passed and publish names them.
   build:
-    needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    needs: release
+    if: needs.release.outputs.version != ''
     strategy:
       matrix:
         include:
@@ -57,11 +89,11 @@ jobs:
       contents: read
       packages: write
     env:
-      VERSION: ${{ needs.release-please.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v${{ needs.release-please.outputs.version }}
+          ref: v${{ needs.release.outputs.version }}
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -96,6 +128,8 @@ jobs:
       # What is tried is what was pushed: the release must start and must
       # take over the previous release's data. The upgrade is skipped only
       # for the first release; after that a failed pull fails the release.
+      # Run by hand for a release already published, latest is that release,
+      # so the upgrade is tried from itself.
       - name: Fresh start and upgrade
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -127,8 +161,54 @@ jobs:
           # A re-run of the job uploads its digest again.
           overwrite: true
 
+  # A known vulnerability with a fix available stops the release (the policy
+  # is .github/actions/scan-image). A Debian fix is a rebuild away; one in PHP
+  # or in the Go code of FrankenPHP waits for a new base image, one in a
+  # Composer package for a dependency update; or for an exception. The
+  # scanner gets no token that can push or tag an image, so a scanner that was
+  # tampered with cannot publish one; the image is public, so it needs no
+  # login either. (Like every step on main, it can still write the build
+  # cache.) The checkout is the workflow's commit, not the tag: run by hand,
+  # the scan reads the exceptions on main.
+  scan:
+    needs: [release, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    name: scan (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digests
+
+      - id: image
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}@sha256:$(ls digests)" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/scan-image
+        with:
+          image: registry:${{ steps.image.outputs.ref }}
+          platform: linux/${{ matrix.arch }}
+
+      # The report reaches the Security tab whether the release passed or not.
+      - if: ${{ !cancelled() && hashFiles('grype.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: grype.sarif
+          category: image-${{ matrix.arch }}
+
   publish:
-    needs: [release-please, build]
+    needs: [release, build, scan]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -151,13 +231,13 @@ jobs:
       - name: Tags
         working-directory: digests
         env:
-          VERSION: ${{ needs.release-please.outputs.version }}
-          LINE: ${{ needs.release-please.outputs.major }}.${{ needs.release-please.outputs.minor }}
+          VERSION: ${{ needs.release.outputs.version }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          line=${VERSION%.*}
           platforms=()
           for digest in *; do platforms+=("$image@sha256:$digest"); done
           docker buildx imagetools create \
-            --tag "$image:$VERSION" --tag "$image:$LINE" --tag "$image:latest" \
+            --tag "$image:$VERSION" --tag "$image:$line" --tag "$image:latest" \
             "${platforms[@]}"
           docker buildx imagetools inspect "$image:$VERSION"

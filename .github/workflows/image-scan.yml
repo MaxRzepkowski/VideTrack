@@ -1,0 +1,49 @@
+# The published image keeps what it was built with, while fixes keep coming
+# out. Each week the latest release is scanned as people pull it: a failed run
+# says a high or critical vulnerability in it already has a fix somewhere
+# (its summary names it). A Debian fix ships with the release workflow run by
+# hand, one in PHP or FrankenPHP with the next base image, one in a Composer
+# package with a dependency update.
+name: image-scan
+
+on:
+  schedule:
+    - cron: '41 6 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # As in release.yml: no token that can push or tag an image, no login (the
+  # image is public).
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    name: scan (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Image names must be lower case and the owner is not.
+      - id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/scan-image
+        with:
+          image: registry:${{ steps.image.outputs.name }}:latest
+          platform: linux/${{ matrix.arch }}
+
+      - if: ${{ !cancelled() && hashFiles('grype.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: grype.sarif
+          category: image-${{ matrix.arch }}
