@@ -11,6 +11,7 @@ use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Integrations\Scrobble\Data\ScrobbleOutcome;
 use App\Integrations\Scrobble\DeliveryNote;
 use App\Integrations\Scrobble\ScrobbleEventKind;
+use App\Library\Playback;
 use App\Library\PlaybackCompletion;
 use App\Library\RatingScale;
 use App\Library\ScrobbleDedup;
@@ -100,7 +101,7 @@ final readonly class ApplyScrobbleEvent
 
         return $event->kind === ScrobbleEventKind::Stop
             && $event->progressPercent !== null
-            && PlaybackCompletion::reached($event->progressPercent);
+            && PlaybackCompletion::finished(Playback::ofShare($event->progressPercent, null));
     }
 
     /**
