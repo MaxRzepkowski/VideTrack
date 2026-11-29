@@ -12,22 +12,28 @@ use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\Data\SetupNote;
 use App\Integrations\Import\Rows\ImportRow;
+use App\Library\PlaybackCompletion;
 use App\Models\ServiceConnection;
 use App\Support\Payload;
 use App\Support\ServiceBusy;
+use Closure;
 use Generator;
 use LogicException;
 
 /**
- * What a Nuvio profile watched, from its history's change feed: the
- * documented way to follow it, where every viewing is an event in order
- * and the position is the highest event read. Nuvio counts a viewing
- * itself, past 90% of something at least a minute long, so its progress is
- * not read. A removal in Nuvio leaves the viewing here.
+ * What a Nuvio profile watched, from two change feeds: the documented way
+ * to follow them, where every change is an event in order and each feed's
+ * position is the highest event read. The history's feed brings what Nuvio
+ * counts as watched (past 90%, or marked by hand); the progress's feed
+ * brings each playback that stopped past this instance's own threshold,
+ * which Nuvio may not count. The two name the same viewing alike and are
+ * weighed as one. A removal in Nuvio leaves the viewing here.
  *
  * The first run starts where the connection said: from the moment it was
  * made, or with the whole history (every page, then the changes made while
- * the pages were read).
+ * the pages were read). The progress's feed starts the same way: from
+ * its position as the account was connected, or with all of it (the
+ * playbacks Nuvio keeps, then their changes).
  */
 class NuvioSource extends ConnectionSource implements ExplainsSetup
 {
@@ -50,7 +56,7 @@ class NuvioSource extends ConnectionSource implements ExplainsSetup
 
     public function description(): string
     {
-        return __('import.movies_and_episodes_you_watched_in_nuvio');
+        return __('import.movies_and_episodes_you_watched_in_nuvio', ['percent' => PlaybackCompletion::threshold()]);
     }
 
     public function taskLabel(): string
@@ -84,22 +90,32 @@ class NuvioSource extends ConnectionSource implements ExplainsSetup
             return null;
         }
 
-        $since = $this->position($connection);
+        $since = $this->position($connection->stateValue('event_id') ?? $connection->setting('start_event_id'));
 
         if ($since === null) {
-            $since = $this->client->cursor($connection);
+            $since = $this->client->cursor($connection, NuvioFeed::History);
 
             yield from $this->wholeHistory($connection);
         }
 
-        return ['event_id' => yield from $this->changes($connection, $since)];
+        $eventId = yield from $this->feed($connection, NuvioFeed::History, $this->translate->row(...), $since);
+
+        $progressSince = $this->position($connection->stateValue('progress_event_id') ?? $connection->setting('start_progress_event_id'));
+
+        if ($progressSince === null) {
+            $progressSince = $this->client->cursor($connection, NuvioFeed::Progress);
+
+            yield from $this->progressSince($connection, $this->firstPlaybackRead($connection));
+        }
+
+        $progressEventId = yield from $this->feed($connection, NuvioFeed::Progress, $this->translate->finishedPlayback(...), $progressSince);
+
+        return ['event_id' => $eventId, 'progress_event_id' => $progressEventId];
     }
 
-    /** Where the last run stopped, or where the connection asked the first one to start; null for the whole history. */
-    private function position(ServiceConnection $connection): ?int
+    /** A feed's position as stored (where the last run stopped, or where the connection asked the first one to start); null for none. */
+    private function position(?string $stored): ?int
     {
-        $stored = $connection->stateValue('event_id') ?? $connection->setting('start_event_id');
-
         return match (true) {
             $stored === null => null,
             ctype_digit($stored) => (int) $stored,
@@ -131,21 +147,74 @@ class NuvioSource extends ConnectionSource implements ExplainsSetup
     }
 
     /**
-     * The changes after $since, page by page; the highest event read.
+     * Epoch milliseconds the progress is first read after, when the
+     * connection holds no position for it: the start of time for the whole
+     * history, else the moment the connection was made (one made before its
+     * progress was followed has no position for it to start from).
+     */
+    private function firstPlaybackRead(ServiceConnection $connection): int
+    {
+        if ($this->wantsWholeHistory($connection)) {
+            return 0;
+        }
+
+        return ($connection->created_at ?? throw new LogicException('A stored Nuvio connection without the moment it was made.'))->getTimestampMs();
+    }
+
+    /** Whether the user asked, connecting, for the history already in Nuvio rather than from now on. */
+    private function wantsWholeHistory(ServiceConnection $connection): bool
+    {
+        return $connection->setting('start_event_id') === null;
+    }
+
+    /**
+     * The progress last played after $sinceMs, page by page from the latest
+     * moment read, a millisecond back so playbacks sharing it are not lost
+     * (read twice, they are one viewing).
      *
+     * @return Generator<int, ImportRow>
+     *
+     * @throws ConnectionExpired|GrantUnavailable|OwnServerUnavailable|NuvioUnavailable|NuvioRejected|ServiceBusy|AnimeListUnavailable
+     */
+    private function progressSince(ServiceConnection $connection, int $sinceMs): Generator
+    {
+        do {
+            $entries = $this->client->progress($connection, $sinceMs);
+            $latest = $sinceMs;
+
+            foreach ($entries as $entry) {
+                $latest = max($latest, Payload::int($entry, 'last_watched') ?? $latest);
+                $row = $this->translate->finishedPlayback($entry);
+
+                if ($row !== null) {
+                    yield $row;
+                }
+            }
+
+            $next = $latest - 1;
+            $more = count($entries) === NuvioClient::PROGRESS_PAGE && $next > $sinceMs;
+            $sinceMs = $next;
+        } while ($more);
+    }
+
+    /**
+     * A change feed after $since, page by page, each upsert as $translate
+     * reads it; the highest event read.
+     *
+     * @param  Closure(array<array-key, mixed>): (ImportRow|null)  $translate
      * @return Generator<int, ImportRow, mixed, int>
      *
      * @throws ConnectionExpired|GrantUnavailable|OwnServerUnavailable|NuvioUnavailable|NuvioRejected|ServiceBusy|AnimeListUnavailable
      */
-    private function changes(ServiceConnection $connection, int $since): Generator
+    private function feed(ServiceConnection $connection, NuvioFeed $feed, Closure $translate, int $since): Generator
     {
         do {
-            $events = $this->client->changes($connection, $since);
+            $events = $this->client->changes($connection, $feed, $since);
 
             foreach ($events as $event) {
                 $since = max($since, Payload::int($event, 'event_id') ?? $since);
                 // A removal in Nuvio stays a viewing here: the library only learns.
-                $row = Payload::enum($event, 'operation', NuvioOperation::class) === NuvioOperation::Upsert ? $this->translate->row($event) : null;
+                $row = Payload::enum($event, 'operation', NuvioOperation::class) === NuvioOperation::Upsert ? $translate($event) : null;
 
                 if ($row !== null) {
                     yield $row;

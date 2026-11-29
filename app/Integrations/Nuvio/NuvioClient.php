@@ -46,10 +46,13 @@ class NuvioClient
     /** Printed in Nuvio's public API documentation for every outside client to use. */
     public const CLOUD_KEY = 'sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN';
 
-    /** The documented page sizes: the history 500 at a time, the change feed at most 1000. */
+    /** The documented page sizes: the history 500 at a time, a change feed at most 1000. */
     public const HISTORY_PAGE = 500;
 
     public const CHANGES_PAGE = 1000;
+
+    /** The progress read by when it was last played, a thousand at a time as Nuvio's own web client reads it. */
+    public const PROGRESS_PAGE = 1000;
 
     /** Ends this instance's session alone: the default scope would sign the account out of every app. */
     private const SIGN_OUT_PATH = '/auth/v1/logout?scope=local';
@@ -154,25 +157,25 @@ class NuvioClient
     }
 
     /**
-     * Where the profile's change feed stands now, read while connecting.
+     * Where one of the profile's change feeds stands now, read while connecting.
      *
      * @throws ConnectionRejected
      */
-    public function cursorNow(NuvioServer $server, string $accessToken, int $profile): int
+    public function cursorNow(NuvioServer $server, string $accessToken, int $profile, NuvioFeed $feed): int
     {
-        $cursor = $this->firstCall($server, $accessToken, 'sync_get_watched_items_delta_cursor', ['p_profile_id' => $profile]);
+        $cursor = $this->firstCall($server, $accessToken, $feed->cursorFunction(), ['p_profile_id' => $profile]);
 
         return is_int($cursor) ? $cursor : throw new ConnectionRejected('import.service_could_not_be_read_at', ['service' => self::NAME]);
     }
 
     /**
-     * Where the profile's change feed stands now, for a run.
+     * Where one of the profile's change feeds stands now, for a run.
      *
      * @throws ConnectionExpired|GrantUnavailable|OwnServerUnavailable|NuvioUnavailable|NuvioRejected|ServiceBusy
      */
-    public function cursor(ServiceConnection $connection): int
+    public function cursor(ServiceConnection $connection, NuvioFeed $feed): int
     {
-        $cursor = $this->rpc($connection, 'sync_get_watched_items_delta_cursor', ['p_profile_id' => $this->profile($connection)]);
+        $cursor = $this->rpc($connection, $feed->cursorFunction(), ['p_profile_id' => $this->profile($connection)]);
 
         // Read as nought, it would bring in the whole history the user did not ask for.
         return is_int($cursor) ? $cursor : throw new NuvioRejected('import.service_could_not_be_read_at', ['service' => self::NAME]);
@@ -195,18 +198,35 @@ class NuvioClient
     }
 
     /**
-     * The history's changes after the event $since, oldest first.
+     * One feed's changes after the event $since, oldest first.
      *
      * @return list<array<array-key, mixed>>
      *
      * @throws ConnectionExpired|GrantUnavailable|OwnServerUnavailable|NuvioUnavailable|NuvioRejected|ServiceBusy
      */
-    public function changes(ServiceConnection $connection, int $since): array
+    public function changes(ServiceConnection $connection, NuvioFeed $feed, int $since): array
     {
-        return Payload::list($this->rpc($connection, 'sync_pull_watched_items_delta', [
+        return Payload::list($this->rpc($connection, $feed->changesFunction(), [
             'p_profile_id' => $this->profile($connection),
             'p_since_event_id' => $since,
             'p_limit' => self::CHANGES_PAGE,
+        ]));
+    }
+
+    /**
+     * One page of the profile's progress, the playbacks last played after
+     * $sinceMs (epoch milliseconds).
+     *
+     * @return list<array<array-key, mixed>>
+     *
+     * @throws ConnectionExpired|GrantUnavailable|OwnServerUnavailable|NuvioUnavailable|NuvioRejected|ServiceBusy
+     */
+    public function progress(ServiceConnection $connection, int $sinceMs): array
+    {
+        return Payload::list($this->rpc($connection, 'sync_pull_watch_progress', [
+            'p_profile_id' => $this->profile($connection),
+            'p_since_last_watched' => $sinceMs,
+            'p_limit' => self::PROGRESS_PAGE,
         ]));
     }
 

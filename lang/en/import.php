@@ -405,7 +405,7 @@ return [
     'import_from_kavita' => 'Import from Kavita',
     'skip_kavita_no_title' => 'A Kavita series without a title.',
     'skip_kavita_library_of_a_type_off' => 'Kavita library “:library” left out: this instance does not track its type.',
-    'movies_and_episodes_you_watched_in_nuvio' => 'Movies and episodes you watched in Nuvio, as Nuvio counts them: past 90% of the way.',
+    'movies_and_episodes_you_watched_in_nuvio' => 'Movies and episodes you watched in Nuvio: played at least :percent% of the way, or marked as watched in Nuvio.',
     'import_from_nuvio' => 'Import from Nuvio',
     'nuvio_signs_in_with_your_account' => 'Signs in with your Nuvio account. The password is used only to sign in and is never kept; this instance keeps a session of its own, which disconnecting ends without signing out your apps.',
     'your_own_nuvio_server' => 'Your own Nuvio server (optional)',
