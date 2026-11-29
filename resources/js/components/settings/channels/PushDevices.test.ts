@@ -1,8 +1,8 @@
 import PushDevices from '@/components/settings/channels/PushDevices.vue';
-import { confirm } from '@/composables/useConfirm';
 import type { NewPushSubscription } from '@/composables/usePushSubscription';
 import { jsonFetch } from '@/lib/http';
 import type { PushSupport } from '@/lib/push';
+import { answerConfirm } from '@/test/confirm';
 import type { PushDeviceData } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 vi.mock('@/lib/serviceLogos', () => ({ serviceIcon: () => null, serviceLogo: () => null }));
-vi.mock('@/composables/useConfirm', () => ({ confirm: vi.fn(() => Promise.resolve(true)) }));
+vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 vi.mock('@/lib/http', () => ({ jsonFetch: vi.fn() }));
 
 const browser = vi.hoisted(() => ({
@@ -113,7 +113,7 @@ describe('PushDevices', () => {
         await button(devices, 'Remove')?.trigger('click');
         await flushPromises();
 
-        expect(confirm).toHaveBeenCalled();
+        expect(answerConfirm).toHaveBeenCalled();
         expect(browser.unsubscribe).toHaveBeenCalled();
         expect(destroy).toHaveBeenCalledWith('/settings.channels.devices.destroy/3', { preserveScroll: true });
     });

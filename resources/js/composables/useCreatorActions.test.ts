@@ -1,6 +1,7 @@
 import { useCreatorActions, type Creator } from '@/composables/useCreatorActions';
 import { useCreatorState } from '@/composables/useCreatorState';
 import type { JsonFetchOptions } from '@/lib/http';
+import { reloadAtOnce } from '@/test/http';
 import { nth } from '@/test/lists';
 import { reloadProps, setPageProps } from '@/test/page';
 import { router } from '@inertiajs/vue3';
@@ -26,7 +27,7 @@ const company: Creator = { kind: 'company', provider: 'tmdb', ref: '3' };
 beforeEach(() => {
     calls.length = 0;
     answers = [];
-    vi.spyOn(router, 'reload').mockImplementation(((options: { onFinish: () => void }) => options.onFinish()) as never);
+    reloadAtOnce();
 });
 
 describe('useCreatorActions', () => {

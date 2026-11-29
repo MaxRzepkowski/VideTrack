@@ -1,7 +1,7 @@
 import StickyActionsPanel from '@/components/media/StickyActionsPanel.vue';
 import { useMediaModals } from '@/composables/useMediaModals';
-import type { JsonFetchOptions } from '@/lib/http';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
+import { sent } from '@/test/http';
 import { setPageProps } from '@/test/page';
 import type { UserMediaState } from '@/types/generated';
 
@@ -9,15 +9,9 @@ import { nth } from '@/test/lists';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const sent: unknown[] = [];
+vi.mock('@/lib/http', () => import('@/test/http'));
 
-vi.mock('@/lib/http', () => ({
-    jsonFetch: (_: string, { body }: JsonFetchOptions = {}) => {
-        sent.push(body);
-
-        return Promise.resolve(new Response(JSON.stringify({ data: {}, states: {} }), { status: 200 }));
-    },
-}));
+const sentBodies = () => sent.map((request) => request.body);
 
 const show = mediaSummary({ type: 'show', ref: 's1' });
 
@@ -25,7 +19,6 @@ beforeEach(() => useMediaTypes());
 
 afterEach(async () => {
     await flushPromises();
-    sent.length = 0;
     useMediaModals().close();
 });
 
@@ -56,7 +49,7 @@ describe('the bell', () => {
         await bell.trigger('click');
         await flushPromises();
 
-        expect(sent).toEqual([{ mode: next }]);
+        expect(sentBodies()).toEqual([{ mode: next }]);
     });
 
     it('is not offered on a season', () => {
@@ -89,7 +82,7 @@ describe('the other rows', () => {
 
         expect(useMediaModals().modals.rate).toEqual(show);
         expect(useMediaModals().modals.lists).toEqual(show);
-        expect(sent).toEqual([{ favorite: true }]);
+        expect(sentBodies()).toEqual([{ favorite: true }]);
     });
 
     it('put the title on the backlog with a right click on the lists row, and nowhere else', async () => {
@@ -101,6 +94,6 @@ describe('the other rows', () => {
         await lists.trigger('contextmenu');
         await flushPromises();
 
-        expect(sent).toEqual([{ list_ids: [5] }]);
+        expect(sentBodies()).toEqual([{ list_ids: [5] }]);
     });
 });

@@ -1,9 +1,10 @@
 import CreatorListsModal from '@/components/media/CreatorListsModal.vue';
 import { useMediaModals } from '@/composables/useMediaModals';
 import type { JsonFetchOptions } from '@/lib/http';
+import { screen } from '@/test/dom';
+import { reloadAtOnce } from '@/test/http';
 import { setPageProps } from '@/test/page';
-import { router } from '@inertiajs/vue3';
-import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'vue-sonner';
 
@@ -35,7 +36,7 @@ const KEANU = 'person:tmdb:6384';
 let wrapper: VueWrapper;
 
 beforeEach(() => {
-    vi.spyOn(router, 'reload').mockImplementation(((options: { onFinish: () => void }) => options.onFinish()) as never);
+    reloadAtOnce();
     calls.length = 0;
     membership = [];
     setPageProps({
@@ -51,8 +52,6 @@ afterEach(() => {
     useMediaModals().close();
     wrapper.unmount();
 });
-
-const screen = () => new DOMWrapper(document.body);
 
 async function open(ref = '6384'): Promise<void> {
     useMediaModals().openCreatorLists({ kind: 'person', provider: 'tmdb', ref }, 'Keanu Reeves');

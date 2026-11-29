@@ -1,0 +1,91 @@
+import WatchedHistory from '@/components/media/watched/WatchedHistory.vue';
+import { answerConfirm } from '@/test/confirm';
+import { mediaSummary, useMediaTypes } from '@/test/factories';
+import { reloadAtOnce, sent } from '@/test/http';
+import type { MediaSummary, PlayEntry } from '@/types/media';
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/http', () => import('@/test/http'));
+
+vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
+
+beforeEach(() => {
+    useMediaTypes();
+    reloadAtOnce();
+});
+
+const game = mediaSummary({ type: 'game', ref: 'g1', title: 'Hades' });
+
+function play(overrides: Partial<PlayEntry> = {}): PlayEntry {
+    return { id: 7, watchedAt: '2026-10-01T20:00:00Z', outcome: 'completed', amount: 600, cycle: 1, source: null, ...overrides };
+}
+
+function history(plays: PlayEntry[], media: MediaSummary = game, withProgress = true) {
+    return mount(WatchedHistory, { props: { media, plays, withProgress } });
+}
+
+describe('WatchedHistory', () => {
+    it('says what each attempt was: dropped ones, a later run, the hours it took', () => {
+        const list = history([play(), play({ id: 8, outcome: 'dropped', amount: null, cycle: 2 })]);
+
+        expect(list.text()).toContain('10h');
+        expect(list.text()).toContain('Dropped');
+        expect(list.text()).toContain('Cycle 2');
+        expect(list.text()).toContain('No playtime recorded');
+        expect(list.text()).not.toContain('Cycle 1');
+    });
+
+    it('corrects the hours of an attempt and tells the dialog to read the list again', async () => {
+        const list = history([play()]);
+
+        await list.find('[aria-label="Edit hours"]').trigger('click');
+        await list.find('input[type="number"]').setValue('12');
+        await list.find('input[type="number"]').trigger('keyup', { key: 'Enter' });
+        await flushPromises();
+
+        expect(sent).toEqual([{ url: '/ui.plays.update/7', method: 'PATCH', body: { amount: 720 } }]);
+        expect(list.emitted('changed')).toHaveLength(1);
+    });
+
+    it('writes nothing when the hours stay what they were', async () => {
+        const list = history([play()]);
+
+        await list.find('[aria-label="Edit hours"]').trigger('click');
+        await list.find('[aria-label="Save"]').trigger('click');
+        await flushPromises();
+
+        expect(sent).toEqual([]);
+        expect(list.find('input').exists()).toBe(false);
+    });
+
+    it('offers no correction where the title counts no progress', () => {
+        expect(
+            history([play({ amount: null })], mediaSummary({ type: 'movie' }), false)
+                .find('[aria-label="Edit hours"]')
+                .exists(),
+        ).toBe(false);
+    });
+
+    it('keeps an attempt the user did not confirm removing', async () => {
+        answerConfirm.mockResolvedValueOnce(false);
+        const list = history([play(), play({ id: 8 })]);
+
+        await list.find('[aria-label="Remove this play"]').trigger('click');
+        await flushPromises();
+
+        expect(sent).toEqual([]);
+        expect(list.emitted('changed')).toBeUndefined();
+    });
+
+    it('says the history emptied once its last attempt goes, instead of only that it changed', async () => {
+        const list = history([play()]);
+
+        await list.find('[aria-label="Remove this play"]').trigger('click');
+        await flushPromises();
+
+        expect(sent).toEqual([{ url: '/ui.plays.destroy/7', method: 'DELETE', body: undefined }]);
+        expect(list.emitted('emptied')).toHaveLength(1);
+        expect(list.emitted('changed')).toBeUndefined();
+    });
+});

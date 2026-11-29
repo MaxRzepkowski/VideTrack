@@ -5,12 +5,16 @@ import type {
     ChannelKindData,
     CredentialField,
     CreditData,
+    EpisodePointer,
+    ListDetailsData,
+    ListItemEntry,
     OutgoingWebhookData,
     TypePanel,
     UserMediaState,
     WebhookEventGroup,
     WebhookGroupOption,
 } from '@/types/generated';
+import type { ScrobbleSourceData, WebhookEndpointData } from '@/types/integrations';
 import type { MediaSummary } from '@/types/media';
 import type { NotificationEntry } from '@/types/notifications';
 import { trans } from 'laravel-vue-i18n';
@@ -192,6 +196,77 @@ export function notificationEntry(overrides: Partial<NotificationEntry> = {}): N
         imagePath: '/still.jpg',
         mediaTitle: 'The Return',
         data: {},
+        ...overrides,
+    };
+}
+
+/** A list as its page receives it: the viewer's own, private, with nothing in it said yet. */
+export function listDetails(overrides: Partial<ListDetailsData> = {}): ListDetailsData {
+    return {
+        id: 12,
+        title: 'Weekend',
+        description: null,
+        systemKey: null,
+        displayTitle: 'Weekend',
+        collection: null,
+        isPublic: false,
+        backdropPath: null,
+        backdrops: [],
+        posters: [],
+        owner: { id: 1, name: 'Alex', username: 'alex', avatar: null },
+        isOwner: true,
+        canDelete: true,
+        followMode: null,
+        collectionRelations: null,
+        ...overrides,
+    };
+}
+
+/** One position of a list: a film added at the start of the year unless the test says otherwise. */
+export function listItemEntry(overrides: Partial<ListItemEntry> = {}): ListItemEntry {
+    return {
+        id: 1,
+        addedAt: '2026-01-01T10:00:00+00:00',
+        genres: [],
+        mediaItemId: 1,
+        imdbId: null,
+        media: mediaSummary(),
+        ...overrides,
+    };
+}
+
+/** The episode a show or a season is at, as its state points to it. */
+export function episodePointer(overrides: Partial<EpisodePointer> = {}): EpisodePointer {
+    return { type: 'episode', ref: '1:2:5', title: 'The Return', number: 5, seasonNumber: 2, ...overrides };
+}
+
+/** One address a media server posts to, enabled, nothing received yet. */
+export function webhookEndpoint(overrides: Partial<WebhookEndpointData> = {}): WebhookEndpointData {
+    return {
+        id: 3,
+        label: null,
+        enabled: true,
+        serverUsername: null,
+        url: 'https://tracker.example.com/webhooks/3',
+        loopback: false,
+        lastReceivedAt: null,
+        lastError: null,
+        deliveries: [],
+        ...overrides,
+    };
+}
+
+/** A media server that reports plays through webhooks, as the integrations page lists it. */
+export function scrobbleSource(overrides: Partial<ScrobbleSourceData> = {}): ScrobbleSourceData {
+    return {
+        code: 'jellyfin',
+        name: 'Jellyfin',
+        description: 'What you finish on your Jellyfin server.',
+        notice: null,
+        instructions: [],
+        canTest: false,
+        endpointLimit: 3,
+        endpoints: [],
         ...overrides,
     };
 }

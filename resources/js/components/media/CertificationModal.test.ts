@@ -1,6 +1,7 @@
 import CertificationModal from '@/components/media/CertificationModal.vue';
+import { screen } from '@/test/dom';
 import type { CertificationRow } from '@/types/media';
-import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const row = (overrides: Partial<CertificationRow>): CertificationRow => ({
@@ -17,8 +18,6 @@ const row = (overrides: Partial<CertificationRow>): CertificationRow => ({
 let wrapper: VueWrapper;
 
 afterEach(() => wrapper.unmount());
-
-const screen = () => new DOMWrapper(document.body);
 
 async function open(rows: CertificationRow[]): Promise<void> {
     wrapper = mount(CertificationModal, {

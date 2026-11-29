@@ -1,16 +1,16 @@
 import ActivityPanel from '@/components/users/ActivityPanel.vue';
 import UserActivity from '@/pages/users/UserActivity.vue';
+import { answerConfirm } from '@/test/confirm';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import type { ActivityEntry, ActivityFilters } from '@/types/media';
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const actions = { deletePlay: vi.fn(), rate: vi.fn(), setFavorite: vi.fn() };
-const answer = vi.fn<(request: { message: string; confirmLabel: string }) => Promise<boolean>>();
 
 vi.mock('@/composables/useMediaActions', () => ({ useMediaActions: () => actions }));
 vi.mock('@/composables/useReloadAfterWrites', () => ({ useReloadAfterWrites: vi.fn() }));
-vi.mock('@/composables/useConfirm', () => ({ confirm: (request: { message: string; confirmLabel: string }) => answer(request) }));
+vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
 const filters: ActivityFilters = {
     sort: 'activity',
@@ -67,14 +67,14 @@ async function removeFrom(panel: 'history' | 'ratings' | 'favorites'): Promise<R
 beforeEach(() => {
     useMediaTypes();
     vi.clearAllMocks();
-    answer.mockResolvedValue(true);
+    answerConfirm.mockResolvedValue(true);
 });
 
 describe('UserActivity', () => {
     it('removes a play from the history once the user agrees', async () => {
         await removeFrom('history');
 
-        expect(answer.mock.lastCall?.[0].message).toBe('This play leaves your history and statistics. This cannot be undone.');
+        expect(answerConfirm.mock.lastCall?.[0].message).toBe('This play leaves your history and statistics. This cannot be undone.');
         expect(actions.deletePlay).toHaveBeenCalledWith(entry.media, 7);
     });
 
@@ -87,7 +87,7 @@ describe('UserActivity', () => {
     });
 
     it('leaves everything as it was when the user backs out', async () => {
-        answer.mockResolvedValue(false);
+        answerConfirm.mockResolvedValue(false);
 
         await removeFrom('history');
 

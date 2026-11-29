@@ -1,18 +1,17 @@
-import { confirm } from '@/composables/useConfirm';
 import CalendarSubscription from '@/pages/settings/CalendarSubscription.vue';
+import { answerConfirm } from '@/test/confirm';
 import { useMediaTypes } from '@/test/factories';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/composables/useConfirm', () => ({ confirm: vi.fn(() => Promise.resolve(true)) }));
+vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
 const calendarFeed = { url: 'https://example.com/calendar/abc.ics', defaultScope: 'all' } as const;
 const rssFeed = { url: 'https://example.com/calendar/abc.rss', defaultScope: 'premieres' } as const;
 
 beforeEach(() => {
     useMediaTypes();
-    vi.mocked(confirm).mockClear();
 });
 
 function card() {
@@ -71,14 +70,14 @@ describe('CalendarSubscription', () => {
         const wrapper = card();
         const replace = wrapper.findAll('button').find((button) => button.text() === 'Replace address')!;
 
-        vi.mocked(confirm).mockResolvedValueOnce(false);
+        answerConfirm.mockResolvedValueOnce(false);
         await replace.trigger('click');
         await flushPromises();
         expect(post).not.toHaveBeenCalled();
 
         await replace.trigger('click');
         await flushPromises();
-        expect(confirm).toHaveBeenCalledTimes(2);
+        expect(answerConfirm).toHaveBeenCalledTimes(2);
         expect(post).toHaveBeenCalledWith('/settings.calendar-token.update', {}, { preserveScroll: true, preserveState: true });
     });
 });

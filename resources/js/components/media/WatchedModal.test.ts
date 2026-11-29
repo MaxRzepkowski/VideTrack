@@ -1,34 +1,21 @@
 import WatchedModal from '@/components/media/WatchedModal.vue';
 import { absorbUserStates } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
-import type { JsonFetchOptions } from '@/lib/http';
+import { answerConfirm } from '@/test/confirm';
+import { buttonNamed, buttonTexts, screen } from '@/test/dom';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
+import { answerWith, sent } from '@/test/http';
 import { nth } from '@/test/lists';
 import { setPageProps } from '@/test/page';
 import type { UserMediaState } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
-import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Call = { url: string; method: string; body: unknown };
-
-const calls: Call[] = [];
 const history: { plays: unknown[]; cycles: unknown[] } = { plays: [], cycles: [] };
 
-// Reads answer with the history above; every write lands.
-vi.mock('@/lib/http', () => ({
-    jsonFetch: (url: string, { method = 'GET', body }: JsonFetchOptions = {}) => {
-        calls.push({ url, method, body });
-
-        const data = url.includes('plays.index') ? history.plays : url.includes('cycles.index') ? history.cycles : {};
-
-        return Promise.resolve(new Response(JSON.stringify({ data, states: {} }), { status: 200 }));
-    },
-}));
-
-const answerConfirm = vi.fn<(request: { message: string }) => Promise<boolean>>();
-
-vi.mock('@/composables/useConfirm', () => ({ confirm: (request: { message: string }) => answerConfirm(request) }));
+vi.mock('@/lib/http', () => import('@/test/http'));
+vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
 let wrapper: VueWrapper;
 
@@ -36,10 +23,14 @@ beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-10-10T12:00:00Z'), toFake: ['Date'] });
     useMediaTypes();
     setPageProps({ auth: { user: { id: 1, name: 'Alex', username: 'alex', preferences: { timezone: 'UTC' } } } });
-    calls.length = 0;
     history.plays = [];
     history.cycles = [];
-    answerConfirm.mockResolvedValue(true);
+    // Reads answer with the history above; every write lands.
+    answerWith((url) => {
+        const data = url.includes('plays.index') ? history.plays : url.includes('cycles.index') ? history.cycles : {};
+
+        return new Response(JSON.stringify({ data, states: {} }), { status: 200 });
+    });
     wrapper = mount(WatchedModal);
 });
 
@@ -55,24 +46,7 @@ async function open(media: MediaSummary, state: Partial<UserMediaState> = {}, ta
     await flushPromises();
 }
 
-// The dialog renders through a portal, into the document body.
-const screen = () => new DOMWrapper(document.body);
-
-function button(text: string) {
-    const found = screen()
-        .findAll('button')
-        .find((candidate) => candidate.text() === text);
-
-    if (!found) {
-        throw new Error(
-            `No button "${text}" among: ${screen()
-                .findAll('button')
-                .map((candidate) => candidate.text())}`,
-        );
-    }
-
-    return found;
-}
+const button = (text: string) => buttonNamed(screen(), text);
 
 /** A row under the one action, by its name: its line says what it does after it. */
 function row(label: string) {
@@ -87,7 +61,8 @@ function row(label: string) {
     return found;
 }
 
-const writes = () => calls.filter((call) => call.method !== 'GET');
+const writes = () => sent.filter((call) => call.method !== undefined && call.method !== 'GET');
+const reads = (route: string) => sent.filter((call) => call.url.includes(route));
 
 const movie = mediaSummary({ type: 'movie', ref: 'm1', title: 'Heat', releaseDate: '1995-12-15' });
 const book = mediaSummary({ type: 'book', ref: 'b1', title: 'Dune', progressTotal: 400 });
@@ -171,6 +146,117 @@ describe('the counter', () => {
     });
 });
 
+describe('completing over a dropped attempt', () => {
+    const dropped = { status: 'dropped' as const, latestDropped: true, progress: 0, droppedAmount: 120 };
+
+    it("counts the dropped attempt's hours in, and leaves them out once told to", async () => {
+        await open(game, dropped);
+        await row('Mark as completed').trigger('click');
+
+        expect((screen().find('input[type="number"]').element as HTMLInputElement).value).toBe('2');
+
+        await button('Include the hours from the dropped attempt').trigger('click');
+
+        expect((screen().find('input[type="number"]').element as HTMLInputElement).value).toBe('');
+
+        await screen().find('input[type="number"]').setValue('3');
+        await button('Mark as completed').trigger('click');
+
+        expect(nth(writes(), 0)).toMatchObject({ url: '/ui.media.plays.store/game/g1', body: { amount: 180, merge_hours: false } });
+    });
+
+    it('takes the furthest page of a book instead of adding the attempts up', async () => {
+        await open(book, { ...dropped, progress: 150, droppedAmount: 90 });
+        await row('Mark as read').trigger('click');
+
+        expect((screen().find('input[type="number"]').element as HTMLInputElement).value).toBe('150');
+        expect(screen().text()).not.toContain('Include the hours from the dropped attempt');
+    });
+});
+
+describe('a session', () => {
+    it('writes nothing for a game session left empty', async () => {
+        await open(game, { status: 'in_progress', progress: 60 });
+
+        await button('Add session').trigger('click');
+
+        expect(writes()).toEqual([]);
+        expect(useMediaModals().modals.watched).not.toBeNull();
+    });
+
+    it('takes a book back to its first page', async () => {
+        await open(book, { status: 'in_progress', progress: 10 });
+
+        await screen().find('input[type="number"]').setValue('0');
+        await button('Save progress').trigger('click');
+
+        expect(writes()).toEqual([{ url: '/ui.media.progress.update/book/b1', method: 'PUT', body: { set: 0 } }]);
+    });
+
+    it('says a session on a finished game starts another playthrough', async () => {
+        await open(game, { watched: true, plays: 1, progress: 0 });
+        await row('Add session').trigger('click');
+
+        expect(screen().text()).toContain('This starts another playthrough.');
+    });
+
+    it('puts a title on hold', async () => {
+        await open(game, { status: 'in_progress', progress: 60 });
+
+        await row('Put on hold').trigger('click');
+
+        expect(writes()).toEqual([
+            { url: '/ui.media.status.update/game/g1', method: 'PUT', body: { status: 'on_hold', amount: null, dropped_at: null } },
+        ]);
+        expect(useMediaModals().modals.watched).toBeNull();
+    });
+});
+
+describe('a finished show', () => {
+    const finished = { watched: true, plays: 9, watchedEpisodes: 9, airedEpisodes: 9, cycle: 1 };
+
+    it('offers to start over, keeping the history', async () => {
+        await open(show, finished);
+
+        expect(screen().text()).toContain('Your history and statistics stay. The progress starts from zero.');
+
+        await button('Watch again').trigger('click');
+
+        expect(writes()).toEqual([{ url: '/ui.media.cycles.store/show/s1', method: 'POST', body: undefined }]);
+    });
+
+    it("reads the show's runs only once it has been started over", async () => {
+        await open(show, finished);
+        expect(reads('cycles.index')).toEqual([]);
+
+        await open(mediaSummary({ type: 'show', ref: 's2', title: 'Dark' }), { ...finished, cycle: 2, watched: false, watchedEpisodes: 3 });
+        expect(reads('cycles.index')).toHaveLength(1);
+    });
+
+    it('leaves a watched season nothing to mark, only to unmark', async () => {
+        await open(mediaSummary({ type: 'season', ref: 's1:1', title: 'Season 1' }), finished);
+
+        const labels = buttonTexts(screen());
+
+        expect(labels.some((label) => label.startsWith('Mark as watched'))).toBe(false);
+        expect(row('Mark as unwatched').exists()).toBe(true);
+    });
+});
+
+describe('a status that changes while the dialog is open', () => {
+    it('shows the history as it now stands', async () => {
+        history.plays = [{ id: 7, watchedAt: '2026-10-01T20:00:00Z', outcome: 'completed', amount: null, cycle: 1, source: null }];
+        await open(movie, { watched: true, plays: 1 });
+        await row('History').trigger('click');
+
+        history.plays = [...history.plays, { id: 8, watchedAt: '2026-10-09T21:00:00Z', outcome: 'dropped', amount: null, cycle: 1, source: null }];
+        absorbUserStates({ 'movie:m1': userState({ watched: true, plays: 1, status: 'dropped' }) });
+        await flushPromises();
+
+        expect(screen().text()).toContain('Oct 9, 2026');
+    });
+});
+
 describe('the steps', () => {
     it('opens a step from its row, names it, and comes back without writing', async () => {
         await open(game, { status: 'in_progress', progress: 60 });
@@ -241,7 +327,7 @@ describe('what asks first', () => {
         await flushPromises();
 
         expect(writes()).toEqual([{ url: '/ui.plays.destroy/7', method: 'DELETE', body: undefined }]);
-        expect(calls.filter((call) => call.url.includes('plays.index'))).toHaveLength(2);
+        expect(reads('plays.index')).toHaveLength(2);
         expect(useMediaModals().modals.watched).not.toBeNull();
     });
 });
@@ -312,6 +398,6 @@ describe('mounted already open', () => {
         wrapper = mount(WatchedModal);
         await flushPromises();
 
-        expect(calls.filter((call) => call.url.includes('plays.index'))).toHaveLength(1);
+        expect(reads('plays.index')).toHaveLength(1);
     });
 });

@@ -1,13 +1,16 @@
 import Import from '@/pages/settings/Import.vue';
+import { answerWith, sent } from '@/test/http';
 import type { ImportManifest, ImportSourceDef } from '@/types/generated';
-import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { router } from '@inertiajs/vue3';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/lib/http', () => import('@/test/http'));
+
+/** The export as the server reads it, unless a test answers otherwise. */
 let answer: ImportManifest;
 
-vi.mock('@/lib/http', () => ({
-    jsonFetch: () => Promise.resolve(new Response(JSON.stringify(answer), { status: 200 })),
-}));
+beforeEach(() => answerWith(() => new Response(JSON.stringify(answer), { status: 200 })));
 
 const source: ImportSourceDef = {
     code: 'tvtime',
@@ -33,14 +36,22 @@ function manifest(preselected: [boolean, boolean, boolean]): ImportManifest {
     };
 }
 
-async function analyzed(preselected: [boolean, boolean, boolean]) {
+const STUBS = { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } };
+
+const mountImport = (sources: ImportSourceDef[] = [source], selected: string | null = null) =>
+    mount(Import, { props: { sources, maxFileMegabytes: 100, selected }, global: { stubs: STUBS } });
+
+async function analyzed(preselected: [boolean, boolean, boolean], sources: ImportSourceDef[] = [source]) {
     answer = manifest(preselected);
 
-    const wrapper = mount(Import, {
-        props: { sources: [source], maxFileMegabytes: 100, selected: null },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
-    });
+    const wrapper = mountImport(sources);
 
+    await chooseFile(wrapper);
+
+    return wrapper;
+}
+
+async function chooseFile(wrapper: VueWrapper): Promise<void> {
     const file = new File(['x'], 'export.zip');
     // As a browser tags it, so the form keeps the file itself rather than a reactive copy.
     Object.defineProperty(file, Symbol.toStringTag, { value: 'File' });
@@ -48,9 +59,9 @@ async function analyzed(preselected: [boolean, boolean, boolean]) {
     Object.defineProperty(input.element, 'files', { value: [file] });
     await input.trigger('change');
     await flushPromises();
-
-    return wrapper;
 }
+
+const startButton = (wrapper: VueWrapper) => wrapper.find('button[type="submit"]');
 
 const ticked = (wrapper: Awaited<ReturnType<typeof analyzed>>) =>
     wrapper
@@ -93,14 +104,8 @@ describe('Import', () => {
 
     it('opens on the source a trip to a service came back to', () => {
         const other: ImportSourceDef = { ...source, code: 'letterboxd', label: 'Letterboxd', description: 'Films you logged on Letterboxd.' };
-        const mountWith = (selected: string | null) =>
-            mount(Import, {
-                props: { sources: [source, other], maxFileMegabytes: 100, selected },
-                global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
-            });
-
-        expect(mountWith('letterboxd').text()).toContain('Films you logged on Letterboxd.');
-        expect(mountWith(null).text()).not.toContain('Films you logged on Letterboxd.');
+        expect(mountImport([source, other], 'letterboxd').text()).toContain('Films you logged on Letterboxd.');
+        expect(mountImport([source, other]).text()).not.toContain('Films you logged on Letterboxd.');
     });
 
     it('names a setup link by its text when it has one, else by its address', () => {
@@ -111,14 +116,114 @@ describe('Import', () => {
                 { text: 'Get your export at', url: 'https://example.com/export?go=now', linkText: null },
             ],
         };
-        const links = mount(Import, {
-            props: { sources: [noted], maxFileMegabytes: 100, selected: 'tvtime' },
-            global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
-        }).findAll('a[target="_blank"]');
+        const links = mountImport([noted], 'tvtime').findAll('a[target="_blank"]');
 
         expect(links.map((link) => [link.text(), link.attributes('href')])).toEqual([
             ['New key', 'https://example.com/keys/new?scope=read'],
             ['example.com/export?go=now', 'https://example.com/export?go=now'],
         ]);
+    });
+});
+
+describe('reading the export', () => {
+    it('says the file is too large when the server will not take it', async () => {
+        answerWith(() => new Response(null, { status: 413 }));
+
+        const wrapper = await analyzed([true, true, true]);
+
+        expect(wrapper.text()).toContain('The file is too large.');
+        expect(startButton(wrapper).attributes('disabled')).toBeDefined();
+    });
+
+    it("gives the server's own word for a file it refused", async () => {
+        answerWith(() => new Response(JSON.stringify({ errors: { file: ['This is not a ZIP archive.'] } }), { status: 422 }));
+
+        expect((await analyzed([true, true, true])).text()).toContain('This is not a ZIP archive.');
+    });
+
+    it('says the file could not be read when the request itself failed', async () => {
+        answerWith(() => Promise.reject(new TypeError('Failed to fetch')));
+
+        expect((await analyzed([true, true, true])).text()).toContain('The file could not be read. Try again.');
+    });
+
+    it("says why a readable file is not this source's export, and starts nothing", async () => {
+        answer = { ...manifest([true, true, true]), valid: false, error: 'This is a Letterboxd export, not a TV Time one.' };
+        const wrapper = mountImport([source]);
+
+        await chooseFile(wrapper);
+
+        expect(wrapper.text()).toContain('This is a Letterboxd export, not a TV Time one.');
+        expect(startButton(wrapper).attributes('disabled')).toBeDefined();
+    });
+
+    it('reads the same file again for another source, and drops an answer that came for the one before', async () => {
+        const other: ImportSourceDef = { ...source, code: 'trakt', label: 'Trakt' };
+        let late: (response: Response) => void = () => undefined;
+        answerWith(() => new Promise((resolve) => (late = resolve)));
+        const wrapper = mountImport([source, other]);
+        await chooseFile(wrapper);
+        const forTvTime = late;
+
+        answerWith(() => new Response(JSON.stringify(manifest([false, false, false])), { status: 200 }));
+        await wrapper.find('input[value="trakt"]').setValue(true);
+        await flushPromises();
+        forTvTime(new Response(JSON.stringify(manifest([true, true, true])), { status: 200 }));
+        await flushPromises();
+
+        expect(sent.map((request) => request.url)).toEqual(['/settings.import.analyze/tvtime', '/settings.import.analyze/trakt']);
+        expect(ticked(wrapper)).toEqual([
+            ['First', 'unchecked'],
+            ['Second', 'unchecked'],
+            ['Empty', 'unchecked'],
+        ]);
+    });
+});
+
+describe('starting the import', () => {
+    it('sends the categories with something ticked and the lists the user picked, and no credentials', async () => {
+        const post = vi.spyOn(router, 'post').mockImplementation(() => undefined);
+        answer = { ...manifest([true, false, true]), lists: [{ id: 'l1', name: 'Rainy days', itemCount: 4, isPublic: false }] };
+        const wrapper = mountImport([source]);
+        await chooseFile(wrapper);
+
+        const rainy = wrapper.findAll('label').find((label) => label.text().includes('Rainy days'));
+        await rainy?.find('[role="checkbox"]').trigger('click');
+        await wrapper.find('form').trigger('submit');
+
+        expect(post).toHaveBeenCalledWith(
+            '/settings.import.store',
+            expect.objectContaining({ source: 'tvtime', categories: ['first'], list_ids: ['l1'], credentials: {} }),
+            expect.anything(),
+        );
+    });
+
+    it('waits for every field of a source signed in with credentials, then sends them without a file', async () => {
+        const post = vi.spyOn(router, 'post').mockImplementation(() => undefined);
+        const signedIn: ImportSourceDef = {
+            ...source,
+            code: 'serializd',
+            label: 'Serializd',
+            inputKind: 'credentials',
+            credentials: [
+                { key: 'username', label: 'Username', type: 'text', help: null, optional: false, secret: false },
+                { key: 'reviews', label: 'Reviews too', type: 'checkbox', help: null, optional: false, secret: false },
+            ],
+        };
+        const wrapper = mountImport([signedIn]);
+
+        expect(startButton(wrapper).attributes('disabled')).toBeDefined();
+
+        await wrapper.find('#credential-username').setValue('alex');
+
+        expect(startButton(wrapper).attributes('disabled')).toBeUndefined();
+
+        await wrapper.find('form').trigger('submit');
+
+        expect(post).toHaveBeenCalledWith(
+            '/settings.import.store',
+            expect.objectContaining({ source: 'serializd', file: null, credentials: { username: 'alex' } }),
+            expect.anything(),
+        );
     });
 });
