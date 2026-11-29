@@ -2,8 +2,8 @@
 
 VideTrack runs as one container: the web server, the queue worker and the scheduler, with the
 library in one SQLite file. The [quick start](../README.md#install) gets it running
-on one machine; this page covers putting it on the network, every setting, and building the
-image yourself.
+on one machine; this page covers putting it on the network, every setting, checking the image and
+building it yourself.
 
 ## Files
 
@@ -198,6 +198,27 @@ nothing until they are turned on again. An open app does that by itself where th
 without a click; elsewhere the device shows up on the list as needing to be turned on again. The
 messages travel through the push service of each browser (Google's, Mozilla's, Apple's),
 encrypted so that only the browser can read them.
+
+## Checking the image
+
+From 0.6.0 on, every release image is signed by the workflow that built it, with no key to trust:
+the signature names this repository's release workflow and is recorded in
+[Sigstore](https://www.sigstore.dev)'s public log. With
+[cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3 or later:
+
+```sh
+cosign verify ghcr.io/maxrzepkowski/videtrack:latest \
+  --certificate-identity https://github.com/MaxRzepkowski/VideTrack/.github/workflows/release.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Each image also carries the list of what is in it (an SBOM) and a record of how it was built
+(provenance):
+
+```sh
+docker buildx imagetools inspect ghcr.io/maxrzepkowski/videtrack:latest --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/maxrzepkowski/videtrack:latest --format '{{ json .Provenance }}'
+```
 
 ## Building the image yourself
 

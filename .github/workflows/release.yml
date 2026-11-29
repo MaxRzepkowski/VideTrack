@@ -54,7 +54,9 @@ jobs:
           RELEASED: ${{ steps.release.outputs.version }}
           ASKED: ${{ inputs.version }}
         run: |
-          # The scan reads its exceptions from the run's commit.
+          # The scan reads its exceptions from the run's commit, and the
+          # signature names the workflow on main, which is what a check of it
+          # expects.
           if [ -n "$ASKED" ] && [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "::error::A release is published again from main only."
             exit 1
@@ -109,7 +111,9 @@ jobs:
 
       # The layers come from the cache CI keeps for this platform, except the
       # final stage: the packages it installs are fetched anew, so a release
-      # carries their fixes published since that cache was made.
+      # carries their fixes published since that cache was made. Beside the
+      # image go its list of components and the full record of how it was
+      # built, for anyone checking what they run.
       - id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -124,6 +128,8 @@ jobs:
           build-args: APP_VERSION=${{ env.VERSION }}
           cache-from: type=gha,scope=prod-${{ matrix.arch }}
           no-cache-filters: app
+          sbom: true
+          provenance: mode=max
 
       # What is tried is what was pushed: the release must start and must
       # take over the previous release's data. The upgrade is skipped only
@@ -207,12 +213,18 @@ jobs:
           sarif_file: grype.sarif
           category: image-${{ matrix.arch }}
 
+  # The index is signed without a key to keep: the signature carries this
+  # workflow's identity, issued for the run by GitHub, and is recorded in
+  # Sigstore's public log. It is then checked the way users check it, and
+  # only a signature that passes moves the minor line and latest, the tags
+  # people pull.
   publish:
     needs: [release, build, scan]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       packages: write
+      id-token: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -222,13 +234,15 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tags
+      - name: Tags and signature
         working-directory: digests
         env:
           VERSION: ${{ needs.release.outputs.version }}
@@ -237,7 +251,16 @@ jobs:
           line=${VERSION%.*}
           platforms=()
           for digest in *; do platforms+=("$image@sha256:$digest"); done
-          docker buildx imagetools create \
-            --tag "$image:$VERSION" --tag "$image:$line" --tag "$image:latest" \
-            "${platforms[@]}"
+          docker buildx imagetools create --tag "$image:$VERSION" "${platforms[@]}"
+          index=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{ .Manifest.Digest }}')
+          cosign sign --yes "$image@$index"
+          cosign verify "$image@$index" \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          docker buildx imagetools create --tag "$image:$line" --tag "$image:latest" "$image@$index"
+          latest=$(docker buildx imagetools inspect "$image:latest" --format '{{ .Manifest.Digest }}')
+          if [ "$latest" != "$index" ]; then
+            echo "::error::latest is $latest, not the signed $index."
+            exit 1
+          fi
           docker buildx imagetools inspect "$image:$VERSION"
