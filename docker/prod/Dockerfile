@@ -1,5 +1,5 @@
-# Base images pinned by digest, so a rebuild is the build that was tested;
-# bump the tag and the digest together.
+# Base images pinned by digest, so a rebuild starts from the base that was
+# tested; bump the tag and the digest together.
 FROM dunglas/frankenphp:1-php8.5@sha256:667c5fffd348d9c3c260803d75956f1d9aace7e4b7331d8893de6f101d7e0e57 AS base
 
 COPY --from=mlocati/php-extension-installer@sha256:4fd45396c16685266d32bf147a24ecd5e81029d3820295895bf4a90131190ac9 /usr/bin/install-php-extensions /usr/local/bin/
@@ -72,9 +72,12 @@ FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af6
 
 # supervisor runs the three processes, sqlite3 makes the pre-migration
 # backup, curl answers the health check, media-types gives Caddy the
-# content types of the files it serves.
+# content types of the files it serves. The upgrade takes the fixes Debian
+# published after the base image was made, so a fixed vulnerability is out of
+# the image as soon as it is built, without waiting for a new base image.
 RUN --mount=type=bind,from=runtime,source=/runtime-packages,target=/tmp/runtime-packages \
     apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends ca-certificates curl media-types sqlite3 supervisor \
         $(cat /tmp/runtime-packages) \
     && rm -rf /var/lib/apt/lists/*
