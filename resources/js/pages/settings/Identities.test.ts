@@ -1,4 +1,5 @@
 import Identities from '@/pages/settings/Identities.vue';
+import { expectAccessible } from '@/test/axe';
 import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
 import type { LinkedIdentity } from '@/types/generated';
@@ -25,6 +26,10 @@ function page(identities: LinkedIdentity[] = []) {
 const connected: LinkedIdentity = { id: 7, provider: 'github', email: 'alex@example.com' };
 
 describe('the connected accounts page', () => {
+    it('has nothing axe finds wrong', async () => {
+        await expectAccessible(page([connected]));
+    });
+
     it('lists every provider, connected or not', () => {
         const [sso, github] = page([connected]).findAll('li');
 

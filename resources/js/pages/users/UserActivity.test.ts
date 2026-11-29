@@ -1,15 +1,22 @@
 import ActivityPanel from '@/components/users/ActivityPanel.vue';
 import UserActivity from '@/pages/users/UserActivity.vue';
+import { expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
+import { openFilters } from '@/test/dom';
 import { mediaSummary, profile, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { ActivityEntry, ActivityFilters } from '@/types/media';
-import { flushPromises, shallowMount } from '@vue/test-utils';
+import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const actions = { deletePlay: vi.fn(), rate: vi.fn(), setFavorite: vi.fn() };
 
-vi.mock('@/composables/useMediaActions', () => ({ useMediaActions: () => actions }));
+// The writes are the test's to watch; what a card reads (its state, whether it is busy) stays the real one.
+vi.mock('@/composables/useMediaActions', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/composables/useMediaActions')>();
+
+    return { ...actual, useMediaActions: () => ({ ...actual.useMediaActions(), ...actions }) };
+});
 vi.mock('@/composables/useReloadAfterWrites', () => ({ useReloadAfterWrites: vi.fn() }));
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
@@ -103,5 +110,42 @@ describe('UserActivity', () => {
         expect(history.props('withStatus')).toBe(true);
         expect(favorites.props('sortLabel')).toBeNull();
         expect(favorites.props('removeLabel')).toBe('Remove from favorites');
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = mount(UserActivity, {
+            props: {
+                panel: 'history',
+                profile: profile({ memberSince: '2026-01-01' }),
+                isOwner: true,
+                entries: [
+                    entry,
+                    { ...entry, id: 8, media: mediaSummary({ ref: '2', title: 'Dune', posterPath: '/dune.jpg' }), rating: 8, completions: 2 },
+                    {
+                        ...entry,
+                        id: 9,
+                        at: '2026-09-20T20:00:00Z',
+                        media: mediaSummary({
+                            type: 'episode',
+                            ref: '95396:1:1',
+                            title: 'Good News About Hell',
+                            number: 1,
+                            extra: { seasonNumber: 1 },
+                        }),
+                    },
+                ],
+                pagination: { currentPage: 1, totalPages: 3, total: 60 },
+                filters,
+                genreOptions: ['Drama', 'Science Fiction'],
+                typeOptions: ['movie', 'episode'],
+                sortOptions: ['activity', 'title', 'my_rating'],
+                ownerRatingsShown: false,
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await openFilters(wrapper);
+
+        await expectAccessible(wrapper);
     });
 });

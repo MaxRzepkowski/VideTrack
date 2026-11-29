@@ -64,13 +64,13 @@ watch(() => props.active, revealActiveTab);
                     <img
                         v-if="profile.avatar"
                         :src="profile.avatar"
-                        :alt="profile.name"
+                        alt=""
                         width="28"
                         height="28"
                         loading="lazy"
                         class="h-full w-full object-cover"
                     />
-                    <span v-else>{{ getInitials(profile.name) }}</span>
+                    <span v-else aria-hidden="true">{{ getInitials(profile.name) }}</span>
                 </div>
                 <span class="text-ink group-hover:text-brand-soft text-base font-semibold transition-colors duration-150">
                     {{ profile.name }}

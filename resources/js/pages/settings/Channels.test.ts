@@ -1,8 +1,9 @@
 import Channels from '@/pages/settings/Channels.vue';
-import { channelData, channelKind } from '@/test/factories';
+import { expectAccessible } from '@/test/axe';
+import { channelData, channelKind, credentialField } from '@/test/factories';
 import { settingsPageStubs } from '@/test/stubs';
 import type { ChannelData } from '@/types/generated';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 const kinds = [channelKind()];
@@ -26,6 +27,54 @@ function mountPage(channels: ChannelData[]) {
 }
 
 describe('the notification channels page', () => {
+    it('has nothing axe finds wrong', async () => {
+        const telegram = channelKind({
+            driver: 'apprise',
+            code: 'tgram',
+            label: 'Telegram',
+            fields: [credentialField({ key: 'bot_token', label: 'Bot Token', type: 'password', secret: true })],
+            popular: false,
+        });
+        const page = mount(Channels, {
+            props: {
+                page: {
+                    channels: [
+                        channel,
+                        channelData({
+                            id: 2,
+                            driver: 'apprise',
+                            kind: 'tgram',
+                            kindLabel: 'Telegram',
+                            label: 'Family',
+                            mode: 'instant',
+                            lastFailure: 'Timed out',
+                        }),
+                    ],
+                    kinds: [...kinds, telegram],
+                    labelMax: 60,
+                    digestHour: 8,
+                    defaultMode: 'digest',
+                    push: {
+                        publicKey: 'KEY',
+                        devices: [
+                            {
+                                id: 3,
+                                userAgent: 'Mozilla/5.0 Firefox/140.0',
+                                fingerprint: 'here',
+                                subscribedAt: '2026-10-01T12:00:00+00:00',
+                                stale: false,
+                            },
+                        ],
+                    },
+                },
+            },
+            global: { stubs: settingsPageStubs },
+        });
+
+        await flushPromises();
+        await expectAccessible(page);
+    });
+
     it('says the bell is all there is until a channel is added', () => {
         const page = mountPage([]);
 

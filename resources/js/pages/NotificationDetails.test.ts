@@ -1,5 +1,6 @@
 import NotificationDetails from '@/pages/NotificationDetails.vue';
-import { mediaSummary, notificationEntry } from '@/test/factories';
+import { expectAccessible } from '@/test/axe';
+import { mediaSummary, notificationEntry, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { NotificationEntry } from '@/types/notifications';
 import { mount } from '@vue/test-utils';
@@ -62,5 +63,22 @@ describe('NotificationDetails', () => {
 
         expect(card.props('subtitle')).toBe('Crystal Lake');
         expect(card.props('cornerBadge')).toBe('S01E02');
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        useMediaTypes();
+        const wrapper = mount(NotificationDetails, {
+            props: {
+                notification: removed,
+                items: [
+                    { media: mediaSummary({ ref: '1', title: 'Dune', posterPath: '/dune.jpg' }), available: true },
+                    { media: mediaSummary({ ref: '2', title: 'Arrival' }), available: true },
+                    { media: null, available: false },
+                ],
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await expectAccessible(wrapper);
     });
 });

@@ -1,5 +1,7 @@
 import Login from '@/pages/auth/Login.vue';
+import { expectAccessible } from '@/test/axe';
 import { setPageProps } from '@/test/page';
+import { linkStub } from '@/test/stubs';
 import type { IdentityProviderOption } from '@/types/generated';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -45,5 +47,15 @@ describe('the login page', () => {
         setPageProps({ identityProviders: [HOME_SSO], errors: { identity: 'The login was cancelled.' } });
 
         expect(page().text()).toContain('The login was cancelled.');
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        setPageProps({ guest: true, identityProviders: [HOME_SSO, { code: 'github', label: 'GitHub', glyph: 'github' }] });
+        const wrapper = mount(Login, {
+            props: { canResetPassword: true, status: 'Your password has been reset.' },
+            global: { stubs: { Link: linkStub } },
+        });
+
+        await expectAccessible(wrapper);
     });
 });

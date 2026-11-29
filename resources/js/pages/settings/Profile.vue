@@ -165,7 +165,7 @@ function submit(): void {
                                 />
                                 <InputError class="mt-1" :message="form.errors.avatar" />
                             </div>
-                            <input ref="avatarInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="stageAvatar" />
+                            <input ref="avatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="stageAvatar" />
                             <div class="flex shrink-0 items-center gap-3">
                                 <Button type="button" variant="outline" class="h-10 py-2" @click="avatarInput?.click()">{{
                                     trans('settings.choose_image')

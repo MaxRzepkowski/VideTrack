@@ -1,4 +1,5 @@
 import Preferences from '@/pages/settings/Preferences.vue';
+import { expectAccessible } from '@/test/axe';
 import { useMediaTypes, userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
@@ -37,6 +38,16 @@ const zoneValues = (wrapper: ReturnType<typeof page>) =>
         .map((option) => option.attributes('value'));
 
 describe('Preferences', () => {
+    it('has nothing axe finds wrong', async () => {
+        useMediaTypes();
+        const matureContent: MatureContentOption[] = [
+            { provider: 'films', types: ['movie', 'show'], levels: ['suggestive', 'adult'], level: 'suggestive' },
+            { provider: 'comics', types: ['manga'], levels: ['safe', 'suggestive', 'adult'], level: 'safe' },
+        ];
+
+        await expectAccessible(page('Europe/Warsaw', matureContent, 'app-one'));
+    });
+
     it('keeps a saved zone the browser does not list, so saving again does not drop it', () => {
         vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue(['Europe/Warsaw', 'America/New_York']);
 

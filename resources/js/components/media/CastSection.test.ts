@@ -1,5 +1,6 @@
 import CastSection from '@/components/media/CastSection.vue';
 import type { CastPerson } from '@/lib/credits';
+import { expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
 import { credit } from '@/test/factories';
 import type { CollectionCredit, CreditData } from '@/types/generated';
@@ -108,6 +109,37 @@ describe('the full list', () => {
         await buttonNamed(screen(), 'Writing (2)').trigger('click');
 
         expect(people()).toEqual(['Peter GouldWriter', 'Vince GilliganWriter']);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const cast = [
+            showCredit({ profilePath: '/bryan.jpg' }),
+            credit({
+                personRef: '84497',
+                name: 'Aaron Paul',
+                profilePath: '/aaron.jpg',
+                episodeCount: 62,
+                roles: [{ role: 'Jesse Pinkman', episodeCount: 62 }],
+            }),
+            credit({
+                personRef: '1',
+                name: 'Evan Peters',
+                episodeCount: 25,
+                roles: [
+                    { role: 'Tate Langdon', episodeCount: 12 },
+                    { role: 'Kit Walker', episodeCount: 13 },
+                ],
+            }),
+        ];
+        const wrapper = mount(CastSection, { props: { cast, crew: CREW }, attachTo: document.body });
+        mounted = wrapper;
+
+        await expectAccessible(wrapper);
+
+        await buttonNamed(wrapper, 'See all cast & crew →').trigger('click');
+        await flushPromises();
+
+        await expectAccessible(screen().get('[role="dialog"]'));
     });
 
     it('gives each character a person played its own episode count', async () => {

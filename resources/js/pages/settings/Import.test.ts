@@ -1,4 +1,5 @@
 import Import from '@/pages/settings/Import.vue';
+import { expectAccessible } from '@/test/axe';
 import { credentialField } from '@/test/factories';
 import { answerWith, sent } from '@/test/http';
 import { settingsPageStubs } from '@/test/stubs';
@@ -72,6 +73,29 @@ const ticked = (wrapper: Awaited<ReturnType<typeof analyzed>>) =>
         .map((label) => [label.find('span.text-ink').text(), label.find('[role="checkbox"]').attributes('data-state')]);
 
 describe('Import', () => {
+    it('has nothing axe finds wrong', async () => {
+        answer = { ...manifest([true, false, true]), lists: [{ id: 'l1', name: 'Rainy days', itemCount: 4, isPublic: false }] };
+        const noted: ImportSourceDef = {
+            ...source,
+            notes: [
+                { text: 'Make a key:', url: 'https://example.com/keys/new?scope=read', linkText: 'New key' },
+                { text: 'Get your export at', url: 'https://example.com/export?go=now', linkText: null },
+            ],
+        };
+        const signedIn: ImportSourceDef = {
+            ...source,
+            code: 'serializd',
+            label: 'Serializd',
+            inputKind: 'credentials',
+            credentials: [credentialField({ key: 'username', label: 'Username', type: 'text' })],
+        };
+        const wrapper = mountImport([noted, signedIn]);
+
+        await chooseFile(wrapper);
+
+        await expectAccessible(wrapper);
+    });
+
     it('ticks every category with something in it, as most exports want', async () => {
         const wrapper = await analyzed([true, true, true]);
 

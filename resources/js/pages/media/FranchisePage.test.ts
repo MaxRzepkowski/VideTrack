@@ -1,5 +1,6 @@
 import SortControl from '@/components/SortControl.vue';
 import FranchisePage from '@/pages/media/FranchisePage.vue';
+import { expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
@@ -25,6 +26,23 @@ function page(series = [game('Resident Evil', '1996-03-22', 8.8), game('Resident
 beforeEach(() => useMediaTypes());
 
 describe('FranchisePage', () => {
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = mount(FranchisePage, {
+            props: {
+                provider: 'igdb',
+                franchise: {
+                    ref: '7',
+                    name: 'Resident Evil',
+                    series: [game('Resident Evil', '1996-03-22', 8.8), game('Resident Evil 2', '1998-01-21', 9.3)],
+                    others: [game('Resident Evil Survivor', '2000-01-27', 4.1)],
+                },
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await expectAccessible(wrapper);
+    });
+
     it("shows the series' games first, in release order with the announced last, the rest one choice away", async () => {
         const wrapper = page();
         const cards = () => wrapper.findAll('.card').map((card) => card.text());

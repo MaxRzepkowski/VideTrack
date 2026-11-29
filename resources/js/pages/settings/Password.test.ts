@@ -1,4 +1,5 @@
 import Password from '@/pages/settings/Password.vue';
+import { expectAccessible } from '@/test/axe';
 import { userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
@@ -16,6 +17,14 @@ function page() {
 const button = (wrapper: ReturnType<typeof page>, text: string) => wrapper.findAll('button').find((candidate) => candidate.text() === text);
 
 describe('Password', () => {
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = page();
+
+        await wrapper.find('#current_password').setValue('old-secret');
+
+        await expectAccessible(wrapper);
+    });
+
     it('wakes the save button once a field is filled, and puts it back to rest on discard', async () => {
         const wrapper = page();
 

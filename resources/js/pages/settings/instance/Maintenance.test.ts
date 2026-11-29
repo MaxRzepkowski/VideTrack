@@ -1,5 +1,6 @@
 import { jsonFetch } from '@/lib/http';
 import Maintenance from '@/pages/settings/instance/Maintenance.vue';
+import { expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import type { MaintenanceCheckEntry } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
@@ -36,6 +37,51 @@ describe('Maintenance', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.mocked(jsonFetch).mockReset();
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = page([
+            check({
+                lines: [
+                    {
+                        level: 'ok',
+                        line: { text: 'TMDB answers.', moments: {} },
+                        details: [],
+                        label: 'TMDB',
+                        state: { text: 'answers', moments: {} },
+                    },
+                    {
+                        level: 'problem',
+                        line: { text: "Hardcover refuses this instance's key.", moments: {} },
+                        details: [{ text: 'Put a new key in HARDCOVER_API_KEY in the .env file.', moments: {} }],
+                        label: 'Hardcover',
+                        state: { text: 'refuses the key', moments: {} },
+                    },
+                ],
+            }),
+            check({
+                code: 'disk-space',
+                label: 'Disk space',
+                status: 'failure',
+                lines: [
+                    {
+                        level: 'warning',
+                        line: { text: 'The disk is 92% full.', moments: {} },
+                        details: [{ text: 'Free some space.', moments: {} }],
+                        label: null,
+                        state: null,
+                    },
+                    { level: 'ok', line: { text: 'Backups fit.', moments: {} }, details: [], label: null, state: null },
+                ],
+                error: 'The check stopped halfway.',
+            }),
+            check({ code: 'queue', label: 'Queue', status: 'started', lines: [] }),
+            check({ code: 'scheduler', label: 'Scheduler', status: null, lines: [], startedAt: null, checkedAt: null }),
+        ]);
+        // axe waits on real timers; the poll the started check set up stays on the fake ones, never firing.
+        vi.useRealTimers();
+
+        await expectAccessible(wrapper);
     });
 
     it('shows how often a check runs and what its last run saw', () => {

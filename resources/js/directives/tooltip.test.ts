@@ -1,4 +1,5 @@
 import { hideTooltip, tooltip } from '@/lib/tooltip';
+import { expectAccessible } from '@/test/axe';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
@@ -81,5 +82,45 @@ describe('v-tooltip.truncated', () => {
         hover(mounted(false).element);
 
         expect(tooltip.value?.content).toBe(TITLE);
+    });
+});
+
+describe('v-tooltip on a glyph that is not a control', () => {
+    it('names it as a picture, the one thing a bare element may carry a name as', async () => {
+        const wrapper = mount({
+            template: `<div v-tooltip="'System list, always first'"><svg width="16" height="16" aria-hidden="true"></svg></div>`,
+        });
+        const glyph = wrapper.get('div');
+
+        expect(glyph.attributes('role')).toBe('img');
+        expect(glyph.attributes('aria-label')).toBe('System list, always first');
+        await expectAccessible(wrapper);
+    });
+
+    it('makes it a bare element again once the hint has nothing to say, and a picture when it speaks again', async () => {
+        const wrapper = mount({
+            props: { hint: { type: String, default: 'System list, always first' } },
+            template: `<div v-tooltip="hint"><svg width="16" height="16" aria-hidden="true"></svg></div>`,
+        });
+
+        await wrapper.setProps({ hint: '' });
+
+        expect(wrapper.get('div').attributes('role')).toBeUndefined();
+        expect(wrapper.get('div').attributes('aria-label')).toBeUndefined();
+        await expectAccessible(wrapper);
+
+        await wrapper.setProps({ hint: 'Pinned' });
+
+        expect(wrapper.get('div').attributes('role')).toBe('img');
+        expect(wrapper.get('div').attributes('aria-label')).toBe('Pinned');
+    });
+
+    it('leaves a button its own role', () => {
+        const wrapper = mount({
+            template: `<button type="button" v-tooltip="'Close'"><svg width="16" height="16" aria-hidden="true"></svg></button>`,
+        });
+
+        expect(wrapper.get('button').attributes('role')).toBeUndefined();
+        expect(wrapper.get('button').attributes('aria-label')).toBe('Close');
     });
 });

@@ -1,4 +1,5 @@
 import CalendarSubscription from '@/pages/settings/CalendarSubscription.vue';
+import { expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { useMediaTypes } from '@/test/factories';
 import { settingsPageStubs } from '@/test/stubs';
@@ -25,6 +26,10 @@ function card() {
 const address = (wrapper: ReturnType<typeof card>, id: string) => (wrapper.get(`#${id}`).element as HTMLInputElement).value;
 
 describe('CalendarSubscription', () => {
+    it('has nothing axe finds wrong', async () => {
+        await expectAccessible(card());
+    });
+
     it('starts on the plain address of each feed, in the scope each carries by default', () => {
         const wrapper = card();
 

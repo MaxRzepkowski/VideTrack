@@ -1,6 +1,9 @@
 import Calendar from '@/pages/Calendar.vue';
+import { expectAccessible } from '@/test/axe';
+import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
-import { appLayoutStub } from '@/test/stubs';
+import { appLayoutStub, linkStub } from '@/test/stubs';
+import type { CalendarMonth } from '@/types/media';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,13 +13,10 @@ const month = { month: '2026-10-01', start: '2026-09-28', end: '2026-11-01', day
 let visits: string[] = [];
 
 beforeEach(() => {
-    vi.useFakeTimers();
     visits = [];
     vi.spyOn(router, 'get').mockImplementation(((url: string) => visits.push(url)) as never);
     setPageProps({});
 });
-
-afterEach(() => vi.useRealTimers());
 
 function dateField() {
     return mount(Calendar, {
@@ -36,6 +36,10 @@ function dateField() {
 }
 
 describe('the date jump', () => {
+    // The jump waits for the typing to settle: the test moves that wait on.
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
     it('waits for the typing to settle, then goes to the date it settled on', async () => {
         const field = dateField();
 
@@ -58,5 +62,54 @@ describe('the date jump', () => {
         vi.advanceTimersByTime(700);
 
         expect(visits).toEqual(['/calendar/2027-03-01']);
+    });
+});
+
+describe('the calendar page', () => {
+    it('has nothing axe finds wrong', async () => {
+        useMediaTypes();
+        const full: CalendarMonth = {
+            ...month,
+            days: [
+                {
+                    date: '2026-10-14',
+                    entries: [
+                        { media: mediaSummary({ type: 'movie', ref: '603', title: 'Premiere', posterPath: '/poster.jpg' }), showTitle: null },
+                        {
+                            media: mediaSummary({ type: 'episode', ref: '95396:2:5', title: 'The Return', number: 5, extra: { seasonNumber: 2 } }),
+                            showTitle: 'Severance',
+                        },
+                    ],
+                    events: [
+                        {
+                            event: {
+                                provider: 'igdb',
+                                ref: '7',
+                                name: 'Showcase',
+                                startsAt: '2026-10-14T18:00:00Z',
+                                endsAt: '2026-10-14T20:00:00Z',
+                                liveStreamUrl: null,
+                                logoPath: null,
+                            },
+                            mediumType: 'game',
+                        },
+                    ],
+                },
+            ],
+        };
+        const wrapper = mount(Calendar, {
+            props: {
+                anchor: '2026-10-01',
+                today: '2026-10-10',
+                prev: '2026-09-01',
+                next: '2026-11-01',
+                month: full,
+                feedUrl: '/feed',
+                rssUrl: '/rss',
+            },
+            global: { stubs: { AppLayout: appLayoutStub, Head: true, Link: linkStub } },
+        });
+
+        await expectAccessible(wrapper);
     });
 });

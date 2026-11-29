@@ -1,9 +1,10 @@
 import SectionMoreLink from '@/components/SectionMoreLink.vue';
 import UserProfile from '@/pages/users/UserProfile.vue';
-import { profile, useMediaTypes } from '@/test/factories';
+import { expectAccessible } from '@/test/axe';
+import { mediaSummary, profile, useMediaTypes } from '@/test/factories';
 import { route } from '@/test/route';
 import { appLayoutStub } from '@/test/stubs';
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/composables/useReloadAfterWrites', () => ({ useReloadAfterWrites: vi.fn() }));
@@ -35,5 +36,24 @@ describe('UserProfile', () => {
 
     it('does not offer a visitor statistics of a library that is not theirs', () => {
         expect(statisticsLinks(page(false))).toHaveLength(0);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const stat = { amount: 600, watched: 4, plays: 5, titles: 3, estimatedMinutes: null };
+        const wrapper = mount(UserProfile, {
+            props: {
+                profile: profile({ memberSince: '2026-01-01', bio: 'Films on Fridays.', avatar: '/avatars/alex.jpg' }),
+                isOwner: true,
+                favoritesCount: 2,
+                favorites: [
+                    mediaSummary({ ref: '1', title: 'Dune', posterPath: '/dune.jpg' }),
+                    mediaSummary({ type: 'show', ref: '2', title: 'Severance' }),
+                ],
+                stats: { movie: stat, show: stat, game: stat },
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await expectAccessible(wrapper);
     });
 });

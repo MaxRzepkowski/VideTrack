@@ -9,6 +9,12 @@ const labels = new WeakMap<HTMLElement, TooltipContent>();
 /** Elements whose `aria-label` we wrote ourselves, so we may rewrite it. */
 const named = new WeakSet<HTMLElement>();
 
+/** Bare elements we made a picture of (`role="img"`), so we may take the picture back. */
+const pictured = new WeakSet<HTMLElement>();
+
+/** Elements that are controls by themselves, and so already have a role a name belongs to. */
+const CONTROLS = 'a[href], button, input, select, textarea, summary, [tabindex]';
+
 /** Elements that show their bubble only while their text is cut short (`v-tooltip.truncated`). */
 const whenCut = new WeakSet<HTMLElement>();
 
@@ -101,6 +107,14 @@ function label(el: HTMLElement, text: string): void {
     if (own === null && visible === '' && !el.hasAttribute('aria-labelledby')) {
         el.setAttribute('aria-label', text);
         named.add(el);
+
+        // A bare element (a glyph in a `div`) may not carry a name, and a
+        // reader would skip it; named, it is a picture of what the hint says.
+        if (!el.hasAttribute('role') && !el.matches(CONTROLS)) {
+            el.setAttribute('role', 'img');
+            pictured.add(el);
+        }
+
         el.removeAttribute('aria-describedby');
 
         return;
@@ -130,6 +144,14 @@ function sync(el: HTMLElement, value: TooltipContent | null | undefined): void {
     if (text === '') {
         labels.delete(el);
         el.removeAttribute('aria-describedby');
+
+        // A picture with nothing to say is a bare element again, which may not carry a name.
+        if (pictured.has(el)) {
+            el.removeAttribute('role');
+            el.removeAttribute('aria-label');
+            pictured.delete(el);
+            named.delete(el);
+        }
 
         return;
     }

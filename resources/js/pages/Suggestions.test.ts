@@ -1,4 +1,5 @@
 import Suggestions from '@/pages/Suggestions.vue';
+import { expectAccessible } from '@/test/axe';
 import { setPageProps } from '@/test/page';
 import { appLayoutStub } from '@/test/stubs';
 import type { SuggestionShelf } from '@/types/suggestions';
@@ -38,5 +39,20 @@ describe('the suggestions page', () => {
 
     it('explains where suggestions come from when there are none', () => {
         expect(page([]).text()).toContain('Nothing to suggest yet.');
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = page([
+            {
+                key: 'released-since-added',
+                title: 'Out since you added them',
+                description: 'Titles you added before their release.',
+                total: 12,
+                posters: ['/a.jpg', '/b.jpg', '/c.jpg'],
+            },
+            { key: 'missing-from-collections', title: 'Missing from collections', description: 'Parts you have not seen.', total: 1, posters: [] },
+        ]);
+
+        await expectAccessible(wrapper);
     });
 });

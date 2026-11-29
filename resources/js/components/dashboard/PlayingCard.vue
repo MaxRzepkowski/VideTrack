@@ -55,7 +55,7 @@ const progress = computed(() => counterView(props.entry.media, amount.value));
                         loading="lazy"
                         class="h-full w-full object-cover"
                     />
-                    <div v-else class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
+                    <div v-else role="img" :aria-label="entry.media.title" class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
                     <div class="scrim-bottom absolute inset-0"></div>
                     <MediaStateMarkers :media="entry.media" />
                     <UserRatingBadge

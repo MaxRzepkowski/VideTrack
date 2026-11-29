@@ -1,4 +1,5 @@
 import PlatformPage from '@/pages/media/PlatformPage.vue';
+import { expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
@@ -32,6 +33,38 @@ function page(upcoming = [game('Coming')], topRated = [game('Best')]) {
 beforeEach(() => useMediaTypes());
 
 describe('PlatformPage', () => {
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = mount(PlatformPage, {
+            props: {
+                provider: 'igdb',
+                platform: {
+                    ref: '167',
+                    name: 'PlayStation 5',
+                    abbreviation: 'PS5',
+                    logoPath: '/ps5.png',
+                    kind: 'Console',
+                    family: 'PlayStation',
+                    generation: 9,
+                    summary: 'The fifth home console by Sony.',
+                    upcoming: [
+                        mediaSummary({
+                            type: 'game',
+                            ref: '1',
+                            provider: 'igdb',
+                            title: 'Marathon',
+                            posterPath: '/marathon.jpg',
+                            releaseDate: '2026-11-30',
+                        }),
+                    ],
+                    topRated: [mediaSummary({ type: 'game', ref: '2', provider: 'igdb', title: 'Astro Bot', year: 2024, communityRating: 9.4 })],
+                },
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+        });
+
+        await expectAccessible(wrapper);
+    });
+
     it('says what machine it is and opens on the games coming, the best rated one choice away', async () => {
         const wrapper = page();
         const cards = () => wrapper.findAll('.card').map((card) => card.text());

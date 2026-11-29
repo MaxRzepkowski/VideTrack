@@ -1,4 +1,7 @@
 import Integrations from '@/pages/settings/Integrations.vue';
+import { expectAccessible } from '@/test/axe';
+import { buttonNamed } from '@/test/dom';
+import { credentialField, scrobbleSource, webhookEndpoint } from '@/test/factories';
 import { settingsPageStubs } from '@/test/stubs';
 import type { ConnectionCard, ConnectionSourceData, IntegrationsPage, ScrobbleSourceData } from '@/types/integrations';
 import { mount } from '@vue/test-utils';
@@ -73,6 +76,55 @@ const sections = (wrapper: ReturnType<typeof mountPage>) =>
     }));
 
 describe('Integrations', () => {
+    it('has nothing axe finds wrong', async () => {
+        const jellyfin = scrobbleSource({
+            description: 'What you finish on your Jellyfin server.',
+            instructions: [
+                { title: 'Install the plugin', body: 'Add the Webhook plugin to the server.', code: 'https://tracker.example.com/webhooks/1' },
+            ],
+            canTest: true,
+            endpoints: [
+                webhookEndpoint({
+                    id: 1,
+                    label: 'Living room',
+                    serverUsername: 'alex',
+                    lastReceivedAt: '2026-10-09T20:00:00+00:00',
+                    deliveries: [
+                        {
+                            id: 1,
+                            status: 'accepted',
+                            kind: 'complete',
+                            label: 'The Matrix (1999)',
+                            message: null,
+                            at: '2026-10-09T20:00:00+00:00',
+                            payload: null,
+                        },
+                    ],
+                }),
+            ],
+        });
+        const simkl = account('simkl', 'Simkl', { ...held, lastImportedAt: '2026-10-10T08:00:00+00:00' });
+        const tracearr: ConnectionSourceData = {
+            ...account('tracearr', 'Tracearr'),
+            notes: [{ text: 'Needs an API key.', url: 'https://example.com/keys', linkText: 'Make a key' }],
+            connect: {
+                ...account('tracearr', 'Tracearr').connect,
+                fields: [
+                    credentialField({ key: 'url', label: 'Address' }),
+                    credentialField({ key: 'key', label: 'API key', type: 'password', secret: true }),
+                ],
+            },
+        };
+        const wrapper = mount(Integrations, {
+            props: { page: page({ webhooks: [jellyfin, webhook('plex', 'Plex')], accounts: [simkl, tracearr], selected: 'tracearr' }) },
+            global: { stubs: settingsPageStubs },
+        });
+
+        await buttonNamed(wrapper, 'How to set it up').trigger('click');
+
+        await expectAccessible(wrapper);
+    });
+
     it('shows what is set up on top and the rest as tiles to add, with no card open', () => {
         expect(sections(mountPage())).toEqual([
             { title: 'Connected', cards: ['webhook:jellyfin', 'account:simkl'], tiles: [] },

@@ -1,5 +1,6 @@
 import DetailsModal from '@/components/media/DetailsModal.vue';
 import RefreshButton from '@/components/media/RefreshButton.vue';
+import { expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { nth } from '@/test/lists';
 import type { CreatorLink, KeywordData } from '@/types/media';
@@ -127,6 +128,52 @@ describe('DetailsModal', () => {
 
         expect(screen().text()).toContain('heist');
         expect(links()).toEqual([]);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        wrapper = mount(DetailsModal, {
+            props: {
+                title: 'Details',
+                rows: [
+                    { label: 'Status', value: 'Ended' },
+                    { label: 'Original title', value: 'Kimi no Na wa' },
+                    {
+                        label: 'Platforms',
+                        value: 'PC, Switch',
+                        links: [
+                            { name: 'PC', href: '/platforms/6' },
+                            { name: 'Switch', href: '/platforms/130' },
+                        ],
+                    },
+                ],
+                creatorRows: [
+                    { label: 'Developers', creators: [creator('CD Projekt Red', { ref: '908', provider: 'igdb' }), creator('Saber Interactive')] },
+                    { label: 'Publishers', creators: [creator('CD Projekt', { ref: '1', provider: 'igdb' })] },
+                ],
+                networks: [creator('HBO', { kind: 'network', ref: '49', provider: 'tmdb', logoPath: '/hbo.png' }), creator('Local Access')],
+                studios: [creator('A24', { ref: '41077', provider: 'tmdb', logoPath: '/a24.png' }), creator('Plan B')],
+                keywords: [
+                    { ref: '9715', name: 'superhero' },
+                    { ref: '1', name: 'heist' },
+                    { ref: null, name: 'based on a novel' },
+                ],
+                keywordType: 'movie',
+                links: {
+                    imdb: 'https://www.imdb.com/title/tt0903747',
+                    wikidata: 'https://www.wikidata.org/wiki/Q1079',
+                    homepage: 'https://example.com',
+                },
+                refresh: { url: '/media/refresh', data: { type: 'movie', ref: '1' } },
+            },
+            attachTo: document.body,
+        });
+
+        await expectAccessible(wrapper);
+
+        await wrapper.find('button[aria-label="Details"]').trigger('click');
+        await flushPromises();
+
+        await expectAccessible(screen().get('[role="dialog"]'));
     });
 
     it('closes once a refresh has gone through, the page reloading behind it', async () => {

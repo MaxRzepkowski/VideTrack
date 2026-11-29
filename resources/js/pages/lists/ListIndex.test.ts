@@ -1,5 +1,6 @@
 import ListCardFooter from '@/components/lists/ListCardFooter.vue';
 import ListIndex from '@/pages/lists/ListIndex.vue';
+import { expectAccessible } from '@/test/axe';
 import { buttonNamed, buttonTexts, nthLabelled, screen } from '@/test/dom';
 import { profile } from '@/test/factories';
 import { answerWith, refusal, reloadAtOnce, sent } from '@/test/http';
@@ -200,5 +201,13 @@ describe('making a list', () => {
 
         expect(sent).toEqual([{ url: '/ui.lists.store', method: 'POST', body: { title: 'Rainy days' } }]);
         expect(visits).toEqual(['/users.lists.show/alex/12']);
+    });
+});
+
+describe('the lists page', () => {
+    it('has nothing axe finds wrong', async () => {
+        const posters = ['/a.jpg', '/b.jpg', '/c.jpg'].map((path) => ({ path, logo: false }));
+
+        await expectAccessible(page([{ ...BACKLOG, posterPaths: posters }, { ...WEEKEND, isPublic: true, posterPaths: posters }, ANIME]));
     });
 });

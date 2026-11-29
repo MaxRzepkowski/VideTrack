@@ -175,6 +175,7 @@ function nextEpisodeLabel(entry: ProgressEntry): string[] {
                                         v-if="progress?.percent != null"
                                         class="bg-line h-1.5 w-full overflow-hidden rounded-full"
                                         role="progressbar"
+                                        :aria-label="entry.media.title"
                                         aria-valuemin="0"
                                         aria-valuemax="100"
                                         :aria-valuenow="progress.percent"

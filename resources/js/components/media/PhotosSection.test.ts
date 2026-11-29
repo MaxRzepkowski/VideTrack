@@ -1,5 +1,7 @@
 import PhotosSection from '@/components/media/PhotosSection.vue';
+import { expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
+import { nth } from '@/test/lists';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -99,6 +101,24 @@ describe('the gallery', () => {
         await buttonNamed(screen(), 'Posters (2)').trigger('click');
 
         expect(galleryImages()).toEqual([expect.stringContaining('/p0.jpg'), expect.stringContaining('/p1.jpg')]);
+    });
+
+    it('has nothing axe finds wrong', async () => {
+        const wrapper = section({ backdrops: paths('b', 12), posters: paths('p', 8), logos: paths('l', 3) });
+
+        await expectAccessible(wrapper);
+
+        await buttonNamed(wrapper, '+16').trigger('click');
+        await flushPromises();
+
+        await expectAccessible(screen().get('[role="dialog"]'));
+
+        await buttonNamed(screen(), 'Posters (8)').trigger('click');
+        await nth(screen().findAll('[role="dialog"] button:not([aria-pressed])'), 0).trigger('click');
+        await flushPromises();
+
+        // The lightbox opens over the gallery, the second window in the document.
+        await expectAccessible(nth(screen().findAll('[role="dialog"]'), 1));
     });
 
     it("calls an episode's stills photos", async () => {
