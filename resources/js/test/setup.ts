@@ -5,7 +5,7 @@ import { vTooltip } from '@/directives/tooltip';
 import { followPage } from '@/stores/library';
 import { config } from '@vue/test-utils';
 import { i18nVue } from 'laravel-vue-i18n';
-import { parseAll } from 'laravel-vue-i18n/loader';
+import { readThroughDir } from 'laravel-vue-i18n/loader';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { createApp } from 'vue';
@@ -14,15 +14,54 @@ import { resetHttp } from './http';
 import { resetPage, testPage } from './page';
 import { route } from './route';
 
-// Real English texts, so a test reads what a user reads: the framework's
-// lang/en.json plus our group files, parsed from PHP in memory, as the server
-// reads them for the page.
+// Real texts, so a test reads what a user reads: the framework's lang/*.json
+// plus our group files, parsed from PHP in memory, with English beneath every
+// other language, as the server builds the dictionary for the page. Another
+// language is parsed when a test first asks for it: most files read only
+// English, and parsing every language costs each of them more than the rest of
+// its setup.
 const langs = import.meta.glob<{ default: Record<string, string> }>('../../../lang/*.json', { eager: true });
-const groups = Object.fromEntries(parseAll(resolve('lang')).map(({ name, translations }) => [name, translations]));
+
+/** The texts of one language, keyed `group.key` as the server sends them. */
+function textsOf(lang: string): Record<string, string> {
+    const framework = langs[`../../../lang/${lang}.json`];
+
+    if (framework === undefined) {
+        throw new Error(`There is no language "${lang}" in lang/.`);
+    }
+
+    return { ...framework.default, ...dotted(readThroughDir(resolve('lang', lang))) };
+}
+
+// The loader flattens its parse the same way, but does not export how.
+function dotted(tree: object, prefix = ''): Record<string, string> {
+    return Object.fromEntries(
+        Object.entries(tree).flatMap(([key, value]: [string, unknown]) => {
+            if (typeof value === 'string') {
+                return [[prefix + key, value]];
+            }
+
+            return typeof value === 'object' && value !== null ? Object.entries(dotted(value, `${prefix}${key}.`)) : [];
+        }),
+    );
+}
+
+// Parsed here, outside i18n: the library swallows what its resolver throws, so
+// a lang file it cannot read would leave every test reading bare keys.
+const english = textsOf('en');
+const unreadable: unknown[] = [];
 
 createApp({}).use(i18nVue, {
     lang: 'en',
-    resolve: (lang: string) => ({ ...(langs[`../../../lang/${lang}.json`]?.default ?? {}), ...(groups[`php_${lang}.json`] ?? {}) }),
+    resolve: (lang: string) => {
+        try {
+            return lang === 'en' ? english : { ...english, ...textsOf(lang) };
+        } catch (error) {
+            unreadable.push(error);
+
+            throw error;
+        }
+    },
 });
 
 globalThis.route = route as typeof globalThis.route;
@@ -70,6 +109,7 @@ beforeEach(() => {
     resetHttp();
     answerConfirm.mockReset();
     vueWarnings.length = 0;
+    unreadable.length = 0;
 });
 
 afterEach(() => {
@@ -77,5 +117,9 @@ afterEach(() => {
 
     if (vueWarnings.length > 0) {
         throw new Error(`Vue warned:\n${vueWarnings.join('\n')}`);
+    }
+
+    if (unreadable.length > 0) {
+        throw new Error('A language the test asked for could not be read.', { cause: unreadable[0] });
     }
 });
