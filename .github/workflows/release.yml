@@ -36,12 +36,23 @@ jobs:
           config-file: .github/release-please-config.json
           manifest-file: .github/release-please-manifest.json
 
-  image:
+  # Each platform is built on a runner of its own architecture and pushed by
+  # its digest alone, then started from the registry: no tag points at it, so
+  # nobody is offered it until both platforms have passed and publish names them.
+  build:
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
-    runs-on: ubuntu-latest
-    # As for the multiarch build in ci.yml: the arm64 base layers may have to be compiled anew.
-    timeout-minutes: 150
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    name: build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    # A new base image compiles the PHP extensions anew.
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
@@ -52,41 +63,47 @@ jobs:
         with:
           ref: v${{ needs.release-please.outputs.version }}
 
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # Image names must be lower case and the owner is not.
       - id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
-      # Pulling a private package needs a login; it is harmless for a public one.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # The release must start and must take over the previous release's
-      # data before anyone is offered it.
-      - name: Image to try
+      # The layers come from the cache CI keeps for this platform, except the
+      # final stage: the packages it installs are fetched anew, so a release
+      # carries their fixes published since that cache was made.
+      - id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/prod/Dockerfile
-          load: true
-          tags: videtrack:release
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
           build-args: APP_VERSION=${{ env.VERSION }}
-          cache-from: type=gha,scope=prod-amd64
+          cache-from: type=gha,scope=prod-${{ matrix.arch }}
+          no-cache-filters: app
 
-      # The upgrade is skipped only for the first release; after that a
-      # failed pull of the previous one fails the release.
+      # What is tried is what was pushed: the release must start and must
+      # take over the previous release's data. The upgrade is skipped only
+      # for the first release; after that a failed pull fails the release.
       - name: Fresh start and upgrade
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILT: ${{ steps.image.outputs.name }}@${{ steps.push.outputs.digest }}
           IMAGE: ${{ steps.image.outputs.name }}
         run: |
-          scripts/smoke.sh videtrack:release
+          docker pull "$BUILT"
+          scripts/smoke.sh "$BUILT"
           earlier=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --json tagName \
             --jq "[.[] | select(.tagName != \"v$VERSION\")] | length")
           if [ "$earlier" = 0 ]; then
@@ -94,22 +111,53 @@ jobs:
             exit 0
           fi
           docker pull "$IMAGE:latest"
-          scripts/smoke.sh videtrack:release "$IMAGE:latest"
+          scripts/smoke.sh "$BUILT" "$IMAGE:latest"
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: Digest for publish
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: mkdir digests && touch "digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          context: .
-          file: docker/prod/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ steps.image.outputs.name }}:${{ env.VERSION }}
-            ${{ steps.image.outputs.name }}:${{ needs.release-please.outputs.major }}.${{ needs.release-please.outputs.minor }}
-            ${{ steps.image.outputs.name }}:latest
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.version=${{ env.VERSION }}
-            org.opencontainers.image.licenses=AGPL-3.0-or-later
-          build-args: APP_VERSION=${{ env.VERSION }}
-          cache-from: type=gha,scope=prod-multiarch
-          cache-to: type=gha,scope=prod-multiarch,mode=max
+          name: digest-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 1
+          # A re-run of the job uploads its digest again.
+          overwrite: true
+
+  publish:
+    needs: [release-please, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        working-directory: digests
+        env:
+          VERSION: ${{ needs.release-please.outputs.version }}
+          LINE: ${{ needs.release-please.outputs.major }}.${{ needs.release-please.outputs.minor }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          platforms=()
+          for digest in *; do platforms+=("$image@sha256:$digest"); done
+          docker buildx imagetools create \
+            --tag "$image:$VERSION" --tag "$image:$LINE" --tag "$image:latest" \
+            "${platforms[@]}"
+          docker buildx imagetools inspect "$image:$VERSION"
