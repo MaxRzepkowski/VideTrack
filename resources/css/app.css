@@ -305,6 +305,26 @@
     }
 }
 
+/*
+ * A reader who asked their system for less motion gets every end state at
+ * once: windows, sheets and menus appear without sliding or zooming, and
+ * nothing glides. The durations are near zero, not none, so the end of an
+ * animation still fires and a closing window still unmounts. A spinner keeps
+ * turning: it is how the app says it is busy, not decoration.
+ */
+@layer base {
+    @media (prefers-reduced-motion: reduce) {
+        *:not(.animate-spin),
+        ::after,
+        ::before {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
 @layer base {
     /* Dark-only app. */
     :root {

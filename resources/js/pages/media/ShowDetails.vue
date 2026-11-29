@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { scrollMotion } from '@/lib/motion';
 import AiringEpisodesSection from '@/components/media/AiringEpisodesSection.vue';
 import CastSection from '@/components/media/CastSection.vue';
 import EpisodeRatingsSection from '@/components/media/EpisodeRatingsSection.vue';
@@ -61,7 +62,7 @@ const nextEpisodeToAir = computed(() => props.show.extra.nextEpisodeToAir ?? nul
 const statusLabel = computed(() => titleStatusLabel(props.show.status));
 
 function scrollToSeasons(): void {
-    document.getElementById('seasons')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('seasons')?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
 }
 
 // Whole-series watch time (every episode summed) — a Details row, not a chip.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { scrollMotion } from '@/lib/motion';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { splitAtPlaceholder } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
@@ -33,7 +34,7 @@ const logo = computed(() => mediaImage(props.logoPath, 'w342'));
 const fallbackColor = computed(() => props.color ?? MEDIA_TYPE_META[props.type]?.color ?? 'var(--color-line)');
 
 function backToTop(): void {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: scrollMotion() });
 }
 
 // One sentence for the translator, split where the title sits.

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'skip_to_content' => 'Przejdź do treści',
     'account' => 'Konto',
     'adaptation_data_based_on_comes_from' => 'Dane o adaptacjach („na podstawie”) pochodzą z Wikidanych (:license).',
     'all_metadata_and_images_are_provided' => 'Wszystkie metadane i grafiki pochodzą z The Movie Database (TMDB).',

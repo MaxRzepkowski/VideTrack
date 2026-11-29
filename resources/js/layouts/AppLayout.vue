@@ -22,6 +22,8 @@ import { useAskedOnce } from '@/composables/useAskedOnce';
 import { useCommandPalette } from '@/composables/useCommandPalette';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { useTimezoneSync } from '@/composables/useTimezoneSync';
+import { trans } from 'laravel-vue-i18n';
+import { useTemplateRef } from 'vue';
 
 useTimezoneSync();
 
@@ -35,12 +37,28 @@ const watchedAsked = useAskedOnce(() => modals.watched !== null);
 const rateAsked = useAskedOnce(() => modals.rate !== null);
 const listsAsked = useAskedOnce(() => modals.lists !== null);
 const creatorListsAsked = useAskedOnce(() => modals.creatorLists !== null);
+
+// The jump past the header moves focus itself rather than following `#content`:
+// the next Tab then starts inside the page, and the address stays the page's.
+const content = useTemplateRef<HTMLElement>('content');
+
+function skipToContent(): void {
+    content.value?.focus();
+}
 </script>
 
 <template>
     <div class="bg-surface-base text-ink flex min-h-screen flex-col">
+        <!-- The first stop for the keyboard, shown only once it has focus. -->
+        <a
+            href="#content"
+            class="bg-surface-raised text-ink border-line focus:shadow-card sr-only rounded-lg border px-4 py-2 text-base font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-60"
+            @click.prevent="skipToContent"
+        >
+            {{ trans('app.skip_to_content') }}
+        </a>
         <AppHeader />
-        <main class="flex flex-1 flex-col">
+        <main id="content" ref="content" tabindex="-1" class="flex flex-1 flex-col focus:outline-none">
             <slot />
         </main>
         <AppFooter />

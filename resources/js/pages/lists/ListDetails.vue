@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { scrollMotion } from '@/lib/motion';
 import EmptyState from '@/components/EmptyState.vue';
 import CollectionFacts from '@/components/lists/CollectionFacts.vue';
 import CollectionSeriesLinks from '@/components/lists/CollectionSeriesLinks.vue';
@@ -116,7 +117,7 @@ const listTop = ref<HTMLElement | null>(null);
 
 function goToPage(next: number): void {
     page.value = next;
-    listTop.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    listTop.value?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
 }
 
 // ---- Card context ----

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { scrollMotion } from '@/lib/motion';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
 import ServiceLogo from '@/components/ServiceLogo.vue';
@@ -149,7 +150,7 @@ const details = useTemplateRef('details');
 
 watch(
     () => form.source,
-    () => void nextTick(() => details.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })),
+    () => void nextTick(() => details.value?.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' })),
 );
 
 function pickFile(event: Event): void {

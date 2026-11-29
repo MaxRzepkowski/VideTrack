@@ -1,3 +1,4 @@
+import { scrollMotion } from '@/lib/motion';
 import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 
 /**
@@ -32,7 +33,7 @@ export function useDragScroll(row: Ref<HTMLElement | null>) {
         const tile = el.firstElementChild as HTMLElement | null;
         const gap = Number.parseFloat(getComputedStyle(el).columnGap) || 0;
 
-        el.scrollBy({ left: direction * (tile ? tile.offsetWidth + gap : el.clientWidth), behavior: 'smooth' });
+        el.scrollBy({ left: direction * (tile ? tile.offsetWidth + gap : el.clientWidth), behavior: scrollMotion() });
     };
 
     /**
@@ -153,7 +154,7 @@ export function useDragScroll(row: Ref<HTMLElement | null>) {
 
         stopSettling?.();
         settling.value = true;
-        el.scrollTo({ left: target, behavior: 'smooth' });
+        el.scrollTo({ left: target, behavior: scrollMotion() });
         el.addEventListener('scrollend', stopped);
         timer = window.setTimeout(stopped, 600);
         stopSettling = stopped;
