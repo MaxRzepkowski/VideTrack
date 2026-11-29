@@ -117,8 +117,8 @@ final readonly class ImportRunner
                 $progress->report(fn (): string => $run->progress($processed, $total));
             }
 
-            foreach ($run->takeStatuses() as $write) {
-                $write();
+            foreach ($run->takeAfterHistory() as $step) {
+                $step();
             }
         } finally {
             // A retry finds written what the attempt before it wrote, so its

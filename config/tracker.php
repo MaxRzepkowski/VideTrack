@@ -478,7 +478,13 @@ return [
     | A media server reports a stop, not a verdict: credits, a skipped outro
     | or simply closing the app all arrive the same way. The threshold is
     | where "stopped" becomes "watched" — 85% is the convention the ecosystem
-    | settled on. The dedup window keeps two servers reporting the same
+    | settled on. Credits run about as many minutes whatever the length, so a
+    | short episode stopped in them can fall short of any share: a stop with
+    | at most `credits_minutes` to go counts too, once past `credits_floor`
+    | (a short cartoon stopped halfway has little to go and is no viewing).
+    | An episode stopped past `next_episode_floor` counts as well when the
+    | next one starts within `next_episode_minutes`: a player moving on in
+    | the credits. The dedup window keeps two servers reporting the same
     | viewing from logging it twice.
     |
     */
@@ -491,6 +497,10 @@ return [
 
     'scrobble' => [
         'completion_threshold' => (int) env('SCROBBLE_COMPLETION_THRESHOLD', 85),
+        'credits_minutes' => 5,
+        'credits_floor' => 75,
+        'next_episode_floor' => 50,
+        'next_episode_minutes' => 10,
         'dedup_window_hours' => (int) env('SCROBBLE_DEDUP_WINDOW_HOURS', 6),
         // Addresses one account may have for one server: enough for every
         // server and player in a home, short of an unbounded pile of tokens.

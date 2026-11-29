@@ -21,6 +21,12 @@ use Illuminate\Http\Request;
  */
 trait ReadsPlaybackPayloads
 {
+    /** Jellyfin and Emby count a runtime in .NET ticks, a ten-millionth of a second each. */
+    protected const TICKS_PER_SECOND = 10_000_000;
+
+    /** Plex counts one in milliseconds. */
+    protected const MS_PER_SECOND = 1000;
+
     /**
      * The payload as an array, whatever the sender called its content type.
      *
@@ -113,6 +119,14 @@ trait ReadsPlaybackPayloads
         }
 
         return PlaybackCompletion::shareAt($position, $runtime);
+    }
+
+    /** A runtime the server counts in units of which $unitsPerSecond make a second, in seconds; null unless it is one. */
+    protected function lengthSeconds(mixed $runtime, int $unitsPerSecond): ?int
+    {
+        $runtime = $this->number($runtime);
+
+        return $runtime === null || $runtime <= 0 ? null : intdiv($runtime, $unitsPerSecond);
     }
 
     /**

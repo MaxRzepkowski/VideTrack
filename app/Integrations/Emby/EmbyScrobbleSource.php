@@ -104,6 +104,7 @@ class EmbyScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
                 : null,
             occurredAt: $this->moment($this->field($payload, ['Date'])),
             serverUsername: $this->text($this->field($payload, ['User.Name'])),
+            lengthSeconds: $kind === ScrobbleEventKind::Stop ? $this->lengthSeconds($this->field($payload, ['Item.RunTimeTicks', 'PlaybackInfo.RunTimeTicks']), self::TICKS_PER_SECOND) : null,
         );
     }
 

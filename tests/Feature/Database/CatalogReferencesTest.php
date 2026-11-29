@@ -17,7 +17,7 @@ test('every key pointing at the catalog is asked by the orphan sweep or goes wit
         'lists' => ['list_items', 'follows', 'follow_list'],
     ];
     $goesWithTheRow = [
-        'media_items' => ['media_items', 'credits', 'title_refreshes', 'title_relations', 'title_relation_checks', 'title_franchises'],
+        'media_items' => ['media_items', 'credits', 'title_refreshes', 'title_relations', 'title_relation_checks', 'title_franchises', 'playback_reports'],
         'people' => [],
         'companies' => [],
         'lists' => [],

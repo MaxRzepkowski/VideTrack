@@ -13,6 +13,7 @@ use App\Library\PlaybackCompletion;
 use App\Models\MediaItem;
 use App\Models\ServiceConnection;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -584,6 +585,50 @@ test('a playback stopped past this instance\'s threshold is a viewing even short
         ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 2)->id)->exists())->toBeFalse()
         ->and($user->plays()->where('media_item_id', $matrix->id)->exists())->toBeFalse()
         ->and($connection->refresh()->state)->toBe(['event_id' => 45, 'progress_event_id' => 76]);
+});
+
+test('an episode stopped in its closing minutes is a viewing short of the threshold', function () {
+    ['got' => $got] = nuvioCatalogue();
+    $length = 1_798_176;
+    $credits = config()->integer('tracker.scrobble.credits_minutes') * 60_000;
+    Http::fake(nuvioFakes(progressChanges: [72 => [
+        nuvioProgress('tmdb:1399', 'series', 1, 1, $length - $credits + 1000, duration: $length, event: 73),
+        nuvioProgress('tmdb:1399', 'series', 1, 2, $length - $credits - 60_000, duration: $length, event: 74),
+    ]]));
+    $user = User::factory()->create();
+
+    runConnectionImport(nuvioConnection($user, attributes: ['state' => ['event_id' => 45, 'progress_event_id' => 72]]), NuvioSource::CODE);
+
+    expect(PlaybackCompletion::shareAt($length - $credits + 1000, $length))->toBeLessThan((float) PlaybackCompletion::threshold())
+        ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 1)->id)->count())->toBe(1)
+        ->and($user->plays()->where('media_item_id', episodeOf($got, 1, 2)->id)->exists())->toBeFalse();
+});
+
+test('an episode stopped in its credits counts once the next one starts, the next one read in a later run', function () {
+    ['got' => $got] = nuvioCatalogue();
+    Http::fake(nuvioFakes(progressChanges: [
+        72 => [
+            // Short of the floor halfway in: no stop to count yet.
+            nuvioProgress('tmdb:1399', 'series', 1, 1, completionPoint(short: 40), at: '2026-10-01 20:20:00', event: 73),
+            // Saved as the player moved on to the next episode, a few seconds before it started.
+            nuvioProgress('tmdb:1399', 'series', 1, 1, completionPoint(short: 2), at: '2026-10-01 20:34:00', event: 74),
+        ],
+        // The next episode's first save, past the recap it skipped.
+        74 => [nuvioProgress('tmdb:1399', 'series', 1, 2, 80_000, at: '2026-10-01 20:34:23', event: 75)],
+    ]));
+    $user = User::factory()->create();
+    $connection = nuvioConnection($user, attributes: ['state' => ['event_id' => 45, 'progress_event_id' => 72]]);
+
+    runConnectionImport($connection, NuvioSource::CODE);
+
+    expect($user->plays()->count())->toBe(0);
+
+    runConnectionImport($connection->refresh(), NuvioSource::CODE);
+
+    expect($user->plays()->sole()->only('media_item_id', 'watched_at'))->toEqual([
+        'media_item_id' => episodeOf($got, 1, 1)->id,
+        'watched_at' => CarbonImmutable::parse('2026-10-01 20:34:00'),
+    ]);
 });
 
 test('a viewing Nuvio writes to its history and its progress alike is one viewing', function () {

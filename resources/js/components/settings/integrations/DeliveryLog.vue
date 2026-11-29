@@ -45,6 +45,7 @@ const KINDS: Record<string, () => string> = {
 const MESSAGES: Record<DeliveryNote, () => string> = {
     already_played: () => trans('integrations.already_counted_as_watched'),
     below_threshold: () => trans('integrations.stopped_too_early_to_count_as'),
+    counted_as_the_next_episode_started: () => trans('integrations.stopped_in_the_credits_and_the_next'),
     duplicate_delivery: () => trans('integrations.the_same_delivery_arrived_twice'),
     invalid_payload: () => trans('integrations.the_payload_did_not_match_the'),
     kind_not_actionable: () => trans('integrations.nothing_to_do_for_an_event'),
@@ -53,6 +54,7 @@ const MESSAGES: Record<DeliveryNote, () => string> = {
     not_an_event: () => trans('integrations.not_a_playback_event'),
     parse_failed: () => trans('integrations.the_payload_could_not_be_read'),
     payload_too_large: () => trans('integrations.the_payload_was_too_large'),
+    previous_episode_counted: () => trans('integrations.the_episode_before_it_stopped_in'),
     processing_failed: () => trans('integrations.saving_it_failed'),
     rating_not_imported: () => trans('integrations.ratings_from_this_server_are_not'),
     rating_out_of_range: () => trans('integrations.the_rating_was_outside_the_scale'),
@@ -75,7 +77,7 @@ function facts(delivery: DeliveryRow): (string | undefined)[] {
     const kind = delivery.kind && delivery.label !== null ? KINDS[delivery.kind]?.() : undefined;
 
     if (delivery.status === 'accepted') {
-        return [kind, trans('integrations.saved_to_your_library')];
+        return [kind, delivery.message === null ? trans('integrations.saved_to_your_library') : MESSAGES[delivery.message]()];
     }
 
     if (delivery.message === null) {

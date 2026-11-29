@@ -276,6 +276,7 @@ export type DayCount = {
 export type DeliveryNote =
     | 'already_played'
     | 'below_threshold'
+    | 'counted_as_the_next_episode_started'
     | 'duplicate_delivery'
     | 'invalid_payload'
     | 'kind_not_actionable'
@@ -284,6 +285,7 @@ export type DeliveryNote =
     | 'not_an_event'
     | 'parse_failed'
     | 'payload_too_large'
+    | 'previous_episode_counted'
     | 'processing_failed'
     | 'rating_not_imported'
     | 'rating_out_of_range'

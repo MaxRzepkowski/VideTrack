@@ -9,11 +9,13 @@ use App\Integrations\Import\Contracts\ReadsFile;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportManifest;
 use App\Integrations\Import\Data\ImportPlay;
+use App\Integrations\Import\Data\ImportPlayback;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\Data\ManifestCategory;
 use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Data\SetupNote;
 use App\Integrations\Import\Data\TitleQuery;
+use App\Integrations\Import\PlaybackStop;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
 use App\Library\PlaybackCompletion;
@@ -125,7 +127,7 @@ final class PlaybackReportingSource implements ExplainsSetup, ReadsFile
     private function row(array $playback): MediaRow|SkipRow
     {
         $at = Payload::instant($playback['at']);
-        $play = new ImportPlay($at, playedSeconds: $playback['seconds'], record: RecordKind::PlaybackLog);
+        $play = new ImportPlay($at, playback: new ImportPlayback($playback['seconds'], null, $at, $at?->addSeconds($playback['seconds']), PlaybackStop::Final), record: RecordKind::PlaybackLog);
         $name = trim($playback['name']);
 
         if ($playback['type'] === self::MOVIE) {

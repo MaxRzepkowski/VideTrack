@@ -25,9 +25,10 @@ use LogicException;
  * to follow them, where every change is an event in order and each feed's
  * position is the highest event read. The history's feed brings what Nuvio
  * counts as watched (past 90%, or marked by hand); the progress's feed
- * brings each playback that stopped past this instance's own threshold,
- * which Nuvio may not count. The two name the same viewing alike and are
- * weighed as one. A removal in Nuvio leaves the viewing here.
+ * brings where each playback stopped, for this instance to weigh by its own
+ * rule, which counts what Nuvio may not (a stop in the credits). The two
+ * name the same viewing alike and are weighed as one. A removal in Nuvio
+ * leaves the viewing here.
  *
  * The first run starts where the connection said: from the moment it was
  * made, or with the whole history (every page, then the changes made while
@@ -108,7 +109,7 @@ class NuvioSource extends ConnectionSource implements ExplainsSetup
             yield from $this->progressSince($connection, $this->firstPlaybackRead($connection));
         }
 
-        $progressEventId = yield from $this->feed($connection, NuvioFeed::Progress, $this->translate->finishedPlayback(...), $progressSince);
+        $progressEventId = yield from $this->feed($connection, NuvioFeed::Progress, $this->translate->playback(...), $progressSince);
 
         return ['event_id' => $eventId, 'progress_event_id' => $progressEventId];
     }
@@ -184,7 +185,7 @@ class NuvioSource extends ConnectionSource implements ExplainsSetup
 
             foreach ($entries as $entry) {
                 $latest = max($latest, Payload::int($entry, 'last_watched') ?? $latest);
-                $row = $this->translate->finishedPlayback($entry);
+                $row = $this->translate->playback($entry);
 
                 if ($row !== null) {
                     yield $row;

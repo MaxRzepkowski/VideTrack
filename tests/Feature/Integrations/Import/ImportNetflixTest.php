@@ -68,7 +68,7 @@ test('a Netflix profile\'s films come over by name, its episodes by their show a
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
         ->and($taskRun->errors)->toBe([
             // A glance of a minute and a half.
-            'Game of Thrones: Season 1: The Kingsroad: the playback covers 2% of the runtime, short of '.config('tracker.scrobble.completion_threshold').'%.',
+            'Game of Thrones: Season 1: The Kingsroad: the playback covers 2% of the runtime, short of '.config('tracker.scrobble.completion_threshold').'% and of its last few minutes.',
             'Nowhere Film: no match for an entry without ids, nor by name.',
         ])
         ->and($user->plays()->where('media_item_id', $roma->id)->value('watched_at')?->toDateTimeString())->toBe('2024-03-09 21:15:02');
@@ -79,6 +79,25 @@ test('a Netflix profile\'s films come over by name, its episodes by their show a
     // Forty minutes and a resumed twenty of the same evening are one viewing
     // of an hour-long episode; "Part 2" is the season TMDB numbers 2.
     expect($episodes)->toBe(['The North Remembers', 'Winter Is Coming']);
+});
+
+test('a Netflix episode left in its credits counts once the next one plays, though the file lists the next one first', function () {
+    fakeNetflixCatalog();
+    $user = User::factory()->create();
+    // Two thirds of an hour-long episode, then the next one a minute after it stopped; newest first, as Netflix writes.
+    Storage::fake('local');
+    Storage::disk('local')->put('imports/ViewingActivity.csv', implode("\n", [
+        'Profile Name,Start Time,Duration,Attributes,Title,Supplemental Video Type,Device Type,Bookmark,Latest Bookmark,Country',
+        'Alex,2024-03-10 19:41:00,00:55:00,,Game of Thrones: Season 1: The Kingsroad,,Samsung 2019 TV,00:55:00,00:55:00,PL (Poland)',
+        'Alex,2024-03-10 19:00:00,00:40:00,,Game of Thrones: Season 1: Winter Is Coming,,Samsung 2019 TV,00:40:00,00:40:00,PL (Poland)',
+    ])."\n");
+
+    $taskRun = runImportFile($user, 'netflix', 'imports/ViewingActivity.csv', new ImportSelection(['profile:Alex']));
+
+    $plays = $user->plays()->with('mediaItem')->get()->mapWithKeys(fn ($play) => [$play->mediaItem->title => $play->watched_at->toDateTimeString()])->sortKeys()->all();
+
+    expect($taskRun->errors)->toBeEmpty()
+        ->and($plays)->toBe(['The Kingsroad' => '2024-03-10 19:41:00', 'Winter Is Coming' => '2024-03-10 19:00:00']);
 });
 
 test('a Netflix playback, timed in UTC, lands on the instance\'s clock', function () {

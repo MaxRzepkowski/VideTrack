@@ -99,6 +99,42 @@ test('a film left halfway on Jellyfin changes nothing', function () {
         ->and(lastDelivery()->message)->toBe('below_threshold');
 });
 
+test('a stop in the closing minutes of what the server played counts, by the length the server sends rather than the catalog\'s', function (string $source, Closure $stop) {
+    Http::fake(providerDictionaryFakes());
+
+    fakeTmdbForScrobbles();
+
+    $user = User::factory()->create();
+    $endpoint = scrobbleEndpoint($user, $source);
+    // A cut of the film a sixth of its catalogue runtime, stopped in its credits.
+    $length = 24 * 60;
+    $position = $length - (config()->integer('tracker.scrobble.credits_minutes') - 1) * 60;
+
+    $this->post(route('webhooks.ingest', [$source, $endpoint->token]), $stop($position, $length))->assertStatus(Response::HTTP_ACCEPTED);
+
+    expect($user->plays()->count())->toBe(1);
+})->with([
+    'Jellyfin, in ticks' => [JellyfinScrobbleSource::CODE, fn (int $position, int $length) => [
+        ...jsonFixture('scrobble/jellyfin/movie-stop-partial'),
+        'position_ticks' => (string) ($position * 10_000_000),
+        'runtime_ticks' => (string) ($length * 10_000_000),
+    ]],
+    'Emby, in ticks' => [EmbyScrobbleSource::CODE, function (int $position, int $length) {
+        $payload = jsonFixture('scrobble/emby/movie-stop-completed');
+
+        return [
+            ...$payload,
+            'Item' => [...$payload['Item'], 'RunTimeTicks' => $length * 10_000_000],
+            'PlaybackInfo' => ['PlayedToCompletion' => false, 'PositionTicks' => $position * 10_000_000],
+        ];
+    }],
+    'Plex, in milliseconds' => [PlexScrobbleSource::CODE, fn (int $position, int $length) => ['payload' => json_encode([
+        ...jsonFixture('scrobble/plex/movie-pause'),
+        'event' => 'media.stop',
+        'Metadata' => [...jsonFixture('scrobble/plex/movie-pause')['Metadata'], 'viewOffset' => $position * 1000, 'duration' => $length * 1000],
+    ])]],
+]);
+
 test('a Jellyfin episode is placed through the show id its payload carries', function () {
     Http::fake(providerDictionaryFakes());
 

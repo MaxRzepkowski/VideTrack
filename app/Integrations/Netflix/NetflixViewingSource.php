@@ -9,11 +9,13 @@ use App\Integrations\Import\CsvStream;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportManifest;
 use App\Integrations\Import\Data\ImportPlay;
+use App\Integrations\Import\Data\ImportPlayback;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\Data\ManifestCategory;
 use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Data\SetupNote;
 use App\Integrations\Import\Data\TitleQuery;
+use App\Integrations\Import\PlaybackStop;
 use App\Integrations\Import\Playtime;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
@@ -32,7 +34,7 @@ use Generator;
  * Trailers, previews and recaps (a supplemental video type) are left out.
  * The playbacks of one title on one day — a film paused and resumed — add
  * up to one playback, which stands as a viewing when it covers the share
- * of the title's runtime every timed playback must ({@see ImportPlay::$playedSeconds}). Netflix names titles in the account's language and
+ * of the title's runtime every timed playback must ({@see ImportPlay::$playback}). Netflix names titles in the account's language and
  * without ids or years: a film by its exact name, an episode by its show's
  * exact name, then its title within the season ({@see NetflixTitle}). The
  * weakest source there is, said so under it.
@@ -126,7 +128,9 @@ final class NetflixViewingSource implements ExplainsSetup, ReadsFile
             if ($viewing instanceof SkipRow) {
                 yield $viewing;
             } elseif ($selection->has($this->key($viewing['profile']))) {
-                yield new MediaRow($this->subject($viewing['title']), plays: [new ImportPlay($viewing['at'], playedSeconds: $viewing['seconds'])]);
+                $playback = new ImportPlayback($viewing['seconds'], null, $viewing['at'], $viewing['at']->addSeconds($viewing['seconds']), PlaybackStop::Final);
+
+                yield new MediaRow($this->subject($viewing['title']), plays: [new ImportPlay($viewing['at'], playback: $playback)]);
             }
         }
     }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Library\MarkWatched;
+use App\Actions\Scrobble\ApplyScrobbleEvent;
 use App\Actions\Scrobble\SettleDelivery;
 use App\Catalog\MediaKind;
 use App\Enums\PlayOutcome;
@@ -9,6 +10,7 @@ use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Integrations\Scrobble\ScrobbleEventKind;
 use App\Jobs\ProcessScrobbleEvent;
 use App\Library\Events\PlayRecorded;
+use App\Library\PlaybackCompletion;
 use App\Library\ScrobbleDedup;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -90,6 +92,45 @@ test('a stop past the threshold counts as watched, below it does not', function 
 
     expect(Play::where('user_id', $user->id)->count())->toBe(1)
         ->and(WebhookDelivery::query()->latest('id')->firstOrFail()->message)->toBe('below_threshold');
+});
+
+test('a stop in a title\'s closing minutes counts short of the threshold, once past its floor, by the length the sender gives', function () {
+    Http::fake(providerDictionaryFakes());
+
+    // A short film: the credits are a fifth of it.
+    $length = 24 * 60;
+    $minutes = config()->integer('tracker.scrobble.credits_minutes');
+    $inCredits = 100 - ($minutes - 1) * 60 * 100 / $length;
+    [$user, $endpoint, $payload] = completedMovie(['kind' => 'stop', 'length_seconds' => $length]);
+
+    postScrobble($endpoint, [...$payload, 'percent' => config()->integer('tracker.scrobble.credits_floor') - 1, 'title' => 'Stopped early'])
+        ->assertStatus(Response::HTTP_ACCEPTED);
+    postScrobble($endpoint, [...$payload, 'percent' => 100 - ($minutes + 1) * 60 * 100 / $length, 'title' => 'Stopped before the credits'])
+        ->assertStatus(Response::HTTP_ACCEPTED);
+
+    expect(Play::where('user_id', $user->id)->count())->toBe(0);
+
+    postScrobble($endpoint, [...$payload, 'percent' => $inCredits])->assertStatus(Response::HTTP_ACCEPTED);
+
+    expect($inCredits)->toBeLessThan((float) PlaybackCompletion::threshold())
+        ->and(Play::where('user_id', $user->id)->count())->toBe(1);
+});
+
+test('a sender that gives no length is weighed by the runtime the catalog has for a film or an episode, not for a type counting its own progress', function () {
+    enableBooksModule();
+    $minutes = config()->integer('tracker.scrobble.credits_minutes');
+    $percent = 100 - ($minutes - 1) * 100 / 24;
+    $film = MediaItem::factory()->movie()->create(['runtime' => 24]);
+    $book = MediaItem::factory()->book()->create(['runtime' => 24]);
+    $user = User::factory()->create();
+    $stop = new ScrobbleEvent(ScrobbleEventKind::Stop, MediaKind::Movie, [], progressPercent: $percent);
+
+    app(ApplyScrobbleEvent::class)->execute($user, $film, $stop);
+    app(ApplyScrobbleEvent::class)->execute($user, $book, new ScrobbleEvent(ScrobbleEventKind::Stop, MediaKind::Book, [], progressPercent: $percent));
+
+    expect($percent)->toBeLessThan((float) PlaybackCompletion::threshold())
+        ->and($user->plays()->where('media_item_id', $film->id)->count())->toBe(1)
+        ->and($user->plays()->where('media_item_id', $book->id)->count())->toBe(0);
 });
 
 test('the same viewing reported by a second endpoint is not logged twice', function () {
@@ -195,6 +236,39 @@ test('an episode resolves through its show and season numbers', function () {
         ->and($play->mediaItem->provider_ref)->toBe('1399:1:1')
         ->and($play->outcome)->toBe(PlayOutcome::Completed);
 });
+
+test('an episode stopped in its credits counts at its stop once the next one starts, and the log says so', function (array $order) {
+    Http::fake([
+        '*/tv/1399/season/1/episode/*' => Http::response(jsonFixture('tmdb/episode')),
+        '*/tv/1399/season/1*' => Http::response(jsonFixture('tmdb/season')),
+        '*/tv/1399*' => tmdbShowAnswer(seasons: [1 => jsonFixture('tmdb/season')]),
+        ...providerDictionaryFakes(),
+    ]);
+
+    $user = User::factory()->create();
+    $endpoint = fakeScrobbleEndpoint($user);
+    $episode = fn (int $number, array $event) => ['media_kind' => 'episode', 'series_ids' => ['tmdb' => '1399'], 'season' => 1, 'episode' => $number, ...$event];
+    $events = [
+        'stop' => $episode(1, ['kind' => 'stop', 'percent' => config()->integer('tracker.scrobble.next_episode_floor') + 10, 'occurred_at' => '2026-10-10 20:00:00', 'title' => 'Stopped']),
+        'start' => $episode(2, ['kind' => 'start', 'occurred_at' => '2026-10-10 20:01:00', 'title' => 'Started']),
+    ];
+
+    foreach ($order as $event) {
+        postScrobble($endpoint, $events[$event])->assertStatus(Response::HTTP_ACCEPTED);
+    }
+
+    $play = $user->plays()->with('mediaItem')->sole();
+
+    expect($play->mediaItem->provider_ref)->toBe('1399:1:1')
+        ->and($play->watched_at->toDateTimeString())->toBe('2026-10-10 20:00:00')
+        ->and(WebhookDelivery::query()->latest('id')->firstOrFail()->only('status', 'message'))->toBe([
+            'status' => WebhookDeliveryStatus::Accepted,
+            'message' => $order === ['stop', 'start'] ? 'previous_episode_counted' : 'counted_as_the_next_episode_started',
+        ]);
+})->with([
+    'the stop first' => [['stop', 'start']],
+    'the next one first' => [['start', 'stop']],
+]);
 
 test("an episode's own id places the episode, never a show that shares the number", function () {
     Http::fake([

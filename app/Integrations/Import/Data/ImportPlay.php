@@ -3,6 +3,7 @@
 namespace App\Integrations\Import\Data;
 
 use App\Enums\PlayOutcome;
+use App\Integrations\Import\ImportPlays;
 use App\Library\MutationSource;
 use App\Library\PlayDating;
 use App\Library\RecordKind;
@@ -22,10 +23,10 @@ use Carbon\CarbonImmutable;
  * $dating says what $at is: the viewing's moment, or only the source's last
  * activity on the title — which moves from one export to the next.
  *
- * $playedSeconds is for a source that knows how long a playback ran but
- * not whether it finished (a media server's playback log): the play stands
- * only when it covers the completion threshold of the title's runtime,
- * which the catalog knows once the title is placed.
+ * $playback is for a source that knows how far a playback got but not
+ * whether it was a viewing (a media server's log, a player's saved
+ * position): the play stands only when the playback counts as watched,
+ * weighed once the title is placed ({@see ImportPlays}).
  */
 final readonly class ImportPlay
 {
@@ -35,7 +36,7 @@ final readonly class ImportPlay
         public ?int $amount = null,
         public ?int $cycle = null,
         public PlayDating $dating = PlayDating::Viewing,
-        public ?int $playedSeconds = null,
+        public ?ImportPlayback $playback = null,
         /** Where the entry first came in, for a history that kept it (a backup); null for the import itself. */
         public ?MutationSource $source = null,
         public RecordKind $record = RecordKind::History,
