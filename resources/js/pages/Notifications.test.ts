@@ -1,5 +1,6 @@
 import Notifications from '@/pages/Notifications.vue';
 import { notificationEntry } from '@/test/factories';
+import { appLayoutStub } from '@/test/stubs';
 import type { NotificationEntry } from '@/types/notifications';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -24,7 +25,7 @@ const notification = notificationEntry;
 function page(notifications: NotificationEntry[]) {
     return mount(Notifications, {
         props: { entries: notifications, pagination: { currentPage: 1, totalPages: 1, total: notifications.length, perPage: 20 } },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { AppLayout: appLayoutStub } },
     });
 }
 
@@ -125,7 +126,7 @@ describe('Notifications', () => {
         const get = vi.spyOn(router, 'get').mockImplementation(() => undefined);
         const wrapper = mount(Notifications, {
             props: { entries: [notification()], pagination: { currentPage: 1, totalPages: 3, total: 50, perPage: 20 } },
-            global: { stubs: { AppLayout: { template: '<div><slot /></div>' } } },
+            global: { stubs: { AppLayout: appLayoutStub } },
         });
 
         await wrapper.find('button[aria-label="Next"]').trigger('click');

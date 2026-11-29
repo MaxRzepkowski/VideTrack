@@ -5,35 +5,27 @@ import OverviewSection from '@/components/media/OverviewSection.vue';
 import RecommendationsBand from '@/components/media/RecommendationsBand.vue';
 import RelatedTitles from '@/components/media/RelatedTitles.vue';
 import MangaDetails from '@/pages/media/MangaDetails.vue';
-import { mediaSummary, useMediaTypes } from '@/test/factories';
+import { detailValue } from '@/test/details';
+import { mediaDetails, mediaSummary, useMediaTypes } from '@/test/factories';
+import { titlePageStubs } from '@/test/stubs';
 import type { MangaExtra } from '@/types/extras';
-import type { RankingPosition } from '@/types/generated';
 import type { DetailRow, MediaDetails, TitleTie } from '@/types/media';
 import { shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-function manga(extra: MangaExtra = {}): MediaDetails<MangaExtra> {
-    return {
-        ...mediaSummary({ type: 'manga', ref: '23390', provider: 'mal', title: 'Attack on Titan' }),
-        status: null,
-        rankings: [] as RankingPosition[],
-        extra,
-    } as MediaDetails<MangaExtra>;
+function manga(extra: Partial<MediaDetails<MangaExtra>['extra']> = {}): MediaDetails<MangaExtra> {
+    return mediaDetails<MangaExtra>({ type: 'manga', ref: '23390', provider: 'mal', title: 'Attack on Titan', extra });
 }
 
 function render(details: MediaDetails<MangaExtra>, relatedTitles: TitleTie[] = []) {
     return shallowMount(MangaDetails, {
         props: { manga: details, relatedTitles },
-        global: { stubs: { TitlePageLayout: false, AppLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { ...titlePageStubs } },
     });
 }
 
-function rows(extra: MangaExtra): DetailRow[] {
+function rows(extra: Partial<MediaDetails<MangaExtra>['extra']>): DetailRow[] {
     return render(manga(extra)).findComponent(MediaTitleHeader).props('detailRows');
-}
-
-function valueOf(detailRows: DetailRow[], label: string): string | null | undefined {
-    return detailRows.find((row) => row.label === label)?.value;
 }
 
 beforeEach(() => useMediaTypes());
@@ -42,15 +34,15 @@ describe('MangaDetails', () => {
     it('names the original title and the other names the manga goes by', () => {
         const detailRows = rows({ originalTitle: '進撃の巨人', alternativeTitles: ['Shingeki no Kyojin', 'AoT'] });
 
-        expect(valueOf(detailRows, 'Original title')).toBe('進撃の巨人');
-        expect(valueOf(detailRows, 'Alternative titles')).toBe('Shingeki no Kyojin, AoT');
+        expect(detailValue(detailRows, 'Original title')).toBe('進撃の巨人');
+        expect(detailValue(detailRows, 'Alternative titles')).toBe('Shingeki no Kyojin, AoT');
     });
 
     it('leaves both rows empty for a manga MAL knows by one name', () => {
         const detailRows = rows({ alternativeTitles: [] });
 
-        expect(valueOf(detailRows, 'Original title')).toBeNull();
-        expect(valueOf(detailRows, 'Alternative titles')).toBeNull();
+        expect(detailValue(detailRows, 'Original title')).toBeNull();
+        expect(detailValue(detailRows, 'Alternative titles')).toBeNull();
     });
 
     it('names the years it ran among the details, and its rankings as tiles', () => {
@@ -65,7 +57,7 @@ describe('MangaDetails', () => {
         const wrapper = render(details);
         const detailRows: DetailRow[] = wrapper.findComponent(MediaTitleHeader).props('detailRows');
 
-        expect(valueOf(detailRows, 'Published')).toBe('1989–2021');
+        expect(detailValue(detailRows, 'Published')).toBe('1989–2021');
         expect(wrapper.findComponent(FactTilesSection).props('title')).toBe('Rankings');
         expect(
             wrapper
@@ -97,7 +89,7 @@ describe('MangaDetails', () => {
     it('names no years for a manga still to come', () => {
         const upcoming = render({ ...manga(), status: 'not_yet_published', releaseDate: '2027-01-01' });
 
-        expect(valueOf(upcoming.findComponent(MediaTitleHeader).props('detailRows'), 'Published')).toBeNull();
+        expect(detailValue(upcoming.findComponent(MediaTitleHeader).props('detailRows'), 'Published')).toBeNull();
     });
 
     it('shows the manga MAL ties to it, without naming a source', () => {
@@ -111,6 +103,6 @@ describe('MangaDetails', () => {
     it('writes a start known only to the year as the year', () => {
         const yearOnly = render({ ...manga(), extra: { releasePrecision: 'year' }, releaseDate: '1989-01-01' });
 
-        expect(valueOf(yearOnly.findComponent(MediaTitleHeader).props('detailRows'), 'Release date')).toBe('1989');
+        expect(detailValue(yearOnly.findComponent(MediaTitleHeader).props('detailRows'), 'Release date')).toBe('1989');
     });
 });

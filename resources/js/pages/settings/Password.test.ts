@@ -1,6 +1,7 @@
 import Password from '@/pages/settings/Password.vue';
 import { userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
+import { settingsPageStubs } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,7 +9,7 @@ import { toast } from 'vue-sonner';
 
 function page() {
     return mount(Password, {
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { ...settingsPageStubs } },
     });
 }
 

@@ -1,6 +1,7 @@
 import CalendarSubscription from '@/pages/settings/CalendarSubscription.vue';
 import { answerConfirm } from '@/test/confirm';
 import { useMediaTypes } from '@/test/factories';
+import { settingsPageStubs } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +18,7 @@ beforeEach(() => {
 function card() {
     return mount(CalendarSubscription, {
         props: { calendarFeed, rssFeed },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' }, Head: true } },
+        global: { stubs: { ...settingsPageStubs, Head: true } },
     });
 }
 

@@ -3,6 +3,7 @@ import { buttonNamed, nthLabelled, openFilters } from '@/test/dom';
 import { listDetails, listItemEntry, mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { answerWith, refusal, reloadAtOnce, sent } from '@/test/http';
 import { setPageProps } from '@/test/page';
+import { appLayoutStub } from '@/test/stubs';
 import type { ListDetailsData, ListItemEntry, ListStatisticsData } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,7 +39,7 @@ function page(items: ListItemEntry[] = [DUNE, ALIEN, HEAT], list: ListDetailsDat
         props: { list, items, stats: STATS, collectionOverview: null },
         global: {
             stubs: {
-                AppLayout: { template: '<div><slot /></div>' },
+                AppLayout: appLayoutStub,
                 // The card's own test reads the card; here it is the title in its place.
                 MediaCard: { props: ['media'], template: '<article>{{ media.title }}</article>' },
                 ListStatistics: true,

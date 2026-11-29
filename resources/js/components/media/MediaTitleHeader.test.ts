@@ -1,41 +1,23 @@
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
-import { mediaSummary, useMediaTypes } from '@/test/factories';
+import { mediaDetails, useMediaTypes, type MediaDetailsFields } from '@/test/factories';
 import type { CertificationRow, Chip, MediaDetails } from '@/types/media';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 const CertificationModal = { props: ['label', 'meaning', 'rows'], template: '<button class="certification">{{ label }}</button>' };
 
-function details(overrides: Partial<MediaDetails> = {}): MediaDetails {
-    return {
-        ...mediaSummary({ title: 'Dune', communityRating: 8.4 }),
-        tagline: null,
-        overview: null,
-        runtime: null,
-        genres: [],
-        status: null,
-        originalLanguage: null,
+function details(overrides: MediaDetailsFields = {}): MediaDetails {
+    return mediaDetails({
+        title: 'Dune',
+        communityRating: 8.4,
         certification: '16',
         certifications: [
             { region: 'US', code: 'PG-13', meaning: 'Parents strongly cautioned' },
             { region: 'DE', code: '12', meaning: null },
         ],
-        releases: [],
-        platformReleases: [],
-        keywords: [],
-        externalLinks: {},
-        children: [],
-        cast: [],
-        crew: [],
-        videos: [],
-        backdrops: [],
-        posters: [],
-        logos: [],
-        related: [],
-        similar: [],
         ...overrides,
-        extra: { certificationRegion: 'US', certificationDescriptors: ['Violence'], ...(overrides.extra ?? {}) },
-    } as MediaDetails;
+        extra: { certificationRegion: 'US', certificationDescriptors: ['Violence'], ...overrides.extra },
+    });
 }
 
 function header(chips: Chip[], props: { details?: MediaDetails; ratingHint?: { label: string; value: string }[] | null } = {}) {

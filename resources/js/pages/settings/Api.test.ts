@@ -1,4 +1,5 @@
 import Api from '@/pages/settings/Api.vue';
+import { settingsPageStubs } from '@/test/stubs';
 import type { ApiTokenItem } from '@/types/generated';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,7 @@ function token(overrides: Partial<ApiTokenItem> = {}): ApiTokenItem {
 function page(tokens: ApiTokenItem[] = [], createdToken: string | null = null, mcpUrl: string | null = 'https://tracker.example.com/api/mcp') {
     return mount(Api, {
         props: { tokens, createdToken, docsUrl: 'https://github.com/example/fork/blob/main/docs/api.md', mcpUrl },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' }, Head: true } },
+        global: { stubs: { ...settingsPageStubs, Head: true } },
     });
 }
 

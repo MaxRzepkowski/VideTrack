@@ -1,5 +1,6 @@
 import Calendar from '@/pages/Calendar.vue';
 import { setPageProps } from '@/test/page';
+import { appLayoutStub } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,7 +30,7 @@ function dateField() {
             rssUrl: '/rss',
         },
         global: {
-            stubs: { AppLayout: { template: '<div><slot /></div>' }, MonthGrid: true, Head: true, Link: true },
+            stubs: { AppLayout: appLayoutStub, MonthGrid: true, Head: true, Link: true },
         },
     }).find('input[type="date"]');
 }

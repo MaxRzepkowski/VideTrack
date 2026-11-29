@@ -1,5 +1,6 @@
 import NotificationDetails from '@/pages/NotificationDetails.vue';
 import { mediaSummary, notificationEntry } from '@/test/factories';
+import { appLayoutStub } from '@/test/stubs';
 import type { NotificationEntry } from '@/types/notifications';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +27,7 @@ function details(notification: NotificationEntry, available: boolean[]) {
             })),
         },
         global: {
-            stubs: { AppLayout: { template: '<div><slot /></div>' }, MediaGrid: { template: '<div class="grid"><slot /></div>' }, MediaCard: true },
+            stubs: { AppLayout: appLayoutStub, MediaGrid: { template: '<div class="grid"><slot /></div>' }, MediaCard: true },
         },
     });
 }
@@ -51,7 +52,7 @@ describe('NotificationDetails', () => {
             props: { notification: { ...removed, event: 'episode_aired' }, items: [{ media: episode, available: true }] },
             global: {
                 stubs: {
-                    AppLayout: { template: '<div><slot /></div>' },
+                    AppLayout: appLayoutStub,
                     MediaGrid: { template: '<div class="grid"><slot /></div>' },
                     MediaCard: true,
                 },

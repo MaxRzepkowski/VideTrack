@@ -1,5 +1,6 @@
 import Suggestions from '@/pages/Suggestions.vue';
 import { setPageProps } from '@/test/page';
+import { appLayoutStub } from '@/test/stubs';
 import type { SuggestionShelf } from '@/types/suggestions';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ beforeEach(() => {
 function page(shelves: SuggestionShelf[]) {
     return mount(Suggestions, {
         props: { shelves },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Head: true } },
+        global: { stubs: { AppLayout: appLayoutStub, Head: true } },
     });
 }
 

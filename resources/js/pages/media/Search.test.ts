@@ -1,5 +1,6 @@
 import Search from '@/pages/media/Search.vue';
 import { useMediaTypes } from '@/test/factories';
+import { appLayoutStub } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +15,7 @@ function page(query = '') {
     return mount(Search, {
         props: { query, scope: 'tmdb', scopes: SCOPES, results: null, unavailable: false },
         attachTo: document.body,
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { AppLayout: appLayoutStub } },
     });
 }
 

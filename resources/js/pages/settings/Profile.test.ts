@@ -1,6 +1,7 @@
 import Profile from '@/pages/settings/Profile.vue';
 import { userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
+import { settingsPageStubs } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,7 +10,7 @@ import { toast } from 'vue-sonner';
 function page() {
     return mount(Profile, {
         props: { languages: [{ value: 'en', label: 'English' }] },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { ...settingsPageStubs } },
     });
 }
 

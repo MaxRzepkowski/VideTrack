@@ -1,6 +1,7 @@
 import SortControl from '@/components/SortControl.vue';
 import FranchisePage from '@/pages/media/FranchisePage.vue';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
+import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -16,7 +17,7 @@ function page(series = [game('Resident Evil', '1996-03-22', 8.8), game('Resident
             franchise: { ref: '7', name: 'Resident Evil', series, others: [game('Resident Evil Survivor', '2000-01-27', 4.1)] },
         },
         global: {
-            stubs: { AppLayout: { template: '<div><slot /></div>' }, Head: true, MediaCard },
+            stubs: { AppLayout: appLayoutStub, Head: true, MediaCard },
         },
     });
 }
@@ -57,7 +58,7 @@ describe('FranchisePage', () => {
     it('needs no choice when the franchise is one series', () => {
         const wrapper = mount(FranchisePage, {
             props: { provider: 'igdb', franchise: { ref: '7', name: 'X', series: [game('A', '2000-01-01')], others: [] } },
-            global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Head: true, MediaCard } },
+            global: { stubs: { AppLayout: appLayoutStub, Head: true, MediaCard } },
         });
 
         // The sort control's own select only.

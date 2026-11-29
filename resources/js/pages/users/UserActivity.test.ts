@@ -2,6 +2,7 @@ import ActivityPanel from '@/components/users/ActivityPanel.vue';
 import UserActivity from '@/pages/users/UserActivity.vue';
 import { answerConfirm } from '@/test/confirm';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
+import { appLayoutStub } from '@/test/stubs';
 import type { ActivityEntry, ActivityFilters } from '@/types/media';
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,7 +52,7 @@ function page(panel: 'history' | 'ratings' | 'favorites') {
             sortOptions: ['activity'],
             ownerRatingsShown: false,
         },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { AppLayout: appLayoutStub } },
     });
 }
 

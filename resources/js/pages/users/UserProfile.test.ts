@@ -2,6 +2,7 @@ import SectionMoreLink from '@/components/SectionMoreLink.vue';
 import UserProfile from '@/pages/users/UserProfile.vue';
 import { useMediaTypes } from '@/test/factories';
 import { route } from '@/test/route';
+import { appLayoutStub } from '@/test/stubs';
 import { shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +17,7 @@ function page(isOwner: boolean) {
             favorites: [],
             stats: {},
         },
-        global: { renderStubDefaultSlot: true, stubs: { AppLayout: { template: '<div><slot /></div>' } } },
+        global: { renderStubDefaultSlot: true, stubs: { AppLayout: appLayoutStub } },
     });
 }
 

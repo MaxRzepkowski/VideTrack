@@ -1,5 +1,6 @@
 import About from '@/pages/About.vue';
 import { setPageProps } from '@/test/page';
+import { appLayoutStub } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -23,7 +24,7 @@ function about(sourceUrl = 'https://github.com/example/fork') {
                 },
             ],
         },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Head: true, SectionHeading: true } },
+        global: { stubs: { AppLayout: appLayoutStub, Head: true, SectionHeading: true } },
     });
 }
 

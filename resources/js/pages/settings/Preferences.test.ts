@@ -1,6 +1,7 @@
 import Preferences from '@/pages/settings/Preferences.vue';
 import { useMediaTypes, userPreferences } from '@/test/factories';
 import { setPageProps } from '@/test/page';
+import { settingsPageStubs } from '@/test/stubs';
 import type { MatureContentOption } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -25,7 +26,7 @@ function page(timezone: string | null, matureContent: MatureContentOption[] = []
 
     return mount(Preferences, {
         props: { regions: { PL: 'Poland' }, defaultRegion: 'PL', matureContent, watchApps: { 'app-one': 'App One', 'app-two': 'App Two' } },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { ...settingsPageStubs } },
     });
 }
 

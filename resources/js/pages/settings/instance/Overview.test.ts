@@ -1,4 +1,5 @@
 import Overview from '@/pages/settings/instance/Overview.vue';
+import { settingsPageStubs } from '@/test/stubs';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
@@ -6,7 +7,7 @@ function page(props: InstanceType<typeof Overview>['$props']) {
     return mount(Overview, {
         props,
         global: {
-            stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } },
+            stubs: { ...settingsPageStubs },
         },
     });
 }

@@ -2,6 +2,7 @@ import { trackingSources } from '@/lib/tracking';
 import Tracking from '@/pages/settings/Tracking.vue';
 import { typePanels, useMediaTypes, userPreferences } from '@/test/factories';
 import { setPageProps, testPage } from '@/test/page';
+import { settingsPageStubs } from '@/test/stubs';
 import type { UserPreferences } from '@/types';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -20,7 +21,7 @@ function page(url = '/settings/tracking', preferences: Partial<UserPreferences> 
 
     return mount(Tracking, {
         props: { types: typePanels() },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, SettingsLayout: { template: '<div><slot /></div>' } } },
+        global: { stubs: { ...settingsPageStubs } },
     });
 }
 

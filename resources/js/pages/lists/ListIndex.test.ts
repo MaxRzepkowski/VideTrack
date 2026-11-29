@@ -2,6 +2,7 @@ import ListCardFooter from '@/components/lists/ListCardFooter.vue';
 import ListIndex from '@/pages/lists/ListIndex.vue';
 import { buttonNamed, buttonTexts, nthLabelled, screen } from '@/test/dom';
 import { answerWith, refusal, reloadAtOnce, sent } from '@/test/http';
+import { appLayoutStub } from '@/test/stubs';
 import type { ListOverview } from '@/types/media';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -50,7 +51,7 @@ afterEach(() => {
 function page(lists: ListOverview[] = [BACKLOG, WEEKEND, ANIME, CLASSICS], props: Partial<PageProps> = {}): VueWrapper {
     wrapper = mount(ListIndex, {
         props: { lists, owner: 'alex', ...props },
-        global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, UserHeader: true } },
+        global: { stubs: { AppLayout: appLayoutStub, UserHeader: true } },
         attachTo: document.body,
     });
 
