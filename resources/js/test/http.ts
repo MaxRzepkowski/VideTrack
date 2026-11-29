@@ -18,7 +18,7 @@ export interface SentRequest {
 export const sent: SentRequest[] = [];
 
 // A write that landed and moved nothing else: what the API answers a write that has no states to report.
-const landed = (): Response => new Response(JSON.stringify({ data: {}, states: {} }), { status: 200 });
+export const landed = (): Response => new Response(JSON.stringify({ data: {}, states: {} }), { status: 200 });
 
 let answer: (url: string) => Response | Promise<Response> = landed;
 

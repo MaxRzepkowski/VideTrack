@@ -35,7 +35,7 @@ export default defineConfig({
             // wobble between runs. Measured by Vitest 5, which maps
             // V8 coverage onto the source's syntax tree: a Vue file counts its
             // script, not its compiled render function.
-            thresholds: { lines: 86.7, statements: 86.1, branches: 78.5, functions: 80.3 },
+            thresholds: { lines: 89.5, statements: 89.3, branches: 82.5, functions: 84.1 },
         },
     },
 });

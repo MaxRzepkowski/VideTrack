@@ -1,5 +1,6 @@
 import MediaGrid from '@/components/media/MediaGrid.vue';
 import ActivityPanel from '@/components/users/ActivityPanel.vue';
+import { buttonNamed, fieldLabelled } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import type { ActivitySort } from '@/types/generated';
 import type { ActivityEntry, ActivityFilters } from '@/types/media';
@@ -45,6 +46,8 @@ function panel(props: {
     ownerRatingsShown?: boolean;
     isOwner?: boolean;
     removeLabel?: string | null;
+    dayTotals?: InstanceType<typeof ActivityPanel>['$props']['dayTotals'];
+    genreOptions?: string[];
 }) {
     return mount(ActivityPanel, {
         props: {
@@ -54,7 +57,7 @@ function panel(props: {
             isOwner: true,
             entries: [entry()],
             pagination: null,
-            genreOptions: [],
+            genreOptions: props.genreOptions ?? [],
             typeOptions: [],
             sortLabel: 'Mark date',
             withStatus: true,
@@ -152,5 +155,71 @@ describe('ActivityPanel', () => {
         await wrapper.find('button[aria-label="Remove this play"]').trigger('click');
 
         expect(wrapper.emitted('remove')).toEqual([[removable]]);
+    });
+});
+
+describe('grouped by day', () => {
+    const DAYS = [
+        entry({ id: 1, day: '2026-10-09', media: mediaSummary({ ref: '1', title: 'Heat' }) }),
+        entry({ id: 2, day: '2026-10-09', media: mediaSummary({ ref: '2', title: 'Ronin' }) }),
+        entry({ id: 3, day: '2026-10-08', media: mediaSummary({ type: 'book', ref: '3', title: 'Dune' }) }),
+    ];
+
+    it('heads each day with the date and what it cost, watching and playing told apart', () => {
+        const wrapper = panel({
+            filters: filters({ group: 'day' }),
+            entries: DAYS,
+            dayTotals: { '2026-10-09': { watch: 290, minutes: 90 }, '2026-10-08': { pages: 285 } },
+        });
+
+        expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['Friday, October 9, 2026', 'Thursday, October 8, 2026']);
+        expect(wrapper.text()).toMatch(/Time watched:\s*4h 50min.*Playtime:\s*1h 30min.*285 pages/);
+    });
+
+    it('switches to the grid with a visit, and stays put when the grouping is already on', async () => {
+        const wrapper = panel({ filters: filters({ group: 'day' }), entries: DAYS });
+        await buttonNamed(wrapper, 'Grouped by day').trigger('click');
+        expect(router.get).not.toHaveBeenCalled();
+
+        await buttonNamed(wrapper, 'Grid').trigger('click');
+        expect(router.get).toHaveBeenCalledWith('/users.history/alex', { sort: 'activity', dir: 'desc', group: 'grid' }, expect.anything());
+    });
+});
+
+describe('the filters', () => {
+    /** The query of the visit the last control change made. */
+    function lastVisit(): unknown {
+        const call = vi.mocked(router.get).mock.lastCall;
+
+        if (call === undefined) {
+            throw new Error('No control change made a visit.');
+        }
+
+        return call[1];
+    }
+
+    it('send what is picked, leaving out what is empty and starting from the first page', async () => {
+        const wrapper = panel({ filters: filters({ q: 'heat', genre: 'Crime' }), genreOptions: ['Crime', 'Drama'] });
+
+        await wrapper.find('input[type="date"]').setValue('2026-01-01');
+
+        expect(lastVisit()).toEqual({ sort: 'activity', dir: 'desc', group: 'grid', q: 'heat', genre: 'Crime', from: '2026-01-01' });
+    });
+
+    it('turn a hide toggle on, and off again', async () => {
+        await panel({ filters: filters() }).find('input[type="checkbox"]').trigger('change');
+        expect(lastVisit()).toMatchObject({ hide_rated: 1 });
+
+        await panel({ filters: filters({ hideRated: true }) })
+            .find('input[type="checkbox"]')
+            .trigger('change');
+        expect(lastVisit()).not.toHaveProperty('hide_rated');
+    });
+
+    it('narrow to completed or dropped attempts', async () => {
+        const wrapper = panel({ filters: filters() });
+        await fieldLabelled(wrapper, 'Status').setValue('dropped');
+
+        expect(lastVisit()).toMatchObject({ status: 'dropped' });
     });
 });

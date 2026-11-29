@@ -1,6 +1,7 @@
 import ListCardFooter from '@/components/lists/ListCardFooter.vue';
 import ListIndex from '@/pages/lists/ListIndex.vue';
 import { buttonNamed, buttonTexts, nthLabelled, screen } from '@/test/dom';
+import { profile } from '@/test/factories';
 import { answerWith, refusal, reloadAtOnce, sent } from '@/test/http';
 import { appLayoutStub } from '@/test/stubs';
 import type { ListOverview } from '@/types/media';
@@ -163,7 +164,7 @@ describe("someone else's lists", () => {
         const index = page([BACKLOG, WEEKEND, ANIME], {
             owner: 'sam',
             isOwner: false,
-            profile: { id: 2, name: 'Sam', username: 'sam', bio: null, avatar: null, isPrivate: false, memberSince: null },
+            profile: profile({ id: 2, name: 'Sam', username: 'sam' }),
         });
 
         expect(index.findAll('a').map((link) => link.attributes('href'))).toEqual([

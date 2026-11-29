@@ -1,5 +1,6 @@
 import PhotosSection from '@/components/media/PhotosSection.vue';
-import { flushPromises, mount } from '@vue/test-utils';
+import { buttonNamed, screen } from '@/test/dom';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 beforeEach(() => {
@@ -60,5 +61,65 @@ describe('the photo lightbox', () => {
             expect(tiles(6, 0)).toEqual(['photo', 'photo', 'photo', 'photo', 'photo', 'photo']);
             expect(tiles(30, 10)).toEqual([...Array(7).fill('photo'), '+33']);
         });
+    });
+});
+
+describe('the gallery', () => {
+    let mounted: VueWrapper | null = null;
+
+    afterEach(() => {
+        mounted?.unmount();
+        mounted = null;
+    });
+
+    const paths = (prefix: string, count: number) => Array.from({ length: count }, (_, n) => `/${prefix}${n}.jpg`);
+
+    function section(props: { backdrops: string[]; posters: string[]; logos?: string[]; trigger?: 'previews' | 'link'; backdropsLabel?: string }) {
+        mounted = mount(PhotosSection, { props, attachTo: document.body });
+
+        return mounted;
+    }
+
+    const tabs = () =>
+        screen()
+            .findAll('button[aria-pressed]')
+            .map((tab) => tab.text());
+    const galleryImages = () =>
+        screen()
+            .findAll('[role="dialog"] img')
+            .map((image) => image.attributes('src'));
+
+    it('opens from the "more" tile on a tab for each kind it holds, each counting its images', async () => {
+        await buttonNamed(section({ backdrops: paths('b', 4), posters: paths('p', 2) }), '+3').trigger('click');
+        await flushPromises();
+
+        expect(tabs()).toEqual(['Backdrops (4)', 'Posters (2)']);
+        expect(galleryImages()).toHaveLength(4);
+
+        await buttonNamed(screen(), 'Posters (2)').trigger('click');
+
+        expect(galleryImages()).toEqual([expect.stringContaining('/p0.jpg'), expect.stringContaining('/p1.jpg')]);
+    });
+
+    it("calls an episode's stills photos", async () => {
+        await buttonNamed(section({ backdrops: paths('s', 9), posters: [], backdropsLabel: 'Photos' }), '+2').trigger('click');
+        await flushPromises();
+
+        expect(tabs()).toEqual(['Photos (9)']);
+    });
+
+    it("opens from a quiet link on a person's page, without previews", async () => {
+        const wrapper = section({ backdrops: [], posters: paths('p', 3), trigger: 'link' });
+
+        expect(wrapper.find('img').exists()).toBe(false);
+
+        await buttonNamed(wrapper, 'Photos').trigger('click');
+        await flushPromises();
+
+        expect(tabs()).toEqual(['Posters (3)']);
+    });
+
+    it('stays away with nothing to show', () => {
+        expect(section({ backdrops: [], posters: [] }).find('section').exists()).toBe(false);
     });
 });

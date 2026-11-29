@@ -10,12 +10,13 @@ import type {
     ListItemEntry,
     OutgoingWebhookData,
     TypePanel,
+    UpNextEntry,
     UserMediaState,
     WebhookEventGroup,
     WebhookGroupOption,
 } from '@/types/generated';
 import type { ScrobbleSourceData, WebhookEndpointData } from '@/types/integrations';
-import type { MediaDetails, MediaSummary } from '@/types/media';
+import type { MediaDetails, MediaSummary, ProfileData, VideoData } from '@/types/media';
 import type { NotificationEntry } from '@/types/notifications';
 import { trans } from 'laravel-vue-i18n';
 import ALL_MODULES_TYPES from '../../../tests/Fixtures/media-types/all-modules.json';
@@ -309,4 +310,34 @@ export function mediaDetails<E extends object = object>(overrides: MediaDetailsF
         // Every key of a type's extras is optional, but TypeScript cannot see that through the generic `E`.
         extra: { ...extra } as MediaDetails<E>['extra'],
     };
+}
+
+/** A show on the Up Next shelf: its next episode, the first of ten, nothing watched yet. */
+export function upNextEntry(overrides: Partial<UpNextEntry> = {}): UpNextEntry {
+    return {
+        show: mediaSummary({ type: 'show', ref: '95396', title: 'Severance' }),
+        episode: mediaSummary({ type: 'episode', ref: '95396:1:1', title: 'Good News About Hell', number: 1, extra: { seasonNumber: 1 } }),
+        poster: null,
+        badge: null,
+        closes: null,
+        watchedEpisodes: 0,
+        skippedEpisodes: 0,
+        airedEpisodes: 10,
+        remainingEpisodes: 10,
+        remainingMinutes: 500,
+        watchedMinutes: 0,
+        position: 1,
+        segments: [],
+        ...overrides,
+    };
+}
+
+/** A video of a title: an official YouTube trailer unless the test says otherwise. */
+export function video(overrides: Partial<VideoData> = {}): VideoData {
+    return { key: 'trailer', site: 'YouTube', type: 'Trailer', name: 'Trailer', official: true, publishedAt: null, ...overrides };
+}
+
+/** A user's profile as the user pages head it: Alex, public, nothing filled in. */
+export function profile(overrides: Partial<ProfileData> = {}): ProfileData {
+    return { id: 1, name: 'Alex', username: 'alex', bio: null, avatar: null, isPrivate: false, memberSince: null, ...overrides };
 }
