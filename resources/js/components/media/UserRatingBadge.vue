@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { prefersReducedMotion } from '@/lib/motion';
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 
 // The user rating as a progress ring in the poster's bottom-right: a dark
@@ -30,7 +31,7 @@ function tweenTo(target: number): void {
     cancelAnimationFrame(raf);
 
     // A reader who asked for less motion gets the value at once.
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
         displayed.value = target;
 
         return;

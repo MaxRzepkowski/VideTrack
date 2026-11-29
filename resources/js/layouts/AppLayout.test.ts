@@ -41,6 +41,24 @@ afterEach(() => {
 });
 
 describe('AppLayout', () => {
+    it('lets the keyboard jump past the header, straight into the page', async () => {
+        const wrapper = mount(AppLayout, {
+            attachTo: document.body,
+            slots: { default: '<p>Page</p>' },
+            global: { stubs: { AppHeader: true, AppFooter: true, ConfirmDialog: true, Toaster: true, LiveEventsButton: true, AppTooltip: true } },
+        });
+        const skip = wrapper.find('a');
+
+        expect(skip.text()).toBe('Skip to content');
+
+        await skip.trigger('click');
+
+        expect(document.activeElement).toBe(wrapper.find('main').element);
+        expect(document.activeElement?.textContent).toContain('Page');
+
+        wrapper.unmount();
+    });
+
     it('draws the page without any modal or the palette', () => {
         const wrapper = layout();
 

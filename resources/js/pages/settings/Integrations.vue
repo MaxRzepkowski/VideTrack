@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { scrollMotion } from '@/lib/motion';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ServiceTile from '@/components/settings/ServiceTile.vue';
 import AccountSourceCard from '@/components/settings/integrations/AccountSourceCard.vue';
@@ -51,7 +52,7 @@ const picked = ref<string | null>(props.page.selected === null ? null : integrat
 const pickedEntry = computed(() => available.value.find((candidate) => candidate.key === picked.value) ?? null);
 
 function reveal(key: string): void {
-    void nextTick(() => document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+    void nextTick(() => document.getElementById(key)?.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' }));
 }
 
 function pick(key: string): void {
