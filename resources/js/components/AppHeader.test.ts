@@ -1,6 +1,6 @@
 import AppHeader from '@/components/AppHeader.vue';
 import type { JsonFetchOptions } from '@/lib/http';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
 import { notificationEntry } from '@/test/factories';
 import { setPageProps } from '@/test/page';
@@ -65,7 +65,7 @@ afterEach(() => {
 });
 
 describe('AppHeader', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         recent = [notificationEntry(), notificationEntry({ id: 'n2', readAt: '2026-10-09T10:00:00+00:00', imagePath: null })];
         setPageProps({ unreadNotifications: 1 });
         mounted = mount(AppHeader, { attachTo: document.body, global: { stubs: { Link } } });

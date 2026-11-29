@@ -2,7 +2,7 @@ import StatTile from '@/components/dashboard/StatTile.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import { RATING_MAX, RATING_MIN } from '@/lib/ratings';
 import Statistics from '@/pages/Statistics.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { appLayoutStub } from '@/test/stubs';
@@ -204,7 +204,7 @@ describe('Statistics', () => {
         expect(text).toContain('none rated');
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         await expectAccessible(
             page(
                 statisticsPage({

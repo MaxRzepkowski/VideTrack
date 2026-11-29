@@ -1,7 +1,7 @@
 import RateModal from '@/components/media/RateModal.vue';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { RATING_MAX } from '@/lib/ratings';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { mediaSummary, userState } from '@/test/factories';
 import { stubMediaQueries } from '@/test/media';
@@ -93,7 +93,7 @@ describe('RateModal', () => {
         wrapper.unmount();
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         // A rated title on a touch screen: the score, every star, the save button and the removal row.
         stubMediaQueries((query) => query === '(any-pointer: coarse)');
         const wrapper = modal(7);

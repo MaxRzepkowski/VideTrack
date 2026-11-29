@@ -2,7 +2,7 @@ import FactTilesSection from '@/components/media/FactTilesSection.vue';
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import GameDetails from '@/pages/media/GameDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { chipLabels, detailValue } from '@/test/details';
 import { mediaDetails, mediaSummary, useMediaTypes, userState, video, type MediaDetailsFields } from '@/test/factories';
 import { setPageProps } from '@/test/page';
@@ -27,7 +27,7 @@ function page(details: MediaDetails<GameExtra>) {
 const header = (details: MediaDetails<GameExtra>) => page(details).findComponent(MediaTitleHeader);
 
 describe('the header', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const dlc = (ref: string, title: string) =>
             mediaSummary({ type: 'game', ref, provider: 'igdb', title, year: 2016, posterPath: `/${ref}.jpg` });
         const details = game({

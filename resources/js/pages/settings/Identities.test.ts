@@ -1,5 +1,5 @@
 import Identities from '@/pages/settings/Identities.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
 import type { LinkedIdentity } from '@/types/generated';
@@ -26,7 +26,7 @@ function page(identities: LinkedIdentity[] = []) {
 const connected: LinkedIdentity = { id: 7, provider: 'github', email: 'alex@example.com' };
 
 describe('the connected accounts page', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         await expectAccessible(page([connected]));
     });
 

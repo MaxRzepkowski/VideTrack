@@ -2,7 +2,7 @@ import CollectionBanner from '@/components/media/CollectionBanner.vue';
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import MovieDetails from '@/pages/media/MovieDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { detailValue } from '@/test/details';
 import { credit, mediaDetails, mediaSummary, useMediaTypes, video, type MediaDetailsFields } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
@@ -31,7 +31,7 @@ const row = (details: MediaDetails<MovieExtra>, label: string) =>
     detailValue(page(details).findComponent(MediaTitleHeader).props('detailRows'), label);
 
 describe('MovieDetails', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const details = movie({
             year: 2021,
             posterPath: '/dune.jpg',

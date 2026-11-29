@@ -1,6 +1,6 @@
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import { confirm } from '@/composables/useConfirm';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ const button = (label: string) =>
     [...document.querySelectorAll<HTMLButtonElement>('[role=dialog] button')].find((candidate) => candidate.textContent?.trim() === label)!;
 
 describe('ConfirmDialog', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = mount(ConfirmDialog, { attachTo: document.body });
         const answer = confirm({ title: 'Remove progress?', message: 'The counter and the status are cleared.', confirmLabel: 'Remove progress' });
         await flushPromises();

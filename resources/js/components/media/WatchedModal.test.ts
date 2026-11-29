@@ -1,7 +1,7 @@
 import WatchedModal from '@/components/media/WatchedModal.vue';
 import { absorbUserStates } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { buttonNamed, buttonTexts, screen } from '@/test/dom';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
@@ -390,7 +390,7 @@ describe('a status already on', () => {
 });
 
 describe('what axe reads', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         // A show in its second run, halfway through, with the runs behind it: progress, the action and every row under it.
         history.cycles = [
             {

@@ -2,7 +2,7 @@ import DetailsModal from '@/components/media/DetailsModal.vue';
 import NeighbourArrow from '@/components/media/NeighbourArrow.vue';
 import SpoilerBlur from '@/components/media/SpoilerBlur.vue';
 import EpisodeDetails from '@/pages/media/EpisodeDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { detailValue } from '@/test/details';
 import { credit, mediaDetails, useMediaTypes, userState, type MediaDetailsFields } from '@/test/factories';
 import { setPageProps, setPreferences } from '@/test/page';
@@ -39,7 +39,7 @@ function page(details: MediaDetails<EpisodeExtra> = episode(), airTime: string |
 const protectSpoilers = () => setPreferences({ spoiler_protection: true });
 
 describe('where the episode stands', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         setPageProps({ userStates: { 'episode:95396:2:1': userState({ watched: true, plays: 1, rating: 8 }) } });
         const details = episode({
             backdropPath: '/cobel.jpg',

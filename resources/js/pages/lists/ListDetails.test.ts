@@ -1,5 +1,5 @@
 import ListDetails from '@/pages/lists/ListDetails.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, nthLabelled, openFilters } from '@/test/dom';
 import { listDetails, listItemEntry, mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { answerWith, refusal, reloadAtOnce, sent } from '@/test/http';
@@ -177,7 +177,7 @@ describe('editing the list', () => {
 });
 
 describe('a list page', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const items = [
             listItemEntry({ id: 1, mediaItemId: 1, media: mediaSummary({ ref: '1', title: 'Dune', posterPath: '/dune.jpg', year: 2021 }) }),
             listItemEntry({

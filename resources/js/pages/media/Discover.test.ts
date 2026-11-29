@@ -1,5 +1,5 @@
 import Discover from '@/pages/media/Discover.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { MediaSummary } from '@/types/media';
@@ -37,7 +37,7 @@ const browsing = {
 };
 
 describe('Discover', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const people = [
             mediaSummary({
                 type: 'person',

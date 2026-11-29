@@ -1,5 +1,5 @@
 import Notifications from '@/pages/Notifications.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { notificationEntry } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import type { NotificationEntry } from '@/types/notifications';
@@ -135,7 +135,7 @@ describe('Notifications', () => {
         expect(get).toHaveBeenCalledWith('/notifications.index', { page: 2 }, expect.anything());
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = mount(Notifications, {
             props: {
                 entries: [

@@ -20,6 +20,12 @@ const dialogs = Object.entries(components)
 const unchecked = (paths: string[]): string[] =>
     paths.filter((path) => !(tests[path.replace(/\.vue$/, '.test.ts')] ?? '').includes('expectAccessible('));
 
+/** Tests that run axe without its time: on a busy runner a large page outlasts Vitest's default. */
+const hurried = (): string[] =>
+    Object.entries(tests)
+        .filter(([, source]) => source.includes('expectAccessible(') && !source.includes('timeout: AXE_TIMEOUT'))
+        .map(([path]) => path);
+
 describe('the accessibility check', () => {
     it('reads every page and the frames around them', () => {
         expect(unchecked(Object.keys(pages))).toEqual([]);
@@ -28,5 +34,9 @@ describe('the accessibility check', () => {
     it('reads every window a component opens', () => {
         expect(dialogs.length).toBeGreaterThan(0);
         expect(unchecked(dialogs)).toEqual([]);
+    });
+
+    it('gives each axe test the time it needs', () => {
+        expect(hurried()).toEqual([]);
     });
 });

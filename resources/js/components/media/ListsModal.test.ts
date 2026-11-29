@@ -1,7 +1,7 @@
 import ListsModal from '@/components/media/ListsModal.vue';
 import { absorbUserStates } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { answerWith, landed, reloadAtOnce, sent } from '@/test/http';
@@ -79,7 +79,7 @@ describe('ListsModal', () => {
         ]);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         setPageProps({
             userLists: [
                 { id: 1, title: 'Backlog', systemKey: 'watchlist', itemCount: 40 },

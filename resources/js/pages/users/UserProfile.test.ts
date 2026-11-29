@@ -1,6 +1,6 @@
 import SectionMoreLink from '@/components/SectionMoreLink.vue';
 import UserProfile from '@/pages/users/UserProfile.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, profile, useMediaTypes } from '@/test/factories';
 import { route } from '@/test/route';
 import { appLayoutStub } from '@/test/stubs';
@@ -38,7 +38,7 @@ describe('UserProfile', () => {
         expect(statisticsLinks(page(false))).toHaveLength(0);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const stat = { amount: 600, watched: 4, plays: 5, titles: 3, estimatedMinutes: null };
         const wrapper = mount(UserProfile, {
             props: {

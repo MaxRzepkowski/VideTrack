@@ -1,7 +1,7 @@
 import CreatorListsModal from '@/components/media/CreatorListsModal.vue';
 import { useMediaModals } from '@/composables/useMediaModals';
 import type { JsonFetchOptions } from '@/lib/http';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { reloadAtOnce } from '@/test/http';
 import { setPageProps } from '@/test/page';
@@ -128,7 +128,7 @@ describe('CreatorListsModal', () => {
         expect(writes()).toEqual([expect.objectContaining({ method: 'PUT', body: { list_ids: [4, 7] } })]);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         setPageProps({
             userLists: [
                 { id: 4, title: 'Directors', systemKey: null, itemCount: 12 },

@@ -1,6 +1,6 @@
 import ActivityPanel from '@/components/users/ActivityPanel.vue';
 import UserActivity from '@/pages/users/UserActivity.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { openFilters } from '@/test/dom';
 import { mediaSummary, profile, useMediaTypes } from '@/test/factories';
@@ -112,7 +112,7 @@ describe('UserActivity', () => {
         expect(favorites.props('removeLabel')).toBe('Remove from favorites');
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = mount(UserActivity, {
             props: {
                 panel: 'history',

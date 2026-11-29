@@ -1,5 +1,5 @@
 import Calendar from '@/pages/Calendar.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { appLayoutStub, linkStub } from '@/test/stubs';
@@ -66,7 +66,7 @@ describe('the date jump', () => {
 });
 
 describe('the calendar page', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         useMediaTypes();
         const full: CalendarMonth = {
             ...month,

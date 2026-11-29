@@ -4,7 +4,7 @@ import CreatorActions from '@/components/creators/CreatorActions.vue';
 import PersonWork from '@/components/creators/PersonWork.vue';
 import DetailsModal from '@/components/media/DetailsModal.vue';
 import CreatorPage from '@/pages/media/CreatorPage.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { nth } from '@/test/lists';
 import { appLayoutStub } from '@/test/stubs';
@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 
 describe('CreatorPage', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const film = (ref: string, title: string, year: number) =>
             mediaSummary({ ref, title, year, posterPath: `/${ref}.jpg`, communityRating: 7.9 });
         const person = mount(CreatorPage, {

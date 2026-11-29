@@ -9,6 +9,13 @@ import axe from 'axe-core';
 const NEEDS_A_BROWSER = { 'color-contrast': { enabled: false }, region: { enabled: false } };
 
 /**
+ * How long a test that runs axe may take. axe reads every node of what renders, and a large page takes a few
+ * seconds on a CI runner with every test file running beside it: about three times the time on a workstation, too
+ * close to Vitest's default five seconds to pass every time.
+ */
+export const AXE_TIMEOUT = 15_000;
+
+/**
  * The one rule of the browser's own stylesheet a check depends on: an element
  * with the `hidden` attribute is not there for anyone, a file input behind its
  * button included. happy-dom applies a stylesheet it is given, not this one.

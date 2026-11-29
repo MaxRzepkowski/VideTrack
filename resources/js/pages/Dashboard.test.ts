@@ -1,6 +1,6 @@
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import Dashboard from '@/pages/Dashboard.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, upNextEntry, useMediaTypes } from '@/test/factories';
 import { appLayoutStub } from '@/test/stubs';
 import { mount, shallowMount } from '@vue/test-utils';
@@ -25,7 +25,7 @@ describe('Dashboard', () => {
         expect(page(0).findComponent(ErrorBanner).exists()).toBe(false);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         useMediaTypes();
         const stat = { amount: 600, watched: 4, plays: 5, titles: 3, estimatedMinutes: null };
         const wrapper = mount(Dashboard, {

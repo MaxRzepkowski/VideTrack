@@ -1,5 +1,5 @@
 import Api from '@/pages/settings/Api.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import type { ApiTokenItem } from '@/types/generated';
 import { mount } from '@vue/test-utils';
@@ -17,7 +17,7 @@ function page(tokens: ApiTokenItem[] = [], createdToken: string | null = null, m
 }
 
 describe('the API settings page', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const tokens = [
             token(),
             token({ id: 2, name: 'Sync job', abilities: ['read', 'write'], lastUsedAt: '2026-10-09T08:00:00Z', expiresAt: '2027-01-01T00:00:00Z' }),

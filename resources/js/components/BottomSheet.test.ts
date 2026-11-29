@@ -1,6 +1,6 @@
 import BottomSheet from '@/components/BottomSheet.vue';
 import { SHEET_CLOSE_DISTANCE } from '@/lib/sheet';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
@@ -28,7 +28,7 @@ function pullBy(distance: number): void {
 const content = () => document.querySelector<HTMLElement>('[role=dialog]')!;
 
 describe('BottomSheet', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = sheet();
         await flushPromises();
 

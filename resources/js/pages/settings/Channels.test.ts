@@ -1,5 +1,5 @@
 import Channels from '@/pages/settings/Channels.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { channelData, channelKind, credentialField } from '@/test/factories';
 import { settingsPageStubs } from '@/test/stubs';
 import type { ChannelData } from '@/types/generated';
@@ -27,7 +27,7 @@ function mountPage(channels: ChannelData[]) {
 }
 
 describe('the notification channels page', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const telegram = channelKind({
             driver: 'apprise',
             code: 'tgram',

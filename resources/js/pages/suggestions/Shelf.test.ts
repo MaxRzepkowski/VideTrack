@@ -3,7 +3,7 @@ import SortControl from '@/components/SortControl.vue';
 import SubjectCard from '@/components/suggestions/SubjectCard.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import Shelf from '@/pages/suggestions/Shelf.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { openFilters } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
@@ -175,7 +175,7 @@ describe('a kind of suggestion', () => {
         ]);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const ways = {
             origins: [{ key: 'listed', label: 'On a list', count: 4 }],
             decades: [

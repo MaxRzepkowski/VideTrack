@@ -1,5 +1,5 @@
 import ClearUserData from '@/components/ClearUserData.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, it } from 'vitest';
@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 describe('clearing the data', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         mounted = mount(ClearUserData, { attachTo: document.body });
 
         await mounted.get('button').trigger('click');

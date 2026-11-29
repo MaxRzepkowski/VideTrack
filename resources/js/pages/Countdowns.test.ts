@@ -3,7 +3,7 @@ import MediaTypeBadge from '@/components/media/MediaTypeBadge.vue';
 import SortControl from '@/components/SortControl.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import Countdowns from '@/pages/Countdowns.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { openFilters } from '@/test/dom';
 import { useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
@@ -95,7 +95,7 @@ describe('Countdowns', () => {
         ).toEqual(['All (7)', 'Movie (3)', 'TV (2)', 'Event (2)']);
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = mount(Countdowns, {
             props: {
                 entries: [

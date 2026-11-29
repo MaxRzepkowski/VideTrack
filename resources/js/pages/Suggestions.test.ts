@@ -1,5 +1,5 @@
 import Suggestions from '@/pages/Suggestions.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { setPageProps } from '@/test/page';
 import { appLayoutStub } from '@/test/stubs';
 import type { SuggestionShelf } from '@/types/suggestions';
@@ -41,7 +41,7 @@ describe('the suggestions page', () => {
         expect(page([]).text()).toContain('Nothing to suggest yet.');
     });
 
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = page([
             {
                 key: 'released-since-added',

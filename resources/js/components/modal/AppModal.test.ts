@@ -1,5 +1,5 @@
 import AppModal from '@/components/modal/AppModal.vue';
-import { expectAccessible } from '@/test/axe';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ function modal(slots: Record<string, string>, size?: 'base' | 'confirm') {
 const dialog = () => document.querySelector<HTMLElement>('[role=dialog]')!;
 
 describe('AppModal', () => {
-    it('has nothing axe finds wrong', async () => {
+    it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const wrapper = modal({
             leading: '<img src="/poster.jpg" alt="" width="40" height="60" loading="lazy">',
             meta: '<span>Movie</span><span>2021</span>',
