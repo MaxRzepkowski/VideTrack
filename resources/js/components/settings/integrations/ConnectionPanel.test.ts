@@ -1,5 +1,6 @@
 import ConnectionPanel from '@/components/settings/integrations/ConnectionPanel.vue';
 import { jsonFetch } from '@/lib/http';
+import { credentialField } from '@/test/factories';
 import { testPage } from '@/test/page';
 import type { ConnectDef, ConnectionCard } from '@/types/integrations';
 import { router } from '@inertiajs/vue3';
@@ -32,8 +33,8 @@ const tracearr: ConnectDef = {
     name: 'Tracearr',
     method: 'form',
     fields: [
-        { key: 'url', label: 'Address', type: 'url', help: null, optional: false, secret: false },
-        { key: 'key', label: 'API key', type: 'password', help: 'Settings – API', optional: false, secret: false },
+        credentialField({ key: 'url', label: 'Address' }),
+        credentialField({ key: 'key', label: 'API key', type: 'password', help: 'Settings – API' }),
     ],
     autoImportMinutes: 60,
     connection: null,
@@ -148,7 +149,7 @@ describe('ConnectionPanel', () => {
             .mockResolvedValueOnce(started('ABCD-EFGH'));
         const panel = mountPanel({
             ...simkl,
-            fields: [{ key: 'client_id', label: 'Client ID of your Simkl app', type: 'text', help: null, optional: false, secret: false }],
+            fields: [credentialField({ key: 'client_id', label: 'Client ID of your Simkl app', type: 'text' })],
         });
 
         await panel.find('form').trigger('submit');

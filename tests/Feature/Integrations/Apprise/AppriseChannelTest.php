@@ -71,9 +71,10 @@ test('every service the container describes is a kind with its own fields, Disco
 
             return $telegram['popular'] === true
                 && $telegram['setupUrl'] === 'https://appriseit.com/services/telegram/'
-                && $telegram['fields'][0] === ['key' => 'bot_token', 'label' => 'Bot Token', 'type' => 'password', 'help' => null, 'optional' => false, 'secret' => true]
+                && $telegram['fields'][0] === ['required' => true, 'key' => 'bot_token', 'label' => 'Bot Token', 'type' => 'password', 'help' => null, 'optional' => false, 'secret' => true]
                 && $telegram['fields'][1]['label'] === 'Target Chat ID'
-                && $telegram['fields'][1]['optional'] === true;
+                && $telegram['fields'][1]['optional'] === true
+                && $telegram['fields'][1]['required'] === false;
         }));
 });
 

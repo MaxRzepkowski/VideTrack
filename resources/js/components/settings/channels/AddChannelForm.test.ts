@@ -17,7 +17,14 @@ const telegram = channelKind({
     label: 'Telegram',
     fields: [
         credentialField({ key: 'bot_token', label: 'Bot Token', type: 'password', secret: true }),
-        credentialField({ key: 'targets', label: 'Target Chat ID', type: 'text', help: 'Several separated by spaces.', optional: true }),
+        credentialField({
+            key: 'targets',
+            label: 'Target Chat ID',
+            type: 'text',
+            help: 'Several separated by spaces.',
+            optional: true,
+            required: false,
+        }),
     ],
     setupUrl: 'https://appriseit.com/services/telegram/',
     popular: false,

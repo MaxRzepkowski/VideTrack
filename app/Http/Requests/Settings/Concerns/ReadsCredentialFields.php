@@ -28,7 +28,7 @@ trait ReadsCredentialFields
         foreach ($fields as $field) {
             $rules["{$prefix}.{$field->key}"] = match (true) {
                 $field->type === CredentialFieldType::Checkbox => ['nullable', 'boolean'],
-                $field->required() => ['required', 'string', "max:{$max}"],
+                $field->required => ['required', 'string', "max:{$max}"],
                 default => ['nullable', 'string', "max:{$max}"],
             };
         }

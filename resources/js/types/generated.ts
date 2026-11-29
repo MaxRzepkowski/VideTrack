@@ -231,6 +231,7 @@ export type CreatorLink = {
     readonly logoPath: string | null;
 };
 export type CredentialField = {
+    readonly required: boolean;
     readonly key: string;
     readonly label: string;
     readonly type: CredentialFieldType;

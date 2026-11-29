@@ -121,7 +121,7 @@ export function credit(overrides: Partial<CreditData> = {}): CreditData {
 
 /** One field of a form a module describes (an import source, a channel). */
 export function credentialField(overrides: Partial<CredentialField> = {}): CredentialField {
-    return { key: 'webhook_url', label: 'Webhook address', type: 'url', help: null, optional: false, secret: false, ...overrides };
+    return { key: 'webhook_url', label: 'Webhook address', type: 'url', help: null, optional: false, secret: false, required: true, ...overrides };
 }
 
 /** A kind of notification channel the instance offers; Discord unless told otherwise. */

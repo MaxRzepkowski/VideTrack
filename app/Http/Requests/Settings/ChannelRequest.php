@@ -75,7 +75,7 @@ class ChannelRequest extends FormRequest
 
         // A saved secret stays when its field is left empty.
         foreach ($this->channel() === null ? [] : $kind->fields as $field) {
-            if ($field->secret && $field->required()) {
+            if ($field->secret && $field->required) {
                 $fieldRules["config.{$field->key}"] = ['nullable', 'string', 'max:'.self::VALUE_MAX];
             }
         }
