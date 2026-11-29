@@ -4,10 +4,7 @@ FROM dunglas/frankenphp:1-php8.5@sha256:667c5fffd348d9c3c260803d75956f1d9aace7e4
 
 COPY --from=mlocati/php-extension-installer@sha256:4fd45396c16685266d32bf147a24ecd5e81029d3820295895bf4a90131190ac9 /usr/bin/install-php-extensions /usr/local/bin/
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends supervisor sqlite3 curl libcap2-bin \
-    && rm -rf /var/lib/apt/lists/* \
-    && install-php-extensions pdo_sqlite intl zip gd exif pcntl bcmath opcache
+RUN install-php-extensions pdo_sqlite intl zip gd exif pcntl bcmath opcache
 
 # Data imports (settings) accept files up to 50 MB; PHP's 2M/8M defaults
 # would reject them before Laravel ever sees the request. The memory ceiling
@@ -42,7 +39,52 @@ COPY . .
 COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
-FROM base AS app
+# The base image keeps PHP's compilers and headers so extensions can be built
+# on it; the running app needs only the binaries, the extensions and the
+# libraries they load. Those are gathered here, and the Debian packages that
+# own the libraries are listed by name (the way the official PHP image keeps
+# its own runtime dependencies), so the final image installs them through apt
+# and a scanner reading the package database sees every one of them.
+FROM base AS runtime
+
+RUN set -eu; \
+    mkdir -p /runtime/usr/local/bin /runtime/usr/local/lib/php /runtime/usr/local/etc /runtime/etc; \
+    # cp -a keeps the capability FrankenPHP's image gives the binary, which
+    # lets it bind port 80 as www-data.
+    cp -a /usr/local/bin/frankenphp /usr/local/bin/php /runtime/usr/local/bin/; \
+    cp -a /usr/local/lib/*.so* /runtime/usr/local/lib/; \
+    cp -a /usr/local/lib/php/extensions /runtime/usr/local/lib/php/; \
+    cp -a /usr/local/etc/php /runtime/usr/local/etc/; \
+    cp -a /etc/caddy /runtime/etc/; \
+    find /runtime -type f \( -perm -u+x -o -name '*.so*' \) -exec ldd {} + > /tmp/ldd; \
+    if grep 'not found' /tmp/ldd >&2; then exit 1; fi; \
+    awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) next; gsub("^/(usr/)?", "", so); print "*" so }' /tmp/ldd \
+        | sort -u > /tmp/libraries; \
+    # Each step on its own, so a library no package owns stops the build
+    # by name instead of dropping out of the list.
+    dpkg-query --search $(cat /tmp/libraries) > /tmp/owners; \
+    grep -v '^diversion ' /tmp/owners | cut -d: -f1 | tr -s ', ' '\n' | sort -u > /runtime-packages; \
+    test -s /runtime-packages
+
+# The same Debian release as FrankenPHP's image: the library packages listed
+# above carry that release's names, so a mismatch stops the build at apt.
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app
+
+# supervisor runs the three processes, sqlite3 makes the pre-migration
+# backup, curl answers the health check, media-types gives Caddy the
+# content types of the files it serves.
+RUN --mount=type=bind,from=runtime,source=/runtime-packages,target=/tmp/runtime-packages \
+    apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl media-types sqlite3 supervisor \
+        $(cat /tmp/runtime-packages) \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=runtime /runtime/ /
+# Fails the build when an extension cannot load: PHP only warns about it,
+# on stderr as long as nothing sends its startup errors elsewhere.
+RUN ldconfig \
+    && test -z "$(php -d log_errors=1 -d error_log= -d display_startup_errors=0 -m 2>&1 >/dev/null)" \
+    && frankenphp version > /dev/null
 
 # The release tag the image was built from, shown on About.
 ARG APP_VERSION=dev
@@ -55,7 +97,13 @@ ARG APP_VERSION=dev
 # off: nothing here reconfigures the server at runtime, and on localhost:2019
 # it would stop or rewrite the web server for any request that reaches it
 # from inside the container, a webhook or a push address included.
-ENV SERVER_NAME=:80 \
+#
+# The first three repeat FrankenPHP's image, whose binaries this one runs:
+# where Caddy keeps its state, and the cgo setting FrankenPHP needs.
+ENV XDG_CONFIG_HOME=/config \
+    XDG_DATA_HOME=/data \
+    GODEBUG=cgocheck=0 \
+    SERVER_NAME=:80 \
     CADDY_GLOBAL_OPTIONS="admin off" \
     APP_NAME=VideTrack \
     APP_ENV=production \
@@ -81,11 +129,11 @@ COPY docker/prod/supervisord.conf /etc/supervisor/conf.d/app.conf
 COPY docker/prod/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-# The processes run as www-data (see supervisord.conf): FrankenPHP may still
-# bind port 80, Caddy keeps its state in directories that user owns, and the
-# public directory takes the storage symlink.
-RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
-    && mkdir -p /data/caddy /config/caddy \
+# The processes run as www-data (see supervisord.conf): FrankenPHP binds
+# port 80 through the capability it came with, Caddy keeps its state in
+# directories that user owns, and the public directory takes the storage
+# symlink.
+RUN mkdir -p /data/caddy /config/caddy \
         /app/storage/app/public /app/storage/framework/cache/data \
         /app/storage/framework/sessions /app/storage/framework/views /app/storage/logs \
     # Not /app/public: the served directory stays the image's, so no write the
