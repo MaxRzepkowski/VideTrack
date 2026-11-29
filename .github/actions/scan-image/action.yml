@@ -1,0 +1,43 @@
+# One policy for every scan of the production image: a high or critical
+# vulnerability with a fix available fails the step. One run writes the table
+# to the job summary, where a failed run tells what to fix, and grype.sarif to
+# the workspace for the Security tab. An exception goes in .grype.yaml (read
+# from the workspace), with its reason.
+name: Scan image
+description: Known vulnerabilities with a fix available in the production image
+inputs:
+  image:
+    description: Grype source, e.g. registry:ghcr.io/owner/videtrack:latest or docker:videtrack:ci
+    required: true
+  platform:
+    description: Platform to read out of a multi-platform image in a registry, e.g. linux/arm64
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - id: grype
+      uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+
+    - shell: bash
+      env:
+        GRYPE: ${{ steps.grype.outputs.cmd }}
+        IMAGE: ${{ inputs.image }}
+        PLATFORM: ${{ inputs.platform }}
+        GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+      run: |
+        if [ -n "$PLATFORM" ]; then export GRYPE_PLATFORM="$PLATFORM"; fi
+        status=0
+        "$GRYPE" "$IMAGE" --only-fixed --fail-on high -o table -o sarif=grype.sarif > grype.txt || status=$?
+        # 2 is the policy's verdict; any other failure means nothing was scanned.
+        {
+          echo "### Vulnerabilities with a fix available (${PLATFORM:-$IMAGE})"
+          if [ "$status" = 0 ] || [ "$status" = 2 ]; then
+            echo '```'
+            cat grype.txt
+            echo '```'
+          else
+            echo "The scan did not run (grype exited with $status): see the step's log."
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+        exit "$status"
