@@ -10,8 +10,6 @@ namespace App\Library;
  */
 final class PlaybackCompletion
 {
-    private const SECONDS_PER_MINUTE = 60;
-
     private const PERCENT = 100;
 
     /** The share of the runtime, in percent, a stop has to reach. */
@@ -20,15 +18,9 @@ final class PlaybackCompletion
         return config()->integer('tracker.scrobble.completion_threshold');
     }
 
-    public static function reached(float $percent): bool
+    public static function finished(Playback $playback): bool
     {
-        return $percent >= self::threshold();
-    }
-
-    /** Whether a stop at $position of a playback $length long counts, both in one unit. */
-    public static function reachedAt(int $position, int $length): bool
-    {
-        return $length > 0 && self::reached(self::shareAt($position, $length));
+        return $playback->share >= self::threshold();
     }
 
     /**
@@ -38,17 +30,5 @@ final class PlaybackCompletion
     public static function shareAt(int $position, int $length): float
     {
         return $length > 0 ? min((float) self::PERCENT, round($position / $length * self::PERCENT, 2)) : 0.0;
-    }
-
-    /** Whether $seconds of playback cover a runtime of $minutes. */
-    public static function covers(int $seconds, int $minutes): bool
-    {
-        return $minutes > 0 && self::reached(self::share($seconds, $minutes));
-    }
-
-    /** How much of a runtime of $minutes $seconds of playback cover, in percent. */
-    public static function share(int $seconds, int $minutes): float
-    {
-        return $minutes > 0 ? $seconds / ($minutes * self::SECONDS_PER_MINUTE) * self::PERCENT : 0.0;
     }
 }

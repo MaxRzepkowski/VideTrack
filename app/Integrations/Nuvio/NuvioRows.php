@@ -15,6 +15,7 @@ use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
+use App\Library\Playback;
 use App\Library\PlaybackCompletion;
 use App\Library\RecordKind;
 use App\Support\Payload;
@@ -33,6 +34,9 @@ class NuvioRows
 {
     /** Nuvio's own floor: a playback shorter than a minute (a trailer, an intro) is no viewing however far it went. */
     public const SHORTEST_VIEWING_MS = 60_000;
+
+    /** Nuvio counts a playback's position and length in milliseconds. */
+    private const MS_PER_SECOND = 1000;
 
     /** @var array<int, AnimeMapping|SkipRow> a Kitsu title's place, looked up once a run */
     private array $kitsu = [];
@@ -68,7 +72,7 @@ class NuvioRows
         $position = Payload::int($progress, 'position');
         $duration = Payload::int($progress, 'duration');
 
-        if ($position === null || $duration === null || $duration < self::SHORTEST_VIEWING_MS || ! PlaybackCompletion::reachedAt($position, $duration)) {
+        if ($position === null || $duration === null || $duration < self::SHORTEST_VIEWING_MS || ! PlaybackCompletion::finished(Playback::at($position, $duration, self::MS_PER_SECOND))) {
             return null;
         }
 

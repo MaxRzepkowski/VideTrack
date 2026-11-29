@@ -66,13 +66,13 @@ final readonly class ImportRunner
         private TitleStore $persist,
         private ExternalIdResolver $resolver,
         private TitleMatcher $titles,
-        private PlaybackLength $length,
         private HierarchyPath $hierarchy,
         private Creators $creators,
         private CreatorPages $pages,
         private ScrobbleDedup $dedup,
         private BackfillCycle $cycle,
         private BackfillPlay $play,
+        private ImportPlays $plays,
         private BackfillDrop $drop,
         private BackfillRating $rate,
         private BackfillStatus $status,
@@ -161,19 +161,7 @@ final readonly class ImportRunner
             $run->wrote('cycles', $this->cycle->execute($user, $item, $cycle->number, $cycle->startedAt)?->wasRecentlyCreated === true);
         }
 
-        foreach ($row->plays as $play) {
-            if ($this->dedup->heardBefore($user, $item, $play->at, $play->dating, $play->outcome, $play->record)) {
-                continue;
-            }
-
-            if ($play->playedSeconds !== null && ($short = $this->length->shortfall($row->subject->label, $item->runtime, $play->playedSeconds)) !== null) {
-                $run->skip($short->key, $short->replace);
-
-                continue;
-            }
-
-            $run->wrote('plays', $this->play->execute($user, $item, $play->at, $play->outcome, $play->amount, $play->cycle, $play->dating, $play->source));
-        }
+        $this->plays->write($run, $item, $row->subject->label, $row->plays);
 
         if ($row->rating !== null) {
             if (RatingScale::holds($row->rating->value)) {
