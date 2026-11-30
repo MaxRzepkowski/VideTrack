@@ -69,17 +69,20 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
 
 ## Going back
 
-A migration changes the database, so an older image cannot simply run on it. To return to the
-version you came from:
+A migration changes the database, and an older version cannot run on the changed one. To return to
+the version you came from, restore the snapshot taken at the upgrade:
 
 ```sh
-docker compose stop
-docker compose run --rm --entrypoint sh videtrack -c 'ls -1t /data/backups/'
-# Pick the snapshot taken at the upgrade: its name carries the version to go back to. Then:
-docker compose run --rm --entrypoint sh videtrack -c \
-  'cp /data/backups/pre-migrate-<version>-<time>.sqlite /data/database.sqlite'
-VIDETRACK_VERSION=<previous version> docker compose up -d
+docker compose stop videtrack
+docker compose run --rm --entrypoint ls videtrack -1t /data/backups
+# The snapshot taken at the upgrade carries in its name the version to go back to. Then:
+docker compose run --rm videtrack php artisan vide:backup:restore pre-migrate-<version>-<time>.sqlite
+# Pin that version in .env (VIDETRACK_VERSION=<version>), then:
+docker compose up -d
 ```
+
+The restore checks the snapshot and keeps the database it replaces in
+`/data/backups/pre-restore-<time>.sqlite`; see [Restore](administration.md#restore).
 
 Anything logged after the upgrade is lost with the snapshot, so take a fresh
 [backup](administration.md#backup) first if the instance ran for a while.
