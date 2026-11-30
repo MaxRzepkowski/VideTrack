@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'backup_profile' => 'Profile',
+    'backup_preferences' => 'Settings',
+    'skip_backup_setting_incomplete' => ':label: no setting name or value.',
+    'skip_backup_setting_not_taken' => ':label: a setting this instance does not take.',
+    'run_settings_restored' => ':count setting restored.|:count settings restored.',
     'backup_statuses' => 'Statuses',
     'backup_cycles' => 'Viewing cycles',
     'backup_follows' => 'Followed and muted',
@@ -26,7 +31,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Download your watch history, ratings, favorites and lists',
     'drag_and_drop_your_export_file' => 'Drag and drop your export file here, or',
     'enter_your_steam_profile_address_or' => 'Enter your Steam profile address or your SteamID64.',
-    'everything_in_one_file_history_ratings' => 'Everything in one file: history, viewing cycles, ratings, favorites, statuses, lists and what you follow or muted. This file can be imported back into VideTrack.',
+    'everything_in_one_file_history_ratings' => 'Everything in one file: history, viewing cycles, ratings, favorites, statuses, lists, what you follow or muted, your settings and profile. This file can be imported back into VideTrack.',
     'export_your_game_list_as_csv' => 'Export your game list as CSV on HowLongToBeat.',
     'flat_per_section_files_for_spreadsheet' => 'Flat per-section files for spreadsheet tools.',
     'full_backup_json' => 'Full backup (JSON)',

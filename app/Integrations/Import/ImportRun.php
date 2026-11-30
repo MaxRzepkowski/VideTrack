@@ -42,6 +42,7 @@ final class ImportRun
         'list_items' => 0,
         'cycles' => 0,
         'follows' => 0,
+        'settings' => 0,
         'skipped' => 0,
     ];
 
@@ -167,7 +168,7 @@ final class ImportRun
         $this->matchedByTitle[$key] = true;
     }
 
-    /** One more of a kind of entry written: plays, ratings, favorites, statuses, drops, list_items, cycles, follows. */
+    /** One more of a kind of entry written: plays, ratings, favorites, statuses, drops, list_items, cycles, follows, settings. */
     public function wrote(string $kind, bool $written = true): void
     {
         if ($written) {
@@ -200,6 +201,11 @@ final class ImportRun
 
         if ($this->matchedByTitle !== []) {
             $summary .= ' '.trans_choice('import.run_matched_by_name', count($this->matchedByTitle), [], $this->locale);
+        }
+
+        // Only a backup brings settings: a sentence of its own rather than a nought in every other report.
+        if ($this->counts['settings'] > 0) {
+            $summary .= ' '.trans_choice('import.run_settings_restored', $this->counts['settings'], [], $this->locale);
         }
 
         return $summary;

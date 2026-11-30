@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'backup_profile' => 'Profil',
+    'backup_preferences' => 'Ustawienia',
+    'skip_backup_setting_incomplete' => ':label: brak nazwy albo wartości ustawienia.',
+    'skip_backup_setting_not_taken' => ':label: ustawienie, którego ta instancja nie przyjmuje.',
+    'run_settings_restored' => 'Przywrócone ustawienia: :count.',
     'backup_statuses' => 'Statusy',
     'backup_cycles' => 'Podejścia',
     'backup_follows' => 'Śledzone i wyciszone',
@@ -26,7 +31,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Pobierz swoją historię oglądania, oceny, ulubione i listy',
     'drag_and_drop_your_export_file' => 'Przeciągnij i upuść plik eksportu tutaj albo',
     'enter_your_steam_profile_address_or' => 'Wpisz adres profilu Steam albo SteamID64.',
-    'everything_in_one_file_history_ratings' => 'Wszystko w jednym pliku: historia, podejścia, oceny, ulubione, statusy, listy oraz to, co śledzisz i wyciszasz. Ten plik można ponownie zaimportować do VideTrack.',
+    'everything_in_one_file_history_ratings' => 'Wszystko w jednym pliku: historia, podejścia, oceny, ulubione, statusy, listy, to, co śledzisz i wyciszasz, oraz ustawienia i profil. Ten plik można ponownie zaimportować do VideTrack.',
     'export_your_game_list_as_csv' => 'Wyeksportuj listę gier do CSV w HowLongToBeat.',
     'flat_per_section_files_for_spreadsheet' => 'Płaskie pliki per sekcja dla arkuszy kalkulacyjnych.',
     'full_backup_json' => 'Pełna kopia zapasowa (JSON)',

@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Descarga tu historial, puntuaciones, favoritos y listas',
     'drag_and_drop_your_export_file' => 'Arrastra y suelta aquí tu archivo de exportación, o',
     'enter_your_steam_profile_address_or' => 'Introduce la dirección de tu perfil de Steam o tu SteamID64.',
-    'everything_in_one_file_history_ratings' => 'Todo en un archivo: historial, vueltas, puntuaciones, favoritos, estados, listas y lo que sigues o silenciaste. Este archivo se puede volver a importar en VideTrack.',
+    'everything_in_one_file_history_ratings' => 'Todo en un archivo: historial, vueltas, puntuaciones, favoritos, estados, listas, lo que sigues o silenciaste, tus ajustes y tu perfil. Este archivo se puede volver a importar en VideTrack.',
     'export_your_game_list_as_csv' => 'Exporta tu lista de juegos como CSV en HowLongToBeat.',
     'flat_per_section_files_for_spreadsheet' => 'Archivos planos por sección para hojas de cálculo.',
     'full_backup_json' => 'Copia de seguridad completa (JSON)',

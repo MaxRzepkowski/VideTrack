@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Stáhni si historii sledování, hodnocení, oblíbené a seznamy',
     'drag_and_drop_your_export_file' => 'Přetáhni sem soubor s exportem, nebo',
     'enter_your_steam_profile_address_or' => 'Zadej adresu svého profilu na Steamu nebo své SteamID64.',
-    'everything_in_one_file_history_ratings' => 'Všechno v jednom souboru: historie, kola sledování, hodnocení, oblíbené, stavy, seznamy a to, co hlídáš nebo máš ztlumené. Tento soubor jde do VideTracku zase naimportovat.',
+    'everything_in_one_file_history_ratings' => 'Všechno v jednom souboru: historie, kola sledování, hodnocení, oblíbené, stavy, seznamy, to, co hlídáš nebo máš ztlumené, nastavení a profil. Tento soubor jde do VideTracku zase naimportovat.',
     'export_your_game_list_as_csv' => 'Na HowLongToBeat si exportuj seznam her jako CSV.',
     'flat_per_section_files_for_spreadsheet' => 'Jednoduché soubory po sekcích pro tabulkové procesory.',
     'full_backup_json' => 'Úplná záloha (JSON)',

@@ -28,6 +28,12 @@ final class InvalidBackupEntry extends RuntimeException
         return new self($key, is_string($entry['title'] ?? null) && $entry['title'] !== '' ? $entry['title'] : null);
     }
 
+    /** An entry named by something other than a title: a setting by its key. */
+    public static function named(string $key, string $name): self
+    {
+        return new self($key, $name);
+    }
+
     /** The skipped row, naming an entry without a title by where it stands in the file. */
     public function skip(string $place): SkipRow
     {

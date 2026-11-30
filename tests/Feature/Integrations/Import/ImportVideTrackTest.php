@@ -1,5 +1,6 @@
 <?php
 
+use App\Accounts\Preferences\UserPreferences;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\StartRewatch;
 use App\Catalog\Data\MediaSummary;
@@ -22,6 +23,7 @@ use App\Models\User;
 use App\Models\WatchCycle;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -406,4 +408,88 @@ test('a restored entry keeps where it first came in; one from an older file is t
     runVideTrackImport($kept, backupOf($owner));
     // A dropped entry keeps its own as well.
     expect($kept->plays()->orderBy('watched_at')->pluck('source')->all())->toBe(['scrobble:jellyfin', 'import:videtrack', 'api']);
+});
+
+test('the profile and the settings the owner chose round-trip into a fresh account', function () {
+    $owner = User::factory()->create(['bio' => 'Films first.', 'locale' => 'pl', 'is_private' => true, 'preferences' => [
+        'timezone' => 'Europe/Warsaw',
+        'calendar_dropped' => false,
+        'up_next_sort' => 'title',
+        'type_sources' => ['movie' => ['calendar' => ['backlog'], 'countdowns' => ['backlog']]],
+        UserPreferences::DETECTED_TIMEZONE => 'Europe/Berlin',
+    ]]);
+
+    $export = backupOf($owner);
+
+    expect(array_column($export['preferences'], 'key'))->not->toContain(UserPreferences::DETECTED_TIMEZONE)
+        ->and(array_column($export['profile'], 'key'))->toBe(['bio', 'locale', 'is_private']);
+
+    $target = User::factory()->create(['locale' => null]);
+    $run = runVideTrackImport($target, $export);
+    $target->refresh();
+
+    expect($run->status)->toBe(TaskRunStatus::Success)
+        ->and($run->summary)->toContain('7 settings restored.')
+        ->and($target->only(['bio', 'locale', 'is_private']))->toBe(['bio' => 'Films first.', 'locale' => 'pl', 'is_private' => true])
+        ->and(Arr::except($target->preferences->toStored(), [UserPreferences::DETECTED_TIMEZONE]))
+        ->toEqualCanonicalizing(Arr::except($owner->preferences->toStored(), [UserPreferences::DETECTED_TIMEZONE]));
+});
+
+test('a restored backup fills only what the account has not changed', function () {
+    $target = User::factory()->create(['bio' => 'Mine.', 'is_private' => false, 'preferences' => [
+        // Saved by a whole form, still the default: not a choice of its own.
+        'calendar_dropped' => true,
+        'timezone' => 'Asia/Tokyo',
+        'type_sources' => ['movie' => ['notifications' => ['followed']]],
+    ]]);
+
+    runVideTrackImport($target, videTrackExportFile([
+        'profile' => [['key' => 'bio', 'value' => 'From the backup.'], ['key' => 'is_private', 'value' => true]],
+        'preferences' => [
+            ['key' => 'calendar_dropped', 'value' => false],
+            ['key' => 'timezone', 'value' => 'Europe/Warsaw'],
+            ['key' => 'type_sources', 'value' => [
+                'movie' => ['notifications' => ['backlog']],
+                'show' => ['notifications' => ['backlog']],
+            ]],
+        ],
+    ]));
+    $target->refresh();
+
+    expect($target->bio)->toBe('Mine.')
+        ->and($target->is_private)->toBeTrue()
+        ->and($target->preferences->toStored())->toMatchArray([
+            'calendar_dropped' => false,
+            'timezone' => 'Asia/Tokyo',
+            'type_sources' => ['movie' => ['notifications' => ['followed']], 'show' => ['notifications' => ['backlog']]],
+        ]);
+});
+
+test('a setting this instance does not take is skipped by its name, the rest restores', function () {
+    $user = User::factory()->create();
+
+    $run = runVideTrackImport($user, videTrackExportFile([
+        'profile' => [['key' => 'email', 'value' => 'someone@example.com'], ['key' => 'locale', 'value' => 'tlh'], ['key' => 'is_private', 'value' => 'yes']],
+        'preferences' => [
+            ['key' => 'a_newer_setting', 'value' => true],
+            ['key' => 'type_sources.*', 'value' => ['movie' => true]],
+            ['key' => 'up_next_sort', 'value' => 'sideways'],
+            ['key' => 'reading_pace_pages', 'value' => 80],
+            ['value' => true],
+        ],
+    ]));
+
+    expect($run->summary)->toContain('skipped entries: 7', '1 setting restored.')
+        ->and($run->errors)->toBe([
+            'email: a setting this instance does not take.',
+            'locale: a setting this instance does not take.',
+            'is_private: a setting this instance does not take.',
+            'a_newer_setting: a setting this instance does not take.',
+            'type_sources.*: a setting this instance does not take.',
+            'up_next_sort: a setting this instance does not take.',
+            'preferences #5: no setting name or value.',
+        ])
+        ->and($user->refresh()->preferences->toStored())->toBe(['reading_pace_pages' => 80])
+        ->and($user->locale)->toBeNull()
+        ->and($user->is_private)->toBeFalse();
 });

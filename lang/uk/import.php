@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Завантаж свою історію переглядів, оцінки, улюблене та списки',
     'drag_and_drop_your_export_file' => 'Перетягни сюди файл експорту або',
     'enter_your_steam_profile_address_or' => 'Введи адресу свого профілю Steam або SteamID64.',
-    'everything_in_one_file_history_ratings' => 'Усе в одному файлі: історія, кола перегляду, оцінки, улюблене, статуси, списки, а також те, за чим ти стежиш і що приглушуєш. Цей файл можна знову імпортувати у VideTrack.',
+    'everything_in_one_file_history_ratings' => 'Усе в одному файлі: історія, кола перегляду, оцінки, улюблене, статуси, списки, те, за чим ти стежиш і що приглушуєш, а також твої налаштування й профіль. Цей файл можна знову імпортувати у VideTrack.',
     'export_your_game_list_as_csv' => 'Експортуй список ігор у CSV на HowLongToBeat.',
     'flat_per_section_files_for_spreadsheet' => 'Пласкі файли по розділах для електронних таблиць.',
     'full_backup_json' => 'Повна резервна копія (JSON)',

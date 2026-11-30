@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => '視聴履歴、評価、お気に入り、リストをダウンロード',
     'drag_and_drop_your_export_file' => 'エクスポートしたファイルをここにドラッグ＆ドロップ、または',
     'enter_your_steam_profile_address_or' => 'SteamのプロフィールのアドレスかSteamID64を入力してください。',
-    'everything_in_one_file_history_ratings' => 'すべてを1つのファイルに：履歴、視聴の周回、評価、お気に入り、ステータス、リスト、フォローやミュートしているもの。このファイルはVideTrackに再びインポートできます。',
+    'everything_in_one_file_history_ratings' => 'すべてを1つのファイルに：履歴、視聴の周回、評価、お気に入り、ステータス、リスト、フォローやミュートしているもの、設定とプロフィール。このファイルはVideTrackに再びインポートできます。',
     'export_your_game_list_as_csv' => 'HowLongToBeatでゲームリストをCSVとしてエクスポートしてください。',
     'flat_per_section_files_for_spreadsheet' => '表計算ソフト向けの、セクションごとのフラットなファイル。',
     'full_backup_json' => '完全バックアップ（JSON）',

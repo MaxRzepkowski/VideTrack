@@ -162,3 +162,21 @@ test('the adult content levels read what still means something, and no choice as
 test('a stored adult content setting that is not a map reads as no choice', function () {
     expect(json_encode(UserPreferences::fromStored(['mature_content' => 'adult'])->resolved()['mature_content']))->toBe('{}');
 });
+
+test('a setting follows its default until it holds another value, whatever stored it', function (array $stored, string $key, bool $follows) {
+    expect(UserPreferences::fromStored($stored)->followsDefault($key))->toBe($follows);
+})->with([
+    'never chosen' => [[], 'calendar_dropped', true],
+    'a flag saved at its default' => [['calendar_dropped' => true], 'calendar_dropped', true],
+    'a flag changed' => [['calendar_dropped' => false], 'calendar_dropped', false],
+    'a choice saved at its default' => [['up_next_sort' => 'remaining'], 'up_next_sort', true],
+    'a choice changed' => [['up_next_sort' => 'title'], 'up_next_sort', false],
+    'a retired choice' => [['up_next_sort' => 'sideways'], 'up_next_sort', true],
+    'a text chosen' => [['timezone' => 'Europe/Warsaw'], 'timezone', false],
+    'a number saved at its default' => [['reading_pace_pages' => 50], 'reading_pace_pages', true],
+    'a number changed' => [['reading_pace_pages' => 80], 'reading_pace_pages', false],
+]);
+
+test('a setting no default names has no default to follow', function () {
+    UserPreferences::fromStored([])->followsDefault('type_sources');
+})->throws(LogicException::class);

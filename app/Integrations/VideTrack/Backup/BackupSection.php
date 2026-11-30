@@ -4,10 +4,13 @@ namespace App\Integrations\VideTrack\Backup;
 
 /**
  * The sections of a backup, in the order the file holds them and a restore
- * reads them: a run's start comes before the viewings in it.
+ * reads them: the account before its library, a run's start before the
+ * viewings in it.
  */
 enum BackupSection: string
 {
+    case Profile = 'profile';
+    case Preferences = 'preferences';
     case Cycles = 'cycles';
     case Plays = 'plays';
     case Ratings = 'ratings';
@@ -20,6 +23,8 @@ enum BackupSection: string
     public function label(): string
     {
         return match ($this) {
+            self::Profile => __('import.backup_profile'),
+            self::Preferences => __('import.backup_preferences'),
             self::Cycles => __('import.backup_cycles'),
             self::Follows => __('import.backup_follows'),
             self::Plays => __('common.history'),

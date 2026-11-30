@@ -2,6 +2,8 @@
 
 namespace App\Integrations\VideTrack\Backup;
 
+use App\Accounts\Preferences\UserPreferences;
+use App\Accounts\ProfileField;
 use App\Enums\FollowMode;
 use App\Library\MutationSource;
 use App\Models\Favorite;
@@ -32,6 +34,8 @@ final readonly class BackupEntries
     public function section(User $user, BackupSection $section): Generator
     {
         return match ($section) {
+            BackupSection::Profile => $this->profile($user),
+            BackupSection::Preferences => $this->preferences($user),
             BackupSection::Cycles => $this->cycles($user),
             BackupSection::Follows => $this->follows($user),
             BackupSection::Plays => $this->plays($user),
@@ -40,6 +44,39 @@ final readonly class BackupEntries
             BackupSection::Statuses => $this->statuses($user),
             BackupSection::Lists => $this->lists($user),
         };
+    }
+
+    /**
+     * The parts of the profile the account changed from where every account
+     * starts; the rest restores as it is anyway.
+     *
+     * @return Generator<int, BackupSetting>
+     */
+    public function profile(User $user): Generator
+    {
+        foreach (ProfileField::cases() as $field) {
+            $value = $field->of($user);
+
+            if ($value !== null) {
+                yield new BackupSetting($field->value, $value);
+            }
+        }
+    }
+
+    /**
+     * The settings as stored: a setting no page ever saved is not there and
+     * keeps following its default wherever the backup goes; one a page saved
+     * is, even at its default, and a restore weighs it against the account.
+     *
+     * @return Generator<int, BackupSetting>
+     */
+    public function preferences(User $user): Generator
+    {
+        foreach ($user->preferences->toStored() as $key => $value) {
+            if ($key !== UserPreferences::DETECTED_TIMEZONE) {
+                yield new BackupSetting($key, $value);
+            }
+        }
     }
 
     /**

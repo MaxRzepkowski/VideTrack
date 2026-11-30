@@ -38,6 +38,12 @@ final readonly class UserPreferences
     /** How far each provider's listings go, kept apart from the scalar settings: provider code => MatureContent. */
     public const MATURE_CONTENT = 'mature_content';
 
+    /**
+     * The timezone the browser reported, for work done in a queue: a fact of
+     * the device the user is on, not a choice, so a backup leaves it out.
+     */
+    public const DETECTED_TIMEZONE = 'detected_timezone';
+
     /** The code of the app the play button opens titles in; none chosen keeps the button off. */
     public const WATCH_APP = 'watch_app';
 
@@ -107,6 +113,19 @@ final readonly class UserPreferences
         return $resolved;
     }
 
+    /**
+     * Whether a setting of {@see PreferenceDefaults} reads as its default: the
+     * user never chose it, or chose what it would be anyway. The pages save a
+     * whole form, so a setting stored is not yet one the user changed.
+     */
+    public function followsDefault(string $key): bool
+    {
+        $value = $this->value($key);
+        $default = PreferenceDefaults::ALL[$key];
+
+        return $value === ($default instanceof BackedEnum ? (string) $default->value : $default);
+    }
+
     public function spoilerProtection(): bool
     {
         return $this->flag('spoiler_protection');
@@ -121,7 +140,7 @@ final readonly class UserPreferences
      */
     public function effectiveTimezone(): string
     {
-        return $this->text('timezone') ?? $this->text('detected_timezone') ?? config()->string('app.timezone');
+        return $this->text('timezone') ?? $this->text(self::DETECTED_TIMEZONE) ?? config()->string('app.timezone');
     }
 
     /** The country the user chose, or null for the one of their UI language. */

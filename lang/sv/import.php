@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Ladda ned din tittarhistorik, dina betyg, favoriter och listor',
     'drag_and_drop_your_export_file' => 'Dra och släpp din exportfil här, eller',
     'enter_your_steam_profile_address_or' => 'Ange adressen till din Steam-profil eller ditt SteamID64.',
-    'everything_in_one_file_history_ratings' => 'Allt i en fil: historik, visningsomgångar, betyg, favoriter, statusar, listor och det du bevakar eller har tystat. Filen kan importeras tillbaka till VideTrack.',
+    'everything_in_one_file_history_ratings' => 'Allt i en fil: historik, visningsomgångar, betyg, favoriter, statusar, listor, det du bevakar eller har tystat, dina inställningar och din profil. Filen kan importeras tillbaka till VideTrack.',
     'export_your_game_list_as_csv' => 'Exportera din spellista som CSV på HowLongToBeat.',
     'flat_per_section_files_for_spreadsheet' => 'Platta filer, en per del, för kalkylprogram.',
     'full_backup_json' => 'Fullständig säkerhetskopia (JSON)',

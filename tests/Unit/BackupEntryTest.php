@@ -14,6 +14,7 @@ use App\Integrations\VideTrack\Backup\BackupListItem;
 use App\Integrations\VideTrack\Backup\BackupPlay;
 use App\Integrations\VideTrack\Backup\BackupPosition;
 use App\Integrations\VideTrack\Backup\BackupRating;
+use App\Integrations\VideTrack\Backup\BackupSetting;
 use App\Integrations\VideTrack\Backup\BackupStatus;
 use App\Integrations\VideTrack\Backup\InvalidBackupEntry;
 use Carbon\CarbonImmutable;
@@ -39,6 +40,8 @@ test('every kind of entry reads back as it was written', function (object $entry
     'a favorite' => fn () => new BackupFavorite(backupShow(), CarbonImmutable::parse('2026-02-04T08:30:00+00:00')),
     'an open attempt' => fn () => new BackupStatus(backupShow(), MediaUserStatus::OnHold, null, 12),
     'a later run' => fn () => new BackupCycle(backupShow(), 2, CarbonImmutable::parse('2026-06-01T12:00:00+00:00')),
+    'a setting' => fn () => new BackupSetting('calendar_dropped', false),
+    'a setting made of parts' => fn () => new BackupSetting('type_sources', ['movie' => ['notifications' => ['backlog']]]),
     'a muted title' => fn () => new BackupFollow(backupShow(), FollowMode::Mute),
     'a followed collection' => fn () => new BackupFollow(new BackupCreator(CreatorKind::Collection, 'tmdb', '2344', 'The Saga'), FollowMode::Follow),
     'a followed studio' => fn () => new BackupFollow(new BackupCreator(CreatorKind::Company, 'tmdb', '174', 'AMC Studios'), FollowMode::Follow),
@@ -71,6 +74,8 @@ test('a broken entry says what is missing', function (Closure $read, string $rea
     'a creator without a name' => [fn () => BackupListItem::fromArray(['type' => 'person', 'provider' => 'tmdb', 'ref' => '1']), 'import.skip_backup_creator_incomplete'],
     'a first run' => [fn () => BackupCycle::fromArray(['type' => 'show', 'provider' => 'tmdb', 'ref' => '1396', 'number' => 1, 'started_at' => '2026-06-01T12:00:00+00:00']), 'import.skip_backup_cycle_incomplete'],
     'a follow without a mode' => [fn () => BackupFollow::fromArray(['type' => 'show', 'provider' => 'tmdb', 'ref' => '1396', 'mode' => 'loud']), 'import.skip_backup_follow_no_mode'],
+    'a setting without a name' => [fn () => BackupSetting::fromArray(['value' => true]), 'import.skip_backup_setting_incomplete'],
+    'a setting without a value' => [fn () => BackupSetting::fromArray(['key' => 'timezone']), 'import.skip_backup_setting_incomplete'],
     'a collection on a list' => [fn () => BackupListItem::fromArray(['type' => 'collection', 'provider' => 'tmdb', 'ref' => '1', 'title' => 'Saga']), 'import.skip_backup_collection_on_list'],
 ]);
 

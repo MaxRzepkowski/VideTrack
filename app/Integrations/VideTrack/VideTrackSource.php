@@ -2,6 +2,8 @@
 
 namespace App\Integrations\VideTrack;
 
+use App\Accounts\Preferences\PreferenceRules;
+use App\Accounts\ProfileField;
 use App\Catalog\Creators\CreatorKind;
 use App\Integrations\Import\Contracts\ReadsFile;
 use App\Integrations\Import\Data\ImportCycle;
@@ -21,6 +23,8 @@ use App\Integrations\Import\Rows\ImportRow;
 use App\Integrations\Import\Rows\ListRow;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\PersonListRow;
+use App\Integrations\Import\Rows\PreferenceRow;
+use App\Integrations\Import\Rows\ProfileRow;
 use App\Integrations\Import\UnpackedFileLimit;
 use App\Integrations\VideTrack\Backup\BackupCreator;
 use App\Integrations\VideTrack\Backup\BackupCycle;
@@ -32,11 +36,13 @@ use App\Integrations\VideTrack\Backup\BackupListItem;
 use App\Integrations\VideTrack\Backup\BackupPlay;
 use App\Integrations\VideTrack\Backup\BackupRating;
 use App\Integrations\VideTrack\Backup\BackupSection;
+use App\Integrations\VideTrack\Backup\BackupSetting;
 use App\Integrations\VideTrack\Backup\BackupStatus;
 use App\Integrations\VideTrack\Backup\InvalidBackupEntry;
 use App\Library\RecordKind;
 use App\Support\Payload;
 use Generator;
+use Illuminate\Support\Facades\Validator;
 use LogicException;
 
 /**
@@ -50,6 +56,11 @@ final class VideTrackSource implements ReadsFile
 
     /** @var array{path: string, data: array<array-key, mixed>|null}|null */
     private ?array $decoded = null;
+
+    /** @var array<string, list<mixed>>|null what each setting takes, built once per run */
+    private ?array $settingRules = null;
+
+    public function __construct(private PreferenceRules $preferences) {}
 
     public function code(): string
     {
@@ -135,6 +146,8 @@ final class VideTrackSource implements ReadsFile
     private function read(BackupSection $section, array $entry): iterable
     {
         return match ($section) {
+            BackupSection::Profile => [$this->profileField(BackupSetting::fromArray($entry))],
+            BackupSection::Preferences => [$this->preference(BackupSetting::fromArray($entry))],
             BackupSection::Cycles => [$this->cycle(BackupCycle::fromArray($entry))],
             BackupSection::Follows => [$this->follow(BackupFollow::fromArray($entry))],
             BackupSection::Plays => [$this->play(BackupPlay::fromArray($entry))],
@@ -173,6 +186,44 @@ final class VideTrackSource implements ReadsFile
     private function entries(array $data, BackupSection $section): array
     {
         return Payload::list($data[$section->value] ?? null);
+    }
+
+    /** @throws InvalidBackupEntry */
+    private function profileField(BackupSetting $setting): ProfileRow
+    {
+        $field = ProfileField::tryFrom($setting->key);
+
+        if ($field === null || Validator::make(['value' => $setting->value], ['value' => ['required', ...$field->rules()]])->fails()) {
+            throw InvalidBackupEntry::named('import.skip_backup_setting_not_taken', $setting->key);
+        }
+
+        $value = $field === ProfileField::IsPrivate ? filter_var($setting->value, FILTER_VALIDATE_BOOLEAN) : $setting->value;
+
+        if (! is_string($value) && ! is_bool($value)) {
+            throw InvalidBackupEntry::named('import.skip_backup_setting_not_taken', $setting->key);
+        }
+
+        return new ProfileRow($field, $value);
+    }
+
+    /**
+     * A setting held to the rules the settings pages are held to: one this
+     * instance does not offer (a module switched off, a newer version's)
+     * is skipped by name.
+     *
+     * @throws InvalidBackupEntry
+     */
+    private function preference(BackupSetting $setting): PreferenceRow
+    {
+        $rules = $this->settingRules ??= $this->preferences->rules();
+        $given = [$setting->key => $setting->value];
+
+        // Only a whole setting: the rules name its parts too (`type_sources.*`), which no entry stands for.
+        if (str_contains($setting->key, '.') || ! array_key_exists($setting->key, $rules) || Validator::make($given, $rules)->fails()) {
+            throw InvalidBackupEntry::named('import.skip_backup_setting_not_taken', $setting->key);
+        }
+
+        return new PreferenceRow($setting->key, PreferenceRules::stored($given)[$setting->key]);
     }
 
     private function cycle(BackupCycle $cycle): MediaRow

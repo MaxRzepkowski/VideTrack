@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => '시청 기록, 평점, 즐겨찾기, 목록 다운로드',
     'drag_and_drop_your_export_file' => '내보낸 파일을 여기에 끌어다 놓거나',
     'enter_your_steam_profile_address_or' => 'Steam 프로필 주소나 SteamID64를 입력하세요.',
-    'everything_in_one_file_history_ratings' => '모든 것을 파일 하나에: 기록, 감상 회차, 평점, 즐겨찾기, 상태, 목록, 팔로우하거나 음소거한 항목. 이 파일은 VideTrack으로 다시 가져올 수 있어요.',
+    'everything_in_one_file_history_ratings' => '모든 것을 파일 하나에: 기록, 감상 회차, 평점, 즐겨찾기, 상태, 목록, 팔로우하거나 음소거한 항목, 설정과 프로필. 이 파일은 VideTrack으로 다시 가져올 수 있어요.',
     'export_your_game_list_as_csv' => 'HowLongToBeat에서 게임 목록을 CSV로 내보내세요.',
     'flat_per_section_files_for_spreadsheet' => '스프레드시트용으로 항목별로 나뉜 단순한 파일이에요.',
     'full_backup_json' => '전체 백업 (JSON)',
