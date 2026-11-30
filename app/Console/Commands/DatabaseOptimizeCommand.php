@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Database\SqliteFile;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -25,9 +26,7 @@ class DatabaseOptimizeCommand extends Command
             return self::SUCCESS;
         }
 
-        // 0x10000: every table, not only the ones this fresh connection has
-        // queried; 0x02: analyze the tables that would benefit.
-        DB::statement('PRAGMA optimize=0x10002');
+        DB::statement(SqliteFile::OPTIMIZE_EVERY_TABLE);
         $this->info('The query planner statistics are up to date.');
 
         return self::SUCCESS;

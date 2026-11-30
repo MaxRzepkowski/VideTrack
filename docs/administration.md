@@ -20,7 +20,10 @@ it leaves in storage stay writable for it.
 The status of a user's own background jobs (imports and so on) is visible to them under
 **Settings → Tasks**. Administrators have **Settings → Instance** instead: what needs their
 attention, the schedule with every run, and the maintenance checks (provider health, removing what
-nobody holds in the catalog, clearing expired data), each with **Run now**.
+nobody holds in the catalog, clearing expired data, and on SQLite a weekly upkeep of the database
+file), each with **Run now**. The upkeep compacts the file once a fifth of it and at least 50 MB lie
+unused, and only while nothing waits in the queue: compacting holds the whole database for its
+seconds, and needs free disk space of about twice the database meanwhile.
 
 ## Backup
 

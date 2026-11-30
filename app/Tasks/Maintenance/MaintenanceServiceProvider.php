@@ -2,6 +2,7 @@
 
 namespace App\Tasks\Maintenance;
 
+use App\Support\Database\SqliteFile;
 use App\Tasks\Attention\AttentionRegistry;
 use App\Tasks\Attention\LoopbackAppUrl;
 use App\Tasks\Attention\ProblemsFromChecks;
@@ -11,6 +12,8 @@ use App\Tasks\Attention\StorageSetup;
 use App\Tasks\Maintenance\Checks\ExpiredDataCleanup;
 use App\Tasks\Maintenance\Checks\OrphanSweep;
 use App\Tasks\Maintenance\Checks\ProviderProbe;
+use App\Tasks\Maintenance\Checks\SqliteUpkeep;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -26,7 +29,10 @@ final class MaintenanceServiceProvider extends ServiceProvider
             $checks->register(ProviderProbe::CODE, ProviderProbe::class);
             $checks->register(OrphanSweep::CODE, OrphanSweep::class);
             $checks->register(ExpiredDataCleanup::CODE, ExpiredDataCleanup::class);
+            $checks->register(SqliteUpkeep::CODE, SqliteUpkeep::class);
         });
+        // The database of the default connection; an engine other than SQLite has no file to look after.
+        $this->app->bind(SqliteUpkeep::class, fn (): SqliteUpkeep => new SqliteUpkeep(SqliteFile::of(DB::connection())));
         $this->callAfterResolving(AttentionRegistry::class, function (AttentionRegistry $attention): void {
             $attention->register('stalled-processes', StalledProcesses::class);
             $attention->register('problems-from-checks', ProblemsFromChecks::class);
