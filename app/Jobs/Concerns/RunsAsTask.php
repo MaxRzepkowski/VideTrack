@@ -40,7 +40,7 @@ trait RunsAsTask
     public function middleware(): array
     {
         return [new OneRunAtATime(
-            "{$this->taskRun->name}:{$this->taskRun->user_id}",
+            OneRunAtATime::keyOf($this->taskRun),
             $this->timeout,
             min(self::OVERLAP_RECHECK_SECONDS, $this->timeout),
             fn (): static => $this->postponed(),

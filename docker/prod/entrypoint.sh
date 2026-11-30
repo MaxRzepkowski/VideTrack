@@ -75,6 +75,12 @@ as_app php artisan vide:library:rebuild \
 as_app php artisan vide:database:optimize \
     || echo "entrypoint: refreshing the query planner statistics failed" >&2
 
+# No worker runs yet: the jobs a worker held when the container stopped under
+# it, and the locks of their runs, go back now instead of after the queue's
+# hour-long retry window.
+as_app php artisan vide:queue:recover \
+    || echo "entrypoint: handing back the work of a stopped worker failed; it comes back within the hour" >&2
+
 # Recover any recurring runs missed while the container was down (a daily
 # refresh does not wait for the next 04:00 after a late start). Never blocks
 # boot — it only enqueues; the queue worker drains once supervisord is up.

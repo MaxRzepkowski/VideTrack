@@ -25,6 +25,9 @@ services:
       # Uploaded avatars, exports and caches.
       - videtrack-storage:/app/storage
     restart: unless-stopped
+    # Time for a job in hand to finish when the container stops or is
+    # upgraded, beyond the two minutes the queue worker gets inside it.
+    stop_grace_period: 150s
 
   # Delivers notifications to the services users name in their Apprise
   # channels. Reachable by VideTrack alone: it publishes no port.
