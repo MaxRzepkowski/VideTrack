@@ -12,10 +12,15 @@ docker compose up -d
 
 On start the container:
 
-1. takes a consistent snapshot of the database into `/data/backups/pre-migrate-<time>.sqlite`
-   (the last five are kept), and refuses to start if it cannot;
-2. runs the migrations;
-3. rebuilds the library's read model, refreshes the database's query planner statistics and catches
+1. refuses to start on a database a newer version has migrated, and says so in its log (see
+   [Going back](#going-back));
+2. when the new version has migrations to run, takes a consistent snapshot of the database into
+   `/data/backups/pre-migrate-<version>-<time>.sqlite`, where `<version>` is the version that ran on it
+   before (left out when the database does not say), and refuses to start if it cannot. The last five
+   are kept. A start whose migration fails takes no new one, so the snapshot from before the upgrade
+   stays however often the container restarts;
+3. runs the migrations;
+4. rebuilds the library's read model, refreshes the database's query planner statistics and catches
    up on scheduled work it missed while it was down.
 
 `docker compose ps` shows `healthy` once the app answers.
@@ -70,9 +75,9 @@ version you came from:
 ```sh
 docker compose stop
 docker compose run --rm --entrypoint sh videtrack -c 'ls -1t /data/backups/'
-# Pick the snapshot taken at the failed upgrade, then:
+# Pick the snapshot taken at the upgrade: its name carries the version to go back to. Then:
 docker compose run --rm --entrypoint sh videtrack -c \
-  'cp /data/backups/pre-migrate-<time>.sqlite /data/database.sqlite'
+  'cp /data/backups/pre-migrate-<version>-<time>.sqlite /data/database.sqlite'
 VIDETRACK_VERSION=<previous version> docker compose up -d
 ```
 

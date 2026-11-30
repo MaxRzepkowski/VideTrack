@@ -70,8 +70,8 @@ RUN set -eu; \
 # above carry that release's names, so a mismatch stops the build at apt.
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app
 
-# supervisor runs the three processes, sqlite3 makes the pre-migration
-# backup, curl answers the health check, media-types gives Caddy the
+# supervisor runs the three processes, sqlite3 takes the operator's online
+# backups, curl answers the health check, media-types gives Caddy the
 # content types of the files it serves. The upgrade takes the fixes Debian
 # published after the base image was made, so a fixed vulnerability is out of
 # the image as soon as it is built, without waiting for a new base image.
