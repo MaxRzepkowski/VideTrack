@@ -21,6 +21,15 @@ test('commands fail cleanly for an unknown user', function () {
         ->assertFailed();
 });
 
+test('commands find a user by username in any case, or by e-mail', function () {
+    $user = User::factory()->create(['username' => 'alex']);
+
+    $this->artisan('vide:user:promote', ['user' => 'Alex'])->assertSuccessful();
+    $this->artisan('vide:user:promote', ['user' => $user->email, '--demote' => true])->assertSuccessful();
+
+    expect($user->refresh()->isAdmin())->toBeFalse();
+});
+
 test('vide:user:reset-password sets the given password', function () {
     $user = User::factory()->create();
 
@@ -53,8 +62,8 @@ test('vide:user:reset-password without --password generates and prints one', fun
 test('vide:user:reset-password logs the user out of the sessions they already have', function () {
     $user = User::factory()->create();
 
-    $this->post('/login', ['email' => $user->email, 'password' => 'password']);
-    $this->get('/dashboard')->assertOk();
+    $this->post(route('login'), ['login' => $user->email, 'password' => 'password']);
+    $this->get(route('dashboard'))->assertOk();
 
     $this->artisan('vide:user:reset-password', ['user' => $user->username, '--password' => 'new-secret-123'])
         ->assertSuccessful();
@@ -63,7 +72,7 @@ test('vide:user:reset-password logs the user out of the sessions they already ha
     // still holds in memory from the requests above.
     $this->app['auth']->forgetGuards();
 
-    $this->get('/dashboard')->assertRedirect('/login');
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
     $this->assertGuest();
 });
 
@@ -83,26 +92,26 @@ test('vide:user:block prevents login and --unblock restores it', function () {
 
     expect($user->refresh()->isBlocked())->toBeTrue();
 
-    $this->post('/login', ['email' => $user->email, 'password' => 'password'])
-        ->assertSessionHasErrors('email');
+    $this->post(route('login'), ['login' => $user->email, 'password' => 'password'])
+        ->assertSessionHasErrors('login');
     $this->assertGuest();
 
     $this->artisan('vide:user:block', ['user' => $user->username, '--unblock' => true])->assertSuccessful();
 
     expect($user->refresh()->isBlocked())->toBeFalse();
 
-    $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+    $this->post(route('login'), ['login' => $user->email, 'password' => 'password'])
         ->assertRedirect(route('dashboard', absolute: false));
 });
 
 test('a user blocked mid-session is logged out on the next request', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)->get('/dashboard')->assertOk();
+    $this->actingAs($user)->get(route('dashboard'))->assertOk();
 
     $user->forceFill(['blocked_at' => now()])->save();
 
-    $this->actingAs($user)->get('/dashboard')->assertRedirect('/login');
+    $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('login'));
     $this->assertGuest();
 });
 

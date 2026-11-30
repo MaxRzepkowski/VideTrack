@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Concerns;
 
+use App\Accounts\Username;
 use App\Models\User;
 
 /**
@@ -12,10 +13,7 @@ trait ResolvesUsers
 {
     protected function resolveUser(string $identifier): ?User
     {
-        $user = User::query()
-            ->where('username', $identifier)
-            ->orWhere('email', $identifier)
-            ->first();
+        $user = User::query()->where(Username::lookup($identifier))->first();
 
         if ($user === null) {
             $this->error("No user with username or e-mail \"{$identifier}\".");

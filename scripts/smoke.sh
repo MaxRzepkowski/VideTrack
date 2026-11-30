@@ -56,7 +56,7 @@ sign_in() {
     token=$(printf '%b' "$(printf '%s' "$raw" | sed 's/%/\\x/g')")
     status=$(curl -sS -c "$jar" -b "$jar" -o /dev/null -w '%{http_code}' \
         -H "X-XSRF-TOKEN: $token" -H 'Accept: text/html' \
-        --data-urlencode "email=$email" --data-urlencode "password=$password" "$base/login")
+        --data-urlencode "login=$email" --data-urlencode "password=$password" "$base/login")
     location=$(curl -sS -c "$jar" -b "$jar" -o /dev/null -w '%{http_code}' "$base/dashboard")
 
     if [ "$status" != 302 ] || [ "$location" != 200 ]; then

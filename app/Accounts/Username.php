@@ -3,13 +3,15 @@
 namespace App\Accounts;
 
 use App\Models\User;
+use Illuminate\Support\Str;
 
 /**
  * What a username may look like — the one rule behind sign-up and the
  * profile form, and the free name an account made without the form (the
  * admin bootstrap, a first sign-in through an identity provider) is given.
  * It names the profile's address, so it stays lower-case letters, digits and
- * underscores.
+ * underscores; holding no "@", it also tells a username typed at sign-in from
+ * an e-mail.
  */
 final class Username
 {
@@ -26,6 +28,18 @@ final class Username
     public static function rules(): array
     {
         return ['string', 'min:'.self::MIN, 'max:'.self::MAX, 'regex:/^[a-z0-9_]+$/'];
+    }
+
+    /**
+     * What names the account $typed stands for: its e-mail when it holds an
+     * "@", which no username does, otherwise its username, kept in lower
+     * case. A `where` for the users table, or credentials for a sign-in.
+     *
+     * @return array{email: string}|array{username: string}
+     */
+    public static function lookup(string $typed): array
+    {
+        return str_contains($typed, '@') ? ['email' => $typed] : ['username' => Str::lower($typed)];
     }
 
     /**
