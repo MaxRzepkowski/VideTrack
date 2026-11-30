@@ -32,6 +32,8 @@ const props = defineProps<{
     upNext: UpNextEntry[];
     playing: PlayingEntry[];
     calendar: CalendarDay[];
+    /** How many days the calendar shows at most: fewer still keep their width. */
+    calendarSlots: number;
     /** How much of the instance needs its admin: zero for everyone else. */
     attention: number;
 }>();
@@ -186,7 +188,7 @@ const statKinds = computed(() => inRegistryOrder(Object.keys(props.stats)));
                     <template #icon><CalendarDays class="size-6" /></template>
                     <SectionMoreLink :href="route('calendar')" :label="trans('common.calendar')" placement="heading" />
                 </SectionHeading>
-                <CalendarSection :days="calendar" />
+                <CalendarSection :days="calendar" :slots="calendarSlots" />
                 <SectionMoreLink :href="route('calendar')" :label="trans('common.calendar')" placement="below" />
             </PageSection>
         </div>

@@ -49,6 +49,7 @@ class DashboardController extends Controller
             'upNext' => $entries,
             'playing' => $playing,
             'calendar' => $calendar->nearest($viewer),
+            'calendarSlots' => CalendarDays::MAX_DAYS,
             'userStates' => $states->resolve($viewer, [...$playingMedia, ...$episodes, ...$closing]),
             // The admin's one word about the instance: the problems only. A
             // warning may stand on purpose and waits on the Instance page.

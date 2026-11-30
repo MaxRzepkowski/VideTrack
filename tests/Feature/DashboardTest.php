@@ -4,6 +4,7 @@ use App\Actions\Library\MarkWatched;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\User;
+use App\Tracking\Surfaces\CalendarDays;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
@@ -47,6 +48,7 @@ test('the dashboard serves up next calendar and stats', function () {
             ->where('upNext.0.airedEpisodes', 2)
             ->has('calendar', 1)
             ->where('calendar.0.date', today()->addDays(40)->toDateString())
+            ->where('calendarSlots', CalendarDays::MAX_DAYS)
             ->where('stats.show.plays', 1)
             ->has('userStates'),
         );
