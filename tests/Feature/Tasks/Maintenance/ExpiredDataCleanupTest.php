@@ -9,7 +9,9 @@ use App\Tasks\Maintenance\MaintenanceChecks;
 use App\Tasks\Maintenance\MaintenanceRegistry;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use App\Tasks\TaskName;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 function cleanExpired(): MaintenanceCheckState
 {
@@ -34,6 +36,24 @@ test('expired rows of the database cache go, whichever store the cache uses now'
         ->and(collect(CheckLine::listFromStored($state->result))->firstWhere('subject', ExpiredKind::Cache->value)->state->wording())
         ->toBe(__('tasks.removed_count', ['count' => 1]));
 })->with(['the database' => ['database'], 'files, after it moved off the database' => ['file']]);
+
+test('expired files of the file cache go, the rest stay', function () {
+    config(['cache.stores.file.path' => scratchDirectory('cache')]);
+    $files = Cache::store('file');
+    $files->put('answer-of-alex', 'x', now()->addMinute());
+    $files->put('day-of-alex', 'x', now()->addDay());
+    $files->forever('key-of-alex', 'x');
+    File::put(config()->string('cache.stores.file.path').'/notes-of-alex', 'not an entry');
+    $this->travel(1)->hour();
+
+    $state = cleanExpired();
+
+    expect($files->get('day-of-alex'))->toBe('x')
+        ->and($files->get('key-of-alex'))->toBe('x')
+        ->and(File::allFiles(config()->string('cache.stores.file.path')))->toHaveCount(3)
+        ->and(collect(CheckLine::listFromStored($state->result))->firstWhere('subject', ExpiredKind::Cache->value)->state->wording())
+        ->toBe(__('tasks.removed_count', ['count' => 1]));
+});
 
 test('old task runs go, and the run that removed something says so in the history', function () {
     $old = TaskRun::queueTask(TaskName::RefreshCollections->value);

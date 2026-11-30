@@ -24,6 +24,13 @@ pest()->extend(TestCase::class)
         app()->instance(HostResolver::class, new FakeHostResolver);
         // Nor the machine's interfaces: the server stands in a fixed network.
         app()->instance(ServerNetworks::class, new FakeServerNetworks);
+        // Nor the files of the cache a running instance keeps: the night's
+        // clean-up would sweep them, and a lock taken on the file store would
+        // land among them.
+        config([
+            'cache.stores.file.path' => scratchLocation('cache'),
+            'cache.stores.file.lock_path' => scratchLocation('cache-locks'),
+        ]);
         // Nor the front-end build: a page renders without a running Vite or
         // a built manifest, as on a fresh clone or in CI.
         $this->withoutVite();
