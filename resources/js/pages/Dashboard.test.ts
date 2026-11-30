@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 function page(attention: number) {
     return shallowMount(Dashboard, {
-        props: { stats: {}, upNext: [], playing: [], calendar: [], attention },
+        props: { stats: {}, upNext: [], playing: [], calendar: [], calendarSlots: 5, attention },
         global: { renderStubDefaultSlot: true },
     });
 }
@@ -58,6 +58,7 @@ describe('Dashboard', () => {
                         events: [],
                     },
                 ],
+                calendarSlots: 5,
                 attention: 2,
             },
             global: { stubs: { AppLayout: appLayoutStub, Head: true } },
