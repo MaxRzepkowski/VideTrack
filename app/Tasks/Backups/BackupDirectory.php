@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\File;
  */
 final readonly class BackupDirectory
 {
-    private const OWNER_ONLY = 0700;
+    /** Every backup holds what the accounts keep: only the instance's own user opens the directories. */
+    public const OWNER_ONLY = 0700;
 
     public function __construct(public string $path) {}
 

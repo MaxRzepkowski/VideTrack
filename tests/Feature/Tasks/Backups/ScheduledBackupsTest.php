@@ -1,8 +1,12 @@
 <?php
 
+use App\Integrations\VideTrack\Backup\BackupWriter;
+use App\Models\Play;
+use App\Models\User;
 use App\Support\Database\BackupManifest;
 use App\Support\Database\SqliteFile;
 use App\Support\DiskSpace;
+use App\Tasks\Backups\AccountBackups;
 use App\Tasks\Backups\BackupDirectory;
 use App\Tasks\Backups\BackupRow;
 use App\Tasks\Backups\Retention;
@@ -20,6 +24,8 @@ beforeEach(function () {
     $this->database = "{$this->volume}/database.sqlite";
     touch($this->database);
     config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database, 'journal_mode' => 'wal']]);
+    // Beside the database, as an instance keeps them unless the operator points them elsewhere.
+    config(['tracker.backups.directory' => null]);
     DB::connection('instance')->statement('CREATE TABLE marks (mark TEXT)');
     DB::connection('instance')->insert("INSERT INTO marks (mark) VALUES ('tonight')");
     DB::connection('instance')->statement('CREATE TABLE migrations (migration TEXT, batch INTEGER)');
@@ -29,10 +35,22 @@ beforeEach(function () {
     $this->series = BackupDirectory::configured($this->database)->database();
 });
 
+function backups(): ScheduledBackups
+{
+    $directory = BackupDirectory::configured(test()->database);
+
+    return new ScheduledBackups(SqliteFile::of(DB::connection('instance')), $directory, Retention::configured(), new FakeDiskSpace, accountBackups());
+}
+
+function accountBackups(): AccountBackups
+{
+    return new AccountBackups(BackupDirectory::configured(test()->database), app(BackupWriter::class), Retention::configured());
+}
+
 function backUp(): CheckReport
 {
     $report = new CheckReport;
-    (new ScheduledBackups(SqliteFile::of(DB::connection('instance')), BackupDirectory::configured(test()->database), Retention::configured(), new FakeDiskSpace))->run($report);
+    backups()->run($report);
 
     return $report;
 }
@@ -133,7 +151,7 @@ test('the backups go where the operator points them', function () {
 });
 
 test('the backups apply only while switched on, and only to a SQLite database', function () {
-    $check = fn (?SqliteFile $database) => new ScheduledBackups($database, BackupDirectory::configured($this->database), Retention::configured(), new DiskSpace);
+    $check = fn (?SqliteFile $database) => new ScheduledBackups($database, BackupDirectory::configured($this->database), Retention::configured(), new DiskSpace, accountBackups());
 
     expect($check(SqliteFile::of(DB::connection('instance')))->applies())->toBeTrue()
         ->and($check(null)->applies())->toBeFalse();
@@ -158,4 +176,87 @@ test('a directory the instance cannot make is a problem for the admin, and nothi
 test('the real disk is asked for its room', function () {
     expect((new DiskSpace)->free($this->volume))->toBeGreaterThan(0)
         ->and((new DiskSpace)->free("{$this->volume}/nowhere"))->toBeNull();
+});
+
+test('each account gets a backup of its own, in a directory named by its id and when it was made', function () {
+    $alex = User::factory()->create(['username' => 'alex', 'created_at' => '2026-01-02 10:00:00']);
+    Play::factory()->create(['user_id' => $alex->id]);
+    User::factory()->create(['username' => 'sam']);
+    projectEveryLibrary();
+
+    $report = backUp();
+
+    $backup = accountBackups()->newest($alex)[0] ?? null;
+    $file = json_decode((string) file_get_contents("compress.zlib://{$backup}"), true);
+
+    expect($backup)->toBe("{$this->volume}/backups/accounts/{$alex->id}-20260102-100000/videtrack-20261010-120000.json.gz")
+        ->and(fileperms((string) $backup) & 0777)->toBe(0600)
+        ->and(fileperms(dirname((string) $backup)) & 0777)->toBe(0700)
+        ->and($file['username'])->toBe('alex')
+        ->and($file['plays'])->toHaveCount(1)
+        ->and(backupLine($report, BackupRow::Accounts)->state?->wording())->toBe('2 backed up');
+});
+
+test('an account\'s backups keep to the same nights as the database\'s', function () {
+    config(['tracker.backups.keep_daily' => 2, 'tracker.backups.keep_weekly' => 0]);
+    $alex = User::factory()->create();
+
+    foreach ([2, 1, 0] as $night) {
+        accountBackups()->write($alex, now()->toImmutable()->subDays($night));
+    }
+
+    expect(accountBackups()->newestMadeAt($alex)?->toDateString())->toBe('2026-10-10')
+        ->and(glob(dirname(accountBackups()->newest($alex)[0] ?? '').'/videtrack-*'))->toHaveCount(2);
+});
+
+test('an id a restored database hands out again opens none of the backups of the account that had it', function () {
+    $alex = User::factory()->create(['created_at' => '2026-01-02 10:00:00']);
+    accountBackups()->write($alex, now()->toImmutable());
+
+    $newcomer = User::factory()->make(['id' => $alex->id, 'created_at' => '2026-10-10 11:00:00']);
+
+    expect(accountBackups()->newest($newcomer))->toBeNull();
+});
+
+test('a night without room for the accounts\' backups writes none and tells the admin', function () {
+    $alex = User::factory()->create();
+    accountBackups()->write($alex, now()->toImmutable()->subDay());
+    FakeDiskSpace::$free = 0;
+
+    $line = backupLine(backUp(), BackupRow::Accounts);
+
+    expect($line->level)->toBe(CheckLevel::Problem)
+        ->and($line->line->wording())->toStartWith('The nightly backups of the accounts were skipped')
+        ->and(accountBackups()->newestMadeAt($alex)?->toDateString())->toBe('2026-10-09');
+});
+
+test('an account whose backup breaks is told, and the accounts after it are still backed up', function () {
+    $broken = User::factory()->create();
+    // A title the file cannot hold: not text in any encoding the writer takes.
+    $broken->lists()->create(['title' => "Mixtape \xB1"]);
+    $next = User::factory()->create();
+
+    $line = backupLine(backUp(), BackupRow::Accounts);
+
+    expect($line->level)->toBe(CheckLevel::Problem)
+        ->and($line->line->wording())->toBe('Accounts whose nightly backup failed: 1 of 2. The log says why.')
+        ->and(accountBackups()->newest($broken))->toBeNull()
+        ->and(accountBackups()->newest($next))->not->toBeNull()
+        ->and(glob("{$this->volume}/backups/accounts/*/*.part"))->toBe([]);
+});
+
+test('the backups of an account that is gone stay as long as the retention would keep them, then go', function () {
+    config(['tracker.backups.keep_daily' => 7, 'tracker.backups.keep_weekly' => 4]);
+    $lately = User::factory()->create();
+    accountBackups()->write($lately, now()->toImmutable()->subDays(3));
+    $long = User::factory()->create(['created_at' => '2025-01-01 10:00:00']);
+    accountBackups()->write($long, now()->toImmutable()->subWeeks(5));
+    $here = User::factory()->create();
+    accountBackups()->write($here, now()->toImmutable()->subWeeks(5));
+
+    accountBackups()->forgetGone([$here]);
+
+    expect(accountBackups()->newest($lately))->not->toBeNull()
+        ->and(accountBackups()->newest($long))->toBeNull()
+        ->and(accountBackups()->newest($here))->not->toBeNull();
 });

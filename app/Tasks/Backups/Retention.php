@@ -22,6 +22,15 @@ final readonly class Retention
     }
 
     /**
+     * How far back the kept backups reach at most: a backup older than this
+     * would be gone by now from a series still made every night.
+     */
+    public function horizon(CarbonImmutable $now): CarbonImmutable
+    {
+        return $now->subWeeks(max($this->weekly, (int) ceil($this->daily / 7)));
+    }
+
+    /**
      * @param  array<string, CarbonImmutable>  $made  each backup by its name, with when it was made
      * @return list<string> the names that stay
      */

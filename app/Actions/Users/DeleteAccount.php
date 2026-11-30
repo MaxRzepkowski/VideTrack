@@ -5,6 +5,7 @@ namespace App\Actions\Users;
 use App\Integrations\Connections\Disconnect;
 use App\Models\ServiceConnection;
 use App\Models\User;
+use App\Tasks\Backups\AccountBackups;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,13 +16,15 @@ use Illuminate\Support\Facades\Storage;
  * tokens and notifications (both polymorphic, with no constraint pointing
  * back), sessions, the avatar — a public file reachable by URL until it is
  * removed — and the grants of connected services, which live on at the
- * service until it is told.
+ * service until it is told. Its nightly backups go too: a copy of an account
+ * that is gone is data nobody asked to keep.
  */
 final readonly class DeleteAccount
 {
     public function __construct(
         private TerminateUserSessions $terminateSessions,
         private Disconnect $disconnect,
+        private AccountBackups $backups,
     ) {}
 
     public function execute(User $user): void
@@ -41,5 +44,7 @@ final readonly class DeleteAccount
         if ($user->avatar_path !== null) {
             Storage::disk('public')->delete($user->avatar_path);
         }
+
+        $this->backups->forget($user);
     }
 }

@@ -10,6 +10,7 @@ use App\Tasks\Attention\ProblemsFromChecks;
 use App\Tasks\Attention\RecentlyFailedJobs;
 use App\Tasks\Attention\StalledProcesses;
 use App\Tasks\Attention\StorageSetup;
+use App\Tasks\Backups\AccountBackups;
 use App\Tasks\Backups\BackupDirectory;
 use App\Tasks\Backups\Retention;
 use App\Tasks\Maintenance\Checks\ExpiredDataCleanup;
@@ -38,7 +39,8 @@ final class MaintenanceServiceProvider extends ServiceProvider
         });
         // The database of the default connection; an engine other than SQLite has no file to look after.
         $this->app->bind(SqliteUpkeep::class, fn (): SqliteUpkeep => new SqliteUpkeep(SqliteFile::of(DB::connection()), $this->app->make(DiskSpace::class)));
-        $this->app->bind(ScheduledBackups::class, fn (): ScheduledBackups => new ScheduledBackups(SqliteFile::of(DB::connection()), $this->app->make(BackupDirectory::class), Retention::configured(), $this->app->make(DiskSpace::class)));
+        $this->app->bind(ScheduledBackups::class, fn (): ScheduledBackups => new ScheduledBackups(SqliteFile::of(DB::connection()), $this->app->make(BackupDirectory::class), $this->app->make(Retention::class), $this->app->make(DiskSpace::class), $this->app->make(AccountBackups::class)));
+        $this->app->bind(Retention::class, fn (): Retention => Retention::configured());
         $this->app->bind(BackupDirectory::class, fn (): BackupDirectory => BackupDirectory::configured(SqliteFile::of(DB::connection())?->path()));
         $this->callAfterResolving(AttentionRegistry::class, function (AttentionRegistry $attention): void {
             $attention->register('stalled-processes', StalledProcesses::class);

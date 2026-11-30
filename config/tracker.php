@@ -545,10 +545,10 @@ return [
         'compact_from_megabytes' => 50,
     ],
 
-    // The nightly backup of the whole database, compressed. A directory of the
-    // operator's choosing can sit on another disk; left empty, the backups go
-    // beside the database. How many stay: the newest of each of the last days,
-    // and of each of the last weeks.
+    // The nightly backups: the whole database compressed, and each account's
+    // backup file. A directory of the operator's choosing can sit on another
+    // disk; left empty, the backups go beside the database. How many stay, of
+    // each: the newest of each of the last days, and of each of the last weeks.
     'backups' => [
         'enabled' => filter_var(env('BACKUPS_ENABLED', true), FILTER_VALIDATE_BOOL),
         'directory' => env('BACKUPS_DIRECTORY') ?: null,

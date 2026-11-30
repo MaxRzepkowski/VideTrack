@@ -203,6 +203,28 @@ final readonly class Backups
     }
 
     /**
+     * Compresses $raw into $packed and reads the result back: a gzip stream
+     * cut short still reads as far as it goes, so only one that unpacks to the
+     * very bytes it was made from is whole. Answers the packed file's SHA-256.
+     *
+     * @throws BackupFailed
+     */
+    public static function compressChecked(string $raw, string $packed): string
+    {
+        try {
+            self::stream($raw, "compress.zlib://{$packed}");
+        } catch (RuntimeException) {
+            throw new BackupFailed('A backup could not be compressed.');
+        }
+
+        if (self::sha256($raw) !== self::sha256("compress.zlib://{$packed}")) {
+            throw new BackupFailed('A compressed backup does not unpack to what it was made from.');
+        }
+
+        return self::sha256($packed);
+    }
+
+    /**
      * Copies a file a piece at a time, either side through a stream wrapper
      * (`compress.zlib://` packs or unpacks on the way), so a large database
      * never sits in memory whole.
@@ -232,6 +254,12 @@ final readonly class Backups
                 fclose($out);
             }
         }
+    }
+
+    /** @throws BackupFailed */
+    private static function sha256(string $file): string
+    {
+        return hash_file('sha256', $file) ?: throw new BackupFailed('A backup could not be read back.');
     }
 
     /** When a backup was made, in its name: sorted by name, the backups of one kind are in time order. */

@@ -84,15 +84,8 @@ final readonly class SqliteFile
             File::delete([$raw, $packed]);
             $this->database->statement('VACUUM INTO ?', [$raw]);
             self::sound($raw);
-            Backups::stream($raw, "compress.zlib://{$packed}");
-
-            // A gzip stream cut short still reads as far as it goes: only the whole of it unpacks to the same bytes.
-            if (self::sha256($raw) !== self::sha256("compress.zlib://{$packed}")) {
-                throw new BackupFailed('The compressed copy does not unpack to the database it was made from.');
-            }
-
+            $sha256 = Backups::compressChecked($raw, $packed);
             chmod($packed, self::OWNER_ONLY);
-            $sha256 = self::sha256($packed);
             File::move($packed, $target);
 
             return $sha256;
@@ -115,12 +108,6 @@ final readonly class SqliteFile
         } catch (RestoreRefused $e) {
             throw new BackupFailed("The copy of the database is not sound: {$e->reason()}");
         }
-    }
-
-    /** @throws BackupFailed */
-    private static function sha256(string $file): string
-    {
-        return hash_file('sha256', $file) ?: throw new BackupFailed('A copy of the database could not be read back.');
     }
 
     /**

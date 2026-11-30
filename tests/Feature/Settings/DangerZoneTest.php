@@ -18,6 +18,7 @@ use App\Models\RecentView;
 use App\Models\ServiceConnection;
 use App\Models\User;
 use App\Models\WatchCycle;
+use App\Tasks\Backups\AccountBackups;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,22 @@ test('deleting the account removes its avatar file too', function () {
 
     expect(User::find($user->id))->toBeNull();
     Storage::disk('public')->assertMissing($path);
+});
+
+test('deleting the account removes its nightly backups too', function () {
+    $user = User::factory()->create(['password' => 'secret-password']);
+    $backups = app(AccountBackups::class);
+    $backups->write($user, now()->toImmutable());
+    $kept = User::factory()->create();
+    $backups->write($kept, now()->toImmutable());
+
+    $this->actingAs($user)
+        ->delete(route('settings.profile.destroy'), ['password' => 'secret-password'])
+        ->assertRedirect(route('home'));
+
+    expect($backups->newest($user))->toBeNull()
+        ->and(glob(config()->string('tracker.backups.directory').'/accounts/'.$user->id.'-*'))->toBe([])
+        ->and($backups->newest($kept))->not->toBeNull();
 });
 
 test('deleting the account revokes its API tokens, ends its sessions everywhere and drops its notifications', function () {

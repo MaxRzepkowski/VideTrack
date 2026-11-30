@@ -2,11 +2,13 @@
 
 namespace App\Tasks\Maintenance\Checks;
 
+use App\Models\User;
 use App\Support\Bytes;
 use App\Support\Database\BackupFailed;
 use App\Support\Database\BackupManifest;
 use App\Support\Database\SqliteFile;
 use App\Support\DiskSpace;
+use App\Tasks\Backups\AccountBackups;
 use App\Tasks\Backups\BackupDirectory;
 use App\Tasks\Backups\BackupRow;
 use App\Tasks\Backups\BackupSeries;
@@ -19,10 +21,12 @@ use App\Tasks\Maintenance\Data\CheckLine;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\File;
+use Throwable;
 
 /**
- * The nightly backup of a SQLite database: the whole of it, compressed, with
- * a manifest a restore checks it against. A new backup is written whole and
+ * The nightly backups of a SQLite instance: the whole database, compressed,
+ * with a manifest a restore checks it against, and each account's own backup
+ * file. A new backup is written whole and
  * checked before the oldest go, so a night that fails loses none of the
  * nights before; one that would fill the disk is not started. Another engine
  * is backed up with its own tools.
@@ -34,11 +38,18 @@ final readonly class ScheduledBackups implements MaintenanceCheck
     /** The copy is written uncompressed first, then compressed beside it: room for both. */
     private const DISK_NEEDED_PER_USED_BYTE = 2;
 
+    /**
+     * The accounts' backups come out about as large as the night before; they
+     * are written plain first, and a history may grow in a day.
+     */
+    private const ACCOUNT_DISK_MARGIN = 3;
+
     public function __construct(
         private ?SqliteFile $database,
         private BackupDirectory $directory,
         private Retention $retention,
         private DiskSpace $disk,
+        private AccountBackups $accounts,
     ) {}
 
     public function label(): string
@@ -75,8 +86,12 @@ final readonly class ScheduledBackups implements MaintenanceCheck
         if (! $writable) {
             $place = ['path' => $this->directory->path];
             $report->add(self::line(BackupRow::Directory, new TaskLine('tasks.backup_directory_not_writable', $place), CheckLevel::Problem, new TaskLine('tasks.backups_cannot_be_written', $place)));
-        } elseif ($this->backUp($report, $database, $series)) {
-            $series->prune($this->retention);
+        } else {
+            if ($this->backUp($report, $database, $series)) {
+                $series->prune($this->retention);
+            }
+
+            $this->backUpAccounts($report);
         }
 
         $report->add($this->last($series->newestMadeAt()));
@@ -95,7 +110,7 @@ final readonly class ScheduledBackups implements MaintenanceCheck
 
         if ($free !== null && $free < $needed) {
             $space = ['need' => Bytes::megabytes($needed), 'free' => Bytes::megabytes($free)];
-            $report->add(self::line(BackupRow::Database, new TaskLine('tasks.backup_database_no_disk', $space), CheckLevel::Problem, new TaskLine('tasks.backup_skipped_no_disk', $space)));
+            $report->add(self::line(BackupRow::Database, new TaskLine('tasks.backup_no_disk', $space), CheckLevel::Problem, new TaskLine('tasks.backup_skipped_no_disk', $space)));
 
             return false;
         }
@@ -117,6 +132,50 @@ final readonly class ScheduledBackups implements MaintenanceCheck
         $report->add(self::line(BackupRow::Database, new TaskLine('tasks.megabytes', ['size' => Bytes::megabytes(File::size($backup))])));
 
         return true;
+    }
+
+    /**
+     * Each account's own backup file, which its owner can download and import
+     * on a running instance. Each account is a run of its own: whatever
+     * breaks one (a title the writer cannot encode, a full disk) is logged
+     * and told, and the others go on.
+     */
+    private function backUpAccounts(CheckReport $report): void
+    {
+        $users = User::query()->orderBy('id')->get();
+        $needed = self::ACCOUNT_DISK_MARGIN * $users->sum(fn (User $user): int => $this->accounts->newestBytes($user) ?? 0);
+        $free = $this->disk->free($this->directory->path);
+
+        if ($free !== null && $free < $needed) {
+            $space = ['need' => Bytes::megabytes($needed), 'free' => Bytes::megabytes($free)];
+            $report->add(self::line(BackupRow::Accounts, new TaskLine('tasks.backup_no_disk', $space), CheckLevel::Problem, new TaskLine('tasks.account_backups_skipped_no_disk', $space)));
+
+            return;
+        }
+
+        $madeAt = now()->toImmutable();
+        $failed = 0;
+
+        foreach ($users as $user) {
+            // Deleted since the run began: its backups went with it, and none comes back.
+            if (! User::query()->whereKey($user->id)->exists()) {
+                continue;
+            }
+
+            try {
+                $this->accounts->write($user, $madeAt);
+            } catch (Throwable $e) {
+                report($e);
+                $failed++;
+            }
+        }
+
+        $this->accounts->forgetGone($users);
+
+        $counts = ['count' => $users->count(), 'failed' => $failed];
+        $report->add($failed === 0
+            ? self::line(BackupRow::Accounts, new TaskLine('tasks.backup_accounts_count', $counts))
+            : self::line(BackupRow::Accounts, new TaskLine('tasks.backup_accounts_failed', $counts), CheckLevel::Problem, new TaskLine('tasks.account_backups_failed', $counts)));
     }
 
     /** The newest backup, and a problem once it is older than a missed night or two. */

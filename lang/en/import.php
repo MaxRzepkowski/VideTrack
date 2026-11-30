@@ -6,6 +6,8 @@ return [
     'skip_backup_setting_incomplete' => ':label: no setting name or value.',
     'skip_backup_setting_not_taken' => ':label: a setting this instance does not take.',
     'run_settings_restored' => ':count setting restored.|:count settings restored.',
+    'the_instance_backs_your_account_up' => 'The instance also backs your account up every night; the last copy is from :time.',
+    'download_the_nightly_copy' => 'Download the nightly copy',
     'backup_statuses' => 'Statuses',
     'backup_cycles' => 'Viewing cycles',
     'backup_follows' => 'Followed and muted',

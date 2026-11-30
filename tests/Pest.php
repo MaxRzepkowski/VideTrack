@@ -31,6 +31,8 @@ pest()->extend(TestCase::class)
             'cache.stores.file.path' => scratchLocation('cache'),
             'cache.stores.file.lock_path' => scratchLocation('cache-locks'),
         ]);
+        // Nor its backups: an account a test deletes takes its backups with it.
+        config(['tracker.backups.directory' => scratchLocation('backups')]);
         // Nor the front-end build: a page renders without a running Vite or
         // a built manifest, as on a fresh clone or in CI.
         $this->withoutVite();

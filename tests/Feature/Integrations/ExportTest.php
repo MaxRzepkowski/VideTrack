@@ -11,6 +11,7 @@ use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
+use App\Tasks\Backups\AccountBackups;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -258,4 +259,30 @@ test('the watch date is the day on the user\'s own calendar', function () {
     $content = $this->actingAs($user)->get('/settings/export/letterboxd')->streamedContent();
 
     expect($content)->toContain('"Late Show",1999,,2026-03-02,603');
+});
+
+test('the export page offers the account\'s nightly backup once the instance has made one, unpacked', function () {
+    $user = User::factory()->create(['username' => 'alex']);
+    seedExportData($user);
+
+    $this->actingAs($user)->get(route('settings.export.index'))
+        ->assertInertia(fn ($page) => $page->where('nightlyBackupAt', null));
+    $this->actingAs($user)->get(route('settings.export.nightly-backup'))->assertNotFound();
+
+    app(AccountBackups::class)->write($user, CarbonImmutable::parse('2026-10-10 03:00:00'));
+
+    $this->actingAs($user)->get(route('settings.export.index'))
+        ->assertInertia(fn ($page) => $page->where('nightlyBackupAt', CarbonImmutable::parse('2026-10-10 03:00:00')->toIso8601String()));
+
+    $response = $this->actingAs($user)->get(route('settings.export.nightly-backup'));
+    $response->assertOk()->assertDownload('videtrack-alex-2026-10-10.json');
+
+    expect(json_decode($response->streamedContent(), true)['plays'])->toHaveCount(1);
+});
+
+test('someone else\'s nightly backup is not theirs to download', function () {
+    $owner = User::factory()->create();
+    app(AccountBackups::class)->write($owner, now()->toImmutable());
+
+    $this->actingAs(User::factory()->create())->get(route('settings.export.nightly-backup'))->assertNotFound();
 });
