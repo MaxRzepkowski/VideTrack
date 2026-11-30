@@ -6,6 +6,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use RuntimeException;
 
 /**
  * The SQLite database's backups, in one directory beside it: the snapshot a
@@ -30,6 +31,18 @@ final readonly class Backups
     public static function beside(string $database): self
     {
         return new self(dirname($database).'/backups');
+    }
+
+    /** Where a backup given by its path, or by its name in this directory, lies; none when it is not there. */
+    public function locate(string $backup): ?string
+    {
+        foreach ([$backup, $this->path($backup)] as $path) {
+            if (File::isFile($path)) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 
     /** The snapshot an earlier start took before an upgrade that has not finished; none when every upgrade did. */
@@ -81,6 +94,9 @@ final readonly class Backups
      * log into it. The restore is undone the same way, from the set-aside
      * copy.
      *
+     * A compressed backup (`.gz`) is unpacked on the way; one with a manifest
+     * beside it is first checked against the checksum the manifest keeps.
+     *
      * @param  string  $backup  a file in this directory, by name, or a path
      * @return ?string where the replaced database went; none when there was none
      *
@@ -88,24 +104,26 @@ final readonly class Backups
      */
     public function restore(string $backup, string $database): ?string
     {
-        $source = File::isFile($backup) ? $backup : $this->path($backup);
-
-        if (! File::isFile($source)) {
-            throw new RestoreRefused("There is no backup {$backup}.");
-        }
+        $source = $this->locate($backup) ?? throw new RestoreRefused("There is no backup {$backup}.");
 
         // A move onto it would replace the database set aside by a restore a moment ago.
         if (File::exists($this->path('pre-restore-'.self::stamp().'.sqlite'))) {
             throw new RestoreRefused('A database was set aside in this second already; run the restore again.');
         }
 
+        $manifest = BackupManifest::of($source);
+
+        if ($manifest !== null && ! $manifest->matches($source)) {
+            throw new RestoreRefused('The backup is damaged: it does not match the checksum in its manifest.');
+        }
+
         // Checked on a copy beside the database, which then takes its place in one rename.
         $incoming = "{$database}.restoring";
         File::delete(self::withLog($incoming));
-        File::copy($source, $incoming);
 
         try {
-            self::check($incoming);
+            self::bringIn($source, $incoming);
+            self::verify($incoming);
         } catch (RestoreRefused $e) {
             File::delete(self::withLog($incoming));
 
@@ -133,8 +151,13 @@ final readonly class Backups
         return $aside;
     }
 
-    /** @throws RestoreRefused */
-    private static function check(string $file): void
+    /**
+     * Whether a file is a sound VideTrack database: one SQLite reads, finds no
+     * fault in and that holds the migrations a start brings up to date.
+     *
+     * @throws RestoreRefused
+     */
+    public static function verify(string $file): void
     {
         $name = 'backup-check';
 
@@ -155,6 +178,59 @@ final readonly class Backups
 
         if ($migrations === []) {
             throw new RestoreRefused('The backup is not a VideTrack database.');
+        }
+    }
+
+    /**
+     * The backup as a plain database file at $to: a compressed one unpacked.
+     *
+     * @throws RestoreRefused
+     */
+    private static function bringIn(string $backup, string $to): void
+    {
+        if (! str_ends_with($backup, '.gz')) {
+            File::copy($backup, $to);
+
+            return;
+        }
+
+        // A damaged stream ends early rather than failing: the check that follows tells.
+        try {
+            self::stream("compress.zlib://{$backup}", $to);
+        } catch (RuntimeException) {
+            throw new RestoreRefused('The backup cannot be unpacked.');
+        }
+    }
+
+    /**
+     * Copies a file a piece at a time, either side through a stream wrapper
+     * (`compress.zlib://` packs or unpacks on the way), so a large database
+     * never sits in memory whole.
+     *
+     * @throws RuntimeException
+     */
+    public static function stream(string $from, string $to): void
+    {
+        $in = fopen($from, 'rb');
+        $out = fopen($to, 'wb');
+
+        try {
+            if ($in === false || $out === false || stream_copy_to_stream($in, $out) === false) {
+                throw new RuntimeException('A backup could not be copied.');
+            }
+
+            // Closing a compressing stream writes the end of the gzip stream: a close that fails leaves it cut short.
+            if (! fclose($out)) {
+                throw new RuntimeException('A backup could not be written whole.');
+            }
+        } finally {
+            if (is_resource($in)) {
+                fclose($in);
+            }
+
+            if (is_resource($out)) {
+                fclose($out);
+            }
         }
     }
 

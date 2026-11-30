@@ -27,27 +27,53 @@ seconds, and needs free disk space of about twice the database meanwhile.
 
 ## Backup
 
-The database is a single SQLite file on the `videtrack-data` volume, next to the app key
-(`/data/app.key`) and the web push keys (`/data/vapid.json`). Keep the three together: stored tokens
-and the addresses of notification channels cannot be read without the app key, and browsers
-subscribed to notifications hear nothing under a new web push pair.
+Every night at 3:00 the instance backs its database up by itself: a consistent copy of the whole
+SQLite file, compressed, in `/data/backups/database/videtrack-<date>-<time>.sqlite.gz`, with a
+manifest beside it (`.manifest.json`: the version that wrote it, its last migration, the number of
+accounts and the copy's SHA-256, which a restore checks). A copy is written whole under a temporary
+name and checked by SQLite before it takes its own; the oldest go only after it, so a night that fails
+loses none of the nights before. A night without free room for the copy is skipped rather than
+filling the disk. What stays: the newest copy of each of the last 7 days and of each of the last 4
+weeks. With a backup every night, at most a day's work is lost.
 
-The queue and the scheduler write to the database all the time, so a plain `cp` may capture a
-half-finished write. Use `.backup`, which takes a consistent snapshot:
+**Settings → Instance → Maintenance** shows the last backup, the directory and its free space, and
+whether the backups lie on the same disk as the database. A copy older than two days, a skipped night
+or a directory the instance cannot write to shows under **Needs attention**. **Run now** makes a copy
+on the spot.
+
+| Variable | Default | |
+|---|---|---|
+| `BACKUPS_DIRECTORY` | `/data/backups` | where the nightly backups go; mount another disk into the container and point this at it |
+| `BACKUPS_ENABLED` | `true` | `false` stops the nightly backups, for an instance backed up by other means |
+
+A backup on the same disk as the database goes down with it. Copy the backups to another machine
+too, following the 3-2-1 rule (three copies, on two kinds of storage, one away from home): for
+example `restic` or `rclone` with encryption, run by the host's own scheduler on the backups
+directory. The backups hold every account's data in the clear; the instance makes them readable by
+its own user alone.
+
+The backups leave out the app key (`/data/app.key`) and the web push keys (`/data/vapid.json`) on
+purpose: a stolen backup then does not reveal the stored tokens. Copy the two files once, somewhere
+safe, and keep them with the backups. Stored tokens and the addresses of notification channels
+cannot be read without the app key, and browsers subscribed to notifications hear nothing under a new
+web push pair.
 
 ```sh
-# Consistent backup of a running instance (no downtime):
-docker compose exec videtrack \
-  sqlite3 /data/database.sqlite ".backup '/data/backups/manual-$(date +%F).sqlite'"
-
-# Copy the snapshot and the keys from the volume to the host:
-docker compose cp videtrack:/data/backups/manual-$(date +%F).sqlite ./backup.sqlite
 docker compose cp videtrack:/data/app.key ./app.key
 docker compose cp videtrack:/data/vapid.json ./vapid.json
 ```
 
+For a copy at another moment, `.backup` takes a consistent snapshot of the running instance (a plain
+`cp` may capture a half-finished write):
+
+```sh
+docker compose exec videtrack \
+  sqlite3 /data/database.sqlite ".backup '/data/backups/manual-$(date +%F).sqlite'"
+```
+
 The container also takes a snapshot when a start has migrations to run and keeps the last five in
-`/data/backups/pre-migrate-*.sqlite`, so a failed upgrade always has a restore point.
+`/data/backups/pre-migrate-*.sqlite`, uncompressed, so a failed upgrade always has a restore point at
+hand.
 
 Avatars and other user files live on a separate volume, `videtrack-storage`. Include it in your
 backups:
@@ -64,15 +90,22 @@ start again:
 
 ```sh
 docker compose stop videtrack
-docker compose cp ./backup.sqlite videtrack:/data/backups/backup.sqlite
-docker compose run --rm videtrack php artisan vide:backup:restore backup.sqlite
+docker compose run --rm videtrack php artisan vide:backup:restore videtrack-20261130-030000.sqlite.gz
 docker compose start videtrack
 ```
 
-The command takes a file in `/data/backups` by its name, or any path in the container. It checks the
-backup first and refuses one that is damaged or is not a VideTrack database. The database it replaces
-is not deleted: it goes to `/data/backups/pre-restore-<time>.sqlite`, so a restore is undone the same
-way.
+The command takes a nightly backup or a file in `/data/backups` by its name, or any path in the
+container; one from elsewhere goes on the volume first
+(`docker compose cp ./backup.sqlite videtrack:/data/backups/backup.sqlite`). It unpacks a compressed
+backup, checks it against its manifest and with SQLite, and refuses one that is damaged or is not a
+VideTrack database. The database it replaces is not deleted: it goes to
+`/data/backups/pre-restore-<time>.sqlite`, so a restore is undone the same way.
+
+A backup is a moment that has passed, so the restore tidies it up for the start that follows. The work
+its queue held then is dropped (the scheduler queues its tasks again), and the runs it showed at work
+end as cut off. The notifications and daily digests the replaced database had sent since are carried
+over, so they do not go out a second time. That needs the replaced database to be readable; after a
+lost disk there is nothing to carry over, and what went out in the last day may arrive once more.
 
 Do not copy a backup over `/data/database.sqlite` by hand. After a hard stop, the database's
 write-ahead log (`database.sqlite-wal`) stays beside it, and SQLite would play the old log into the

@@ -2,8 +2,10 @@
 
 namespace App\Tasks\Maintenance\Checks;
 
+use App\Support\Bytes;
 use App\Support\Database\SqliteFile;
 use App\Support\Database\SqliteUsage;
+use App\Support\DiskSpace;
 use App\Tasks\Data\TaskLine;
 use App\Tasks\Maintenance\CheckLevel;
 use App\Tasks\Maintenance\CheckReport;
@@ -27,9 +29,10 @@ final readonly class SqliteUpkeep implements MaintenanceCheck
     /** Compacting writes the database twice over: a temporary copy and the log the copy goes through. */
     private const DISK_NEEDED_PER_USED_BYTE = 2;
 
-    private const BYTES_PER_MEGABYTE = 1024 * 1024;
-
-    public function __construct(private ?SqliteFile $file) {}
+    public function __construct(
+        private ?SqliteFile $file,
+        private DiskSpace $disk,
+    ) {}
 
     public function label(): string
     {
@@ -66,18 +69,18 @@ final readonly class SqliteUpkeep implements MaintenanceCheck
         $compacted = $after->fileBytes < $before->fileBytes;
 
         $report->add(self::line(SqliteUpkeepRow::File, $compacted
-            ? new TaskLine('tasks.sqlite_file_compacted', ['after' => self::megabytes($after->fileBytes), 'before' => self::megabytes($before->fileBytes)])
-            : new TaskLine('tasks.sqlite_megabytes', ['size' => self::megabytes($after->fileBytes)])));
+            ? new TaskLine('tasks.sqlite_file_compacted', ['after' => Bytes::megabytes($after->fileBytes), 'before' => Bytes::megabytes($before->fileBytes)])
+            : new TaskLine('tasks.megabytes', ['size' => Bytes::megabytes($after->fileBytes)])));
         $report->add(self::line(SqliteUpkeepRow::Unused, new TaskLine('tasks.sqlite_unused_share', [
-            'size' => self::megabytes($after->unusedBytes),
+            'size' => Bytes::megabytes($after->unusedBytes),
             'percent' => (int) round($after->unusedShare() * 100),
         ])));
-        $report->add(self::line(SqliteUpkeepRow::Log, new TaskLine('tasks.sqlite_megabytes', ['size' => self::megabytes($after->logBytes)])));
+        $report->add(self::line(SqliteUpkeepRow::Log, new TaskLine('tasks.megabytes', ['size' => Bytes::megabytes($after->logBytes)])));
         $report->add(self::line(SqliteUpkeepRow::Statistics, new TaskLine('tasks.sqlite_statistics_fresh')));
         $report->add(self::line(SqliteUpkeepRow::Compaction, $compaction, $level));
 
         if ($compacted) {
-            $report->note('tasks.sqlite_compacted', ['before' => self::megabytes($before->fileBytes), 'after' => self::megabytes($after->fileBytes)]);
+            $report->note('tasks.sqlite_compacted', ['before' => Bytes::megabytes($before->fileBytes), 'after' => Bytes::megabytes($after->fileBytes)]);
         }
     }
 
@@ -85,7 +88,7 @@ final readonly class SqliteUpkeep implements MaintenanceCheck
     private function compactWhenWorthIt(SqliteFile $file, SqliteUsage $usage): array
     {
         if ($usage->unusedShare() < config()->float('tracker.sqlite_upkeep.compact_from_share')
-            || $usage->unusedBytes < config()->integer('tracker.sqlite_upkeep.compact_from_megabytes') * self::BYTES_PER_MEGABYTE) {
+            || $usage->unusedBytes < Bytes::fromMegabytes(config()->integer('tracker.sqlite_upkeep.compact_from_megabytes'))) {
             return [CheckLevel::Ok, new TaskLine('tasks.sqlite_compaction_not_needed')];
         }
 
@@ -95,10 +98,10 @@ final readonly class SqliteUpkeep implements MaintenanceCheck
         }
 
         $needed = self::DISK_NEEDED_PER_USED_BYTE * $usage->usedBytes();
-        $free = $file->diskFreeBytes();
+        $free = $this->disk->free(dirname($file->path()));
 
         if ($free !== null && $free < $needed) {
-            return [CheckLevel::Warning, new TaskLine('tasks.sqlite_compaction_no_disk', ['need' => self::megabytes($needed), 'free' => self::megabytes($free)])];
+            return [CheckLevel::Warning, new TaskLine('tasks.sqlite_compaction_no_disk', ['need' => Bytes::megabytes($needed), 'free' => Bytes::megabytes($free)])];
         }
 
         $file->compact();
@@ -109,10 +112,5 @@ final readonly class SqliteUpkeep implements MaintenanceCheck
     private static function line(SqliteUpkeepRow $row, TaskLine $state, CheckLevel $level = CheckLevel::Ok): CheckLine
     {
         return CheckLine::row($row->value, $row->label(), $state, $level);
-    }
-
-    private static function megabytes(int $bytes): int
-    {
-        return (int) round($bytes / self::BYTES_PER_MEGABYTE);
     }
 }

@@ -3,6 +3,7 @@
 use App\Jobs\RefreshCollections;
 use App\Models\TaskRun;
 use App\Support\Database\SqliteFile;
+use App\Support\DiskSpace;
 use App\Tasks\Data\TaskLine;
 use App\Tasks\Maintenance\CheckLevel;
 use App\Tasks\Maintenance\CheckReport;
@@ -33,7 +34,7 @@ function fillAndEmpty(int $megabytes, float $emptied): void
 function upkeep(): CheckReport
 {
     $report = new CheckReport;
-    (new SqliteUpkeep(SqliteFile::of(DB::connection('instance'))))->run($report);
+    (new SqliteUpkeep(SqliteFile::of(DB::connection('instance')), new DiskSpace))->run($report);
 
     return $report;
 }
@@ -104,5 +105,5 @@ test('the write-ahead log is reported as it stands', function () {
 
 test('a database in memory or of another engine has no file to look after', function () {
     expect(app(SqliteUpkeep::class)->applies())->toBeFalse()
-        ->and((new SqliteUpkeep(SqliteFile::of(DB::connection('instance'))))->applies())->toBeTrue();
+        ->and((new SqliteUpkeep(SqliteFile::of(DB::connection('instance')), new DiskSpace))->applies())->toBeTrue();
 });

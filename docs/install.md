@@ -18,8 +18,8 @@ docker compose logs -f      # what the container says
 docker compose ps           # "healthy" once the app answers
 ```
 
-The `videtrack-data` volume holds the database, its pre-upgrade backups and the generated app key and
-web push keys;
+The `videtrack-data` volume holds the database, its nightly and pre-upgrade backups and the generated
+app key and web push keys;
 `videtrack-storage` holds avatars, exports and caches.
 
 ## On the network
@@ -161,6 +161,8 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 | `SCROBBLE_COMPLETION_THRESHOLD` | `85` | percent of a title a media server must report, or Nuvio's saved progress reach, before a stop counts as watched; a stop with at most 5 minutes of a film or an episode to go counts too once past 75%, since credits run about as long whatever the length, and so does an episode stopped past halfway when the next one starts within 10 minutes (`scrobble.credits_minutes`, `credits_floor`, `next_episode_floor`, `next_episode_minutes` in `config/tracker.php`) |
 | `SCROBBLE_DEDUP_WINDOW_HOURS` | `6` | one viewing reported by two sources (two servers, a server and an import, two imports) within this window logs one play |
 | `SCROBBLE_DELIVERY_RETENTION_DAYS` | `30` | how long the delivery log of an integration is kept |
+| `BACKUPS_DIRECTORY` | `/data/backups` | where the nightly backups go; another disk mounted into the container keeps them when the data volume's disk fails ([Administration](administration.md#backup)) |
+| `BACKUPS_ENABLED` | `true` | `false` stops the nightly backups, for an instance backed up by other means |
 | `MCP_ENABLED` | `true` | `false` closes the MCP server for AI assistants at `/api/mcp` ([API](api.md#mcp-server-for-ai-assistants)); the API itself stays open |
 | `API_RATE_LIMIT_PER_MINUTE` | `240` | requests a minute one account may send to the API, and apart from them to the MCP server |
 | `WEBHOOK_RATE_LIMIT_PER_MINUTE` | `60` | reports a minute one integration's webhook address may receive |
