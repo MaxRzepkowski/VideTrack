@@ -537,6 +537,14 @@ return [
         'orphan_seconds_per_night' => 300,
     ],
 
+    // The weekly upkeep of a SQLite database writes the file anew without its
+    // unused pages once they make up this part of it and this many megabytes:
+    // below either, the space given back is not worth holding the database for.
+    'sqlite_upkeep' => [
+        'compact_from_share' => 0.2,
+        'compact_from_megabytes' => 50,
+    ],
+
     // Showcases and shows of a medium (Summer Game Fest, a Nintendo Direct).
     'events' => [
         // How long a show counts as on the air where its provider names no

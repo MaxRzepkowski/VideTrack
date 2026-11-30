@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Database\Backups;
+use App\Support\Database\SqliteFile;
 use App\Support\QueryRow;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
@@ -46,8 +47,8 @@ class DatabaseMigrateCommand extends Command
             return self::FAILURE;
         }
 
-        $file = $database->getDriverName() === 'sqlite' ? $database->getConfig('database') : null;
-        $backups = is_string($file) ? Backups::beside($file) : null;
+        $file = SqliteFile::of($database);
+        $backups = $file === null ? null : Backups::beside($file->path());
 
         // A fresh database has nothing to lose.
         if ($backups !== null && $ran !== [] && array_diff($known, $ran) !== []) {

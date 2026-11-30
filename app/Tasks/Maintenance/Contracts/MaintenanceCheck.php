@@ -7,9 +7,10 @@ use App\Tasks\Maintenance\MaintenanceWindow;
 
 /**
  * One piece of the instance's upkeep: it looks at something, does what it is
- * for and tells its report. It knows nothing of the queue, the history or the
- * schedule. It may clear technical data and queue refreshes; what a user
- * wrote in their library it never changes.
+ * for and tells its report. It knows nothing of the history or the schedule,
+ * nor how its run reaches the queue; it may ask how much work waits there, to
+ * put off what would hold that work up. It may clear technical data and queue
+ * refreshes; what a user wrote in their library it never changes.
  */
 interface MaintenanceCheck
 {

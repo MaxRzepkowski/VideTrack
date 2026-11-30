@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\Database\Backups;
 use App\Support\Database\RestoreRefused;
+use App\Support\Database\SqliteFile;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -24,13 +25,14 @@ class BackupRestoreCommand extends Command
     {
         $name = $this->option('database');
         $database = DB::connection(is_string($name) ? $name : null);
-        $file = $database->getConfig('database');
+        $sqlite = SqliteFile::of($database);
 
-        if ($database->getDriverName() !== 'sqlite' || ! is_string($file)) {
-            $this->error('Only a SQLite database is restored here; restore another one with its own tools.');
+        if ($sqlite === null) {
+            $this->error('Only a SQLite database file is restored here; restore another one with its own tools.');
 
             return self::FAILURE;
         }
+        $file = $sqlite->path();
 
         try {
             $aside = Backups::beside($file)->restore($this->argument('backup'), $file);
