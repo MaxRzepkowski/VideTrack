@@ -19,6 +19,33 @@ test('a user signs in with the right password and lands on the dashboard', funct
     $this->assertAuthenticatedAs($user);
 });
 
+test('wrong passwords from one address count together, whichever account they name', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+
+    foreach (range(1, LoginRequest::ATTEMPTS_PER_ADDRESS) as $attempt) {
+        $this->post(route('login'), ['email' => $user->email, 'password' => "wrong-{$attempt}"]);
+    }
+
+    $this->post(route('login'), ['email' => $other->email, 'password' => 'password'])
+        ->assertSessionHasErrors('email');
+    $this->assertGuest();
+});
+
+test("guesses from other addresses never lock an account's owner out", function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 40) as $attempt) {
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.$attempt])
+            ->post(route('login'), ['email' => $user->email, 'password' => 'wrong']);
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.1'])
+        ->post(route('login'), ['email' => $user->email, 'password' => 'password']);
+
+    $this->assertAuthenticatedAs($user);
+});
+
 test('a wrong password signs nobody in', function () {
     $user = User::factory()->create();
 
@@ -89,19 +116,4 @@ test('a proxy on a private address passes on the client address and the scheme',
         ->get('/_probe', ['X-Forwarded-For' => '203.0.113.7', 'X-Forwarded-Proto' => 'https']);
 
     expect($seen)->toBe(['203.0.113.7', true]);
-});
-
-test('an account meets a wall after its hourly count of wrong passwords, from however many addresses', function () {
-    $user = User::factory()->create();
-    $limit = config()->integer('tracker.rate_limits.login_per_account');
-
-    foreach (range(1, $limit) as $attempt) {
-        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.$attempt])
-            ->post(route('login'), ['email' => $user->email, 'password' => 'wrong']);
-    }
-
-    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.1'])
-        ->post(route('login'), ['email' => $user->email, 'password' => 'password'])
-        ->assertSessionHasErrors('email');
-    $this->assertGuest();
 });

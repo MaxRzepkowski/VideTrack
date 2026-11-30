@@ -662,14 +662,9 @@ return [
         'integration_test' => 20,
         // A connect card waiting on a device flow polls every few seconds.
         'connections' => 60,
-        // Sign-in attempts from one address across every e-mail: the form's
-        // own throttle counts each e-mail apart, which a spray walks around.
+        // Sign-in attempts from one address, right or wrong: the form's own
+        // count stops wrong passwords from it sooner.
         'login_per_ip' => 30,
-        // Wrong passwords for one account from any address, within the
-        // window below: a spray from many addresses (or forged ones) still
-        // meets a wall.
-        'login_per_account' => 30,
-        'login_per_account_window_minutes' => 60,
         // Trips to an identity provider and back, per address: each one is a
         // request to the provider from the instance's address.
         'identity_sign_in' => 20,
