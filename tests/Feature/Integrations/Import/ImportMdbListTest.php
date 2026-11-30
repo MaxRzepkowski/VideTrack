@@ -222,6 +222,6 @@ test('a run reads as an import from MDBList on the Tasks page', function () {
     TaskRun::queueTask(ImportSourceRegistry::taskName(MdbListSource::CODE), $user->id);
 
     $this->actingAs($user)
-        ->getJson(route('settings.tasks.runs'))
+        ->getJson(route('settings.tasks.page'))
         ->assertJsonPath('runs.0.label', 'Import from MDBList');
 });

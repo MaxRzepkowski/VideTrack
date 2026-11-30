@@ -29,16 +29,16 @@ class TasksController extends Controller
             return to_route('settings.instance.tasks');
         }
 
-        return Inertia::render('settings/Tasks', $page->execute($viewer));
+        return Inertia::render('settings/Tasks', ['page' => $page->execute($viewer)]);
     }
 
     /**
-     * The runs again, as plain JSON, while one is under way: the page asks
+     * The page again, as plain JSON, while a run is under way: the page asks
      * with `fetch`, never with `router`, so nothing repaints under the user.
      */
-    public function runs(#[CurrentUser] User $viewer, TaskRunHistory $history): JsonResponse
+    public function page(#[CurrentUser] User $viewer, BuildTasksPage $page): JsonResponse
     {
-        return response()->json(['runs' => $history->recent($viewer), 'canClear' => $history->hasFinished($viewer)]);
+        return response()->json($page->execute($viewer));
     }
 
     /**

@@ -4,18 +4,24 @@ import MetaLine from '@/components/MetaLine.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, relativeTime } from '@/lib/format';
-import { statusLook } from '@/lib/tasks';
+import { isUnderWay, statusLook } from '@/lib/tasks';
 import type { ScheduleEntry } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { LoaderCircle, Play } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { ref } from 'vue';
 
-defineProps<{ schedule: ScheduleEntry[] }>();
+// Null only on a page that has no schedule to show.
+defineProps<{ schedule: ScheduleEntry[] | null }>();
 
-// Run a scheduled task on demand; the row disables while it dispatches and the
-// runs list (which polls active runs) picks it up.
+// Run a scheduled task on demand; the button disables while it dispatches
+// and while a run of the task is queued or at work, which the server would
+// not queue another beside (the page polls until it ends).
 const running = ref<Set<string>>(new Set());
+
+function busy(entry: ScheduleEntry): boolean {
+    return running.value.has(entry.name) || isUnderWay(entry.lastStatus);
+}
 
 function runNow(name: string): void {
     if (running.value.has(name)) {
@@ -29,7 +35,7 @@ function runNow(name: string): void {
         { name },
         {
             preserveScroll: true,
-            only: ['runs', 'schedule', 'canClear'],
+            only: ['page'],
             onFinish: () => running.value.delete(name),
         },
     );
@@ -47,8 +53,15 @@ function runNow(name: string): void {
                         class="text-ink-muted mt-0.5 text-sm"
                         wrap
                     />
+                    <!-- Where it stands, as a maintenance check reads. -->
                     <div class="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-                        <template v-if="entry.lastRunAt">
+                        <template v-if="entry.runningSince">
+                            <LoaderCircle :class="['size-4 shrink-0 animate-spin', statusLook('started').tone]" aria-hidden="true" />
+                            <span :class="statusLook('started').tone">
+                                {{ trans('tasks.running_since_time', { time: formatDateTime(entry.runningSince) ?? '' }) }}
+                            </span>
+                        </template>
+                        <template v-else-if="entry.lastRunAt">
                             <template v-if="entry.lastStatus">
                                 <component
                                     :is="statusLook(entry.lastStatus).icon"
@@ -69,10 +82,10 @@ function runNow(name: string): void {
                         <span v-else class="text-ink-faint">{{ trans('tasks.never_run_yet') }}</span>
                     </div>
                 </div>
-                <Button type="button" variant="outline" size="sm" class="shrink-0" :disabled="running.has(entry.name)" @click="runNow(entry.name)">
-                    <LoaderCircle v-if="running.has(entry.name)" class="animate-spin" aria-hidden="true" />
+                <Button type="button" variant="outline" size="sm" class="shrink-0" :disabled="busy(entry)" @click="runNow(entry.name)">
+                    <LoaderCircle v-if="busy(entry)" class="animate-spin" aria-hidden="true" />
                     <Play v-else aria-hidden="true" />
-                    {{ running.has(entry.name) ? trans('tasks.running') : trans('tasks.run_now') }}
+                    {{ busy(entry) ? trans('tasks.running') : trans('tasks.run_now') }}
                 </Button>
             </li>
         </ul>

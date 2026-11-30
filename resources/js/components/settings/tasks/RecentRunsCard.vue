@@ -2,29 +2,19 @@
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import { Button } from '@/components/ui/button';
 import { confirm } from '@/composables/useConfirm';
-import { usePolledWhile } from '@/composables/usePolledWhile';
 import { formatDateTime, relativeTime } from '@/lib/format';
-import { isUnderWay, statusLook, type StatusLook } from '@/lib/tasks';
+import { statusLook, type StatusLook } from '@/lib/tasks';
 import type { TaskRunItem } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { ChevronDown, Trash2 } from '@lucide/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { ref } from 'vue';
 
-const props = defineProps<{
+// The runs as the page last asked for them: it polls while one is under way.
+defineProps<{
     runs: TaskRunItem[];
     canClear: boolean;
 }>();
-
-// The runs as last asked for: the page's, until a poll brings newer ones,
-// and the page's again after every visit (running a task, clearing). While
-// a run is under way (an import in progress) they are asked for again, so
-// its summary visibly moves.
-const polled = usePolledWhile(
-    () => ({ runs: props.runs, canClear: props.canClear }),
-    () => route('settings.tasks.runs'),
-    (list) => list.runs.some((run) => isUnderWay(run.status)),
-);
 
 // "Finished with errors" is derived: success with a non-empty error list.
 // A run says its ending in a word only: the list reads as text, the schedule above carries the icons.
@@ -50,23 +40,23 @@ async function clearFinished(): Promise<void> {
         return;
     }
 
-    router.delete(route('settings.tasks.destroy'), { preserveScroll: true, only: ['runs', 'canClear'] });
+    router.delete(route('settings.tasks.destroy'), { preserveScroll: true, only: ['page'] });
 }
 </script>
 
 <template>
     <SettingsCard :title="trans('tasks.recent_runs')">
-        <template v-if="polled.canClear" #actions>
+        <template v-if="canClear" #actions>
             <Button type="button" variant="ghost" size="sm" class="text-ink-muted hover:text-danger" @click="clearFinished">
                 <Trash2 aria-hidden="true" />
                 {{ trans('tasks.clear_finished_runs') }}
             </Button>
         </template>
 
-        <p v-if="polled.runs.length === 0" class="text-ink-muted py-4 text-center text-sm">{{ trans('tasks.no_recent_task_runs') }}</p>
+        <p v-if="runs.length === 0" class="text-ink-muted py-4 text-center text-sm">{{ trans('tasks.no_recent_task_runs') }}</p>
 
         <ul v-else class="divide-line-subtle -my-1 divide-y">
-            <li v-for="run in polled.runs" :key="run.id" class="py-4">
+            <li v-for="run in runs" :key="run.id" class="py-4">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                         <span class="text-ink text-base font-medium">{{ run.label }}</span>

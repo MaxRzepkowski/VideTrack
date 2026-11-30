@@ -19,11 +19,12 @@ const collections: ScheduleEntry = {
     nextRunAt: '2026-10-12T05:00:00+00:00',
     lastRunAt: '2026-10-05T05:00:00+00:00',
     lastStatus: 'failure',
+    runningSince: null,
 };
 
 function page(runs: TaskRunItem[], schedule: ScheduleEntry[] = [], canClear = false) {
     return mount(Tasks, {
-        props: { runs, schedule, canClear },
+        props: { page: { runs, schedule, canClear } },
         global: {
             stubs: { ...settingsPageStubs },
         },
@@ -38,7 +39,7 @@ describe('Tasks', () => {
     });
 
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
-        vi.mocked(jsonFetch).mockResolvedValue(new Response(JSON.stringify({ runs: [], canClear: true })));
+        vi.mocked(jsonFetch).mockResolvedValue(new Response(JSON.stringify({ runs: [], schedule: [], canClear: true })));
         const wrapper = page(
             [
                 taskRun({ id: 1, status: 'started', summary: 'Processing entry 2…', finishedAt: null }),
@@ -69,14 +70,14 @@ describe('Tasks', () => {
 
     it('asks for the runs again while one is under way, and shows what it gets', async () => {
         vi.mocked(jsonFetch).mockResolvedValue(
-            new Response(JSON.stringify({ runs: [taskRun({ summary: 'Processed 9 entries.' })], canClear: true })),
+            new Response(JSON.stringify({ runs: [taskRun({ summary: 'Processed 9 entries.' })], schedule: [], canClear: true })),
         );
         const wrapper = page([taskRun({ status: 'started', summary: 'Processing entry 2…' })]);
 
         await vi.advanceTimersByTimeAsync(3000);
         await flushPromises();
 
-        expect(jsonFetch).toHaveBeenCalledWith('/settings.tasks.runs');
+        expect(jsonFetch).toHaveBeenCalledWith('/settings.tasks.page');
         expect(wrapper.text()).toContain('Processed 9 entries.');
         expect(wrapper.text()).toContain('Clear finished runs');
     });
@@ -90,8 +91,8 @@ describe('Tasks', () => {
         expect(jsonFetch).toHaveBeenCalledTimes(1);
 
         // A visit (clearing, running a task) brings the page's own list first.
-        await wrapper.setProps({ runs: [taskRun({ status: 'started', summary: 'Queued again.' })], canClear: false });
-        answer(new Response(JSON.stringify({ runs: [taskRun({ summary: 'Stale.' })], canClear: true })));
+        await wrapper.setProps({ page: { runs: [taskRun({ status: 'started', summary: 'Queued again.' })], schedule: [], canClear: false } });
+        answer(new Response(JSON.stringify({ runs: [taskRun({ summary: 'Stale.' })], schedule: [], canClear: true })));
         await flushPromises();
 
         expect(wrapper.text()).toContain('Queued again.');
@@ -100,7 +101,9 @@ describe('Tasks', () => {
 
     it('lives through a poll that fails and asks again on the next tick', async () => {
         vi.mocked(jsonFetch).mockRejectedValueOnce(new TypeError('offline'));
-        vi.mocked(jsonFetch).mockResolvedValue(new Response(JSON.stringify({ runs: [taskRun({ summary: 'Back.' })], canClear: false })));
+        vi.mocked(jsonFetch).mockResolvedValue(
+            new Response(JSON.stringify({ runs: [taskRun({ summary: 'Back.' })], schedule: [], canClear: false })),
+        );
         const wrapper = page([taskRun({ status: 'started' })]);
 
         await vi.advanceTimersByTimeAsync(3000);
@@ -133,6 +136,36 @@ describe('Tasks', () => {
         expect(post).toHaveBeenCalledTimes(1);
         expect(post).toHaveBeenCalledWith('/settings.tasks.run', { name: 'refresh-collections' }, expect.anything());
         expect(wrapper.text()).toContain('Running');
+    });
+
+    it('says since when a task runs, holds its button meanwhile, and gives it back once the run is over', async () => {
+        const running = { ...collections, lastStatus: 'started' as const, runningSince: '2026-10-10T11:58:00+00:00' };
+        vi.mocked(jsonFetch).mockResolvedValue(
+            new Response(JSON.stringify({ runs: [], schedule: [{ ...running, lastStatus: 'success', runningSince: null }], canClear: false })),
+        );
+        const wrapper = page([], [running]);
+        const button = () => wrapper.findAll('button').find((candidate) => ['Run now', 'Running…'].includes(candidate.text()));
+
+        expect(wrapper.text()).toContain('Running since');
+        expect(button()?.text()).toBe('Running…');
+        expect(button()?.attributes('disabled')).toBeDefined();
+
+        await vi.advanceTimersByTimeAsync(3000);
+        await flushPromises();
+
+        expect(jsonFetch).toHaveBeenCalledWith('/settings.tasks.page');
+        expect(wrapper.text()).not.toContain('Running since');
+        expect(button()?.text()).toBe('Run now');
+        expect(button()?.attributes('disabled')).toBeUndefined();
+    });
+
+    it('says a queued task waits, and holds its button until it is done', () => {
+        const wrapper = page([], [{ ...collections, lastStatus: 'pending' }]);
+        const button = wrapper.findAll('button').find((candidate) => candidate.text() === 'Running…');
+
+        expect(wrapper.text()).toContain('Pending');
+        expect(wrapper.text()).not.toContain('Running since');
+        expect(button?.attributes('disabled')).toBeDefined();
     });
 
     it("opens and closes a run's errors", async () => {

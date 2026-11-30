@@ -31,14 +31,14 @@ test('system runs are visible to admins only', function () {
         ->get(route('settings.instance.tasks'))
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/instance/Tasks')
-            ->has('runs', 1)
-            ->where('runs.0.name', 'refresh-catalog')
-            ->where('runs.0.status', 'success')
-            ->where('runs.0.summary', 'Refreshed 2 of 2 items.'));
+            ->has('page.runs', 1)
+            ->where('page.runs.0.name', 'refresh-catalog')
+            ->where('page.runs.0.status', 'success')
+            ->where('page.runs.0.summary', 'Refreshed 2 of 2 items.'));
 
     $this->actingAs(User::factory()->create())
         ->get('/settings/tasks')
-        ->assertInertia(fn (Assert $page) => $page->has('runs', 0));
+        ->assertInertia(fn (Assert $page) => $page->has('page.runs', 0));
 });
 
 test('users see their own runs but not other users runs', function () {
@@ -50,8 +50,8 @@ test('users see their own runs but not other users runs', function () {
     $this->actingAs($owner)
         ->get('/settings/tasks')
         ->assertInertia(fn (Assert $page) => $page
-            ->has('runs', 1)
-            ->where('runs.0.name', 'import'));
+            ->has('page.runs', 1)
+            ->where('page.runs.0.name', 'import'));
 });
 
 test('only the most recent runs are listed, newest first', function () {
@@ -70,8 +70,8 @@ test('only the most recent runs are listed, newest first', function () {
     $this->actingAs($user)
         ->get('/settings/tasks')
         ->assertInertia(fn (Assert $page) => $page
-            ->has('runs', TaskRunHistory::RUN_LIMIT)
-            ->where('runs.0.id', $newest));
+            ->has('page.runs', TaskRunHistory::RUN_LIMIT)
+            ->where('page.runs.0.id', $newest));
 });
 
 test("each scheduled task shows its newest system run, never a user's", function () {
@@ -83,7 +83,7 @@ test("each scheduled task shows its newest system run, never a user's", function
     $this->actingAs($admin)
         ->get(route('settings.instance.tasks'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('schedule', fn ($schedule) => collect($schedule)->firstWhere('name', 'refresh-catalog')['lastStatus'] === 'success'
+            ->where('page.schedule', fn ($schedule) => collect($schedule)->firstWhere('name', 'refresh-catalog')['lastStatus'] === 'success'
                 && collect($schedule)->firstWhere('name', 'refresh-entities')['lastStatus'] === null));
 });
 
@@ -91,15 +91,15 @@ test('admins get the recurring schedule with next run, others do not', function 
     $this->actingAs(User::factory()->admin()->create())
         ->get(route('settings.instance.tasks'))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('schedule', count(ScheduledTasks::all()))
-            ->where('schedule.0.name', 'refresh-catalog')
-            ->where('schedule.0.label', 'Refresh saved titles')
-            ->where('schedule.0.frequency', 'common.daily')
-            ->has('schedule.0.nextRunAt'));
+            ->has('page.schedule', count(ScheduledTasks::all()))
+            ->where('page.schedule.0.name', 'refresh-catalog')
+            ->where('page.schedule.0.label', 'Refresh saved titles')
+            ->where('page.schedule.0.frequency', 'common.daily')
+            ->has('page.schedule.0.nextRunAt'));
 
     $this->actingAs(User::factory()->create())
         ->get('/settings/tasks')
-        ->assertInertia(fn (Assert $page) => $page->missing('schedule'));
+        ->assertInertia(fn (Assert $page) => $page->where('page.schedule', null));
 });
 
 test('failure runs expose their errors', function () {
@@ -111,8 +111,8 @@ test('failure runs expose their errors', function () {
     $this->actingAs($admin)
         ->get(route('settings.instance.tasks'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('runs.0.status', 'failure')
-            ->where('runs.0.errors', ['disk full']));
+            ->where('page.runs.0.status', 'failure')
+            ->where('page.runs.0.errors', ['disk full']));
 });
 
 test('an admin can run a scheduled task now', function () {
@@ -162,12 +162,43 @@ test('the schedule reports each task last run and status', function () {
     $this->actingAs(User::factory()->admin()->create())
         ->get(route('settings.instance.tasks'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('schedule.0.name', 'refresh-catalog')
-            ->where('schedule.0.lastStatus', 'success')
-            ->has('schedule.0.lastRunAt')
+            ->where('page.schedule.0.name', 'refresh-catalog')
+            ->where('page.schedule.0.lastStatus', 'success')
+            ->has('page.schedule.0.lastRunAt')
             // A task that never ran reports no last run.
-            ->where('schedule.1.lastStatus', null)
-            ->where('schedule.1.lastRunAt', null));
+            ->where('page.schedule.1.lastStatus', null)
+            ->where('page.schedule.1.lastRunAt', null));
+});
+
+test('a scheduled task says since when its run is at work, and a queued one only that it waits', function () {
+    $atWork = TaskRun::queueTask(TaskName::RefreshCatalog->value);
+    $this->travel(5)->minutes();
+    $atWork->markStarted();
+    $startedAt = now()->toIso8601String();
+    $this->travel(5)->minutes();
+    TaskRun::queueTask(TaskName::RefreshEntities->value);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('settings.instance.tasks'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('page.schedule', fn ($schedule) => collect($schedule)->firstWhere('name', TaskName::RefreshCatalog->value)['runningSince'] === $startedAt
+                && collect($schedule)->firstWhere('name', TaskName::RefreshEntities->value)['lastStatus'] === 'pending'
+                && collect($schedule)->firstWhere('name', TaskName::RefreshEntities->value)['runningSince'] === null));
+});
+
+test('the page asked for again brings the schedule to an admin, and only the runs to anyone else', function () {
+    TaskRun::queueTask(TaskName::RefreshCatalog->value)->markStarted();
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->getJson(route('settings.tasks.page'))
+        ->assertOk()
+        ->assertJsonPath('schedule.0.name', TaskName::RefreshCatalog->value)
+        ->assertJsonPath('schedule.0.runningSince', now()->toIso8601String());
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('settings.tasks.page'))
+        ->assertOk()
+        ->assertJsonPath('schedule', null);
 });
 
 test('clearing removes finished runs but keeps in-flight ones', function () {
