@@ -78,15 +78,42 @@ key() {
     docker exec "$name" cat /data/app.key
 }
 
+sql() {
+    docker exec -u www-data "$name" sqlite3 /data/database.sqlite "$1"
+}
+
+snapshots() {
+    docker exec "$name" sh -c "find /data/backups -name 'pre-migrate-*.sqlite' 2>/dev/null | wc -l"
+}
+
+ran=0
 if [ -n "$previous" ]; then
     start "$previous"
     check "$previous"
     kept=$(key)
+    ran=$(sql 'SELECT count(*) FROM migrations')
     docker rm -f "$name" >/dev/null
 fi
 
 start "$image"
 check "$image"
+
+# A snapshot only before migrations that run: one for an upgrade that brings
+# some, none for a fresh database or a restart.
+expected=0
+if [ "$ran" -gt 0 ] && [ "$(sql 'SELECT count(*) FROM migrations')" -gt "$ran" ]; then
+    expected=1
+fi
+if [ "$(snapshots)" != "$expected" ]; then
+    echo "smoke: expected $expected backup(s) before migrating, found $(snapshots)" >&2
+    exit 1
+fi
+docker restart "$name" >/dev/null
+check "$image after a restart"
+if [ "$(snapshots)" != "$expected" ]; then
+    echo "smoke: a restart with nothing to migrate took a backup" >&2
+    exit 1
+fi
 
 # The service worker is written to the web root, beside the build rather than in it,
 # so the image has to copy it on its own.
@@ -111,3 +138,13 @@ if [ -n "$previous" ] && [ "$(key)" != "$kept" ]; then
     echo "smoke: the app key changed across the upgrade" >&2
     exit 1
 fi
+
+# A database a newer image migrated stops the start, and the log says why.
+sql "INSERT INTO migrations (migration, batch) VALUES ('2999_01_01_000000_from_a_newer_build', 999)"
+docker restart "$name" >/dev/null
+if [ "$(docker wait "$name")" != 1 ] || ! docker logs "$name" 2>&1 | grep -q 'newer VideTrack'; then
+    echo "smoke: $image started on a database a newer image migrated" >&2
+    docker logs "$name" >&2
+    exit 1
+fi
+echo "smoke: $image refuses a database a newer image migrated"

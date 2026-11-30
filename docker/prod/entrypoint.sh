@@ -22,25 +22,6 @@ if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
     [ -f "$DB_FILE" ] || touch "$DB_FILE"
     # www-data owns the data volume, whoever created it.
     chown -R www-data:www-data "$(dirname "$DB_FILE")"
-
-    # Online snapshot before migrating: a failed migration under `set -e` kills
-    # the boot, and `restart: unless-stopped` would loop it — a pre-migration
-    # backup gives a clean point to restore from. `.backup` is consistent even
-    # while the queue/scheduler hold the write lock (unlike a plain `cp`). Keep
-    # the five most recent.
-    if [ -s "$DB_FILE" ]; then
-        BACKUP_DIR="$(dirname "$DB_FILE")/backups"
-        mkdir -p "$BACKUP_DIR"
-        SNAPSHOT="$BACKUP_DIR/pre-migrate-$(date +%Y%m%d-%H%M%S).sqlite"
-        if sqlite3 "$DB_FILE" ".backup '$SNAPSHOT'"; then
-            ls -1t "$BACKUP_DIR"/pre-migrate-*.sqlite 2>/dev/null | tail -n +6 | while read -r old; do
-                rm -f "$old"
-            done
-        else
-            echo "entrypoint: pre-migration backup failed; aborting boot" >&2
-            exit 1
-        fi
-    fi
 fi
 
 # The app key encrypts stored tokens and sessions. One the operator gives
@@ -69,7 +50,10 @@ php artisan storage:link --force
 
 chown -R www-data:www-data storage bootstrap/cache
 
-as_app php artisan migrate --force
+# Not a bare `migrate`: a failed migration loops the start through the
+# restart policy, and the command keeps the backup from before the upgrade
+# through every round instead of snapshotting the half-migrated database.
+as_app php artisan vide:database:migrate
 as_app php artisan app:ensure-admin
 
 # Web push signs every message with a key pair: one the operator gives wins,

@@ -43,8 +43,8 @@ docker compose cp videtrack:/data/app.key ./app.key
 docker compose cp videtrack:/data/vapid.json ./vapid.json
 ```
 
-The container also takes a snapshot before every migration on startup and keeps the last five
-in `/data/backups/pre-migrate-*.sqlite`, so a failed migration always has a restore point.
+The container also takes a snapshot when a start has migrations to run and keeps the last five in
+`/data/backups/pre-migrate-*.sqlite`, so a failed upgrade always has a restore point.
 
 Avatars and other user files live on a separate volume, `videtrack-storage`. Include it in your
 backups:
