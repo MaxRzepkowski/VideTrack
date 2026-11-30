@@ -20,8 +20,8 @@ On start the container:
    are kept. A start whose migration fails takes no new one, so the snapshot from before the upgrade
    stays however often the container restarts;
 3. runs the migrations;
-4. rebuilds the library's read model, refreshes the database's query planner statistics and catches
-   up on scheduled work it missed while it was down.
+4. rebuilds the library's read model, refreshes the database's query planner statistics, puts the jobs
+   a stop cut short back in the queue and catches up on scheduled work it missed while it was down.
 
 `docker compose ps` shows `healthy` once the app answers.
 
@@ -38,6 +38,10 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
 
 ## Settings that changed
 
+- **`stop_grace_period: 150s` in `compose.yaml` (optional).** On a stop or an upgrade the queue worker
+  gets two minutes to finish the job in hand, but Docker's own ten seconds end the container first. The
+  line under the `videtrack` service, as in [`deploy/compose.yaml`](../deploy/compose.yaml), gives it
+  that time. Without it nothing is lost: a job cut short runs again at the next start.
 - **`HTTP_USER_AGENT` is now `VIDETRACK_USER_AGENT`.** If you set it in `.env`, rename it. During a
   web request PHP fills `HTTP_USER_AGENT` with the visitor's browser header, so an instance running
   without a cached configuration sent that header to the services it talks to.

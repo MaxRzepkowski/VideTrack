@@ -3,6 +3,7 @@
 namespace App\Jobs\Middleware;
 
 use App\Jobs\Concerns\HandsOverWork;
+use App\Models\TaskRun;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 
@@ -49,6 +50,12 @@ final readonly class OneRunAtATime
         if ($job instanceof HandsOverWork && ($following = $job->handOver()) !== null) {
             dispatch($following);
         }
+    }
+
+    /** The key of a task's runs: one at a time per task and account. */
+    public static function keyOf(TaskRun $run): string
+    {
+        return "{$run->name}:{$run->user_id}";
     }
 
     /** The lock a run under this key holds while it works. */

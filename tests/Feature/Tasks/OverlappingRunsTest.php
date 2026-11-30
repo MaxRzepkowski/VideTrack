@@ -6,25 +6,8 @@ use App\Jobs\Middleware\OneRunAtATime;
 use App\Jobs\RefreshCollections;
 use App\Jobs\RunImport;
 use App\Models\TaskRun;
-use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-
-/**
- * One pass of the worker over the database queue, the way the queue container
- * runs it (its --tries=3 is the default a job without a budget of its own
- * gets).
- */
-function workOnce(): void
-{
-    app('queue.worker')->runNextJob('database', 'default', new WorkerOptions(maxTries: 3));
-}
-
-/** The lock a run of this task holds while it works. */
-function holdTaskLock(object $job, TaskRun $run): void
-{
-    Cache::lock(OneRunAtATime::lockName("{$run->name}:{$run->user_id}"), $job->timeout)->get();
-}
 
 test('a run waiting behind its twin keeps its place however long the twin takes, and then runs', function () {
     // A long task, so its twin's lock outlives more looks than the worker has tries.
