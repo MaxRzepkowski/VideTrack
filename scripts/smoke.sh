@@ -160,7 +160,9 @@ check "$image after a restore of a compressed backup"
 # A database a newer image migrated stops the start, and the log says why.
 sql "INSERT INTO migrations (migration, batch) VALUES ('2999_01_01_000000_from_a_newer_build', 999)"
 docker restart "$name" >/dev/null
-if [ "$(docker wait "$name")" != 1 ] || ! docker logs "$name" 2>&1 | grep -q 'newer VideTrack'; then
+# The whole log first: `grep -q` stops reading at a match, and under pipefail
+# the `docker logs` it cut off would fail the check on a long log.
+if [ "$(docker wait "$name")" != 1 ] || [[ "$(docker logs "$name" 2>&1)" != *'newer VideTrack'* ]]; then
     echo "smoke: $image started on a database a newer image migrated" >&2
     docker logs "$name" >&2
     exit 1
