@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 
 test('the health page answers 200 on the app\'s own layout', function () {
     $this->get('/up')
@@ -24,6 +25,16 @@ test('a failing health listener turns the page into a 500', function () {
         ->assertStatus(500)
         ->assertSee('VideTrack is experiencing problems')
         ->assertDontSee('database gone');
+});
+
+test('the health page turns into a 500 when the database cannot be read', function () {
+    config(['app.debug' => false]);
+
+    Schema::drop(config()->string('database.migrations.table'));
+
+    $this->get('/up')
+        ->assertStatus(500)
+        ->assertSee('VideTrack is experiencing problems');
 });
 
 test('the health page speaks the instance default language', function () {
