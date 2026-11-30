@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Download je kijkgeschiedenis, beoordelingen, favorieten en lijsten',
     'drag_and_drop_your_export_file' => 'Sleep je exportbestand hierheen, of',
     'enter_your_steam_profile_address_or' => 'Vul het adres van je Steam-profiel of je SteamID64 in.',
-    'everything_in_one_file_history_ratings' => 'Alles in één bestand: geschiedenis, rondes, beoordelingen, favorieten, statussen, lijsten en wat je volgt of hebt gedempt. Dit bestand kun je weer in VideTrack importeren.',
+    'everything_in_one_file_history_ratings' => 'Alles in één bestand: geschiedenis, rondes, beoordelingen, favorieten, statussen, lijsten, wat je volgt of hebt gedempt, je instellingen en je profiel. Dit bestand kun je weer in VideTrack importeren.',
     'export_your_game_list_as_csv' => 'Exporteer je gamelijst als CSV op HowLongToBeat.',
     'flat_per_section_files_for_spreadsheet' => 'Platte bestanden per onderdeel, voor spreadsheetprogramma’s.',
     'full_backup_json' => 'Volledige back-up (JSON)',

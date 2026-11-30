@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Accounts\Preferences\UserPreferences;
 use App\Actions\Users\UpdatePreferences;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -23,12 +24,12 @@ class DetectedTimezoneController extends Controller
     public function __invoke(#[CurrentUser] User $viewer, Request $request, UpdatePreferences $preferences): Response
     {
         $request->validate([
-            'detected_timezone' => ['required', 'string', 'timezone:all'],
+            UserPreferences::DETECTED_TIMEZONE => ['required', 'string', 'timezone:all'],
         ]);
 
         // Reporting is not choosing: `timezone` stays untouched, so a user on
         // "Automatic" keeps it, and an explicit preference keeps winning.
-        $preferences->execute($viewer, ['detected_timezone' => $request->string('detected_timezone')->value()]);
+        $preferences->execute($viewer, [UserPreferences::DETECTED_TIMEZONE => $request->string(UserPreferences::DETECTED_TIMEZONE)->value()]);
 
         return response()->noContent();
     }

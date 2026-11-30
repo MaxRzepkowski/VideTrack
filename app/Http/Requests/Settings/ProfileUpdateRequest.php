@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Accounts\ProfileField;
 use App\Accounts\Username;
 use App\Http\Requests\Settings\Concerns\ConfirmsAccount;
 use App\Models\User;
-use App\Support\Locales;
 use App\Support\Payload;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -31,8 +31,8 @@ class ProfileUpdateRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', ...Username::rules(), Rule::unique(User::class)->ignore($viewer->id)],
-            'bio' => ['nullable', 'string', 'max:500'],
-            'is_private' => ['sometimes', 'boolean'],
+            'bio' => ProfileField::Bio->rules(),
+            'is_private' => ['sometimes', ...ProfileField::IsPrivate->rules()],
             // Bounded so decoding it for re-encoding fits the worker's memory.
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
             'remove_avatar' => ['sometimes', 'boolean'],
@@ -44,7 +44,7 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($viewer->id),
             ],
-            'locale' => ['sometimes', 'string', Rule::in(Locales::supported())],
+            'locale' => ['sometimes', ...ProfileField::Locale->rules()],
             // Password resets go to this address: whoever changes it holds the
             // account, so a session left open is not enough.
             ...($this->changesEmail($viewer) ? $this->confirmationRules($viewer, self::CONFIRM_PASSWORD, self::CONFIRM_USERNAME) : []),

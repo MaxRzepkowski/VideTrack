@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => '下载你的观看历史、评分、收藏和列表',
     'drag_and_drop_your_export_file' => '把导出文件拖放到这里，或',
     'enter_your_steam_profile_address_or' => '输入你的 Steam 个人资料地址或 SteamID64。',
-    'everything_in_one_file_history_ratings' => '全部内容在一个文件中：历史记录、观看轮次、评分、收藏、状态、列表，以及你关注或静音的内容。这个文件可以再导入回 VideTrack。',
+    'everything_in_one_file_history_ratings' => '全部内容在一个文件中：历史记录、观看轮次、评分、收藏、状态、列表、你关注或静音的内容，以及你的设置和个人资料。这个文件可以再导入回 VideTrack。',
     'export_your_game_list_as_csv' => '在 HowLongToBeat 上把你的游戏列表导出为 CSV。',
     'flat_per_section_files_for_spreadsheet' => '按部分拆分的扁平文件，适合电子表格工具。',
     'full_backup_json' => '完整备份（JSON）',

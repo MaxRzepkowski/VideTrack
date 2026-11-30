@@ -26,7 +26,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Lade deinen Sehverlauf, deine Bewertungen, Favoriten und Listen herunter',
     'drag_and_drop_your_export_file' => 'Zieh deine Exportdatei hierher oder',
     'enter_your_steam_profile_address_or' => 'Gib die Adresse deines Steam-Profils oder deine SteamID64 ein.',
-    'everything_in_one_file_history_ratings' => 'Alles in einer Datei: Verlauf, Durchgänge, Bewertungen, Favoriten, Status, Listen und was du verfolgst oder stummgeschaltet hast. Diese Datei lässt sich wieder in VideTrack importieren.',
+    'everything_in_one_file_history_ratings' => 'Alles in einer Datei: Verlauf, Durchgänge, Bewertungen, Favoriten, Status, Listen, was du verfolgst oder stummgeschaltet hast, deine Einstellungen und dein Profil. Diese Datei lässt sich wieder in VideTrack importieren.',
     'export_your_game_list_as_csv' => 'Exportiere deine Spieleliste auf HowLongToBeat als CSV.',
     'flat_per_section_files_for_spreadsheet' => 'Einfache Dateien pro Bereich für Tabellenkalkulationen.',
     'full_backup_json' => 'Vollständige Sicherung (JSON)',

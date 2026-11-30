@@ -12,6 +12,8 @@ use App\Actions\Library\BackfillRating;
 use App\Actions\Library\BackfillStatus;
 use App\Actions\Library\CreateList;
 use App\Actions\Library\SetFavorite;
+use App\Actions\Users\BackfillPreference;
+use App\Actions\Users\BackfillProfileField;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorPages;
 use App\Catalog\Creators\CreatorRef;
@@ -35,6 +37,8 @@ use App\Integrations\Import\Rows\ImportRow;
 use App\Integrations\Import\Rows\ListRow;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\PersonListRow;
+use App\Integrations\Import\Rows\PreferenceRow;
+use App\Integrations\Import\Rows\ProfileRow;
 use App\Integrations\Import\Rows\SkipRow;
 use App\Library\BackfillBatch;
 use App\Library\Data\ListTarget;
@@ -81,6 +85,8 @@ final readonly class ImportRunner
         private CreateList $createList,
         private BackfillFollow $follow,
         private BackfillCreatorFollow $creatorFollow,
+        private BackfillProfileField $profile,
+        private BackfillPreference $preference,
         private LibraryProjector $projector,
     ) {}
 
@@ -142,6 +148,8 @@ final readonly class ImportRunner
             $row instanceof MediaRow => $this->media($run, $row),
             $row instanceof EpisodeRunRow => $this->episodes($run, $row),
             $row instanceof CreatorFollowRow => $this->creatorFollow($run, $row),
+            $row instanceof ProfileRow => $run->wrote('settings', $this->profile->execute($run->user, $row->field, $row->value)),
+            $row instanceof PreferenceRow => $run->wrote('settings', $this->preference->execute($run->user, $row->key, $row->value)),
             default => throw new LogicException('An import row of a kind the runner does not know: '.$row::class),
         };
     }

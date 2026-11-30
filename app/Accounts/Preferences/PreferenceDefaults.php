@@ -23,7 +23,7 @@ final class PreferenceDefaults
         // null = automatic: the browser's timezone.
         'timezone' => null,
         // What "automatic" resolved to in the browser, for work done in a queue.
-        'detected_timezone' => null,
+        UserPreferences::DETECTED_TIMEZONE => null,
         'time_format' => TimeFormat::Auto,
         'week_start' => WeekStart::Auto,
         // null = automatic: the country of the UI language.
