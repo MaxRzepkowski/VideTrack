@@ -56,10 +56,21 @@ docker run --rm -v videtrack_videtrack-storage:/s -v "$PWD":/b alpine \
 
 ## Restore
 
-Stop the container without removing it, swap the database file and start again:
+Stop the instance, put the backup on the volume and restore it with VideTrack's own command, then
+start again:
 
 ```sh
-docker compose stop
-docker compose cp ./backup.sqlite videtrack:/data/database.sqlite
-docker compose start
+docker compose stop videtrack
+docker compose cp ./backup.sqlite videtrack:/data/backups/backup.sqlite
+docker compose run --rm videtrack php artisan vide:backup:restore backup.sqlite
+docker compose start videtrack
 ```
+
+The command takes a file in `/data/backups` by its name, or any path in the container. It checks the
+backup first and refuses one that is damaged or is not a VideTrack database. The database it replaces
+is not deleted: it goes to `/data/backups/pre-restore-<time>.sqlite`, so a restore is undone the same
+way.
+
+Do not copy a backup over `/data/database.sqlite` by hand. After a hard stop, the database's
+write-ahead log (`database.sqlite-wal`) stays beside it, and SQLite would play the old log into the
+restored file. The command moves the log aside together with the database it belongs to.

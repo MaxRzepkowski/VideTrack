@@ -139,6 +139,15 @@ if [ -n "$previous" ] && [ "$(key)" != "$kept" ]; then
     exit 1
 fi
 
+# A restore after a hard stop: the change made after the backup stays in the
+# write-ahead log the kill leaves behind, and must not come back with it.
+sql ".backup '/data/backups/smoke.sqlite'"
+sql 'UPDATE users SET password = NULL'
+docker kill "$name" >/dev/null
+docker run --rm -v "$volume:/data" "$image" php artisan vide:backup:restore smoke.sqlite
+docker start "$name" >/dev/null
+check "$image after a restore"
+
 # A database a newer image migrated stops the start, and the log says why.
 sql "INSERT INTO migrations (migration, batch) VALUES ('2999_01_01_000000_from_a_newer_build', 999)"
 docker restart "$name" >/dev/null

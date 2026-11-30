@@ -18,7 +18,9 @@ as_app() {
 
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
     DB_FILE="${DB_DATABASE:-/data/database.sqlite}"
-    mkdir -p "$(dirname "$DB_FILE")"
+    # The backups directory too: the operator's backups and restores use it
+    # before any upgrade has made it.
+    mkdir -p "$(dirname "$DB_FILE")/backups"
     [ -f "$DB_FILE" ] || touch "$DB_FILE"
     # www-data owns the data volume, whoever created it.
     chown -R www-data:www-data "$(dirname "$DB_FILE")"
