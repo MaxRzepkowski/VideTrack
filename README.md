@@ -33,6 +33,7 @@ tells you when the next episode or release is out, and keeps all of it on your o
 - 📥 Import from Trakt, Letterboxd, TV Time, Simkl, IMDb, Goodreads, StoryGraph, MyAnimeList, AniList, Kitsu, Steam and more.
 - 📡 Log what you watch automatically from Plex, Jellyfin, Emby, Tautulli or Nuvio.
 - 📤 Export everything as a backup, as CSV, or as files for IMDb, Letterboxd, Goodreads and MyAnimeList.
+- 💾 Get a backup of the whole instance and of every account each night, kept for weeks and checked before it counts.
 - 📱 Install it as an app on your phone or computer.
 - 🤖 Ask an AI assistant what to watch next or what comes out this week, and let it tick off what you watched ([MCP](docs/api.md#mcp-server-for-ai-assistants)).
 - 👥 Give everyone at home their own account.

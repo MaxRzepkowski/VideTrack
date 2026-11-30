@@ -6,6 +6,8 @@ return [
     'skip_backup_setting_incomplete' => ':label: brak nazwy albo wartości ustawienia.',
     'skip_backup_setting_not_taken' => ':label: ustawienie, którego ta instancja nie przyjmuje.',
     'run_settings_restored' => 'Przywrócone ustawienia: :count.',
+    'the_instance_backs_your_account_up' => 'Instancja kopiuje też Twoje konto co noc; ostatnia kopia jest z :time.',
+    'download_the_nightly_copy' => 'Pobierz nocną kopię',
     'backup_statuses' => 'Statusy',
     'backup_cycles' => 'Podejścia',
     'backup_follows' => 'Śledzone i wyciszone',

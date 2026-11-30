@@ -45,3 +45,10 @@ test('the newest backup of each of the last weeks stays beside the days', functi
 test('nothing made, nothing kept', function () {
     expect((new Retention(daily: 7, weekly: 4))->kept([]))->toBe([]);
 });
+
+test('the kept backups reach back as far as the longer of the days and the weeks', function () {
+    $now = CarbonImmutable::parse('2026-11-30 03:00');
+
+    expect((new Retention(daily: 7, weekly: 4))->horizon($now)->toDateString())->toBe('2026-11-02')
+        ->and((new Retention(daily: 10, weekly: 0))->horizon($now)->toDateString())->toBe('2026-11-16');
+});

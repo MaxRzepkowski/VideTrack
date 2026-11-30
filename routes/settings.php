@@ -107,6 +107,7 @@ Route::middleware(['auth', 'throttle:web'])->name('settings.')->group(function (
     Route::delete('settings/connections/{connection}', [ConnectionController::class, 'destroy'])->name('connections.destroy');
 
     Route::get('settings/export', [ExportController::class, 'index'])->name('export.index');
+    Route::get('settings/export/nightly-backup', [ExportController::class, 'nightlyBackup'])->middleware('throttle:library-heavy')->name('export.nightly-backup');
     Route::get('settings/export/{format}', [ExportController::class, 'download'])->middleware('throttle:library-heavy')->name('export.download');
 
     Route::get('settings/api', [ApiTokenController::class, 'index'])->name('api-tokens.index');

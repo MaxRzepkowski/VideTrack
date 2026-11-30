@@ -7,6 +7,8 @@ use App\Integrations\Export\Data\ExportDownload;
 use App\Integrations\Export\DependsOnService;
 use App\Integrations\Export\ExportFormatRegistry;
 use App\Models\User;
+use App\Support\Database\Backups;
+use App\Tasks\Backups\AccountBackups;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,11 +20,27 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ExportController extends Controller
 {
-    public function index(ExportFormatRegistry $formats): Response
+    public function index(#[CurrentUser] User $viewer, ExportFormatRegistry $formats, AccountBackups $backups): Response
     {
         return Inertia::render('settings/Export', [
             'formats' => array_map(ExportDownload::of(...), $formats->all()),
+            'nightlyBackupAt' => $backups->newestMadeAt($viewer)?->toIso8601String(),
         ]);
+    }
+
+    /**
+     * The account's newest nightly backup, unpacked: the same file as the
+     * backup download, as it stood that night.
+     */
+    public function nightlyBackup(#[CurrentUser] User $viewer, AccountBackups $backups): StreamedResponse
+    {
+        [$backup, $madeAt] = $backups->newest($viewer) ?? abort(404);
+
+        return response()->streamDownload(
+            fn () => Backups::stream("compress.zlib://{$backup}", 'php://output'),
+            'videtrack-'.$viewer->username.'-'.$madeAt->format('Y-m-d').'.json',
+            ['Content-Type' => 'application/json'],
+        );
     }
 
     /**

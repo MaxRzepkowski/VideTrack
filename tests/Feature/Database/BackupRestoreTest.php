@@ -199,7 +199,8 @@ test('a nightly backup unpacked by hand restores without the manifest of the com
 test('the command finds a nightly backup by its name and says what its manifest holds', function () {
     databaseFile($this->database, 'today');
     $backup = nightlyBackup($this->volume, CarbonImmutable::parse('2026-10-09 03:00:00'), accounts: 3);
-    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
+    // Beside the database, where an instance keeps them unless the operator points them elsewhere.
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database], 'tracker.backups.directory' => null]);
 
     $this->artisan('vide:backup:restore', ['backup' => basename($backup), '--database' => 'instance'])
         ->expectsOutput('The backup was made at 2026-10-09 03:00:00 by VideTrack 0.6.0, with 3 accounts.')

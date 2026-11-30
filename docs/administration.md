@@ -27,7 +27,7 @@ seconds, and needs free disk space of about twice the database meanwhile.
 
 ## Backup
 
-Every night at 3:00 the instance backs its database up by itself: a consistent copy of the whole
+Every night at 3:00 the instance backs itself up: a consistent copy of the whole
 SQLite file, compressed, in `/data/backups/database/videtrack-<date>-<time>.sqlite.gz`, with a
 manifest beside it (`.manifest.json`: the version that wrote it, its last migration, the number of
 accounts and the copy's SHA-256, which a restore checks). A copy is written whole under a temporary
@@ -35,6 +35,21 @@ name and checked by SQLite before it takes its own; the oldest go only after it,
 loses none of the nights before. A night without free room for the copy is skipped rather than
 filling the disk. What stays: the newest copy of each of the last 7 days and of each of the last 4
 weeks. With a backup every night, at most a day's work is lost.
+
+The same night, each account gets a backup of its own: the file **Settings → Export data** downloads
+as the full backup (history, lists, ratings, what it follows, its settings and profile), compressed, in
+`/data/backups/accounts/<id>-<time the account was made>/videtrack-<date>-<time>.json.gz`, kept the
+same way. Its owner downloads the newest from the same page. It holds no password, address, token or
+notification channel, and an account that is deleted takes its backups with it. The backups of an
+account a restored database no longer knows stay until the oldest backup kept would be older, about
+four weeks, then go.
+
+The two serve different mishaps. A lost or damaged database, or a failed disk, needs the database
+backup and a restore of the whole instance (below). One account's mistake (a list deleted, a wrong
+import) needs only that account's backup: its owner imports it on **Settings → Import** on the
+running instance, which puts back what is missing and leaves what the account holds as it is. The
+catalog is already there, so nothing is fetched again. An administrator restoring an account for its
+owner unpacks the file first (`gunzip -k`) and imports it while signed in as that account.
 
 **Settings → Instance → Maintenance** shows the last backup, the directory and its free space, and
 whether the backups lie on the same disk as the database. A copy older than two days, a skipped night
