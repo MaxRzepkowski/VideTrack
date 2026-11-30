@@ -13,6 +13,7 @@ enum MaintenanceWindow: string
 {
     case Frequent = 'frequent';
     case Nightly = 'nightly';
+    case Backup = 'backup';
     case Weekly = 'weekly';
 
     public function cron(): string
@@ -23,6 +24,11 @@ enum MaintenanceWindow: string
             self::Frequent => '7-59/15 * * * *',
             // Clear of the night's catalog work.
             self::Nightly => '30 2 * * *',
+            // After the night's clean-up and, on Sundays, the compacting (2:00),
+            // so the copy is of a tidy file; before the catalog refresh (4:00).
+            // A queued run of its own, with its own time limit: a large database
+            // takes none of the time the night's other checks have.
+            self::Backup => '0 3 * * *',
             self::Weekly => '0 2 * * 0',
         };
     }
@@ -32,7 +38,7 @@ enum MaintenanceWindow: string
     {
         return match ($this) {
             self::Frequent => 'tasks.every_15_minutes',
-            self::Nightly => 'common.daily',
+            self::Nightly, self::Backup => 'common.daily',
             self::Weekly => 'tasks.weekly',
         };
     }

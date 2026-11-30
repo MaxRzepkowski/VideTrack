@@ -20,7 +20,7 @@ services:
       # Without a proxy (a home network), use "8080:80" instead.
       - "127.0.0.1:8080:80"
     volumes:
-      # The database, its pre-upgrade backups and the generated app key.
+      # The database, its backups and the generated app key.
       - videtrack-data:/data
       # Uploaded avatars, exports and caches.
       - videtrack-storage:/app/storage

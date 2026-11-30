@@ -35,11 +35,15 @@ final readonly class CheckLine
      * A row of a check's table whose state, in a word, is all there is to
      * say about it: the state stands for the line too.
      *
+     * A row the admin has to act on also says itself in a sentence, which
+     * the overview shows away from the table.
+     *
      * @param  string  $label  a translation key: what the row is about
+     * @param  list<TaskLine>  $details
      */
-    public static function row(string $subject, string $label, TaskLine $state, CheckLevel $level = CheckLevel::Ok): self
+    public static function row(string $subject, string $label, TaskLine $state, CheckLevel $level = CheckLevel::Ok, ?TaskLine $sentence = null, array $details = []): self
     {
-        return new self($level, $state, subject: $subject, label: new TaskLine($label), state: $state);
+        return new self($level, $sentence ?? $state, $details, subject: $subject, label: new TaskLine($label), state: $state);
     }
 
     /** The line as it was kept; one that is not a line reads as nothing. */

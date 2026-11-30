@@ -1,10 +1,19 @@
 <?php
 
+use App\Enums\TaskRunStatus;
+use App\Models\MaintenanceCheckState;
+use App\Models\NotificationChannel;
+use App\Models\TaskRun;
+use App\Models\User;
+use App\Support\Database\BackupManifest;
 use App\Support\Database\Backups;
 use App\Support\Database\RestoreRefused;
+use App\Tasks\TaskName;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->volume = scratchDirectory('volume');
@@ -128,4 +137,138 @@ test('the command restores nothing from a backup it cannot use', function () {
     $this->artisan('vide:backup:restore', ['backup' => 'missing.sqlite', '--database' => 'instance'])
         ->expectsOutput('Nothing was restored. There is no backup missing.sqlite.')
         ->assertExitCode(Command::FAILURE);
+});
+
+/** A database of yesterday compressed as a nightly backup is, with its manifest. */
+function nightlyBackup(string $volume, CarbonImmutable $madeAt, int $accounts = 1): string
+{
+    databaseFile("{$volume}/yesterday.sqlite", 'yesterday');
+    $backup = "{$volume}/backups/database/videtrack-{$madeAt->format('Ymd-His')}.sqlite.gz";
+    File::ensureDirectoryExists(dirname($backup));
+    Backups::stream("{$volume}/yesterday.sqlite", "compress.zlib://{$backup}");
+    File::put(BackupManifest::pathFor($backup), (string) json_encode((new BackupManifest('0.6.0', null, $madeAt, $accounts, (string) hash_file('sha256', $backup)))->toArray()));
+
+    return $backup;
+}
+
+test('a compressed backup is unpacked on the way, once it matches the checksum its manifest keeps', function () {
+    databaseFile($this->database, 'today');
+    $backup = nightlyBackup($this->volume, now()->toImmutable());
+
+    $this->backups->restore($backup, $this->database);
+
+    expect(markOf($this->database))->toBe('yesterday');
+
+    File::append($backup, 'a byte the disk flipped');
+    $this->travel(1)->second();
+
+    expect(fn () => $this->backups->restore($backup, $this->database))->toThrow(RestoreRefused::class, 'does not match the checksum')
+        ->and(markOf($this->database))->toBe('yesterday');
+});
+
+test('a compressed backup cut short is refused', function () {
+    databaseFile($this->database, 'today');
+    $backup = nightlyBackup($this->volume, now()->toImmutable());
+    File::delete(BackupManifest::pathFor($backup));
+    File::put($backup, substr(File::get($backup), 0, (int) (File::size($backup) / 2)));
+
+    expect(fn () => $this->backups->restore($backup, $this->database))->toThrow(RestoreRefused::class)
+        ->and(markOf($this->database))->toBe('today');
+});
+
+test('a backup whose manifest cannot be read is refused', function () {
+    databaseFile($this->database, 'today');
+    $backup = nightlyBackup($this->volume, now()->toImmutable());
+    File::put(BackupManifest::pathFor($backup), '{"format": "videtrack-database-backup"');
+
+    expect(fn () => $this->backups->restore($backup, $this->database))->toThrow(RestoreRefused::class, 'manifest cannot be read')
+        ->and(markOf($this->database))->toBe('today');
+});
+
+test('a nightly backup unpacked by hand restores without the manifest of the compressed file', function () {
+    databaseFile($this->database, 'today');
+    $backup = nightlyBackup($this->volume, now()->toImmutable());
+    $unpacked = substr($backup, 0, -strlen('.gz'));
+    Backups::stream("compress.zlib://{$backup}", $unpacked);
+
+    $this->backups->restore($unpacked, $this->database);
+
+    expect(markOf($this->database))->toBe('yesterday');
+});
+
+test('the command finds a nightly backup by its name and says what its manifest holds', function () {
+    databaseFile($this->database, 'today');
+    $backup = nightlyBackup($this->volume, CarbonImmutable::parse('2026-10-09 03:00:00'), accounts: 3);
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
+
+    $this->artisan('vide:backup:restore', ['backup' => basename($backup), '--database' => 'instance'])
+        ->expectsOutput('The backup was made at 2026-10-09 03:00:00 by VideTrack 0.6.0, with 3 accounts.')
+        ->assertSuccessful();
+
+    expect(markOf($this->database))->toBe('yesterday');
+});
+
+/** A database file with the tables a restore tidies, as the test database's migrations made them. */
+function tidiedTables(string $connection): void
+{
+    $tables = ['users', 'lists', 'jobs', 'task_runs', 'maintenance_checks', 'notifications', 'notification_channels', 'migrations'];
+
+    foreach (DB::table('sqlite_master')->whereIn('tbl_name', $tables)->whereNotNull('sql')->pluck('sql') as $sql) {
+        DB::connection($connection)->statement((string) $sql);
+    }
+}
+
+function sentNotification(User $user, string $key): void
+{
+    DB::connection('instance')->table('notifications')->insert([
+        'id' => (string) Str::uuid(), 'type' => 'media-event', 'dedup_key' => $key, 'notifiable_type' => $user->getMorphClass(),
+        'notifiable_id' => $user->id, 'data' => '{}', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+test('a restored database drops the work its queue held, ends the runs it showed at work and keeps what went out since', function () {
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database], 'queue.default' => 'database']);
+    touch($this->database);
+    tidiedTables('instance');
+
+    $user = User::factory()->connection('instance')->create();
+    $channel = NotificationChannel::factory()->connection('instance')->for($user)->create(['digest_sent_at' => '2026-10-09 08:00:00']);
+    DB::connection('instance')->table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => 0, 'created_at' => 0]);
+    TaskRun::on('instance')->create(['name' => TaskName::RefreshCatalog->value, 'status' => TaskRunStatus::Started, 'queued_at' => now()]);
+    MaintenanceCheckState::factory()->connection('instance')->create(['code' => 'backups', 'status' => TaskRunStatus::Started, 'run_id' => (string) Str::uuid()]);
+    DB::connection('instance')->statement('VACUUM INTO ?', ["{$this->volume}/backups/last-night.sqlite"]);
+
+    // After the backup: a notification went out, the digest too, and an account came that the backup does not hold.
+    sentNotification($user, 'premiere:movie:603');
+    $channel->update(['digest_sent_at' => '2026-10-10 08:00:00']);
+    sentNotification(User::factory()->connection('instance')->create(), 'premiere:movie:604');
+    DB::purge('instance');
+
+    $this->artisan('vide:backup:restore', ['backup' => 'last-night.sqlite', '--database' => 'instance'])
+        ->expectsOutput('Dropped 1 queued jobs the backup held.')
+        ->expectsOutput('Ended 2 runs the backup showed at work.')
+        ->expectsOutput('Carried over 1 notifications sent after the backup, so none goes out twice.')
+        ->assertSuccessful();
+
+    $restored = DB::connection('instance');
+    expect($restored->table('jobs')->count())->toBe(0)
+        ->and($restored->table('task_runs')->value('status'))->toBe(TaskRunStatus::Failure->value)
+        ->and($restored->table('task_runs')->value('summary'))->toBe(__('tasks.run_cut_off_by_restore'))
+        ->and(MaintenanceCheckState::on('instance')->count())->toBe(0)
+        ->and($restored->table('notifications')->pluck('dedup_key')->all())->toBe(['premiere:movie:603'])
+        ->and($restored->table('notification_channels')->value('digest_sent_at'))->toBe('2026-10-10 08:00:00');
+});
+
+test('a replaced database that cannot be read leaves nothing to carry over, and the operator hears so', function () {
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
+    touch($this->database);
+    tidiedTables('instance');
+    DB::connection('instance')->statement('VACUUM INTO ?', ["{$this->volume}/backups/last-night.sqlite"]);
+    DB::purge('instance');
+    File::put($this->database, 'what a failing disk left');
+
+    $this->artisan('vide:backup:restore', ['backup' => 'last-night.sqlite', '--database' => 'instance'])
+        ->expectsOutput('The restored database was not tidied up: its queue may run work from the time of the backup, and notifications sent since may go out again.')
+        ->expectsOutput('The database is restored; start VideTrack again.')
+        ->assertSuccessful();
 });

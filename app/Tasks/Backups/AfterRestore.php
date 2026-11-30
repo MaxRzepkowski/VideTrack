@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Tasks\Backups;
+
+use App\Enums\TaskRunStatus;
+use App\Models\MaintenanceCheckState;
+use App\Models\TaskRun;
+use App\Models\User;
+use App\Support\Numbers;
+use Illuminate\Database\Connection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What a database put back from a backup needs before the instance starts on
+ * it. The work its queue held when the backup was made is dropped: it belongs
+ * to a moment that has passed (an import of a file long gone, the backup run
+ * itself). The task runs it shows at work end as cut off, and the checks at
+ * work go back to unchecked, so the start runs them again. And what the
+ * replaced database knows went out (notifications and the channels' digests)
+ * is carried over, so the instance does not send it again.
+ */
+final readonly class AfterRestore
+{
+    private const AT_WORK = [TaskRunStatus::Pending->value, TaskRunStatus::Started->value];
+
+    /**
+     * @param  string  $connection  the connection that opens the restored file
+     * @param  ?string  $replaced  the database the restore set aside; none when there was none
+     * @return list<string> what was done, for the operator
+     */
+    public function settle(string $connection, ?string $replaced): array
+    {
+        $database = DB::connection($connection);
+        $said = [];
+
+        $dropped = $this->dropQueuedWork($database);
+        $ended = $this->endRunsAtWork($connection, $database);
+        $carried = $replaced === null ? 0 : $this->carryOverWhatWasSent($database, $replaced);
+
+        if ($dropped > 0) {
+            $said[] = "Dropped {$dropped} queued jobs the backup held.";
+        }
+
+        if ($ended > 0) {
+            $said[] = "Ended {$ended} runs the backup showed at work.";
+        }
+
+        if ($carried > 0) {
+            $said[] = "Carried over {$carried} notifications sent after the backup, so none goes out twice.";
+        }
+
+        return $said;
+    }
+
+    private function dropQueuedWork(Connection $database): int
+    {
+        $queue = config()->string('queue.default');
+        $table = config("queue.connections.{$queue}.table");
+
+        if (config("queue.connections.{$queue}.driver") !== 'database' || ! is_string($table) || ! $database->getSchemaBuilder()->hasTable($table)) {
+            return 0;
+        }
+
+        return $database->table($table)->delete();
+    }
+
+    private function endRunsAtWork(string $connection, Connection $database): int
+    {
+        $schema = $database->getSchemaBuilder();
+        $ended = 0;
+
+        if ($schema->hasTable((new TaskRun)->getTable())) {
+            $ended += TaskRun::on($connection)->whereIn('status', self::AT_WORK)->update([
+                'status' => TaskRunStatus::Failure->value,
+                'summary' => __('tasks.run_cut_off_by_restore'),
+                'finished_at' => now(),
+            ]);
+        }
+
+        // Not a failure of the check: it was cut off, and the start's catch-up runs it again.
+        if ($schema->hasTable((new MaintenanceCheckState)->getTable())) {
+            $ended += Numbers::int(MaintenanceCheckState::on($connection)->whereIn('status', self::AT_WORK)->delete()) ?? 0;
+        }
+
+        return $ended;
+    }
+
+    /**
+     * Only for an account that is the same one in both databases: an id the
+     * replaced database gave to an account made after the backup belongs to
+     * nobody here, or to someone else. A replaced database that cannot be
+     * read (a failed disk) has nothing to carry over: the query fails, and
+     * the operator hears so.
+     */
+    private function carryOverWhatWasSent(Connection $database, string $replaced): int
+    {
+        $schema = $database->getSchemaBuilder();
+
+        if (! $schema->hasTable('notifications') || ! $schema->hasTable('notification_channels')) {
+            return 0;
+        }
+
+        $database->statement('ATTACH DATABASE ? AS replaced', [$replaced]);
+
+        try {
+            $sameAccount = 'JOIN users u ON u.id = %s JOIN replaced.users r ON r.id = u.id AND r.created_at IS u.created_at';
+
+            $carried = $database->affectingStatement(
+                'INSERT OR IGNORE INTO notifications (id, type, dedup_key, notifiable_type, notifiable_id, data, read_at, created_at, updated_at) '
+                .'SELECT n.id, n.type, n.dedup_key, n.notifiable_type, n.notifiable_id, n.data, n.read_at, n.created_at, n.updated_at '
+                .'FROM replaced.notifications n '.sprintf($sameAccount, 'n.notifiable_id').' WHERE n.notifiable_type = ?',
+                [(new User)->getMorphClass()],
+            );
+
+            $database->update(
+                'UPDATE notification_channels SET digest_sent_at = ('
+                .'SELECT c.digest_sent_at FROM replaced.notification_channels c WHERE c.id = notification_channels.id) '
+                .'WHERE id IN (SELECT c.id FROM replaced.notification_channels c '.sprintf($sameAccount, 'c.user_id')
+                .' JOIN notification_channels here ON here.id = c.id AND here.user_id = c.user_id '
+                .'WHERE c.digest_sent_at > COALESCE(here.digest_sent_at, \'\'))',
+            );
+        } finally {
+            $database->statement('DETACH DATABASE replaced');
+        }
+
+        return $carried;
+    }
+}

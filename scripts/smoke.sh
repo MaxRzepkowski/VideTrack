@@ -148,6 +148,15 @@ docker run --rm -v "$volume:/data" "$image" php artisan vide:backup:restore smok
 docker start "$name" >/dev/null
 check "$image after a restore"
 
+# A nightly backup is compressed: the restore unpacks it on the way.
+sql ".backup '/data/backups/smoke-compressed.sqlite'"
+docker exec -u www-data "$name" gzip /data/backups/smoke-compressed.sqlite
+sql 'UPDATE users SET password = NULL'
+docker stop "$name" >/dev/null
+docker run --rm -v "$volume:/data" "$image" php artisan vide:backup:restore smoke-compressed.sqlite.gz
+docker start "$name" >/dev/null
+check "$image after a restore of a compressed backup"
+
 # A database a newer image migrated stops the start, and the log says why.
 sql "INSERT INTO migrations (migration, batch) VALUES ('2999_01_01_000000_from_a_newer_build', 999)"
 docker restart "$name" >/dev/null

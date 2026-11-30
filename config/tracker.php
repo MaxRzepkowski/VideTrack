@@ -545,6 +545,19 @@ return [
         'compact_from_megabytes' => 50,
     ],
 
+    // The nightly backup of the whole database, compressed. A directory of the
+    // operator's choosing can sit on another disk; left empty, the backups go
+    // beside the database. How many stay: the newest of each of the last days,
+    // and of each of the last weeks.
+    'backups' => [
+        'enabled' => filter_var(env('BACKUPS_ENABLED', true), FILTER_VALIDATE_BOOL),
+        'directory' => env('BACKUPS_DIRECTORY') ?: null,
+        'keep_daily' => 7,
+        'keep_weekly' => 4,
+        // Past this, a backup is missing a night it should not, and the admin hears of it.
+        'overdue_after_hours' => 48,
+    ],
+
     // Showcases and shows of a medium (Summer Game Fest, a Nintendo Direct).
     'events' => [
         // How long a show counts as on the air where its provider names no

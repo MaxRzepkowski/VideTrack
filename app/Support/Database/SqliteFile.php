@@ -20,6 +20,9 @@ final readonly class SqliteFile
      */
     public const OPTIMIZE_EVERY_TABLE = 'PRAGMA optimize=0x10002';
 
+    /** A copy of the database holds every account's data: only the instance's own user reads it. */
+    public const OWNER_ONLY = 0600;
+
     private function __construct(private Connection $database, private string $path) {}
 
     /** The file behind the connection; none for another engine or a database in memory. */
@@ -52,14 +55,6 @@ final readonly class SqliteFile
         return $this->path;
     }
 
-    /** Free space on the disk that holds the file; none when the system will not say. */
-    public function diskFreeBytes(): ?int
-    {
-        $free = disk_free_space(dirname($this->path));
-
-        return $free === false ? null : (int) $free;
-    }
-
     private function pragma(string $name): int
     {
         return Numbers::int($this->database->scalar("PRAGMA {$name}"))
@@ -69,6 +64,63 @@ final readonly class SqliteFile
     public function optimize(): void
     {
         $this->database->statement(self::OPTIMIZE_EVERY_TABLE);
+    }
+
+    /**
+     * A compressed copy of the database, put under its name whole or not at
+     * all: read as one transaction (`VACUUM INTO`, so a write in the log is in
+     * or out whole), checked by SQLite before it is compressed, read back
+     * after, and readable by the instance's user alone. Answers the SHA-256 of
+     * the compressed file.
+     *
+     * @throws BackupFailed
+     */
+    public function compressedCopy(string $target): string
+    {
+        $raw = "{$target}.sqlite.part";
+        $packed = "{$target}.part";
+
+        try {
+            File::delete([$raw, $packed]);
+            $this->database->statement('VACUUM INTO ?', [$raw]);
+            self::sound($raw);
+            Backups::stream($raw, "compress.zlib://{$packed}");
+
+            // A gzip stream cut short still reads as far as it goes: only the whole of it unpacks to the same bytes.
+            if (self::sha256($raw) !== self::sha256("compress.zlib://{$packed}")) {
+                throw new BackupFailed('The compressed copy does not unpack to the database it was made from.');
+            }
+
+            chmod($packed, self::OWNER_ONLY);
+            $sha256 = self::sha256($packed);
+            File::move($packed, $target);
+
+            return $sha256;
+        } finally {
+            File::delete([$raw, $packed]);
+        }
+    }
+
+    /** The connection the file belongs to. */
+    public function connection(): Connection
+    {
+        return $this->database;
+    }
+
+    /** @throws BackupFailed */
+    private static function sound(string $copy): void
+    {
+        try {
+            Backups::verify($copy);
+        } catch (RestoreRefused $e) {
+            throw new BackupFailed("The copy of the database is not sound: {$e->reason()}");
+        }
+    }
+
+    /** @throws BackupFailed */
+    private static function sha256(string $file): string
+    {
+        return hash_file('sha256', $file) ?: throw new BackupFailed('A copy of the database could not be read back.');
     }
 
     /**
