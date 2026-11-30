@@ -18,6 +18,11 @@ docker compose logs -f      # what the container says
 docker compose ps           # "healthy" once the app answers
 ```
 
+The container's health check, and any outside monitor you point at it, reads `/up`: 200 while the app
+answers and can read its database, 500 when it cannot. The queue, the scheduler and the services the
+instance asks are left out of it, so a service that is down does not mark the instance down; what
+needs you there is listed under Settings → Instance and on the admin's home page.
+
 The `videtrack-data` volume holds the database, its nightly and pre-upgrade backups and the generated
 app key and web push keys;
 `videtrack-storage` holds avatars, exports and caches.
