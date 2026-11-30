@@ -69,7 +69,7 @@ class TaskRun extends Model
     {
         $query->whereNull('user_id')
             ->where('name', $task->value)
-            ->whereIn('status', [TaskRunStatus::Pending, TaskRunStatus::Started]);
+            ->whereIn('status', TaskRunStatus::open());
     }
 
     public static function queueTask(string $name, ?int $userId = null): self
@@ -124,6 +124,21 @@ class TaskRun extends Model
         if (! $this->status->isFinished()) {
             $this->finish(TaskRunStatus::Failure, $summary, [], []);
         }
+    }
+
+    /**
+     * Ends the open runs among $runs as failures, all with one summary; a run
+     * that reported its end already keeps it. Answers how many it ended.
+     *
+     * @param  Builder<TaskRun>  $runs
+     */
+    public static function failOpen(Builder $runs, string $summary): int
+    {
+        return $runs->whereIn('status', TaskRunStatus::open())->update([
+            'status' => TaskRunStatus::Failure->value,
+            'summary' => $summary,
+            'finished_at' => now(),
+        ]);
     }
 
     /**

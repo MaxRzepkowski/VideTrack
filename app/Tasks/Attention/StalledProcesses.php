@@ -11,9 +11,8 @@ use App\Tasks\Data\WordedLine;
 use App\Tasks\Liveness\BeatingProcess;
 use App\Tasks\Liveness\Heartbeat;
 use App\Tasks\Maintenance\CheckLevel;
+use App\Tasks\QueuedJobs;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The scheduler or the worker gone quiet, read from the signs they leave, so
@@ -70,7 +69,7 @@ final readonly class StalledProcesses implements AttentionSource
     /** A job ready to run that nobody took for longer than a working worker would leave it. */
     private function jobWaiting(): bool
     {
-        return $this->jobs()?->whereNull('reserved_at')->where('available_at', '<=', now()->subSeconds(self::WORKER_QUIET_SECONDS)->getTimestamp())->exists() ?? false;
+        return QueuedJobs::query()?->whereNull('reserved_at')->where('available_at', '<=', now()->subSeconds(self::WORKER_QUIET_SECONDS)->getTimestamp())->exists() ?? false;
     }
 
     /**
@@ -80,12 +79,6 @@ final readonly class StalledProcesses implements AttentionSource
      */
     private function jobAtWork(): bool
     {
-        return $this->jobs()?->where('reserved_at', '>=', now()->subSeconds(config()->integer('queue.connections.database.retry_after'))->getTimestamp())->exists() ?? false;
-    }
-
-    /** The queue's jobs where they can be read: only a database queue keeps them in a table. */
-    private function jobs(): ?Builder
-    {
-        return config('queue.default') === 'database' ? DB::table(config()->string('queue.connections.database.table')) : null;
+        return QueuedJobs::query()?->where('reserved_at', '>=', now()->subSeconds(QueuedJobs::retryAfterSeconds())->getTimestamp())->exists() ?? false;
     }
 }

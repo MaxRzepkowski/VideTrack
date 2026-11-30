@@ -7,6 +7,7 @@ use App\Models\MaintenanceCheckState;
 use App\Models\TaskRun;
 use App\Models\User;
 use App\Support\Numbers;
+use App\Tasks\QueuedJobs;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 
@@ -21,8 +22,6 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class AfterRestore
 {
-    private const AT_WORK = [TaskRunStatus::Pending->value, TaskRunStatus::Started->value];
-
     /**
      * @param  string  $connection  the connection that opens the restored file
      * @param  ?string  $replaced  the database the restore set aside; none when there was none
@@ -54,10 +53,9 @@ final readonly class AfterRestore
 
     private function dropQueuedWork(Connection $database): int
     {
-        $queue = config()->string('queue.default');
-        $table = config("queue.connections.{$queue}.table");
+        $table = QueuedJobs::table();
 
-        if (config("queue.connections.{$queue}.driver") !== 'database' || ! is_string($table) || ! $database->getSchemaBuilder()->hasTable($table)) {
+        if ($table === null || ! $database->getSchemaBuilder()->hasTable($table)) {
             return 0;
         }
 
@@ -70,16 +68,12 @@ final readonly class AfterRestore
         $ended = 0;
 
         if ($schema->hasTable((new TaskRun)->getTable())) {
-            $ended += TaskRun::on($connection)->whereIn('status', self::AT_WORK)->update([
-                'status' => TaskRunStatus::Failure->value,
-                'summary' => __('tasks.run_cut_off_by_restore'),
-                'finished_at' => now(),
-            ]);
+            $ended += TaskRun::failOpen(TaskRun::on($connection), __('tasks.run_cut_off_by_restore'));
         }
 
         // Not a failure of the check: it was cut off, and the start's catch-up runs it again.
         if ($schema->hasTable((new MaintenanceCheckState)->getTable())) {
-            $ended += Numbers::int(MaintenanceCheckState::on($connection)->whereIn('status', self::AT_WORK)->delete()) ?? 0;
+            $ended += Numbers::int(MaintenanceCheckState::on($connection)->whereIn('status', TaskRunStatus::open())->delete()) ?? 0;
         }
 
         return $ended;

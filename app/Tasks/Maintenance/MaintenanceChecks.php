@@ -115,7 +115,7 @@ final readonly class MaintenanceChecks
     {
         $states = MaintenanceCheckState::query()
             ->where('run_id', $runId)
-            ->whereIn('status', [TaskRunStatus::Pending, TaskRunStatus::Started])
+            ->whereIn('status', TaskRunStatus::open())
             ->get();
 
         foreach ($states as $state) {

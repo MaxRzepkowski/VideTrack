@@ -85,7 +85,7 @@ class QueueAutoImports implements ShouldQueue
         return TaskRun::query()
             ->where('user_id', $userId)
             ->where('name', ImportSourceRegistry::taskName($code))
-            ->whereIn('status', [TaskRunStatus::Pending, TaskRunStatus::Started])
+            ->whereIn('status', TaskRunStatus::open())
             // A row a killed worker left behind never blocks the connection
             // for good: past twice the run's time limit it is not in flight.
             ->where('queued_at', '>', now()->subSeconds(2 * RunImport::TIMEOUT_SECONDS))

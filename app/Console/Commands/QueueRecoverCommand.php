@@ -7,9 +7,9 @@ use App\Jobs\Middleware\OneRunAtATime;
 use App\Models\TaskRun;
 use App\Tasks\Maintenance\MaintenanceChecks;
 use App\Tasks\Maintenance\MaintenanceRegistry;
+use App\Tasks\QueuedJobs;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Hands back the work a worker held when the container stopped under it. A
@@ -51,17 +51,6 @@ class QueueRecoverCommand extends Command
     /** How many jobs went back to a database queue; none for a queue that hands them back itself. */
     private function releaseReservedJobs(): ?int
     {
-        $queue = config()->string('queue.default');
-
-        if (config("queue.connections.{$queue}.driver") !== 'database') {
-            return null;
-        }
-
-        $connection = config("queue.connections.{$queue}.connection");
-
-        return DB::connection(is_string($connection) ? $connection : null)
-            ->table(config()->string("queue.connections.{$queue}.table"))
-            ->whereNotNull('reserved_at')
-            ->update(['reserved_at' => null]);
+        return QueuedJobs::query()?->whereNotNull('reserved_at')->update(['reserved_at' => null]);
     }
 }
