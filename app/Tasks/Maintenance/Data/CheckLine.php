@@ -31,6 +31,17 @@ final readonly class CheckLine
         public ?TaskLine $state = null,
     ) {}
 
+    /**
+     * A row of a check's table whose state, in a word, is all there is to
+     * say about it: the state stands for the line too.
+     *
+     * @param  string  $label  a translation key: what the row is about
+     */
+    public static function row(string $subject, string $label, TaskLine $state, CheckLevel $level = CheckLevel::Ok): self
+    {
+        return new self($level, $state, subject: $subject, label: new TaskLine($label), state: $state);
+    }
+
     /** The line as it was kept; one that is not a line reads as nothing. */
     public static function fromStored(mixed $stored): ?self
     {

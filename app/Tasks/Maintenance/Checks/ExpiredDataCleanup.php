@@ -8,7 +8,6 @@ use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 use App\Support\Numbers;
 use App\Tasks\Data\TaskLine;
-use App\Tasks\Maintenance\CheckLevel;
 use App\Tasks\Maintenance\CheckReport;
 use App\Tasks\Maintenance\Contracts\MaintenanceCheck;
 use App\Tasks\Maintenance\Data\CheckLine;
@@ -78,7 +77,7 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
                 ? new TaskLine('tasks.removed_none')
                 : new TaskLine('tasks.removed_count', ['count' => $removed[$kind->value]]);
 
-            $report->add(new CheckLine(CheckLevel::Ok, $state, subject: $kind->value, label: new TaskLine($kind->label()), state: $state));
+            $report->add(CheckLine::row($kind->value, $kind->label(), $state));
         }
 
         if (array_sum($removed) > 0) {

@@ -12,7 +12,6 @@ use App\Models\MediaList;
 use App\Models\Person;
 use App\Support\Numbers;
 use App\Tasks\Data\TaskLine;
-use App\Tasks\Maintenance\CheckLevel;
 use App\Tasks\Maintenance\CheckReport;
 use App\Tasks\Maintenance\Contracts\MaintenanceCheck;
 use App\Tasks\Maintenance\Data\CheckLine;
@@ -193,7 +192,6 @@ final readonly class OrphanSweep implements MaintenanceCheck
             default => new TaskLine('tasks.removed_count', ['count' => $removed]),
         };
 
-        // Nothing here reads away from the row, so the state stands for the line too.
-        return new CheckLine(CheckLevel::Ok, $state, subject: $kind->value, label: new TaskLine($kind->label()), state: $state);
+        return CheckLine::row($kind->value, $kind->label(), $state);
     }
 }
