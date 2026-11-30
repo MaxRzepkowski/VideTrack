@@ -8,6 +8,7 @@ use App\Catalog\Contracts\SupportsCollections;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\KeyRefusals;
 use App\Catalog\ProviderRegistry;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\MediaList;
 use App\Models\TaskRun;
@@ -23,7 +24,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * description and parts — collections grow when new installments release.
  * Reports to `task_runs`.
  */
-class RefreshCollections implements ShouldQueue
+class RefreshCollections implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

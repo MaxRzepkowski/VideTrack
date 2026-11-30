@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\Media\RefreshEvents as RefreshEventsAction;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
 use App\Tasks\TaskName;
@@ -11,7 +12,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 
 /** Keeps the events the calendar and the "live" button read. Reports to `task_runs`. */
-class RefreshEvents implements ShouldQueue
+class RefreshEvents implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

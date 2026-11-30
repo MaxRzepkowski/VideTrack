@@ -112,6 +112,7 @@ return [
     'removed_orphans' => 'Removed what nobody held: titles :titles, people :people, companies :companies, empty collections :collections.',
     'service_name' => ':name',
     'run_cut_off_by_restore' => 'Cut off: the database was restored from a backup made while this run was at work.',
+    'run_abandoned' => 'Cut off: its job left the queue without finishing it (the queue was cleared, or the job broke before it could say so).',
     'the_last_backup_is_overdue' => 'The last backup is overdue: it was made :time.',
     'backup_database_failed' => 'failed: the copy did not pass its check',
     'the_nightly_backup_failed' => 'The nightly backup failed: the copy did not pass its check. The log says why.',

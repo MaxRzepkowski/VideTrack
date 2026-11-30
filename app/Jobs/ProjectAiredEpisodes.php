@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Library\LibraryProjector;
 use App\Models\TaskRun;
@@ -15,7 +16,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * again ({@see LibraryProjector::projectReleasedSince()}); a title whose
  * count did not move writes nothing.
  */
-class ProjectAiredEpisodes implements ShouldQueue
+class ProjectAiredEpisodes implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\TaskRun;
+use App\Tasks\AbandonedRuns;
 use App\Tasks\Maintenance\MaintenanceChecks;
 use App\Tasks\ScheduledTasks;
 use Illuminate\Console\Command;
@@ -19,7 +20,8 @@ use Illuminate\Support\Carbon;
  * queued once. Overdue by six windows still means a SINGLE fresh run — we run
  * the latest occurrence, never replay a backlog. The scheduler runs this every
  * half hour and the container entrypoint runs it once on boot, so a late start
- * catches up instead of waiting for the next window.
+ * catches up instead of waiting for the next window. Each pass first closes
+ * the runs whose job left the queue ({@see AbandonedRuns}).
  */
 class CatchUpTasks extends Command
 {
@@ -27,9 +29,17 @@ class CatchUpTasks extends Command
 
     protected $description = 'Queue recurring tasks whose last run predates their most recent due time (recovers runs missed during downtime).';
 
-    public function handle(MaintenanceChecks $checks): int
+    public function handle(MaintenanceChecks $checks, AbandonedRuns $abandoned): int
     {
         $now = Carbon::now();
+
+        // First, so a task whose run was abandoned is queued again as that,
+        // once a day at most, and not as a missed window.
+        $closed = $abandoned->recover();
+
+        if ($closed > 0) {
+            $this->info("Closed {$closed} task runs whose job left the queue.");
+        }
 
         foreach (ScheduledTasks::all() as $task) {
             $due = $task->previousRunAt($now);

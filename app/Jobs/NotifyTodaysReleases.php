@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
 use App\Models\User;
@@ -15,7 +16,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * The daily date-reached events: today's releases of every user's tracked
  * titles, announced by {@see TodaysReleases}.
  */
-class NotifyTodaysReleases implements ShouldQueue
+class NotifyTodaysReleases implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

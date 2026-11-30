@@ -6,6 +6,7 @@ use App\Accounts\LocalesInUse;
 use App\Catalog\Contracts\SupportsTrending;
 use App\Catalog\KeyRefusals;
 use App\Catalog\ProviderRegistry;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
 use App\Support\ExternalServiceException;
@@ -19,7 +20,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * so first paint after cache expiry never waits on the
  * provider. One fetch per language somebody reads in.
  */
-class PrefetchTrending implements ShouldQueue
+class PrefetchTrending implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 
