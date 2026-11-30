@@ -27,6 +27,16 @@ function scratchPath(string $prefix, string $suffix = ''): string
     return $path;
 }
 
+/** A path in the system's temp directory that nothing has made yet; whatever the test makes there goes after it. */
+function scratchLocation(string $prefix): string
+{
+    $path = sys_get_temp_dir().'/'.$prefix.uniqid();
+    $paths = &scratchPaths();
+    $paths[] = $path;
+
+    return $path;
+}
+
 /** A fresh directory in the system's temp directory, removed after the test. */
 function scratchDirectory(string $prefix): string
 {

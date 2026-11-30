@@ -13,17 +13,26 @@ use App\Tasks\Maintenance\Contracts\MaintenanceCheck;
 use App\Tasks\Maintenance\Data\CheckLine;
 use App\Tasks\Maintenance\ExpiredKind;
 use App\Tasks\Maintenance\MaintenanceWindow;
+use ErrorException;
+use FilesystemIterator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 /**
  * Nightly housekeeping, by `tracker.retention`: old task runs and
- * notifications, expired rows of the database cache, stale failed jobs,
+ * notifications, expired entries of the database and file caches, stale failed jobs,
  * webhook deliveries past their age or their cap, and the tail of each
  * user's browsing history.
  */
 final readonly class ExpiredDataCleanup implements MaintenanceCheck
 {
     public const CODE = 'expired-data';
+
+    /** The file store writes the moment an entry expires as ten digits at the start of its file. */
+    private const FILE_EXPIRY_DIGITS = 10;
 
     public function __construct(private RecentViews $recentViews) {}
 
@@ -58,7 +67,7 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
             // the database leaves the expired rows behind, and nothing reads them.
             ExpiredKind::Cache->value => DB::table(config()->string('cache.stores.database.table', 'cache'))
                 ->where('expiration', '<', now()->getTimestamp())
-                ->delete(),
+                ->delete() + $this->pruneCacheFiles(),
             ExpiredKind::FailedJobs->value => DB::table(config()->string('queue.failed.table'))
                 ->where('failed_at', '<', now()->subDays(config()->integer('tracker.retention.failed_jobs_days')))
                 ->delete(),
@@ -90,6 +99,48 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
                 'views' => $removed[ExpiredKind::RecentViews->value],
             ]);
         }
+    }
+
+    /**
+     * The file store removes an expired entry only when it is read again, and
+     * most never are (a provider's answer for a title nobody opens again):
+     * left alone, they fill the storage volume. Each file starts with the
+     * moment it expires, gone from that moment on as the store reads it; one
+     * being written, or not the store's, does not read as a moment and stays.
+     */
+    private function pruneCacheFiles(): int
+    {
+        $directory = config()->string('cache.stores.file.path');
+
+        if (! File::isDirectory($directory)) {
+            return 0;
+        }
+
+        $now = now()->getTimestamp();
+        $removed = 0;
+
+        // One file at a time: a listing of the whole store would not fit the worker's memory.
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+
+        foreach ($files as $file) {
+            if (! $file instanceof SplFileInfo || ! $file->isFile()) {
+                continue;
+            }
+
+            try {
+                $expires = file_get_contents($file->getPathname(), length: self::FILE_EXPIRY_DIGITS);
+            } catch (ErrorException) {
+                // Gone since it was found: the store removed it on a read.
+                continue;
+            }
+
+            if ($expires !== false && strlen($expires) === self::FILE_EXPIRY_DIGITS && ctype_digit($expires)
+                && (int) $expires <= $now && File::delete($file->getPathname())) {
+                $removed++;
+            }
+        }
+
+        return $removed;
     }
 
     /**
