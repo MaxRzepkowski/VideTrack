@@ -37,7 +37,9 @@ links that go to someone else (a password-reset e-mail, a Discord message) are b
 The app believes `X-Forwarded-*` headers only from private addresses (`TRUSTED_PROXIES`), which is
 where a proxy on the host or in the Docker network connects from. A visitor from the internet keeps
 its own address, so the login throttle cannot be dodged with a forged header. A proxy on a public
-address (another server, a tunnel) must be listed in `TRUSTED_PROXIES`.
+address (another server, a tunnel) must be listed in `TRUSTED_PROXIES`: otherwise every visitor
+arrives from the proxy's address, and the throttle, which counts wrong passwords per address, pauses
+sign-in for everyone after a few of them.
 
 ### Caddy
 

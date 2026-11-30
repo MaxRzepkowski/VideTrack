@@ -7,12 +7,11 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    /** Wrong passwords from one address for one account before a pause. */
+    /** Wrong passwords from one address, whichever account they name, before it waits. */
     public const ATTEMPTS_PER_ADDRESS = 5;
 
     /**
@@ -62,14 +61,13 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        RateLimiter::clear($this->throttleKey());
-        RateLimiter::clear($this->accountKey());
+        // A sign-in that works leaves the count to run out: clearing it
+        // would let a guesser's own account reset the guesses at another's.
     }
 
     private function countFailure(): void
     {
         RateLimiter::hit($this->throttleKey());
-        RateLimiter::hit($this->accountKey(), 60 * config()->integer('tracker.rate_limits.login_per_account_window_minutes'));
     }
 
     /**
@@ -79,19 +77,13 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        $key = match (true) {
-            RateLimiter::tooManyAttempts($this->throttleKey(), self::ATTEMPTS_PER_ADDRESS) => $this->throttleKey(),
-            RateLimiter::tooManyAttempts($this->accountKey(), config()->integer('tracker.rate_limits.login_per_account')) => $this->accountKey(),
-            default => null,
-        };
-
-        if ($key === null) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), self::ATTEMPTS_PER_ADDRESS)) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($key);
+        $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
@@ -102,16 +94,13 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Get the rate limiting throttle key for the request.
+     * Get the rate limiting throttle key for the request: the address alone.
+     * A guess at any account counts, so naming many accounts from one address
+     * buys no more tries, and guesses from elsewhere never lock an account's
+     * owner out.
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
-    }
-
-    /** The account's count across every address. */
-    private function accountKey(): string
-    {
-        return 'login-account|'.Str::transliterate(Str::lower($this->string('email')));
+        return 'login|'.$this->ip();
     }
 }

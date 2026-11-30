@@ -158,8 +158,8 @@ class AppServiceProvider extends ServiceProvider
                 ->by((string) $request->user()?->id));
         }
 
-        // The login form's throttle keys an e-mail and an address together;
-        // this one keeps a single address from trying every e-mail in turn.
+        // The login form counts wrong passwords from an address; this caps
+        // every attempt from it, a right password too.
         RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(self::limit('login_per_ip'))
             ->by((string) $request->ip()));
 
