@@ -30,7 +30,7 @@ class InstanceController extends Controller
 
     public function tasks(#[CurrentUser] User $viewer, BuildTasksPage $page): Response
     {
-        return Inertia::render('settings/instance/Tasks', $page->execute($viewer));
+        return Inertia::render('settings/instance/Tasks', ['page' => $page->execute($viewer)]);
     }
 
     public function maintenance(BuildMaintenanceChecks $checks): Response

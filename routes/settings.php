@@ -131,7 +131,7 @@ Route::middleware(['auth', 'throttle:web'])->name('settings.')->group(function (
     });
 
     Route::get('settings/tasks', [TasksController::class, 'index'])->name('tasks.index');
-    Route::get('settings/tasks/runs', [TasksController::class, 'runs'])->name('tasks.runs');
+    Route::get('settings/tasks/page', [TasksController::class, 'page'])->name('tasks.page');
     Route::post('settings/tasks/run', [TasksController::class, 'run'])->middleware('throttle:library-heavy')->name('tasks.run');
     Route::delete('settings/tasks', [TasksController::class, 'destroy'])->name('tasks.destroy');
 

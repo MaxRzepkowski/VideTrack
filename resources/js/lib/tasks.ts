@@ -1,5 +1,5 @@
 import { formatDateTime, formatTime, localDateKey, todayDateKey } from '@/lib/format';
-import type { CheckLevel, TaskRunStatus, WordedLine } from '@/types/generated';
+import type { CheckLevel, TaskRunStatus, TasksPage, WordedLine } from '@/types/generated';
 import { CircleCheck, CircleX, Clock, LoaderCircle, TriangleAlert, type LucideIcon } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 
@@ -28,6 +28,11 @@ export function statusLook(status: TaskRunStatus): StatusLook {
 /** Queued or at work: the page asks again until it ends. */
 export function isUnderWay(status: TaskRunStatus | null): boolean {
     return status === 'pending' || status === 'started';
+}
+
+/** A tasks page with a run queued or at work, its own or a scheduled task's: the page asks again until it ends. */
+export function hasWorkUnderWay(page: TasksPage): boolean {
+    return page.runs.some((run) => isUnderWay(run.status)) || (page.schedule ?? []).some((entry) => isUnderWay(entry.lastStatus));
 }
 
 /** @view How a line of a check reads: its icon and the colour of both. */

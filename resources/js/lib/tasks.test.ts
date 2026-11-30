@@ -1,5 +1,7 @@
+import { taskRun } from '@/test/factories';
+import type { ScheduleEntry, TaskRunStatus } from '@/types/generated';
 import { describe, expect, it } from 'vitest';
-import { isUnderWay, levelLook, statusLook, wordedText, writtenMoment } from './tasks';
+import { hasWorkUnderWay, isUnderWay, levelLook, statusLook, wordedText, writtenMoment } from './tasks';
 
 describe('statusLook', () => {
     it("words every ending in the reader's language", () => {
@@ -16,6 +18,28 @@ describe('isUnderWay', () => {
         expect(isUnderWay('started')).toBe(true);
         expect(isUnderWay('success')).toBe(false);
         expect(isUnderWay(null)).toBe(false);
+    });
+});
+
+describe('hasWorkUnderWay', () => {
+    const entry = (lastStatus: TaskRunStatus | null): ScheduleEntry => ({
+        name: 'refresh-collections',
+        label: 'Refresh collections',
+        frequency: 'tasks.weekly',
+        nextRunAt: '2026-10-12T05:00:00+00:00',
+        lastRunAt: '2026-10-10T11:58:00+00:00',
+        lastStatus,
+        runningSince: null,
+    });
+
+    it('asks again while a run of its own or a scheduled task is at work', () => {
+        expect(hasWorkUnderWay({ runs: [taskRun({ status: 'started' })], canClear: false, schedule: null })).toBe(true);
+        expect(hasWorkUnderWay({ runs: [], canClear: false, schedule: [entry('pending')] })).toBe(true);
+    });
+
+    it('rests once everything is over, with or without a schedule', () => {
+        expect(hasWorkUnderWay({ runs: [taskRun()], canClear: true, schedule: null })).toBe(false);
+        expect(hasWorkUnderWay({ runs: [taskRun()], canClear: true, schedule: [entry('success')] })).toBe(false);
     });
 });
 

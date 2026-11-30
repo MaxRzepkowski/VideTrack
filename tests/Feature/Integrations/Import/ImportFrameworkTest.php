@@ -243,10 +243,10 @@ test('the tasks page names import runs after their source, and the poll does too
 
     $this->actingAs($user)
         ->get('/settings/tasks')
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('runs.0.label', 'Import from Trakt.tv'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('page.runs.0.label', 'Import from Trakt.tv'));
 
     $this->actingAs($user)
-        ->getJson(route('settings.tasks.runs'))
+        ->getJson(route('settings.tasks.page'))
         ->assertJsonPath('runs.0.label', 'Import from Trakt.tv')
         ->assertJsonPath('canClear', false);
 });
@@ -334,7 +334,7 @@ test('the tasks page names a run of each new file source after it', function (st
     TaskRun::queueTask("import-{$code}", $user->id);
 
     $this->actingAs($user)
-        ->getJson(route('settings.tasks.runs'))
+        ->getJson(route('settings.tasks.page'))
         ->assertJsonPath('runs.0.label', $label);
 })->with([
     ['playnite', 'Import from Playnite'],

@@ -952,6 +952,7 @@ export type ScheduleEntry = {
     readonly nextRunAt: string;
     readonly lastRunAt: string | null;
     readonly lastStatus: TaskRunStatus | null;
+    readonly runningSince: string | null;
 };
 export type ScrobbleSourceData = {
     readonly code: string;
@@ -1096,6 +1097,11 @@ export type TaskRunItem = {
     readonly finishedAt: string | null;
 };
 export type TaskRunStatus = 'pending' | 'started' | 'success' | 'failure';
+export type TasksPage = {
+    readonly runs: TaskRunItem[];
+    readonly canClear: boolean;
+    readonly schedule: ScheduleEntry[] | null;
+};
 export type TimeFormat = 'auto' | '12' | '24';
 export type TimeTitle = {
     readonly media: MediaSummary;

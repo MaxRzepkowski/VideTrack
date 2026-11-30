@@ -2,31 +2,32 @@
 
 namespace App\Actions;
 
+use App\Enums\TaskRunStatus;
+use App\Http\Data\TasksPage;
 use App\Models\TaskRun;
 use App\Models\User;
 use App\Tasks\Data\ScheduleEntry;
-use App\Tasks\Data\TaskRunItem;
 use App\Tasks\ScheduledTask;
 use App\Tasks\ScheduledTasks;
 use App\Tasks\TaskRunHistory;
 
 /**
  * The viewer's recent runs and, for an admin, the recurring schedule with
- * each task's last run — so a "daily" task can be seen really running, not
- * just when it is due next. Nobody else gets a schedule at all.
+ * each task's last run and since when it is at work — so a "daily" task can be seen
+ * really running, not just when it is due next. Nobody else gets a schedule
+ * at all.
  */
 final readonly class BuildTasksPage
 {
     public function __construct(private TaskRunHistory $history) {}
 
-    /**
-     * @return array{runs: list<TaskRunItem>, canClear: bool, schedule?: list<ScheduleEntry>}
-     */
-    public function execute(User $viewer): array
+    public function execute(User $viewer): TasksPage
     {
-        $page = ['runs' => $this->history->recent($viewer), 'canClear' => $this->history->hasFinished($viewer)];
-
-        return $viewer->isAdmin() ? [...$page, 'schedule' => $this->schedule()] : $page;
+        return new TasksPage(
+            runs: $this->history->recent($viewer),
+            canClear: $this->history->hasFinished($viewer),
+            schedule: $viewer->isAdmin() ? $this->schedule() : null,
+        );
     }
 
     /**
@@ -50,6 +51,7 @@ final readonly class BuildTasksPage
                 nextRunAt: $task->nextRunAt()->toIso8601String(),
                 lastRunAt: $last?->finished_at?->toIso8601String() ?? $last?->queued_at->toIso8601String(),
                 lastStatus: $last?->status,
+                runningSince: $last?->status === TaskRunStatus::Started ? $last->started_at?->toIso8601String() : null,
             );
         }, $tasks);
     }
