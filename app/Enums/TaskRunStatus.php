@@ -17,6 +17,16 @@ enum TaskRunStatus: string
     case Success = 'success';
     case Failure = 'failure';
 
+    /**
+     * Queued or at work: a run still to end.
+     *
+     * @return list<self>
+     */
+    public static function open(): array
+    {
+        return [self::Pending, self::Started];
+    }
+
     public function isFinished(): bool
     {
         return $this === self::Success || $this === self::Failure;

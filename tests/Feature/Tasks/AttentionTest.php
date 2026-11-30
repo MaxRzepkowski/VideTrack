@@ -18,6 +18,7 @@ use App\Tasks\Maintenance\CheckLevel;
 use App\Tasks\Maintenance\Checks\ProviderProbe;
 use App\Tasks\Maintenance\Data\CheckLine;
 use App\Tasks\Maintenance\MaintenanceChecks;
+use App\Tasks\QueuedJobs;
 use App\Tasks\RunFailure;
 use App\Tasks\TaskName;
 use Illuminate\Console\Events\CommandStarting;
@@ -134,7 +135,7 @@ test('a quiet worker needs the admin once a job has waited, unless it is at a lo
 
     expect(attentionTitles())->toContain(__('tasks.the_worker_is_not_running'));
 
-    queuedJob(StalledProcesses::WORKER_QUIET_SECONDS, reservedSeconds: config()->integer('queue.connections.database.retry_after') - 1);
+    queuedJob(StalledProcesses::WORKER_QUIET_SECONDS, reservedSeconds: QueuedJobs::retryAfterSeconds() - 1);
 
     expect(attentionTitles())->not->toContain(__('tasks.the_worker_is_not_running'));
 });
