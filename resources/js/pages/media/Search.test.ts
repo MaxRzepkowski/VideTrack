@@ -25,6 +25,12 @@ beforeEach(() => {
     vi.spyOn(router, 'get').mockImplementation(() => undefined);
 });
 
+// Typing schedules a debounced search. On the real clock it can fire after the test ends, once the router is no
+// longer mocked; on the test's clock it fires only when the test moves the clock, and never after.
+function holdSearchTimers(): void {
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+}
+
 describe('Search', () => {
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const results = [
@@ -77,6 +83,7 @@ describe('Search', () => {
     });
 
     it('switches the scope on a click, searching again only when there is something to search', async () => {
+        holdSearchTimers();
         const wrapper = page();
 
         await wrapper.findAll('[role=group] button')[1]!.trigger('click');
@@ -93,6 +100,7 @@ describe('Search', () => {
     });
 
     it('clears the box with its button and with Esc, and offers to clear only when there is text', async () => {
+        holdSearchTimers();
         const wrapper = page('hollow');
         const input = wrapper.find('input');
         const clear = () => wrapper.find('button[aria-label="Clear search"]');
