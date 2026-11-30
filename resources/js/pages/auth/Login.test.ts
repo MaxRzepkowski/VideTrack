@@ -23,6 +23,14 @@ describe('the login page', () => {
         expect(wrapper.findAll('span.bg-line')).toHaveLength(0);
     });
 
+    it('takes the e-mail or the username in one field a password manager fills', () => {
+        const field = page().find('#login');
+
+        expect(page().find('label[for="login"]').text()).toBe('Email or username');
+        expect(field.attributes('type')).toBe('text');
+        expect(field.attributes('autocomplete')).toBe('username');
+    });
+
     it('offers each provider below the form, as a plain link to the trip there', () => {
         setPageProps({ guest: true, identityProviders: [HOME_SSO, { code: 'github', label: 'GitHub', glyph: 'github' }] });
         const wrapper = page();

@@ -21,7 +21,7 @@ const page = usePage<SharedData>();
 const { registrationEnabled, passwordLogin, identityProviders } = page.props;
 
 const form = useForm({
-    email: '',
+    login: '',
     password: '',
     remember: true,
 });
@@ -36,7 +36,7 @@ const submit = () => {
 <template>
     <AuthBase
         :title="trans('account.log_in_to_your_account')"
-        :description="passwordLogin ? trans('account.enter_your_email_and_password_below') : trans('account.choose_how_to_log_in')"
+        :description="passwordLogin ? trans('account.enter_your_email_or_username_and_password') : trans('account.choose_how_to_log_in')"
     >
         <Head :title="trans('account.log_in')" />
 
@@ -47,9 +47,18 @@ const submit = () => {
         <form v-if="passwordLogin" class="flex flex-col gap-6" @submit.prevent="submit">
             <div class="grid gap-6">
                 <div class="grid gap-2">
-                    <Label for="email">{{ trans('common.email_address') }}</Label>
-                    <Input id="email" v-model="form.email" type="email" required autofocus autocomplete="email" placeholder="email@example.com" />
-                    <InputError :message="form.errors.email" />
+                    <Label for="login">{{ trans('account.email_or_username') }}</Label>
+                    <Input
+                        id="login"
+                        v-model="form.login"
+                        type="text"
+                        required
+                        autofocus
+                        autocomplete="username"
+                        autocapitalize="none"
+                        spellcheck="false"
+                    />
+                    <InputError :message="form.errors.login" />
                 </div>
 
                 <div class="grid gap-2">

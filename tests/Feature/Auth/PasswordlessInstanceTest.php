@@ -15,7 +15,7 @@ test('with a provider configured the password closes everywhere', function () {
         ->where('passwordLogin', false)
         ->where('registrationEnabled', false)
         ->where('canResetPassword', false));
-    $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])->assertNotFound();
+    $this->post(route('login'), ['login' => $user->email, 'password' => 'password'])->assertNotFound();
     $this->get(route('register'))->assertNotFound();
     $this->get(route('password.request'))->assertNotFound();
     $this->assertGuest();
@@ -35,7 +35,7 @@ test('with no provider configured the password stays, so the admin still signs i
         ->assertSuccessful();
 
     $this->get(route('login'))->assertInertia(fn (AssertableInertia $page) => $page->where('passwordLogin', true));
-    $this->post(route('login'), ['email' => 'admin@example.com', 'password' => 'a-long-admin-password'])
+    $this->post(route('login'), ['login' => 'admin@example.com', 'password' => 'a-long-admin-password'])
         ->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticated();
@@ -52,8 +52,8 @@ test('the start says nothing when passwords sign in as usual', function () {
 test('an account without a password is never signed in by the password form', function () {
     $user = User::factory()->withoutPassword()->create();
 
-    $this->post(route('login'), ['email' => $user->email, 'password' => ''])->assertSessionHasErrors();
-    $this->post(route('login'), ['email' => $user->email, 'password' => 'anything'])->assertSessionHasErrors('email');
+    $this->post(route('login'), ['login' => $user->email, 'password' => ''])->assertSessionHasErrors();
+    $this->post(route('login'), ['login' => $user->email, 'password' => 'anything'])->assertSessionHasErrors('login');
 
     $this->assertGuest();
 });

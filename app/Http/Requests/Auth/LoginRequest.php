@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Accounts\Username;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +10,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * A sign-in with a password, the account named by its e-mail or its username:
+ * a username holds no "@", so what was typed says which it is.
+ */
 class LoginRequest extends FormRequest
 {
     /** Wrong passwords from one address, whichever account they name, before it waits. */
@@ -30,7 +35,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
@@ -44,11 +49,11 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        if (! Auth::attempt([...Username::lookup($this->string('login')->value()), 'password' => $this->string('password')->value()], $this->boolean('remember'))) {
             $this->countFailure();
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'login' => trans('auth.failed'),
             ]);
         }
 
@@ -57,7 +62,7 @@ class LoginRequest extends FormRequest
             $this->countFailure();
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.blocked'),
+                'login' => trans('auth.blocked'),
             ]);
         }
 
@@ -86,7 +91,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
+            'login' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),

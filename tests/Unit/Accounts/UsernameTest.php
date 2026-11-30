@@ -13,3 +13,10 @@ test('a wanted name is made to fit the username rule', function (string $wanted,
     'too little left' => ['a.', null],
     'nothing left' => ['***', null],
 ]);
+
+test('what is typed at sign-in names the account by its e-mail or its username', function (string $typed, array $lookup) {
+    expect(Username::lookup($typed))->toBe($lookup);
+})->with([
+    'an e-mail, as typed' => ['Alex@example.com', ['email' => 'Alex@example.com']],
+    'a username, in lower case' => ['Alex', ['username' => 'alex']],
+]);
