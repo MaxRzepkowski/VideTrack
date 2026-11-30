@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\Media\RefreshDueRelations;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
 use App\Tasks\ProgressReporter;
@@ -17,7 +18,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * for as long as the run may work. A title is asked about again only after months. Reports to
  * `task_runs`.
  */
-class RefreshRelations implements ShouldQueue
+class RefreshRelations implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

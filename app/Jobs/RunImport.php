@@ -9,6 +9,7 @@ use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\ImportInputKind;
 use App\Integrations\Import\ImportRunner;
 use App\Integrations\Import\ImportSourceRegistry;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\HandsOverWork;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Library\MutationContext;
@@ -33,7 +34,7 @@ use Throwable;
  * task_runs under import-{code}), the source the run is stamped with, and
  * the uploaded file until the run is over.
  */
-class RunImport implements HandsOverWork, ShouldQueue
+class RunImport implements CarriesTaskRun, HandsOverWork, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

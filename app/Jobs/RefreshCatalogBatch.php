@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Actions\Media\AnnounceArchivedTitles;
 use App\Actions\Media\RefreshDueTitles;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\HandsOverWork;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\MediaItem;
@@ -24,7 +25,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * When only providers asked to be waited out are left, the next batch is
  * queued for when the first of them may be asked again.
  */
-class RefreshCatalogBatch implements HandsOverWork, ShouldQueue
+class RefreshCatalogBatch implements CarriesTaskRun, HandsOverWork, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

@@ -112,6 +112,7 @@ return [
     'removed_orphans' => 'Usunięto to, czego nikt nie trzymał: tytuły :titles, osoby :people, firmy :companies, puste kolekcje :collections.',
     'service_name' => ':name',
     'run_cut_off_by_restore' => 'Przerwane: bazę przywrócono z kopii zrobionej w trakcie tego przebiegu.',
+    'run_abandoned' => 'Przerwane: zadanie zniknęło z kolejki, nie kończąc przebiegu (kolejkę wyczyszczono albo zadanie padło, zanim zdążyło to zapisać).',
     'the_last_backup_is_overdue' => 'Ostatnia kopia jest zbyt stara: powstała :time.',
     'backup_database_failed' => 'nieudana: kopia nie przeszła sprawdzenia',
     'the_nightly_backup_failed' => 'Nocna kopia się nie udała: kopia nie przeszła sprawdzenia. Powód jest w logu.',

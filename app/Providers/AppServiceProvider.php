@@ -9,6 +9,7 @@ use App\Library\MutationContext;
 use App\Policies\PersonalAccessTokenPolicy;
 use App\Support\LangFiles;
 use App\Support\PublicUrl;
+use App\Tasks\AbandonedRuns;
 use App\Tasks\Liveness\BeatingProcess;
 use App\Tasks\Liveness\Heartbeat;
 use Dedoc\Scramble\Scramble;
@@ -23,6 +24,7 @@ use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -76,6 +78,10 @@ class AppServiceProvider extends ServiceProvider
         // The worker's sign of life: every loop, idle or not, and every job
         // it finishes.
         Event::listen([Looping::class, JobProcessed::class], fn () => $this->app->make(Heartbeat::class)->beat(BeatingProcess::Worker));
+
+        // Every queue entry names the task run its job carries, so a run whose
+        // job left the queue can be told from one still waiting or at work.
+        Queue::createPayloadUsing(fn (string $connection, ?string $queue, array $payload): array => AbandonedRuns::stamp($payload));
 
         // The scheduler's first tick waits for the next whole minute; its
         // start is a sign of life too, or an instance back after a night off

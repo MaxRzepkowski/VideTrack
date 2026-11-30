@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\Suggestions\FetchWantedSets;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
 use App\Tasks\ProgressReporter;
@@ -15,7 +16,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * Copies the provider sets the suggestion shelves read (the parts of the
  * collections users have begun). Reports to `task_runs`.
  */
-class RefreshSuggestionSets implements ShouldQueue
+class RefreshSuggestionSets implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

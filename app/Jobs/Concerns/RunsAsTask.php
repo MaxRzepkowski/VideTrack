@@ -9,7 +9,8 @@ use Throwable;
 
 /**
  * What every job reporting to task_runs needs: one run of a task at a time,
- * and a failure that always closes its row — a job without failed() would
+ * the run it carries named on its queue entry ({@see CarriesTaskRun}, which
+ * the using job implements), and a failure that always closes its row — a job without failed() would
  * leave the row "started" for good. The using job holds its row as
  * `$taskRun` and declares its `$timeout` and its `$maxExceptions` — how many
  * times it may break before the run is given up. The worker's --tries bound
@@ -45,6 +46,11 @@ trait RunsAsTask
             min(self::OVERLAP_RECHECK_SECONDS, $this->timeout),
             fn (): static => $this->postponed(),
         )];
+    }
+
+    public function taskRunId(): int
+    {
+        return $this->taskRun->id;
     }
 
     /** This run as a fresh job, to queue again: detached from the entry it came in on. */

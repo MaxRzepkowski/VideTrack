@@ -8,6 +8,7 @@ use App\Integrations\Import\Contracts\ReadsFromConnection;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\ImportSourceRegistry;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\ServiceConnection;
 use App\Models\TaskRun;
@@ -24,7 +25,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * A connection the service let go of (expired) waits for the user; one
  * whose run is still queued or running is not given a second.
  */
-class QueueAutoImports implements ShouldQueue
+class QueueAutoImports implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

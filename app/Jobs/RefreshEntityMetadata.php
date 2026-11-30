@@ -7,6 +7,7 @@ use App\Catalog\Creators\CreditRecords;
 use App\Catalog\Creators\PersonRecords;
 use App\Catalog\Creators\UnknownCreator;
 use App\Catalog\KeyRefusals;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\Company;
 use App\Models\Follow;
@@ -40,7 +41,7 @@ use Illuminate\Foundation\Queue\Queueable;
  *    whenever its metadata refreshes ({@see CreditRecords}),
  *    so sweeping them would buy nothing for thousands of requests.
  */
-class RefreshEntityMetadata implements ShouldQueue
+class RefreshEntityMetadata implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

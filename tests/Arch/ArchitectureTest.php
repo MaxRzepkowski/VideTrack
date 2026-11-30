@@ -2,6 +2,8 @@
 
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
+use App\Jobs\Concerns\CarriesTaskRun;
+use App\Jobs\Concerns\RunsAsTask;
 
 /*
  * The code's dependency and shape rules a machine can check: who may use
@@ -32,12 +34,16 @@ arch('the catalog knows nothing of the library, integrations or the web')
     ->expect('App\Catalog')
     ->not->toUse(['App\Library', 'App\Integrations', 'App\Actions', 'App\Users', 'App\Http', 'App\Jobs', 'App\Notifications']);
 
-/** @return list<string> */
-function actionClasses(): array
+/**
+ * Every class under a directory of `app/`.
+ *
+ * @return list<string>
+ */
+function classesUnder(string $directory): array
 {
     $root = dirname(__DIR__, 2);
     $classes = [];
-    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/app/Actions", FilesystemIterator::SKIP_DOTS));
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/app/{$directory}", FilesystemIterator::SKIP_DOTS));
 
     foreach ($files as $file) {
         $classes[] = 'App\\'.str_replace(['/', '.php'], ['\\', ''], substr($file->getPathname(), strlen("{$root}/app/")));
@@ -49,7 +55,7 @@ function actionClasses(): array
 }
 
 arch('an action is final readonly with execute() as its only public method')
-    ->expect(actionClasses())
+    ->expect(classesUnder('Actions'))
     ->toBeFinal()
     ->toBeReadonly()
     ->toHaveMethod('execute')
@@ -128,3 +134,9 @@ arch('an action hands back data, never an HTTP resource')
 arch('a model does not build cards')
     ->expect('App\Models')
     ->not->toUse([MediaSummary::class, MediaDetails::class]);
+
+// A job that names no run on its queue entry looks, to the catch-up, like a
+// run whose job is gone: its run would be closed while it waits or works.
+arch('a job that runs as a task names its run on its queue entry')
+    ->expect(array_values(array_filter(classesUnder('Jobs'), fn (string $class): bool => in_array(RunsAsTask::class, class_uses_recursive($class), true))))
+    ->toImplement(CarriesTaskRun::class);

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\Media\PlanCatalogRefresh;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\HandsOverWork;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
@@ -17,7 +18,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * then hands the asking to {@see RefreshCatalogBatch}, batch by batch, all
  * under one `task_runs` row.
  */
-class RefreshCatalog implements HandsOverWork, ShouldQueue
+class RefreshCatalog implements CarriesTaskRun, HandsOverWork, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 

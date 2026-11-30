@@ -6,6 +6,7 @@ use App\Actions\Media\SyncCreatorTitles;
 use App\Catalog\Creators\Creators;
 use App\Catalog\Creators\CreatorTable;
 use App\Catalog\KeyRefusals;
+use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,7 +18,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * network: each goes through SyncCreatorTitles. Also the retry channel for
  * the one-shot sync right after following someone.
  */
-class RefreshFollowedCreators implements ShouldQueue
+class RefreshFollowedCreators implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
 
