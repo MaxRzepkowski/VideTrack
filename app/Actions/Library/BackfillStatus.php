@@ -6,6 +6,7 @@ use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\MediaUserStatus;
 use App\Library\BackfillBatch;
+use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
 use App\Library\Events\MediaStatusChanged;
 use App\Library\Events\ProgressLogged;
@@ -34,12 +35,11 @@ final readonly class BackfillStatus
 
     /**
      * @param  int|null  $progress  the open attempt's counter (pages, chapters, minutes)
-     * @return bool whether the open attempt was written
      */
-    public function execute(User $user, MediaItem $item, MediaUserStatus $status, BackfillBatch $batch, ?CarbonImmutable $setAt = null, ?int $progress = null): bool
+    public function execute(User $user, MediaItem $item, MediaUserStatus $status, BackfillBatch $batch, ?CarbonImmutable $setAt = null, ?int $progress = null): BackfillOutcome
     {
         if (! $this->types->get($item->type)->takesOpenStatus()) {
-            return false;
+            return BackfillOutcome::Refused;
         }
 
         $kept = $this->rules->amount($item, $progress);
@@ -54,14 +54,14 @@ final readonly class BackfillStatus
                 Event::dispatch(new ProgressLogged(userId: $user->id, source: $this->mutations->current(), itemId: $item->id, added: null, set: $kept, progress: $kept));
             }
 
-            return false;
+            return $state->status === $status ? BackfillOutcome::Present : BackfillOutcome::Differs;
         }
 
         if ($setAt !== null) {
             $root = $this->hierarchy->rootOf($item);
 
             if ($this->rules->completedAfter($user, $item, $this->rules->cycleAt($user, $root, $setAt), $setAt, $batch)) {
-                return false;
+                return BackfillOutcome::Refused;
             }
         }
 
@@ -81,6 +81,6 @@ final readonly class BackfillStatus
             previous: null,
         ));
 
-        return true;
+        return BackfillOutcome::Written;
     }
 }

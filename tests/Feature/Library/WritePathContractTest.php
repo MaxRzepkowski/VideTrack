@@ -30,6 +30,7 @@ use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Integrations\Scrobble\DeliveryNote;
 use App\Integrations\Scrobble\ScrobbleEventKind;
 use App\Library\AttemptPolicy;
+use App\Library\BackfillOutcome;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\ProgressLogged;
 use App\Library\Events\RewatchStarted;
@@ -695,8 +696,8 @@ test('an entry dated by the source\'s last activity is one entry however that da
 
     // A launcher's "last played": the second export of the same history
     // carries a later date and more minutes, not a second play.
-    expect($backfill->execute($user, $game, CarbonImmutable::parse('2026-03-01 20:00'), amount: 120, dating: PlayDating::Activity))->toBeTrue()
-        ->and($backfill->execute($user, $game, CarbonImmutable::parse('2026-05-09 21:30'), amount: 300, dating: PlayDating::Activity))->toBeFalse()
+    expect($backfill->execute($user, $game, CarbonImmutable::parse('2026-03-01 20:00'), amount: 120, dating: PlayDating::Activity))->toBe(BackfillOutcome::Written)
+        ->and($backfill->execute($user, $game, CarbonImmutable::parse('2026-05-09 21:30'), amount: 300, dating: PlayDating::Activity))->toBe(BackfillOutcome::Present)
         ->and(Play::query()->where('user_id', $user->id)->count())->toBe(1);
 
     // Two viewings dated by when they happened stay two.

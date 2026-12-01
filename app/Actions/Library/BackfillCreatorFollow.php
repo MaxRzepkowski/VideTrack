@@ -6,6 +6,7 @@ use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\Creators\Creators;
 use App\Enums\FollowMode;
+use App\Library\BackfillOutcome;
 use App\Models\Follow;
 use App\Models\User;
 
@@ -23,10 +24,7 @@ final readonly class BackfillCreatorFollow
         private Creators $creators,
     ) {}
 
-    /**
-     * @return bool whether the bell was written
-     */
-    public function execute(User $user, CreatorRef $creator, string $name, FollowMode $mode, string $locale): bool
+    public function execute(User $user, CreatorRef $creator, string $name, FollowMode $mode, string $locale): BackfillOutcome
     {
         $row = $this->creators->find($creator);
 
@@ -34,12 +32,14 @@ final readonly class BackfillCreatorFollow
             $row = $this->creators->firstOrCreateNamed($creator, $name);
         }
 
-        if ($row !== null && $user->follows()->where(Follow::creatorColumn($creator->kind), $row->id)->exists()) {
-            return false;
+        $held = $row === null ? null : $user->follows()->where(Follow::creatorColumn($creator->kind), $row->id)->first();
+
+        if ($held !== null) {
+            return $held->mode === $mode ? BackfillOutcome::Present : BackfillOutcome::Differs;
         }
 
         $this->follow->execute($user, $creator, $mode, $locale);
 
-        return true;
+        return BackfillOutcome::Written;
     }
 }

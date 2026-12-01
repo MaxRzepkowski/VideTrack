@@ -41,6 +41,7 @@ use App\Integrations\Import\Rows\PreferenceRow;
 use App\Integrations\Import\Rows\ProfileRow;
 use App\Integrations\Import\Rows\SkipRow;
 use App\Library\BackfillBatch;
+use App\Library\BackfillOutcome;
 use App\Library\Data\ListTarget;
 use App\Library\LibraryProjector;
 use App\Library\RatingScale;
@@ -148,8 +149,8 @@ final readonly class ImportRunner
             $row instanceof MediaRow => $this->media($run, $row),
             $row instanceof EpisodeRunRow => $this->episodes($run, $row),
             $row instanceof CreatorFollowRow => $this->creatorFollow($run, $row),
-            $row instanceof ProfileRow => $run->wrote('settings', $this->profile->execute($run->user, $row->field, $row->value)),
-            $row instanceof PreferenceRow => $run->wrote('settings', $this->preference->execute($run->user, $row->key, $row->value)),
+            $row instanceof ProfileRow => $run->wrote('settings', BackfillOutcome::ofChange($this->profile->execute($run->user, $row->field, $row->value))),
+            $row instanceof PreferenceRow => $run->wrote('settings', BackfillOutcome::ofChange($this->preference->execute($run->user, $row->key, $row->value))),
             default => throw new LogicException('An import row of a kind the runner does not know: '.$row::class),
         };
     }
@@ -165,8 +166,9 @@ final readonly class ImportRunner
         $user = $run->user;
 
         foreach ($row->cycles as $cycle) {
-            // Counted only when the run is new: one the library held already stands.
-            $run->wrote('cycles', $this->cycle->execute($user, $item, $cycle->number, $cycle->startedAt)?->wasRecentlyCreated === true);
+            // A run the library held already stands; a title without runs takes none.
+            $held = $this->cycle->execute($user, $item, $cycle->number, $cycle->startedAt);
+            $run->wrote('cycles', $held === null ? BackfillOutcome::Refused : BackfillOutcome::ofChange($held->wasRecentlyCreated));
         }
 
         $this->plays->write($run, $item, $row->subject->label, $row->plays);
@@ -191,15 +193,15 @@ final readonly class ImportRunner
         }
 
         if ($row->watchlist !== null) {
-            $run->wrote('list_items', $this->addToList->execute($user, $user->watchlist(), ListTarget::item($item->id), $row->watchlist->at));
+            $run->wrote('list_items', BackfillOutcome::ofChange($this->addToList->execute($user, $user->watchlist(), ListTarget::item($item->id), $row->watchlist->at)));
         }
 
         if ($row->favorite !== null) {
-            $run->wrote('favorites', $this->favorite->execute($user, $item, true, $row->favorite->at));
+            $run->wrote('favorites', BackfillOutcome::ofChange($this->favorite->execute($user, $item, true, $row->favorite->at)));
         }
 
         foreach ($row->lists as $entry) {
-            $run->wrote('list_items', $this->addToList->execute($user, $this->list($run, $entry->list), ListTarget::item($item->id), $entry->addedAt));
+            $run->wrote('list_items', BackfillOutcome::ofChange($this->addToList->execute($user, $this->list($run, $entry->list), ListTarget::item($item->id), $entry->addedAt)));
         }
 
         if ($row->follow !== null) {
@@ -390,6 +392,6 @@ final readonly class ImportRunner
 
         $row = $this->creators->firstOrCreateNamed($creator, $name);
 
-        $run->wrote('list_items', $this->addToList->execute($run->user, $list, ListTarget::creator($creator->kind, $row->id), $addedAt));
+        $run->wrote('list_items', BackfillOutcome::ofChange($this->addToList->execute($run->user, $list, ListTarget::creator($creator->kind, $row->id), $addedAt)));
     }
 }
