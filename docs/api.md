@@ -51,6 +51,13 @@ and list management.
 - A title carries what you have done with it as its `state`.
 - A write that changes a title also returns `states`: every state the write touched, keyed
   `type:ref`. Marking an episode watched returns the episode, its season and its show.
+- Times in answers are ISO 8601 with their offset, on the instance's clock (`APP_TIMEZONE`).
+- A field that takes a time (`watched_at` of a play, `dropped_at` of a status) accepts `now`,
+  `release` (the title's release date), a time with its offset (`2026-11-29T20:30:00Z`,
+  `2026-11-29T21:30+01:00`), or a time or a day without one (`2026-11-29T21:30`, `2026-11-29`), read
+  on your own clock: the timezone in Settings → Preferences, else the one your browser last reported,
+  else the instance's. Seconds are optional, a day means its start, times are kept to the minute and
+  may not lie in the future.
 - A play carries `source`, where it came in from: `ui`, `api`, `import:<service>` or
   `scrobble:<server>`. Plays recorded before VideTrack kept it have `null`. A restored backup keeps
   each play's source; a play the backup has none for comes back as `import:videtrack`.

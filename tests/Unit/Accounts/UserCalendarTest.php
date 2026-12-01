@@ -33,6 +33,20 @@ test("a day begins and ends at the user's own midnight", function () {
         ->and($calendar->endOf('2026-03-02')->utc()->toDateTimeString())->toBe('2026-03-02 22:59:59');
 });
 
+test("a written time is the user's wall clock unless it carries an offset", function (string $format, string $text, string $utc) {
+    expect((new UserCalendar('Europe/Warsaw'))->read($format, $text)->utc()->toDateTimeString())->toBe($utc);
+})->with([
+    'without an offset' => ['!Y-m-d\TH:i', '2026-03-01T21:30', '2026-03-01 20:30:00'],
+    'with its own offset' => ['!Y-m-d\TH:iP', '2026-03-01T21:30-05:00', '2026-03-02 02:30:00'],
+]);
+
+test('a written time refuses what is not in its format, or not on the calendar', function (string $format, string $text) {
+    (new UserCalendar('UTC'))->read($format, $text);
+})->throws(InvalidFormatException::class)->with([
+    'a day where a time is due' => ['!Y-m-d\TH:i', '2026-03-01'],
+    'February 30th' => ['!Y-m-d', '2026-02-30'],
+]);
+
 test('a day edge refuses what is not a day', function () {
     (new UserCalendar('UTC'))->startOf('next week');
 })->throws(InvalidFormatException::class);

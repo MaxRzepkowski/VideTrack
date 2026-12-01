@@ -2,12 +2,10 @@
 
 namespace App\Http\Requests\Api\V1;
 
-use App\Accounts\UserCalendar;
-use App\Models\User;
+use App\Http\Requests\Concerns\ReadsViewerCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
-use LogicException;
 
 /**
  * A window of days, a month by default. A year plus a day of slack at most —
@@ -15,6 +13,8 @@ use LogicException;
  */
 class CalendarRequest extends FormRequest
 {
+    use ReadsViewerCalendar;
+
     private const DEFAULT_DAYS = 30;
 
     /** The most days between a window's first and its last day. */
@@ -58,7 +58,7 @@ class CalendarRequest extends FormRequest
     {
         $from = $this->string('from')->toString();
 
-        return $from === '' ? UserCalendar::of($this->viewer())->today() : CarbonImmutable::parse($from);
+        return $from === '' ? $this->viewerCalendar()->today() : CarbonImmutable::parse($from);
     }
 
     public function to(): CarbonImmutable
@@ -70,10 +70,5 @@ class CalendarRequest extends FormRequest
         $to = $this->string('to')->toString();
 
         return $to === '' ? $this->from()->addDays(self::DEFAULT_DAYS) : CarbonImmutable::parse($to);
-    }
-
-    private function viewer(): User
-    {
-        return $this->user() instanceof User ? $this->user() : throw new LogicException('The calendar is only ever asked for by a signed-in user.');
     }
 }

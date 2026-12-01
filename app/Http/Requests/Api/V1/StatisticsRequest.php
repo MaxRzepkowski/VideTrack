@@ -2,13 +2,11 @@
 
 namespace App\Http\Requests\Api\V1;
 
-use App\Accounts\UserCalendar;
 use App\Catalog\MediaTypeRegistry;
-use App\Models\User;
+use App\Http\Requests\Concerns\ReadsViewerCalendar;
 use App\Users\Statistics\StatisticsPeriod;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use LogicException;
 
 /**
  * The period statistics are counted over, the user's current year by default:
@@ -17,6 +15,8 @@ use LogicException;
  */
 class StatisticsRequest extends FormRequest
 {
+    use ReadsViewerCalendar;
+
     /**
      * @return array<string, mixed>
      */
@@ -37,16 +37,11 @@ class StatisticsRequest extends FormRequest
         }
 
         return StatisticsPeriod::fromCode($this->string('period')->toString())
-            ?? StatisticsPeriod::ofYear(UserCalendar::of($this->viewer())->today()->year);
+            ?? StatisticsPeriod::ofYear($this->viewerCalendar()->today()->year);
     }
 
     public function type(): ?string
     {
         return $this->filled('type') ? $this->string('type')->toString() : null;
-    }
-
-    private function viewer(): User
-    {
-        return $this->user() instanceof User ? $this->user() : throw new LogicException('Statistics are only ever asked for by a signed-in user.');
     }
 }

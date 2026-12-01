@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\V1;
 use App\Catalog\MediaRef;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\TitleStore;
+use App\Http\Requests\Concerns\ReadsViewerCalendar;
 use App\Models\MediaItem;
 use App\Support\StoredTime;
 use Carbon\CarbonImmutable;
@@ -25,6 +26,19 @@ use LogicException;
  */
 class MediaRequest extends FormRequest
 {
+    use ReadsViewerCalendar;
+
+    /** An explicit timestamp, with its zone or without: to the minute, the second or a fraction of it, or a bare day. */
+    private const TIMESTAMP_FORMATS = [
+        '!Y-m-d\TH:i:s.uP',
+        '!Y-m-d\TH:i:sP',
+        '!Y-m-d\TH:iP',
+        '!Y-m-d\TH:i:s.u',
+        '!Y-m-d\TH:i:s',
+        '!Y-m-d\TH:i',
+        '!Y-m-d',
+    ];
+
     protected function prepareForValidation(): void
     {
         abort_unless(app(MediaTypeRegistry::class)->has($this->mediaType()), 404);
@@ -91,30 +105,21 @@ class MediaRequest extends FormRequest
         return $this->parseDate($value) ?? throw new LogicException("A validated timestamp [{$value}] did not parse.");
     }
 
+    /**
+     * A moment with its zone ("Z", which the modal's Date.toISOString sends,
+     * or an offset) is that instant. A time or a day without one is the
+     * user's own wall clock: what they saw when they watched, wherever the
+     * instance keeps its time.
+     */
     protected function parseDate(string $value): ?CarbonImmutable
     {
-        // The modal converts its datetime-local input to UTC before sending
-        // (Date.toISOString), so the entered wall time lands in the database
-        // as a universal instant.
-        try {
-            $instant = CarbonImmutable::createFromFormat('Y-m-d\TH:i:s.v\Z', $value, 'UTC');
+        $calendar = $this->viewerCalendar();
 
-            if ($instant !== null) {
-                return StoredTime::of($instant)->startOfMinute();
-            }
-        } catch (InvalidFormatException) {
-            // fall through to the naive formats below
-        }
-
-        foreach (['Y-m-d\TH:i' => 'startOfMinute', 'Y-m-d' => 'startOfDay'] as $format => $normalize) {
+        foreach (self::TIMESTAMP_FORMATS as $format) {
             try {
-                $date = CarbonImmutable::createFromFormat($format, $value);
+                return StoredTime::of($calendar->read($format, $value))->startOfMinute();
             } catch (InvalidFormatException) {
                 continue;
-            }
-
-            if ($date !== null) {
-                return $date->{$normalize}();
             }
         }
 

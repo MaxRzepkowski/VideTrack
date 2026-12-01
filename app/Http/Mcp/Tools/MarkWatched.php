@@ -33,7 +33,7 @@ final class MarkWatched extends LibraryTool
     {
         return [
             ...$this->position($schema),
-            'watched_at' => $schema->string()->description('When: "now", "release" (the day it came out), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM), not in the future. Now when left out.'),
+            'watched_at' => $schema->string()->description('When: "now", "release" (the day it came out), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'next_episode' => $schema->boolean()->description('On a show or a season: mark only the episode the user is at.'),
             'amount' => $schema->integer()->min(1)->description('What it took, in the type\'s unit (a game: minutes played).'),
         ];

@@ -128,6 +128,9 @@ final class LibraryServer extends Server
             stands and `states`, every other state the write moved (an episode moves its season and its show);
             `add_to_list` takes many titles at once and answers each one's `outcome` beside their `states`.
 
+            Times in answers carry their offset, which is the instance's clock, not necessarily the user's. A day or a
+            time you send without an offset is read on the user's own clock.
+
             The Backlog, where the user keeps what they mean to watch, is the list whose `systemKey` is "{$watchlist}".
             MARKDOWN;
     }
