@@ -48,7 +48,8 @@ wait_healthy() {
 }
 
 # Signs in through the form, as a browser does: the CSRF token comes from the
-# XSRF-TOKEN cookie of the login page.
+# XSRF-TOKEN cookie of the login page. The address goes under both field
+# names: the release an upgrade starts from may still read `email`.
 sign_in() {
     rm -f "$jar"
     curl -fsS -c "$jar" -b "$jar" -o /dev/null "$base/login"
@@ -56,7 +57,8 @@ sign_in() {
     token=$(printf '%b' "$(printf '%s' "$raw" | sed 's/%/\\x/g')")
     status=$(curl -sS -c "$jar" -b "$jar" -o /dev/null -w '%{http_code}' \
         -H "X-XSRF-TOKEN: $token" -H 'Accept: text/html' \
-        --data-urlencode "login=$email" --data-urlencode "password=$password" "$base/login")
+        --data-urlencode "login=$email" --data-urlencode "email=$email" \
+        --data-urlencode "password=$password" "$base/login")
     location=$(curl -sS -c "$jar" -b "$jar" -o /dev/null -w '%{http_code}' "$base/dashboard")
 
     if [ "$status" != 302 ] || [ "$location" != 200 ]; then
