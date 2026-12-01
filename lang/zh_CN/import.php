@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => '你的个人资料地址或 SteamID64。在 Steam 中，“隐私设置 → 游戏详情”必须设为公开。',
     'your_ratings_and_watch_history_each' => '你的评分和观看历史，分别采用对应服务导入时要求的格式。',
     'your_ratings_or_your_watchlist_one' => '你的评分或想看列表，一次一个文件。作品按 IMDb ID 查找。',
-    'run_summary' => '已导入：记录 :plays，评分 :ratings，收藏 :favorites，状态 :statuses，抛弃 :drops，列表项 :list_items，观看轮次 :cycles，关注 :follows；跳过的条目：:skipped。',
+    'run_summary' => '已导入：记录 :plays，评分 :ratings，收藏 :favorites，状态 :statuses，抛弃 :drops，列表项 :list_items，观看轮次 :cycles，关注 :follows；未识别的条目：:unrecognized，因其他原因跳过：:skipped。',
     'run_processed' => '已处理 :count 个条目。',
     'run_processing_of' => '正在处理第 :processed / :total 个条目… :summary',
     'run_processing' => '正在处理第 :processed 个条目… :summary',

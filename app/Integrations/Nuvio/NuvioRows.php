@@ -154,7 +154,7 @@ class NuvioRows
             preg_match('/^tt\d+$/', $id) === 1 => new MediaRow(MediaSubject::external(MediaKind::Movie, [ExternalIdSource::Imdb->value => $id], $label), plays: $plays),
             preg_match('/^tmdb:(\d+)$/', $id, $tmdb) === 1 => new MediaRow(MediaSubject::direct('movie', 'tmdb', $tmdb[1], $label), plays: $plays),
             preg_match('/^kitsu:(\d+)$/', $id, $kitsu) === 1 => $this->anime((int) $kitsu[1], $label, null, $plays),
-            default => new SkipRow('import.skip_nuvio_unknown_id', ['label' => $label, 'id' => $id]),
+            default => SkipRow::unrecognized('import.skip_nuvio_unknown_id', ['label' => $label, 'id' => $id]),
         };
     }
 
@@ -170,7 +170,7 @@ class NuvioRows
             preg_match('/^tmdb:(\d+)$/', $id, $tmdb) === 1 => new MediaRow(MediaSubject::below('show', 'tmdb', $tmdb[1], [$season, $episode], $label), plays: $plays),
             // An anime add-on numbers the episodes of one Kitsu entry; its season says nothing more.
             preg_match('/^kitsu:(\d+)$/', $id, $kitsu) === 1 => $this->anime((int) $kitsu[1], $label, $episode, $plays),
-            default => new SkipRow('import.skip_nuvio_unknown_id', ['label' => $label, 'id' => $id]),
+            default => SkipRow::unrecognized('import.skip_nuvio_unknown_id', ['label' => $label, 'id' => $id]),
         };
     }
 
@@ -187,7 +187,7 @@ class NuvioRows
         $place = $this->kitsu[$kitsuId] ??= $this->place($kitsuId);
 
         if ($place instanceof SkipRow) {
-            return new SkipRow($place->key, ['label' => $label]);
+            return new SkipRow($place->key, ['label' => $label], $place->unrecognized);
         }
 
         if ($episode !== null && $place->isSeason()) {
@@ -204,7 +204,7 @@ class NuvioRows
 
         return $imdb !== null
             ? new MediaRow(MediaSubject::external(MediaKind::Movie, [ExternalIdSource::Imdb->value => $imdb], $label), plays: $plays)
-            : new SkipRow('import.skip_anime_special_without_id', ['label' => $label]);
+            : SkipRow::unrecognized('import.skip_anime_special_without_id', ['label' => $label]);
     }
 
     /**
@@ -223,13 +223,13 @@ class NuvioRows
         }
 
         if ($document === null) {
-            return new SkipRow('import.skip_kitsu_knows_no_such_title');
+            return SkipRow::unrecognized('import.skip_kitsu_knows_no_such_title');
         }
 
         $malId = $document->malId(Payload::map($document->page['data'] ?? null), ListMedium::Anime);
 
         if ($malId === null) {
-            return new SkipRow('import.skip_kitsu_no_mal_id');
+            return SkipRow::unrecognized('import.skip_kitsu_no_mal_id');
         }
 
         // Skipped, the viewing would be gone for good: the feed is not read

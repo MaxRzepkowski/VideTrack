@@ -132,12 +132,12 @@ final class PlaybackReportingSource implements ExplainsSetup, ReadsFile
 
         if ($playback['type'] === self::MOVIE) {
             return $name === ''
-                ? new SkipRow('import.skip_playback_reporting_no_name')
+                ? SkipRow::unrecognized('import.skip_playback_reporting_no_name')
                 : new MediaRow(MediaSubject::external(MediaKind::Movie, [], $name, byTitle: new TitleQuery($name, exactTitle: true)), plays: [$play]);
         }
 
         if (preg_match(self::EPISODE_NAME, $name, $parts) !== 1 || (int) $parts['episode'] === 0) {
-            return new SkipRow('import.skip_playback_reporting_episode_name', ['label' => $name]);
+            return SkipRow::unrecognized('import.skip_playback_reporting_episode_name', ['label' => $name]);
         }
 
         $show = trim($parts['show']);

@@ -85,7 +85,7 @@ final class MdbListRows
         $tmdb = $this->ids($show)['tmdb'] ?? null;
 
         return $subject === null
-            ? new SkipRow('import.skip_no_id_to_look_up', ['label' => $label])
+            ? SkipRow::unrecognized('import.skip_no_id_to_look_up', ['label' => $label])
             : new MediaRow($subject, drop: new ImportDrop($tmdb === null ? null : ($lastWatched[$tmdb] ?? null)));
     }
 
@@ -107,7 +107,7 @@ final class MdbListRows
         $subject = $this->title($type->kind(), $item, $label);
 
         if ($subject === null) {
-            return new SkipRow('import.skip_no_id_to_look_up', ['label' => $label]);
+            return SkipRow::unrecognized('import.skip_no_id_to_look_up', ['label' => $label]);
         }
 
         return $list === null
@@ -237,7 +237,7 @@ final class MdbListRows
     {
         $object = $group === MdbListGroup::Movies ? Payload::map($entry['movie'] ?? null) : $this->show($group, $entry);
 
-        return new SkipRow('import.skip_no_id_to_look_up', ['label' => $this->label($object)]);
+        return SkipRow::unrecognized('import.skip_no_id_to_look_up', ['label' => $this->label($object)]);
     }
 
     /**

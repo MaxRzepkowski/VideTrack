@@ -46,7 +46,7 @@ final class KavitaRows
         $title = Payload::string($series, 'localizedName') ?? Payload::string($series, 'name');
 
         if ($title === null) {
-            return new SkipRow('import.skip_kavita_no_title');
+            return SkipRow::unrecognized('import.skip_kavita_no_title');
         }
 
         $finished = $this->readThrough($series) && ($kind === MediaKind::Book || $publicationOver);

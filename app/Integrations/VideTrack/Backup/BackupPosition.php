@@ -42,7 +42,7 @@ final readonly class BackupPosition
         $ref = $entry['ref'] ?? null;
 
         if (! is_string($type) || ! is_string($provider) || ! is_string($ref)) {
-            throw InvalidBackupEntry::because('import.skip_backup_no_position', $entry);
+            throw InvalidBackupEntry::unidentified('import.skip_backup_no_position', $entry);
         }
 
         return new self($type, $provider, $ref, is_string($entry['title'] ?? null) ? $entry['title'] : "{$type}:{$ref}");

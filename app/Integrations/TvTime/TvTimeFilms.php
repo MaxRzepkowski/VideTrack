@@ -122,7 +122,7 @@ final readonly class TvTimeFilms
         $name = $this->name($row);
 
         if ($title === '') {
-            return new SkipRow('import.skip_tvtime_film_without_title');
+            return SkipRow::unrecognized('import.skip_tvtime_film_without_title');
         }
 
         return $build(MediaSubject::external(

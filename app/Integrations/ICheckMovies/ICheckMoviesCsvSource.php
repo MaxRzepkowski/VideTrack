@@ -136,7 +136,7 @@ final class ICheckMoviesCsvSource implements ExplainsSetup, ReadsFile
             $subject = $this->subject($row);
 
             if ($subject === null) {
-                yield new SkipRow('import.skip_icheckmovies_no_title');
+                yield SkipRow::unrecognized('import.skip_icheckmovies_no_title');
 
                 continue;
             }

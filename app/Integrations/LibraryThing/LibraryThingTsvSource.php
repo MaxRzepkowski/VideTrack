@@ -151,7 +151,7 @@ final class LibraryThingTsvSource implements ExplainsSetup, ReadsFile
             }
 
             if (trim($row['title']) === '') {
-                yield new SkipRow('import.skip_librarything_no_title', ['id' => trim($row['book id'])]);
+                yield SkipRow::unrecognized('import.skip_librarything_no_title', ['id' => trim($row['book id'])]);
 
                 continue;
             }

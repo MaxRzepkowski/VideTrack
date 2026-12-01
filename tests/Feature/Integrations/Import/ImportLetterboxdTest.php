@@ -64,7 +64,7 @@ test('a Letterboxd export brings over the diary, ratings, watchlist, likes and a
     ));
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 5', 'ratings: 3', 'favorites: 1', 'list items: 3', 'skipped entries: 1')
+        ->and($taskRun->summary)->toContain('plays: 5', 'ratings: 3', 'favorites: 1', 'list items: 3', 'unrecognized entries: 1, skipped for another reason: 0')
         ->and($taskRun->errors)->toBe(['Nowhere Film (2020): no match for an entry without ids, nor by name.']);
 
     // A rewatch is a second viewing; a diary entry without a watched date is dated when it was logged.

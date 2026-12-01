@@ -49,7 +49,7 @@ test('an IMDb export brings over ratings and the watchlist by IMDb id', function
     $taskRun = runImportFile($user, 'imdb', putTransferFixture('imdb', 'list.csv'), new ImportSelection(['ratings', 'watchlist']));
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('ratings: 1', 'list items: 1', 'skipped entries: 3')
+        ->and($taskRun->summary)->toContain('ratings: 1', 'list items: 1', 'unrecognized entries: 1, skipped for another reason: 2')
         ->and($user->ratings()->firstOrFail()->media_item_id)->toBe($matrix->id)
         ->and($user->ratings()->firstOrFail()->rating)->toBe(9)
         ->and($user->watchlist()->items()->pluck('media_item_id')->all())->toBe([$shawshank->id])
@@ -118,7 +118,7 @@ test('a Goodreads export places books by ISBN, then by title and author, when Ha
     );
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'list items: 1', 'skipped entries: 2', '1 title matched by name, not by id.')
+        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'list items: 1', 'unrecognized entries: 1, skipped for another reason: 1', '1 title matched by name, not by id.')
         ->and($taskRun->errors)->toBe([
             'Nowhere Book: no match for goodreads 1, nor by name.',
             'Owned Thing: the shelf "owned" has no counterpart here.',
@@ -193,7 +193,7 @@ test('a CSV row whose columns do not match the header is counted as skipped and 
 
     $run = runImportFile(User::factory()->create(), 'imdb', 'imports/imdb.csv');
 
-    expect($run->summary)->toContain('Processed 1 entry', 'skipped entries: 1')
+    expect($run->summary)->toContain('Processed 1 entry', 'unrecognized entries: 0, skipped for another reason: 1')
         ->and($run->errors)->toBe(['Row 3 of the file: its columns do not match the header.']);
 });
 

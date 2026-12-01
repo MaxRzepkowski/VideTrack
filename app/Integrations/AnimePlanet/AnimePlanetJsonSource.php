@@ -115,7 +115,7 @@ final class AnimePlanetJsonSource implements ExplainsSetup, ReadsFile
 
             $name = Payload::text($entry, 'name');
 
-            yield $name === '' ? new SkipRow('import.skip_anime_planet_no_name') : $this->manga($entry, $name, $status);
+            yield $name === '' ? SkipRow::unrecognized('import.skip_anime_planet_no_name') : $this->manga($entry, $name, $status);
         }
     }
 

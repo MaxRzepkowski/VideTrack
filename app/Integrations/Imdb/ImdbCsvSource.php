@@ -143,7 +143,7 @@ final class ImdbCsvSource implements ExplainsSetup, ReadsFile
         $id = ImdbId::read($row['const']);
 
         if ($id === null) {
-            return new SkipRow('import.skip_imdb_no_id', ['label' => $label]);
+            return SkipRow::unrecognized('import.skip_imdb_no_id', ['label' => $label]);
         }
 
         $titleType = trim($row['title type']);

@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'プロフィールのアドレスかSteamID64。Steamでプライバシー設定の「ゲームの詳細」を「公開」にしておく必要があります。',
     'your_ratings_and_watch_history_each' => '評価と視聴履歴を、それぞれのサービスがインポートに使う形式で。',
     'your_ratings_or_your_watchlist_one' => '評価またはウォッチリストを、1回に1ファイルずつ。作品はIMDbのIDで探します。',
-    'run_summary' => 'インポート済み：記録:plays件、評価:ratings件、お気に入り:favorites件、ステータス:statuses件、中止:drops件、リストの項目:list_items件、視聴の周回:cycles件、フォロー:follows件。スキップした項目：:skipped件。',
+    'run_summary' => 'インポート済み：記録:plays件、評価:ratings件、お気に入り:favorites件、ステータス:statuses件、中止:drops件、リストの項目:list_items件、視聴の周回:cycles件、フォロー:follows件。認識できなかった項目：:unrecognized件、その他の理由でスキップ：:skipped件。',
     'run_processed' => ':count件の項目を処理しました。',
     'run_processing_of' => '項目を処理中（:processed/:total）… :summary',
     'run_processing' => '項目を処理中（:processed）… :summary',

@@ -203,7 +203,7 @@ final class PlayniteCsvSource implements ExplainsSetup, ReadsFile
         $name = trim($row['name']);
 
         if ($name === '') {
-            return new SkipRow('import.skip_playnite_no_name');
+            return SkipRow::unrecognized('import.skip_playnite_no_name');
         }
 
         $minutes = Playtime::read(Payload::text($row, 'playtime'));

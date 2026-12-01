@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => '프로필 주소나 SteamID64예요. Steam에서 개인정보 설정 → 게임 세부 정보가 공개여야 해요.',
     'your_ratings_and_watch_history_each' => '평점과 시청 기록을 각 서비스의 가져오기 기능에 맞는 형식으로 내보내요.',
     'your_ratings_or_your_watchlist_one' => '평점이나 워치리스트를 한 번에 파일 하나씩 가져와요. 작품은 IMDb ID로 찾아요.',
-    'run_summary' => '가져온 항목 – 기록: :plays, 평점: :ratings, 즐겨찾기: :favorites, 상태: :statuses, 중단: :drops, 목록 항목: :list_items, 감상 회차: :cycles, 팔로우: :follows. 건너뛴 항목: :skipped.',
+    'run_summary' => '가져온 항목 – 기록: :plays, 평점: :ratings, 즐겨찾기: :favorites, 상태: :statuses, 중단: :drops, 목록 항목: :list_items, 감상 회차: :cycles, 팔로우: :follows. 인식하지 못한 항목: :unrecognized, 다른 이유로 건너뜀: :skipped.',
     'run_processed' => '항목 :count개를 처리했어요.',
     'run_processing_of' => '항목 :processed/:total 처리 중… :summary',
     'run_processing' => ':processed번째 항목 처리 중… :summary',

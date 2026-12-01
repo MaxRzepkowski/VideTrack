@@ -61,7 +61,7 @@ test('a Playback Reporting backup brings over the chosen user\'s playbacks that 
     $taskRun = runImportFile($user, 'jellyfin-playback-reporting', 'imports/'.PLAYBACK_REPORTING_FIXTURE, new ImportSelection([PLAYBACK_REPORTING_ME]));
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 2', 'skipped entries: 3')
+        ->and($taskRun->summary)->toContain('plays: 2', 'unrecognized entries: 1, skipped for another reason: 2')
         ->and($taskRun->errors)->toBe([
             // 600 seconds of a 136-minute film.
             'The Matrix: the playback covers 7% of the runtime, short of '.config('tracker.scrobble.completion_threshold').'% and of its last few minutes.',
@@ -111,6 +111,29 @@ test('an episode stopped in its credits counts once the next one starts soon aft
     'oldest first' => [false],
     'newest first' => [true],
 ]);
+
+test('an episode stopped in its credits that the webhook logged before the next one came counts as held already', function () {
+    $user = User::factory()->create();
+    $show = MediaItem::factory()->show()->create(['provider_ref' => '1396', 'title' => 'Breaking Bad']);
+    $season = MediaItem::factory()->season($show, 1)->create();
+    $pilot = MediaItem::factory()->episode($season, 1, '2008-01-20')->create(['runtime' => 58]);
+    MediaItem::factory()->episode($season, 2, '2008-01-27')->create(['runtime' => 48]);
+    Http::fake(['*/search/multi*' => tmdbSearchAnswer(['Breaking Bad' => ['id' => 1396, 'media_type' => 'tv', 'name' => 'Breaking Bad', 'first_air_date' => '2008-01-20']])]);
+    $selection = new ImportSelection([PLAYBACK_REPORTING_ME]);
+
+    // The first backup ends with the pilot stopped in its credits.
+    Storage::disk('local')->put('imports/backup.tsv', "2024-05-04 22:00:00.0000000\t".PLAYBACK_REPORTING_ME."\tb1\tEpisode\tBreaking Bad - s01e01 - Pilot\tDirectPlay\tJellyfin Web\tFirefox\t2400\n");
+    runImportFile($user, 'jellyfin-playback-reporting', 'imports/backup.tsv', $selection);
+    Play::factory()->for($user)->create(['media_item_id' => $pilot->id, 'watched_at' => '2024-05-04 22:40:00']);
+    projectLibrary($user);
+
+    // The next one brings the second episode, which makes the pilot count.
+    Storage::disk('local')->put('imports/backup.tsv', "2024-05-04 22:41:00.0000000\t".PLAYBACK_REPORTING_ME."\tb2\tEpisode\tBreaking Bad - s01e02 - Cat's in the Bag\tDirectPlay\tJellyfin Web\tFirefox\t2700\n");
+    $again = runImportFile($user, 'jellyfin-playback-reporting', 'imports/backup.tsv', $selection);
+
+    expect($again->summary)->toContain('Imported plays: 1,', 'Already in your library – plays: 1.')
+        ->and($user->plays()->where('media_item_id', $pilot->id)->count())->toBe(1);
+});
 
 test('a playback the webhook already logged minutes apart is not a second viewing', function () {
     $user = User::factory()->create();

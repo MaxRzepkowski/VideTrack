@@ -142,15 +142,15 @@ final readonly class ImportRunner
     private function apply(ImportRun $run, ImportRow $row): void
     {
         match (true) {
-            $row instanceof SkipRow => $run->skip($row->key, $row->replace),
+            $row instanceof SkipRow => $row->unrecognized ? $run->unrecognized($row->key, $row->replace) : $run->skip($row->key, $row->replace),
             $row instanceof ListRow => $this->list($run, $row->list),
             $row instanceof PersonListRow => $this->creatorOnList($run, $row->list, new CreatorRef(CreatorKind::Person, $row->provider, $row->ref), $row->name, $row->addedAt),
             $row instanceof CompanyListRow => $this->creatorOnList($run, $row->list, new CreatorRef($row->kind, $row->provider, $row->ref), $row->name, $row->addedAt),
             $row instanceof MediaRow => $this->media($run, $row),
             $row instanceof EpisodeRunRow => $this->episodes($run, $row),
             $row instanceof CreatorFollowRow => $this->creatorFollow($run, $row),
-            $row instanceof ProfileRow => $run->wrote('settings', BackfillOutcome::ofChange($this->profile->execute($run->user, $row->field, $row->value))),
-            $row instanceof PreferenceRow => $run->wrote('settings', BackfillOutcome::ofChange($this->preference->execute($run->user, $row->key, $row->value))),
+            $row instanceof ProfileRow => $run->restoredSetting($this->profile->execute($run->user, $row->field, $row->value)),
+            $row instanceof PreferenceRow => $run->restoredSetting($this->preference->execute($run->user, $row->key, $row->value)),
             default => throw new LogicException('An import row of a kind the runner does not know: '.$row::class),
         };
     }
@@ -168,14 +168,14 @@ final readonly class ImportRunner
         foreach ($row->cycles as $cycle) {
             // A run the library held already stands; a title without runs takes none.
             $held = $this->cycle->execute($user, $item, $cycle->number, $cycle->startedAt);
-            $run->wrote('cycles', $held === null ? BackfillOutcome::Refused : BackfillOutcome::ofChange($held->wasRecentlyCreated));
+            $run->record(ImportedKind::Cycles, $held === null ? BackfillOutcome::Refused : BackfillOutcome::ofChange($held->wasRecentlyCreated));
         }
 
         $this->plays->write($run, $item, $row->subject->label, $row->plays);
 
         if ($row->rating !== null) {
             if (RatingScale::holds($row->rating->value)) {
-                $run->wrote('ratings', $this->rate->execute($user, $item, $row->rating->value, $row->rating->at));
+                $run->record(ImportedKind::Ratings, $this->rate->execute($user, $item, $row->rating->value, $row->rating->at));
             } else {
                 $run->skip('import.skip_rating_off_scale', ['label' => $row->subject->label, 'rating' => $row->rating->value, 'min' => RatingScale::MIN, 'max' => RatingScale::MAX]);
             }
@@ -183,30 +183,30 @@ final readonly class ImportRunner
 
         if ($row->status !== null) {
             $status = $row->status;
-            $run->afterHistory(fn () => $run->wrote('statuses', $this->status->execute($user, $item, $status->status, $run->batch, $status->at, $status->progress)));
+            $run->afterHistory(fn () => $run->record(ImportedKind::Statuses, $this->status->execute($user, $item, $status->status, $run->batch, $status->at, $status->progress)));
         }
 
         if ($row->drop !== null) {
             $drop = $row->drop;
             $droppedAt = $drop->at === null ? WatchedAt::releaseDateOrNow() : WatchedAt::at($drop->at);
-            $run->afterHistory(fn () => $run->wrote('drops', $this->drop->execute($user, $item, $droppedAt, $run->batch, $drop->amount)));
+            $run->afterHistory(fn () => $run->record(ImportedKind::Drops, $this->drop->execute($user, $item, $droppedAt, $run->batch, $drop->amount)));
         }
 
         if ($row->watchlist !== null) {
-            $run->wrote('list_items', BackfillOutcome::ofChange($this->addToList->execute($user, $user->watchlist(), ListTarget::item($item->id), $row->watchlist->at)));
+            $run->record(ImportedKind::ListItems, BackfillOutcome::ofChange($this->addToList->execute($user, $user->watchlist(), ListTarget::item($item->id), $row->watchlist->at)));
         }
 
         if ($row->favorite !== null) {
-            $run->wrote('favorites', BackfillOutcome::ofChange($this->favorite->execute($user, $item, true, $row->favorite->at)));
+            $run->record(ImportedKind::Favorites, BackfillOutcome::ofChange($this->favorite->execute($user, $item, true, $row->favorite->at)));
         }
 
         foreach ($row->lists as $entry) {
-            $run->wrote('list_items', BackfillOutcome::ofChange($this->addToList->execute($user, $this->list($run, $entry->list), ListTarget::item($item->id), $entry->addedAt)));
+            $run->record(ImportedKind::ListItems, BackfillOutcome::ofChange($this->addToList->execute($user, $this->list($run, $entry->list), ListTarget::item($item->id), $entry->addedAt)));
         }
 
         if ($row->follow !== null) {
             $item->parent_id === null
-                ? $run->wrote('follows', $this->follow->execute($user, $item, $row->follow))
+                ? $run->record(ImportedKind::Follows, $this->follow->execute($user, $item, $row->follow))
                 : $run->skip('import.skip_follow_of_a_part', ['label' => $row->subject->label]);
         }
     }
@@ -218,11 +218,11 @@ final readonly class ImportRunner
     private function creatorFollow(ImportRun $run, CreatorFollowRow $row): void
     {
         try {
-            $run->wrote('follows', $this->creatorFollow->execute($run->user, $row->creator, $row->name, $row->mode, $run->locale));
+            $run->record(ImportedKind::Follows, $this->creatorFollow->execute($run->user, $row->creator, $row->name, $row->mode, $run->locale));
         } catch (UnknownCreator) {
             $run->skip('import.skip_no_provider', ['label' => $row->name, 'provider' => $row->creator->provider, 'type' => $row->creator->kind->value]);
         } catch (ExternalServiceException $e) {
-            $run->unavailable($row->name, $e);
+            $run->notPlaced($row->name, $e);
         }
     }
 
@@ -238,7 +238,7 @@ final readonly class ImportRunner
             try {
                 $resolved = $this->resolver->resolve([], MediaKind::Episode, $run->locale, $row->season, $number, $row->seriesExternalIds);
             } catch (ExternalServiceException $e) {
-                $run->unavailable($row->label, $e);
+                $run->notPlaced($row->label, $e);
 
                 return;
             }
@@ -248,15 +248,15 @@ final readonly class ImportRunner
 
             if ($item === null) {
                 if ($resolved === null) {
-                    $run->skip('import.skip_no_match', ['label' => $row->label, 'ids' => $this->idList([$row->seriesExternalIds], $run)]);
+                    $run->unrecognized('import.skip_no_match', ['label' => $row->label, 'ids' => $this->idList([$row->seriesExternalIds], $run)]);
                 }
 
                 return;
             }
 
-            if (! $this->dedup->reportedElsewhere($run->user, $item, $row->at, $row->dating)) {
-                $run->wrote('plays', $this->play->execute($run->user, $item, $row->at, dating: $row->dating));
-            }
+            $run->record(ImportedKind::Plays, $this->dedup->reportedElsewhere($run->user, $item, $row->at, $row->dating)
+                ? BackfillOutcome::Present
+                : $this->play->execute($run->user, $item, $row->at, dating: $row->dating));
         }
     }
 
@@ -272,7 +272,7 @@ final readonly class ImportRunner
             $below = $this->hierarchy->descend((string) $subject->type, (string) $subject->ref, $subject->path);
 
             if ($below === null) {
-                $run->skip('import.skip_no_such_place', ['label' => $subject->label, 'provider' => (string) $subject->provider, 'type' => (string) $subject->type, 'ref' => (string) $subject->ref]);
+                $run->unrecognized('import.skip_no_such_place', ['label' => $subject->label, 'provider' => (string) $subject->provider, 'type' => (string) $subject->type, 'ref' => (string) $subject->ref]);
 
                 return null;
             }
@@ -298,7 +298,7 @@ final readonly class ImportRunner
             );
         } catch (ExternalServiceException $e) {
             // The provider could not be asked: this entry is lost, not the run.
-            $run->unavailable($subject->label, $e);
+            $run->notPlaced($subject->label, $e);
 
             return null;
         }
@@ -307,7 +307,7 @@ final readonly class ImportRunner
             try {
                 $resolved = $this->titles->match($kind, $subject->byTitle, $run->locale, $subject->season, $subject->episode, $subject->episodeTitle);
             } catch (ExternalServiceException $e) {
-                $run->unavailable($subject->label, $e);
+                $run->notPlaced($subject->label, $e);
 
                 return null;
             }
@@ -321,8 +321,8 @@ final readonly class ImportRunner
             $ids = $this->idList([$subject->externalIds, $subject->seriesExternalIds], $run);
 
             $subject->byTitle === null
-                ? $run->skip('import.skip_no_match', ['label' => $subject->label, 'ids' => $ids])
-                : $run->skip('import.skip_no_match_nor_by_name', ['label' => $subject->label, 'ids' => $ids]);
+                ? $run->unrecognized('import.skip_no_match', ['label' => $subject->label, 'ids' => $ids])
+                : $run->unrecognized('import.skip_no_match_nor_by_name', ['label' => $subject->label, 'ids' => $ids]);
 
             return null;
         }
@@ -392,6 +392,6 @@ final readonly class ImportRunner
 
         $row = $this->creators->firstOrCreateNamed($creator, $name);
 
-        $run->wrote('list_items', BackfillOutcome::ofChange($this->addToList->execute($run->user, $list, ListTarget::creator($creator->kind, $row->id), $addedAt)));
+        $run->record(ImportedKind::ListItems, BackfillOutcome::ofChange($this->addToList->execute($run->user, $list, ListTarget::creator($creator->kind, $row->id), $addedAt)));
     }
 }

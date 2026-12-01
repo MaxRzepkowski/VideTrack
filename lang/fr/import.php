@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'L’adresse de ton profil ou ton SteamID64. Dans Steam, Confidentialité → Détails des jeux doit être sur Public.',
     'your_ratings_and_watch_history_each' => 'Tes notes et ton historique de visionnage, chacun au format que ce service attend pour son propre import.',
     'your_ratings_or_your_watchlist_one' => 'Tes notes ou ta watchlist, un fichier à la fois. Les titres sont retrouvés par leur identifiant IMDb.',
-    'run_summary' => 'Importés : entrées d’historique :plays, notes :ratings, favoris :favorites, statuts :statuses, abandons :drops, éléments de listes :list_items, cycles de visionnage :cycles, suivis :follows ; entrées ignorées : :skipped.',
+    'run_summary' => 'Importés : entrées d’historique :plays, notes :ratings, favoris :favorites, statuts :statuses, abandons :drops, éléments de listes :list_items, cycles de visionnage :cycles, suivis :follows ; entrées non reconnues : :unrecognized, ignorées pour une autre raison : :skipped.',
     'run_processed' => ':count entrée traitée.|:count entrées traitées.',
     'run_processing_of' => 'Traitement de l’entrée :processed sur :total… :summary',
     'run_processing' => 'Traitement de l’entrée :processed… :summary',

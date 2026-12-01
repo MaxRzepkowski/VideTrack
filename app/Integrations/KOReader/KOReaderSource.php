@@ -99,7 +99,7 @@ final class KOReaderSource implements ExplainsSetup, ReadsFile
             $state = $this->state($book);
 
             if ($book->title === '') {
-                yield new SkipRow('import.skip_koreader_no_title');
+                yield SkipRow::unrecognized('import.skip_koreader_no_title');
 
                 continue;
             }

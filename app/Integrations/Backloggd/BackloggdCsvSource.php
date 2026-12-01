@@ -134,7 +134,7 @@ final class BackloggdCsvSource implements ExplainsSetup, ReadsFile
         $rating = RatingScale::readPoints($row['Rating']);
 
         if ($name === '') {
-            return new SkipRow('import.skip_backloggd_no_title');
+            return SkipRow::unrecognized('import.skip_backloggd_no_title');
         }
 
         if (! $played && ! $playing && ! $wanted && ! $liked && $rating === null) {
@@ -165,7 +165,7 @@ final class BackloggdCsvSource implements ExplainsSetup, ReadsFile
         $rating = RatingScale::readStars($row['Rating']);
 
         if ($title === '') {
-            return new SkipRow('import.skip_backloggd_no_title');
+            return SkipRow::unrecognized('import.skip_backloggd_no_title');
         }
 
         if ($rating === null) {

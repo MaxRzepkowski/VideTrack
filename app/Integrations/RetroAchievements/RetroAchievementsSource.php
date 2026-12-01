@@ -152,7 +152,7 @@ class RetroAchievementsSource implements ExplainsSetup, ReadsCredentials
         $raw = Payload::string($game, 'Title');
 
         if ($raw === null) {
-            return new SkipRow('import.skip_retroachievements_no_title');
+            return SkipRow::unrecognized('import.skip_retroachievements_no_title');
         }
 
         $console = Payload::string($game, 'ConsoleName');
@@ -160,7 +160,7 @@ class RetroAchievementsSource implements ExplainsSetup, ReadsCredentials
         $title = RetroAchievementsTitle::searchable($raw);
 
         if ($title === null) {
-            return new SkipRow('import.skip_retroachievements_not_in_a_catalogue', ['label' => $label]);
+            return SkipRow::unrecognized('import.skip_retroachievements_not_in_a_catalogue', ['label' => $label]);
         }
 
         return new MediaRow(

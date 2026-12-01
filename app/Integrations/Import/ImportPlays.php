@@ -5,6 +5,7 @@ namespace App\Integrations\Import;
 use App\Actions\Library\BackfillPlay;
 use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportPlayback;
+use App\Library\BackfillOutcome;
 use App\Library\CatalogRuntime;
 use App\Library\Data\RecordedPlayback;
 use App\Library\Data\ReportedPlayback;
@@ -39,6 +40,8 @@ final readonly class ImportPlays
     {
         foreach ($plays as $play) {
             if ($this->dedup->heardBefore($run->user, $item, $play->at, $play->dating, $play->outcome, $play->record)) {
+                $run->record(ImportedKind::Plays, BackfillOutcome::Present);
+
                 // Already a viewing here: as good as finished, and still a sign of what it followed.
                 if ($play->playback !== null) {
                     $this->report($run, $item, ReportedPlayback::finished($play->playback->began));
@@ -125,9 +128,9 @@ final readonly class ImportPlays
             foreach ($recorded->counted as $stop) {
                 $play = new ImportPlay($stop->at, record: RecordKind::PlaybackLog);
 
-                if (! $this->dedup->heardBefore($run->user, $stop->episode, $play->at, $play->dating, $play->outcome, $play->record)) {
-                    $this->writePlay($run, $stop->episode, $play);
-                }
+                $this->dedup->heardBefore($run->user, $stop->episode, $play->at, $play->dating, $play->outcome, $play->record)
+                    ? $run->record(ImportedKind::Plays, BackfillOutcome::Present)
+                    : $this->writePlay($run, $stop->episode, $play);
             }
 
             return $recorded;
@@ -136,7 +139,7 @@ final readonly class ImportPlays
 
     private function writePlay(ImportRun $run, MediaItem $item, ImportPlay $play): void
     {
-        $run->wrote('plays', $this->play->execute($run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle, $play->dating, $play->source));
+        $run->record(ImportedKind::Plays, $this->play->execute($run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle, $play->dating, $play->source));
     }
 
     private function countedItself(RecordedPlayback $recorded, MediaItem $item): bool

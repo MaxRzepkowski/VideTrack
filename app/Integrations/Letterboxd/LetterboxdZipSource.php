@@ -230,7 +230,7 @@ final class LetterboxdZipSource implements ExplainsSetup, ReadsFile
         $name = Payload::text($row, 'Name');
 
         if ($name === '') {
-            return new SkipRow('import.skip_letterboxd_no_name');
+            return SkipRow::unrecognized('import.skip_letterboxd_no_name');
         }
 
         return $build(MediaSubject::external(

@@ -114,7 +114,7 @@ final class HltbCsvSource implements ExplainsSetup, ReadsFile
         $status = $this->status($row);
 
         if ($title === '') {
-            return new SkipRow('import.skip_hltb_no_title');
+            return SkipRow::unrecognized('import.skip_hltb_no_title');
         }
 
         if ($status === null) {

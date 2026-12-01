@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'Адреса профілю або SteamID64. У Steam параметр Privacy → Game details має бути Public.',
     'your_ratings_and_watch_history_each' => 'Твої оцінки та історія переглядів, кожне у форматі, якого той сервіс очікує для власного імпорту.',
     'your_ratings_or_your_watchlist_one' => 'Твої оцінки або список перегляду, по одному файлу за раз. Твори шукаються за ідентифікатором IMDb.',
-    'run_summary' => 'Імпортовано – записів в історії: :plays, оцінок: :ratings, улюбленого: :favorites, статусів: :statuses, покинутих: :drops, елементів списків: :list_items, кіл перегляду: :cycles, дзвіночків: :follows; пропущено записів: :skipped.',
+    'run_summary' => 'Імпортовано – записів в історії: :plays, оцінок: :ratings, улюбленого: :favorites, статусів: :statuses, покинутих: :drops, елементів списків: :list_items, кіл перегляду: :cycles, дзвіночків: :follows; нерозпізнаних записів: :unrecognized, пропущено з іншої причини: :skipped.',
     'run_processed' => 'Опрацьовано записів: :count.',
     'run_processing_of' => 'Опрацювання запису :processed з :total… :summary',
     'run_processing' => 'Опрацювання запису :processed… :summary',
