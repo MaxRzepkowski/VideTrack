@@ -6,6 +6,7 @@ use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
 use App\Library\Attempts;
+use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
@@ -59,7 +60,6 @@ final readonly class BackfillPlay
      * @param  int|null  $cycle  the run's number as the source gives it; null places the entry by its date
      * @param  PlayDating  $dating  whether $at tells this entry from another
      * @param  MutationSource|null  $source  where the entry first came in, when the history being restored still knows (a backup); null stamps the traffic writing it now
-     * @return bool whether a new entry was written
      */
     public function execute(
         User $user,
@@ -70,7 +70,7 @@ final readonly class BackfillPlay
         ?int $cycle = null,
         PlayDating $dating = PlayDating::Viewing,
         ?MutationSource $source = null,
-    ): bool {
+    ): BackfillOutcome {
         $undated = ($at === null && $item->release_date === null) || $dating === PlayDating::Activity;
         $at ??= WatchedAt::releaseDateOrNow()->of($item);
         $chain = $this->hierarchy->ancestry($item);
@@ -104,7 +104,7 @@ final readonly class BackfillPlay
                 Event::dispatch(new PlayAmountChanged(userId: $user->id, source: $this->mutations->current(), itemId: $item->id, rootId: $root->id, playId: $existing->id, amount: $kept, previous: null));
             }
 
-            return false;
+            return BackfillOutcome::Present;
         }
 
         $row = [
@@ -123,7 +123,7 @@ final readonly class BackfillPlay
 
         Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$play]));
 
-        return true;
+        return BackfillOutcome::Written;
     }
 
     /**

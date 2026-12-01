@@ -5,6 +5,7 @@ namespace App\Integrations\Import;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\TitleStore;
 use App\Library\BackfillBatch;
+use App\Library\BackfillOutcome;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
@@ -168,10 +169,10 @@ final class ImportRun
         $this->matchedByTitle[$key] = true;
     }
 
-    /** One more of a kind of entry written: plays, ratings, favorites, statuses, drops, list_items, cycles, follows, settings. */
-    public function wrote(string $kind, bool $written = true): void
+    /** What became of one entry of a kind: plays, ratings, favorites, statuses, drops, list_items, cycles, follows, settings. */
+    public function wrote(string $kind, BackfillOutcome $outcome): void
     {
-        if ($written) {
+        if ($outcome === BackfillOutcome::Written) {
             $this->counts[$kind]++;
         }
     }

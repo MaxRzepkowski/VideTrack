@@ -5,6 +5,7 @@ namespace App\Actions\Library;
 use App\Catalog\Hierarchy;
 use App\Enums\PlayOutcome;
 use App\Library\BackfillBatch;
+use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
@@ -35,11 +36,10 @@ final readonly class BackfillDrop
 
     /**
      * @param  int|null  $amount  what the attempt had cost, in the type's progress unit
-     * @return bool whether a new entry was written
      */
-    public function execute(User $user, MediaItem $item, WatchedAt $droppedAt, BackfillBatch $batch, ?int $amount = null): bool
+    public function execute(User $user, MediaItem $item, WatchedAt $droppedAt, BackfillBatch $batch, ?int $amount = null): BackfillOutcome
     {
-        return DB::transaction(function () use ($user, $item, $droppedAt, $batch, $amount): bool {
+        return DB::transaction(function () use ($user, $item, $droppedAt, $batch, $amount): BackfillOutcome {
             $at = $droppedAt->of($item);
             $root = $this->hierarchy->rootOf($item);
             $cycleId = $this->rules->cycleAt($user, $root, $at);
@@ -61,11 +61,11 @@ final readonly class BackfillDrop
                     Event::dispatch(new PlayAmountChanged(userId: $user->id, source: $this->mutations->current(), itemId: $item->id, rootId: $root->id, playId: $drop->id, amount: $kept, previous: null));
                 }
 
-                return false;
+                return BackfillOutcome::Present;
             }
 
             if ($this->rules->completedAfter($user, $item, $cycleId, $at, $batch)) {
-                return false;
+                return BackfillOutcome::Refused;
             }
 
             $play = Play::query()->create([
@@ -86,7 +86,7 @@ final readonly class BackfillDrop
 
             Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$play]));
 
-            return true;
+            return BackfillOutcome::Written;
         });
     }
 }

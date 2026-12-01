@@ -2,6 +2,7 @@
 
 namespace App\Actions\Library;
 
+use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
 use App\Library\Events\RatingChanged;
 use App\Library\MutationContext;
@@ -26,8 +27,7 @@ final readonly class BackfillRating
         private MutationContext $mutations,
     ) {}
 
-    /** @return bool whether the score was written */
-    public function execute(User $user, MediaItem $item, int $rating, ?CarbonImmutable $ratedAt = null): bool
+    public function execute(User $user, MediaItem $item, int $rating, ?CarbonImmutable $ratedAt = null): BackfillOutcome
     {
         if (! RatingScale::holds($rating)) {
             throw new LogicException("A rating of {$rating} is off the scale.");
@@ -39,7 +39,7 @@ final readonly class BackfillRating
         );
 
         if (! $record->wasRecentlyCreated) {
-            return false;
+            return $record->rating === $rating ? BackfillOutcome::Present : BackfillOutcome::Differs;
         }
 
         Event::dispatch(new RatingChanged(
@@ -50,6 +50,6 @@ final readonly class BackfillRating
             previous: null,
         ));
 
-        return true;
+        return BackfillOutcome::Written;
     }
 }
