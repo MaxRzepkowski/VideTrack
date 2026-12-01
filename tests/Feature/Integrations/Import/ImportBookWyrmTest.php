@@ -62,7 +62,7 @@ test('a BookWyrm export places books by Goodreads id and ISBN, then by title and
     $taskRun = runImportFile($user, 'bookwyrm', 'imports/export.csv', bookWyrmEverything());
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'skipped entries: 2')
+        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'unrecognized entries: 2, skipped for another reason: 0')
         ->and($taskRun->errors)->toBe([
             'Nowhere Book: no match for an entry without ids, nor by name.',
             // A book on the reader's own shelf alone is that list's, not a skip.

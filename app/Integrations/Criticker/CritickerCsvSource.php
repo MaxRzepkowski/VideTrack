@@ -127,7 +127,7 @@ final class CritickerCsvSource implements ExplainsSetup, ReadsFile
             $title = trim($row['title']);
 
             if ($title === '') {
-                yield new SkipRow('import.skip_criticker_no_title');
+                yield SkipRow::unrecognized('import.skip_criticker_no_title');
 
                 continue;
             }

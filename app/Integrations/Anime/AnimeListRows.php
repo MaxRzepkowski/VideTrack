@@ -89,7 +89,7 @@ final readonly class AnimeListRows
         $imdb = $mapping->standaloneImdb();
 
         if ($imdb === null) {
-            return [new SkipRow('import.skip_anime_special_without_id', ['label' => $label])];
+            return [SkipRow::unrecognized('import.skip_anime_special_without_id', ['label' => $label])];
         }
 
         return [$this->film($entry, $imdb, $label)];

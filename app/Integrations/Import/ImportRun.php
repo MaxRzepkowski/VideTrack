@@ -10,6 +10,7 @@ use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
 use App\Support\ExternalServiceException;
+use App\Support\NotFoundAtService;
 use Closure;
 
 /**
@@ -33,19 +34,26 @@ final class ImportRun
     /** @var array<string, true> titles placed by name rather than by id — the user is told how many */
     private array $matchedByTitle = [];
 
-    /** @var array<string, int> */
-    private array $counts = [
-        'plays' => 0,
-        'ratings' => 0,
-        'favorites' => 0,
-        'statuses' => 0,
-        'drops' => 0,
-        'list_items' => 0,
-        'cycles' => 0,
-        'follows' => 0,
-        'settings' => 0,
-        'skipped' => 0,
-    ];
+    /** @var array<string, int> kind => entries written */
+    private array $imported = [];
+
+    /** @var array<string, int> kind => entries the library held already, or its rules kept out */
+    private array $held = [];
+
+    /** @var array<string, int> kind => entries where the user's own value stays */
+    private array $kept = [];
+
+    /** Entries whose title nobody could find: no match for their ids or name, or a reference the provider does not know. */
+    private int $unrecognized = 0;
+
+    /** Entries left out for another reason: a row without what it takes, a rule, a service that did not answer. */
+    private int $skipped = 0;
+
+    /** @var array<string, bool> "type:ref" that could not be placed => whether its title was unknown, for the next row asking */
+    private array $unplaced = [];
+
+    /** Settings a backup restored onto the account. */
+    private int $settingsRestored = 0;
 
     /** @var list<string> */
     private array $errors = [];
@@ -63,8 +71,9 @@ final class ImportRun
 
     /**
      * Provider coordinates as a persisted position. Null — and the entry
-     * counted as skipped — when the type is not registered, the provider does
-     * not serve it here, or the provider no longer knows the reference.
+     * counted as left out — when the type is not registered, the provider
+     * does not serve it here or could not be asked; counted as unrecognized
+     * when the provider no longer knows the reference.
      */
     public function resolve(string $type, string $provider, string $ref, string $label): ?MediaItem
     {
@@ -72,7 +81,11 @@ final class ImportRun
 
         if (array_key_exists($key, $this->resolved)) {
             if ($this->resolved[$key] === null) {
-                $this->counts['skipped']++;
+                if ($this->unplaced[$key]) {
+                    $this->unrecognized++;
+                } else {
+                    $this->skipped++;
+                }
             }
 
             return $this->resolved[$key];
@@ -80,6 +93,7 @@ final class ImportRun
 
         if (! $this->types->has($type) || $this->types->get($type)->provider !== $provider) {
             $this->skip('import.skip_no_provider', ['label' => $label, 'provider' => $provider, 'type' => $type]);
+            $this->unplaced[$key] = false;
 
             return $this->resolved[$key] = null;
         }
@@ -87,17 +101,26 @@ final class ImportRun
         try {
             return $this->resolved[$key] = $this->withParents($this->persist->persist($type, $ref, $this->locale));
         } catch (ExternalServiceException $e) {
-            $this->unavailable($label, $e);
+            $this->notPlaced($label, $e);
+            $this->unplaced[$key] = $e instanceof NotFoundAtService;
 
             return $this->resolved[$key] = null;
         }
     }
 
-    /** An entry left out because the service behind it would not answer. */
-    public function unavailable(string $label, ExternalServiceException $e): void
+    /**
+     * An entry the service behind it could not place: it would not answer,
+     * or it answered that it knows no such title, and then the entry is
+     * unrecognized.
+     */
+    public function notPlaced(string $label, ExternalServiceException $e): void
     {
         // The service's refusal is worded by its client, without the request.
-        $this->skip('import.skip_unavailable', ['label' => $label, 'reason' => $e->wording($this->locale)]);
+        $replace = ['label' => $label, 'reason' => $e->wording($this->locale)];
+
+        $e instanceof NotFoundAtService
+            ? $this->unrecognized('import.skip_unavailable', $replace)
+            : $this->skip('import.skip_unavailable', $replace);
     }
 
     /**
@@ -169,11 +192,29 @@ final class ImportRun
         $this->matchedByTitle[$key] = true;
     }
 
-    /** What became of one entry of a kind: plays, ratings, favorites, statuses, drops, list_items, cycles, follows, settings. */
-    public function wrote(string $kind, BackfillOutcome $outcome): void
+    /**
+     * What became of one entry. An entry the rules keep out counts as held
+     * already: the library knows better than the file, as it does of what
+     * it holds.
+     */
+    public function record(ImportedKind $kind, BackfillOutcome $outcome): void
     {
+        $key = $kind->value;
+
         if ($outcome === BackfillOutcome::Written) {
-            $this->counts[$kind]++;
+            $this->imported[$key] = ($this->imported[$key] ?? 0) + 1;
+        } elseif ($outcome === BackfillOutcome::Differs) {
+            $this->kept[$key] = ($this->kept[$key] ?? 0) + 1;
+        } else {
+            $this->held[$key] = ($this->held[$key] ?? 0) + 1;
+        }
+    }
+
+    /** A setting from a backup: counted when the account took it; one the account keeps is no news. */
+    public function restoredSetting(bool $changed): void
+    {
+        if ($changed) {
+            $this->settingsRestored++;
         }
     }
 
@@ -186,13 +227,30 @@ final class ImportRun
      */
     public function skip(string $key, array $replace = []): void
     {
-        $this->counts['skipped']++;
+        $this->skipped++;
+        $this->note(__($key, $replace, $this->locale));
+    }
+
+    /**
+     * An entry whose title nobody could find, with what was tried.
+     *
+     * @param  array<string, string|int>  $replace
+     */
+    public function unrecognized(string $key, array $replace = []): void
+    {
+        $this->unrecognized++;
         $this->note(__($key, $replace, $this->locale));
     }
 
     public function summary(): string
     {
-        return __('import.run_summary', $this->counts, $this->locale);
+        $counts = ['unrecognized' => $this->unrecognized, 'skipped' => $this->skipped];
+
+        foreach (ImportedKind::cases() as $kind) {
+            $counts[$kind->value] = $this->imported[$kind->value] ?? 0;
+        }
+
+        return __('import.run_summary', $counts, $this->locale);
     }
 
     /** The report of a run that went through all its rows; $total = 0 when the source did not know it upfront. */
@@ -204,9 +262,17 @@ final class ImportRun
             $summary .= ' '.trans_choice('import.run_matched_by_name', count($this->matchedByTitle), [], $this->locale);
         }
 
+        if ($this->held !== []) {
+            $summary .= ' '.__('import.run_held', ['counts' => $this->countList($this->held)], $this->locale);
+        }
+
+        if ($this->kept !== []) {
+            $summary .= ' '.__('import.run_kept', ['counts' => $this->countList($this->kept)], $this->locale);
+        }
+
         // Only a backup brings settings: a sentence of its own rather than a nought in every other report.
-        if ($this->counts['settings'] > 0) {
-            $summary .= ' '.trans_choice('import.run_settings_restored', $this->counts['settings'], [], $this->locale);
+        if ($this->settingsRestored > 0) {
+            $summary .= ' '.trans_choice('import.run_settings_restored', $this->settingsRestored, [], $this->locale);
         }
 
         return $summary;
@@ -225,6 +291,20 @@ final class ImportRun
     public function errors(): array
     {
         return $this->errors;
+    }
+
+    /** @param  array<string, int>  $counts */
+    private function countList(array $counts): string
+    {
+        $parts = [];
+
+        foreach (ImportedKind::cases() as $kind) {
+            if (isset($counts[$kind->value])) {
+                $parts[] = __('import.kind_count', ['kind' => $kind->noun($this->locale), 'count' => $counts[$kind->value]], $this->locale);
+            }
+        }
+
+        return implode(__('import.count_separator', [], $this->locale), $parts);
     }
 
     private function note(string $error): void

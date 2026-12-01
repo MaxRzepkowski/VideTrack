@@ -55,7 +55,7 @@ final class AudiobookshelfRows
         $title = Payload::string($book, 'title');
 
         if ($title === null) {
-            return new SkipRow('import.skip_audiobookshelf_no_title');
+            return SkipRow::unrecognized('import.skip_audiobookshelf_no_title');
         }
 
         $isbn = Isbn::thirteen(Payload::text($book, 'isbn'));

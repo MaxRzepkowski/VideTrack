@@ -48,7 +48,7 @@ test('an anime list export ticks watched seasons and places films through the an
 
     // Skipped: the OVA, the anime outside the map, and the third episode TMDB does not have.
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 3', 'ratings: 2', 'skipped entries: 3');
+        ->and($taskRun->summary)->toContain('plays: 3', 'ratings: 2', 'unrecognized entries: 3, skipped for another reason: 0');
 
     $episodes = $user->plays()->whereHas('mediaItem', fn (Builder $query) => $query->where('type', MediaKind::Episode->value))->get();
 

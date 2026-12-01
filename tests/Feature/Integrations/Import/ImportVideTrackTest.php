@@ -117,7 +117,7 @@ test('a full export round-trips into a fresh account', function () {
     $taskRun = runVideTrackImport($target, $export);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('Processed 9 entries.', 'plays: 2', 'ratings: 1', 'favorites: 1', 'statuses: 1', 'list items: 2', 'skipped entries: 0')
+        ->and($taskRun->summary)->toContain('Processed 9 entries.', 'plays: 2', 'ratings: 1', 'favorites: 1', 'statuses: 1', 'list items: 2', 'unrecognized entries: 0, skipped for another reason: 0')
         ->and($target->plays()->count())->toBe(2)
         ->and($target->ratings()->firstOrFail()->rating)->toBe(9)
         ->and($target->favorites()->firstOrFail()->media_item_id)->toBe($show->id)
@@ -322,7 +322,7 @@ test('entries without a matching provider are skipped and tallied', function () 
     ]));
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('skipped entries: 1')
+        ->and($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 1')
         ->and($taskRun->errors)->toContain('The Witcher 3: no provider for [igdb:game] on this instance.')
         ->and($user->favorites()->count())->toBe(0);
 });
@@ -337,7 +337,7 @@ test('a play without a watched_at is skipped, not dated to the import', function
         ],
     ]));
 
-    expect($taskRun->summary)->toContain('skipped entries: 1')
+    expect($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 1')
         ->and($user->plays()->count())->toBe(0);
 });
 
@@ -361,7 +361,7 @@ test('a broken entry is reported by its title or its place in the file, in the u
         ],
     ]));
 
-    expect($run->summary)->toContain('pominięte wpisy: 2')
+    expect($run->summary)->toContain('nierozpoznane wpisy: 1, pominięte z innego powodu: 1')
         ->and($run->errors)->toBe(['Sicario: wpis nie ma poprawnej daty obejrzenia.', 'plays #2: brak typu, dostawcy albo ref.']);
 });
 
@@ -379,7 +379,7 @@ test('a creator on a list from a provider this instance lacks is skipped, not st
     ]));
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('skipped entries: 2')
+        ->and($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 2')
         ->and(Person::query()->count())->toBe(0)
         ->and(Company::query()->count())->toBe(0);
 });
@@ -479,7 +479,7 @@ test('a setting this instance does not take is skipped by its name, the rest res
         ],
     ]));
 
-    expect($run->summary)->toContain('skipped entries: 7', '1 setting restored.')
+    expect($run->summary)->toContain('unrecognized entries: 0, skipped for another reason: 7', '1 setting restored.')
         ->and($run->errors)->toBe([
             'email: a setting this instance does not take.',
             'locale: a setting this instance does not take.',

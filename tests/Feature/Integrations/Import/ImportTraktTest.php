@@ -144,7 +144,7 @@ test('entries no id can place are skipped and the import is idempotent', functio
     $taskRun = runTraktImport($user, $files, $selection);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('skipped entries: 1')
+        ->and($taskRun->summary)->toContain('unrecognized entries: 1, skipped for another reason: 0')
         ->and($user->plays()->count())->toBe(2);
 
     // The skip says what was tried, so "missing" and "unknown" read apart.
@@ -200,7 +200,7 @@ test('a movie Trakt knows only by its imdb id still lands', function () {
     $taskRun = runTraktImport($user, $files, ['categories' => ['history'], 'list_ids' => []]);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('skipped entries: 0')
+        ->and($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 0')
         ->and($user->plays()->where('media_item_id', $shawshank->id)->count())->toBe(1);
 });
 
@@ -241,7 +241,7 @@ test('one unknown id is asked about once, however often it appears', function ()
     $taskRun = runTraktImport($user, $files, ['categories' => ['history'], 'list_ids' => []]);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('skipped entries: 2');
+        ->and($taskRun->summary)->toContain('unrecognized entries: 2, skipped for another reason: 0');
     Http::assertSentCount(1);
 });
 
@@ -258,7 +258,7 @@ test('a provider outage costs the entry, not the import', function () {
     $taskRun = runTraktImport($user, $files, ['categories' => ['history'], 'list_ids' => []]);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('skipped entries: 1')
+        ->and($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 1')
         ->and($user->plays()->count())->toBe(2);
 });
 
@@ -301,6 +301,6 @@ test('every entry the file counts is either placed or said to be passed over', f
 
     $taskRun = runTraktImport($user, $files, ['categories' => ['history', 'ratings']]);
 
-    expect($taskRun->summary)->toContain('skipped entries: 2')
+    expect($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 2')
         ->and($taskRun->errors)->toContain('A Show Event: only movies and episodes are viewings in the history.', 'Badly Rated: no rating value.');
 });

@@ -259,7 +259,7 @@ final readonly class TvTimeZipSource implements ExplainsSetup, ReadsFile
         $byNumbers = $showId !== null && $season !== null && $number !== null;
 
         if ($episodeId === null && ! $byNumbers) {
-            return new SkipRow('import.skip_tvtime_episode_without_ids', ['label' => $label === '' ? __('import.unnamed_episode') : $label]);
+            return SkipRow::unrecognized('import.skip_tvtime_episode_without_ids', ['label' => $label === '' ? __('import.unnamed_episode') : $label]);
         }
 
         return new MediaRow(

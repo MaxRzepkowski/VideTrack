@@ -51,7 +51,7 @@ test('a StoryGraph export places books by ISBN, then by title and first author',
     $taskRun = runImportFile($user, 'storygraph', 'imports/library.csv', storyGraphEverything());
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'list items: 1', 'skipped entries: 3', '1 title matched by name, not by id.')
+        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'list items: 1', 'unrecognized entries: 2, skipped for another reason: 1', '1 title matched by name, not by id.')
         ->and($taskRun->errors)->toBe([
             'Nowhere Book: no match for an entry without ids, nor by name.',
             'Owned Thing: no read status, only tags.',

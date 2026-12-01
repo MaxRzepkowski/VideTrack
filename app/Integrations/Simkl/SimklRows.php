@@ -52,7 +52,7 @@ final readonly class SimklRows
         $subject = $this->rootSubject('movie', $movie, $label);
 
         if ($subject === null) {
-            yield new SkipRow('import.skip_simkl_no_ids', ['label' => $label]);
+            yield SkipRow::unrecognized('import.skip_simkl_no_ids', ['label' => $label]);
 
             return;
         }
@@ -73,7 +73,7 @@ final readonly class SimklRows
         $series = ExternalIdSource::only($ids, ExternalIdSource::Imdb, ExternalIdSource::Tvdb);
 
         if ($tmdb === null && $series === []) {
-            yield new SkipRow('import.skip_simkl_no_ids', ['label' => $label]);
+            yield SkipRow::unrecognized('import.skip_simkl_no_ids', ['label' => $label]);
 
             return;
         }
@@ -128,7 +128,7 @@ final readonly class SimklRows
             : (($entry['anime_type'] ?? null) === 'movie' ? $this->rootSubject('movie', $show, $label) : null);
 
         if ($subject === null) {
-            yield new SkipRow($mapping === null ? 'import.skip_anime_not_in_map' : 'import.skip_anime_special_without_id', ['label' => $label]);
+            yield SkipRow::unrecognized($mapping === null ? 'import.skip_anime_not_in_map' : 'import.skip_anime_special_without_id', ['label' => $label]);
 
             return;
         }

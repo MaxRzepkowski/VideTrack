@@ -81,7 +81,7 @@ final readonly class BackupCreator
         }
 
         if (! is_string($entry['provider'] ?? null) || ! is_string($entry['ref'] ?? null) || ! is_string($entry['title'] ?? null)) {
-            throw InvalidBackupEntry::because('import.skip_backup_creator_incomplete', $entry);
+            throw InvalidBackupEntry::unidentified('import.skip_backup_creator_incomplete', $entry);
         }
 
         return new self($kind, $entry['provider'], $entry['ref'], $entry['title']);

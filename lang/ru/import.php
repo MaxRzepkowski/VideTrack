@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'Адрес профиля или SteamID64. В настройках приватности Steam игровая информация должна быть открытой.',
     'your_ratings_and_watch_history_each' => 'Твои оценки и история просмотров, каждый файл в формате, который этот сервис ожидает для своего импорта.',
     'your_ratings_or_your_watchlist_one' => 'Оценки или список к просмотру, по одному файлу за раз. Произведения ищутся по id IMDb.',
-    'run_summary' => 'Импортировано – записей истории: :plays, оценок: :ratings, избранного: :favorites, статусов: :statuses, брошенных: :drops, позиций в списках: :list_items, кругов просмотра: :cycles, отслеживаний: :follows; пропущено записей: :skipped.',
+    'run_summary' => 'Импортировано – записей истории: :plays, оценок: :ratings, избранного: :favorites, статусов: :statuses, брошенных: :drops, позиций в списках: :list_items, кругов просмотра: :cycles, отслеживаний: :follows; нераспознанных записей: :unrecognized, пропущено по другой причине: :skipped.',
     'run_processed' => 'Обработано записей: :count.',
     'run_processing_of' => 'Обработка записи :processed из :total… :summary',
     'run_processing' => 'Обработка записи :processed… :summary',

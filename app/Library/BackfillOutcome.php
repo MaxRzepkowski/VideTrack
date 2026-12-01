@@ -19,7 +19,7 @@ enum BackfillOutcome
 
     /**
      * A write that tells only whether it changed anything (onto a list, a
-     * favorite, a setting): unchanged is held already, as far as it says.
+     * favorite): unchanged is held already, as far as it says.
      */
     public static function ofChange(bool $changed): self
     {

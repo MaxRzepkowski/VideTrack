@@ -70,7 +70,7 @@ test('a MyAnimeList profile ticks watched seasons and places films through the a
     $taskRun = runListImport($user, 'mal', 'tester');
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 3', 'ratings: 3', 'statuses: 1', 'skipped entries: 3');
+        ->and($taskRun->summary)->toContain('plays: 3', 'ratings: 3', 'statuses: 1', 'unrecognized entries: 3, skipped for another reason: 0');
 
     // Both known episodes of season 1, on the day the season was finished.
     $episodes = $user->plays()->whereHas('mediaItem', fn ($q) => $q->where('type', 'episode'))->get();
@@ -286,7 +286,7 @@ test('a Kitsu library is read page by page and placed by its MyAnimeList mapping
         ->and($user->plays()->where('media_item_id', $film->id)->firstOrFail()->watched_at->toDateString())->toBe('2018-03-04')
         // 17 of 20 is 8.5, rounded up.
         ->and($user->ratings()->where('media_item_id', $film->id)->value('rating'))->toBe(9)
-        ->and($taskRun->summary)->toContain('skipped entries: 2')
+        ->and($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 2')
         ->and($taskRun->errors)->toBe(['A Kitsu library entry: Kitsu hides this title from public reads, so it cannot be placed.']);
 
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'filter%5Buser_id%5D=42'));
@@ -392,7 +392,7 @@ test('the map places an entry, or says why it cannot', function () {
     $map = app(AnimeIdMap::class);
 
     expect($map->place(16498, 'Shingeki no Kyojin'))->toBeInstanceOf(AnimeMapping::class)
-        ->and($map->place(99999, 'Unknown Anime'))->toEqual(new SkipRow('import.skip_anime_not_in_map', ['label' => 'Unknown Anime']));
+        ->and($map->place(99999, 'Unknown Anime'))->toEqual(SkipRow::unrecognized('import.skip_anime_not_in_map', ['label' => 'Unknown Anime']));
 });
 
 test('a map that cannot be had says so, whatever the entry', function () {

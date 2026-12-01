@@ -135,7 +135,7 @@ final class GogGalaxyCsvSource implements ExplainsSetup, ReadsFile
             $title = trim($row['title']);
 
             if ($title === '') {
-                yield new SkipRow('import.skip_gog_galaxy_no_title');
+                yield SkipRow::unrecognized('import.skip_gog_galaxy_no_title');
 
                 continue;
             }

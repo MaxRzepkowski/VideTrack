@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'Deine Profiladresse oder deine SteamID64. In Steam muss Privatsphäre → Spieldetails auf Öffentlich stehen.',
     'your_ratings_and_watch_history_each' => 'Deine Bewertungen und dein Sehverlauf, jeweils in dem Format, das der Dienst für seinen eigenen Import erwartet.',
     'your_ratings_or_your_watchlist_one' => 'Deine Bewertungen oder deine Watchlist, jeweils eine Datei. Titel werden über ihre IMDb-ID gefunden.',
-    'run_summary' => 'Importiert – Verlaufseinträge: :plays, Bewertungen: :ratings, Favoriten: :favorites, Status: :statuses, Aufgegeben: :drops, Listeneinträge: :list_items, Durchgänge: :cycles, Verfolgt: :follows; übersprungene Einträge: :skipped.',
+    'run_summary' => 'Importiert – Verlaufseinträge: :plays, Bewertungen: :ratings, Favoriten: :favorites, Status: :statuses, Aufgegeben: :drops, Listeneinträge: :list_items, Durchgänge: :cycles, Verfolgt: :follows; nicht erkannte Einträge: :unrecognized, aus anderem Grund übersprungen: :skipped.',
     'run_processed' => ':count Eintrag verarbeitet.|:count Einträge verarbeitet.',
     'run_processing_of' => 'Eintrag :processed von :total wird verarbeitet… :summary',
     'run_processing' => 'Eintrag :processed wird verarbeitet… :summary',

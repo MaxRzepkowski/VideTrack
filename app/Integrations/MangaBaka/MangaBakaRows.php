@@ -50,7 +50,7 @@ final class MangaBakaRows
         $subject = $this->subject($series);
 
         if ($subject === null) {
-            return new SkipRow('import.skip_mangabaka_no_title');
+            return SkipRow::unrecognized('import.skip_mangabaka_no_title');
         }
 
         $started = Payload::instant($entry['start_date'] ?? null);

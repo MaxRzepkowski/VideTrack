@@ -146,7 +146,7 @@ final class AnilistSource extends AnimeProfileSource
             $anilistId = Payload::int($media, 'id');
             $label = $title ?? ($anilistId === null ? 'AniList' : "AniList {$anilistId}");
 
-            return new SkipRow('import.skip_anilist_no_mal_id', ['label' => $label]);
+            return SkipRow::unrecognized('import.skip_anilist_no_mal_id', ['label' => $label]);
         }
 
         $score = Payload::float($item, 'score');

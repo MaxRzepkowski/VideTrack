@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'Het adres van je profiel of je SteamID64. In Steam moet Privacy → Game details op Public staan.',
     'your_ratings_and_watch_history_each' => 'Je beoordelingen en kijkgeschiedenis, elk in het formaat dat die dienst voor zijn eigen import verwacht.',
     'your_ratings_or_your_watchlist_one' => 'Je beoordelingen of je watchlist, één bestand tegelijk. Titels worden gevonden op hun IMDb-id.',
-    'run_summary' => 'Geïmporteerd – vermeldingen in de geschiedenis: :plays, beoordelingen: :ratings, favorieten: :favorites, statussen: :statuses, gestopt: :drops, lijstitems: :list_items, rondes: :cycles, gevolgd: :follows; overgeslagen items: :skipped.',
+    'run_summary' => 'Geïmporteerd – vermeldingen in de geschiedenis: :plays, beoordelingen: :ratings, favorieten: :favorites, statussen: :statuses, gestopt: :drops, lijstitems: :list_items, rondes: :cycles, gevolgd: :follows; niet herkende items: :unrecognized, om een andere reden overgeslagen: :skipped.',
     'run_processed' => ':count item verwerkt.|:count items verwerkt.',
     'run_processing_of' => 'Item :processed van :total verwerken… :summary',
     'run_processing' => 'Item :processed verwerken… :summary',

@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'Adressen till din profil eller ditt SteamID64. I Steam måste Privacy → Game details vara Public.',
     'your_ratings_and_watch_history_each' => 'Dina betyg och din tittarhistorik, var och en i det format som tjänsten förväntar sig för sin egen import.',
     'your_ratings_or_your_watchlist_one' => 'Dina betyg eller din watchlist, en fil i taget. Titlar hittas via sitt IMDb-id.',
-    'run_summary' => 'Importerade visningar: :plays, betyg: :ratings, favoriter: :favorites, statusar: :statuses, övergivna: :drops, listobjekt: :list_items, visningsomgångar: :cycles, bevakningar: :follows; överhoppade poster: :skipped.',
+    'run_summary' => 'Importerade visningar: :plays, betyg: :ratings, favoriter: :favorites, statusar: :statuses, övergivna: :drops, listobjekt: :list_items, visningsomgångar: :cycles, bevakningar: :follows; okända poster: :unrecognized, överhoppade av annat skäl: :skipped.',
     'run_processed' => 'Behandlade :count post.|Behandlade :count poster.',
     'run_processing_of' => 'Behandlar post :processed av :total… :summary',
     'run_processing' => 'Behandlar post :processed… :summary',

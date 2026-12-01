@@ -41,7 +41,7 @@ test('a Yamtrack CSV imports history, ratings and statuses', function () {
     $taskRun = runYamtrackImport($user, $csv);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('Processed 5 entries.', 'plays: 3', 'ratings: 3', 'drops: 1', 'skipped entries: 0');
+        ->and($taskRun->summary)->toContain('Processed 5 entries.', 'plays: 3', 'ratings: 3', 'drops: 1', 'unrecognized entries: 0, skipped for another reason: 0');
 
     // The movie play uses Yamtrack's end_date; the dateless episode falls
     // back to its air date. Yamtrack's progress column (movie: the 0/1
@@ -118,7 +118,7 @@ test('Planning maps to the watchlist and unmappable sources are tallied', functi
     $taskRun = runYamtrackImport($user, $csv);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('list items: 1', 'skipped entries: 1')
+        ->and($taskRun->summary)->toContain('list items: 1', 'unrecognized entries: 0, skipped for another reason: 1')
         ->and($taskRun->errors)->toContain('Fullmetal Alchemist: no provider for [mal:anime] on this instance.')
         ->and($user->watchlist()->items()->pluck('media_item_id')->all())->toBe([$movie->id])
         ->and($user->watchlist()->items()->firstOrFail()->created_at?->toDateTimeString())->toBe('2025-06-01 12:00:00')
@@ -154,7 +154,7 @@ test('game rows import plays, ratings and the playing status', function () {
     $taskRun = runYamtrackImport($user, $csv);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'list items: 1', 'skipped entries: 0');
+        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'list items: 1', 'unrecognized entries: 0, skipped for another reason: 0');
 
     expect($user->plays()->firstOrFail()->media_item_id)->toBe($beaten->id)
         ->and($user->plays()->firstOrFail()->amount)->toBe(3120)
@@ -181,7 +181,7 @@ test('book rows import through the type registry like games do', function () {
     $taskRun = runYamtrackImport($user, $csv);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'skipped entries: 1')
+        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'unrecognized entries: 0, skipped for another reason: 1')
         ->and($taskRun->errors)->toContain('Some Book: no provider for [openlibrary:book] on this instance.');
 
     // The counters travel too: the finished book keeps its page total on
@@ -209,7 +209,7 @@ test('manga rows import through the type registry; anime rows skip with a cause'
     $taskRun = runYamtrackImport($user, $csv);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'skipped entries: 1')
+        ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'unrecognized entries: 0, skipped for another reason: 1')
         ->and($taskRun->errors)->toContain('Neon Genesis Evangelion: no provider for [mal:anime] on this instance.');
 
     // The chapter counters travel: 380 chapters frozen into the finished
@@ -266,7 +266,7 @@ test('game rows are skipped when the games module is not configured', function (
     $taskRun = runYamtrackImport($user, $csv);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('skipped entries: 1')
+        ->and($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 1')
         ->and($taskRun->errors)->toContain('Breath of the Wild: no provider for [igdb:game] on this instance.')
         ->and($user->plays()->count())->toBe(0);
 });

@@ -211,7 +211,7 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
 
                 yield $ref !== null && $name !== null
                     ? new PersonListRow($list, 'tmdb', $ref, $name, $addedAt)
-                    : new SkipRow('import.skip_trakt_person_incomplete', ['label' => $this->entryLabel($entry)]);
+                    : SkipRow::unrecognized('import.skip_trakt_person_incomplete', ['label' => $this->entryLabel($entry)]);
 
                 continue;
             }
@@ -237,13 +237,13 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
 
         // An entry without a type is not a position; the report still says it was there.
         if (! is_string($type)) {
-            return new SkipRow('import.skip_trakt_entry_without_type', ['label' => $label]);
+            return SkipRow::unrecognized('import.skip_trakt_entry_without_type', ['label' => $label]);
         }
 
         $subject = $this->subject($type, $entry, $label);
 
         return $subject === null
-            ? new SkipRow('import.skip_no_id_to_look_up', ['label' => $label])
+            ? SkipRow::unrecognized('import.skip_no_id_to_look_up', ['label' => $label])
             : $build($subject);
     }
 

@@ -134,7 +134,7 @@ final readonly class YamtrackSource implements ReadsFile
         $subject = $this->subject($row, $type, $label);
 
         if ($subject === null) {
-            return new SkipRow('import.skip_yamtrack_no_media_id', ['label' => $label]);
+            return SkipRow::unrecognized('import.skip_yamtrack_no_media_id', ['label' => $label]);
         }
 
         // Unknown here: the subject alone lands in the report as skipped.

@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'Adresa tvého profilu nebo tvoje SteamID64. Ve Steamu musí být Soukromí → Podrobnosti o hrách nastavené na Veřejné.',
     'your_ratings_and_watch_history_each' => 'Tvoje hodnocení a historie sledování, každé ve formátu, který daná služba čeká u vlastního importu.',
     'your_ratings_or_your_watchlist_one' => 'Tvoje hodnocení nebo watchlist, jeden soubor po druhém. Tituly se hledají podle ID z IMDb.',
-    'run_summary' => 'Importováno – záznamy: :plays, hodnocení: :ratings, oblíbené: :favorites, stavy: :statuses, opuštění: :drops, položky seznamů: :list_items, kola sledování: :cycles, hlídání: :follows; přeskočené záznamy: :skipped.',
+    'run_summary' => 'Importováno – záznamy: :plays, hodnocení: :ratings, oblíbené: :favorites, stavy: :statuses, opuštění: :drops, položky seznamů: :list_items, kola sledování: :cycles, hlídání: :follows; nerozpoznané záznamy: :unrecognized, přeskočené z jiného důvodu: :skipped.',
     'run_processed' => 'Zpracované záznamy: :count.',
     'run_processing_of' => 'Zpracovávám záznam :processed z :total… :summary',
     'run_processing' => 'Zpracovávám záznam :processed… :summary',

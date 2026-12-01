@@ -224,7 +224,7 @@ final class MalXmlSource extends AnimeListSource implements ReadsFile
         $status = MalXmlStatus::read(Payload::text($fields, 'my_status'));
 
         if ($id === null) {
-            return new SkipRow('import.skip_mal_entry_without_id', ['label' => $title ?? "#{$position}"]);
+            return SkipRow::unrecognized('import.skip_mal_entry_without_id', ['label' => $title ?? "#{$position}"]);
         }
 
         if ($status === null) {

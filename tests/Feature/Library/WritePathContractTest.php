@@ -280,7 +280,7 @@ test('a followed collection comes back when the instance knows it, and is report
     Storage::disk('local')->put('imports/backup.json', (string) json_encode($backup));
     $run = runImportFile($elsewhere, 'videtrack', 'imports/backup.json');
 
-    expect($run->summary)->toContain('follows: 0', 'skipped entries: 1')
+    expect($run->summary)->toContain('follows: 0', 'unrecognized entries: 0, skipped for another reason: 1')
         ->and($run->errors)->toBe(['The Saga: no provider for [nowhere:collection] on this instance.']);
 });
 
@@ -426,7 +426,7 @@ test('a rating outside the scale is left out by an import, and the run says why'
     $run = runFakeImport($user, [new MediaRow(subjectOf($movie), rating: new ImportRating(11))]);
 
     expect($user->ratings()->count())->toBe(0)
-        ->and($run->summary)->toContain('ratings: 0', 'skipped entries: 1')
+        ->and($run->summary)->toContain('ratings: 0', 'unrecognized entries: 0, skipped for another reason: 1')
         ->and($run->errors)->toBe(["{$movie->title}: a rating of 11 is off the 1–10 scale."]);
 });
 

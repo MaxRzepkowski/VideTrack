@@ -65,7 +65,7 @@ final class AnimeIdMap
         return match (true) {
             $mapping !== null => $mapping,
             ! $this->isAvailable() => new SkipRow('import.skip_anime_map_unavailable', ['label' => $label]),
-            default => new SkipRow('import.skip_anime_not_in_map', ['label' => $label]),
+            default => SkipRow::unrecognized('import.skip_anime_not_in_map', ['label' => $label]),
         };
     }
 

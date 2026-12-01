@@ -157,7 +157,7 @@ class TracearrSource extends ConnectionSource
         $foreign = ExternalIdSource::only($ids, ExternalIdSource::Imdb, ExternalIdSource::Tvdb);
 
         return $foreign === []
-            ? new SkipRow('import.skip_tracearr_no_ids', ['label' => $label])
+            ? SkipRow::unrecognized('import.skip_tracearr_no_ids', ['label' => $label])
             : new MediaRow(MediaSubject::external(MediaKind::Movie, $foreign, $label), plays: $play);
     }
 
@@ -186,7 +186,7 @@ class TracearrSource extends ConnectionSource
         }
 
         return $own === []
-            ? new SkipRow('import.skip_tracearr_no_episode_ids', ['label' => $label])
+            ? SkipRow::unrecognized('import.skip_tracearr_no_episode_ids', ['label' => $label])
             : new MediaRow(MediaSubject::external(MediaKind::Episode, $own, $label), plays: $play);
     }
 

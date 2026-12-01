@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'La dirección de tu perfil o tu SteamID64. En Steam, Privacy → Game details tiene que estar en Public.',
     'your_ratings_and_watch_history_each' => 'Tus puntuaciones y tu historial de visionado, cada uno en el formato que ese servicio espera para su propia importación.',
     'your_ratings_or_your_watchlist_one' => 'Tus puntuaciones o tu watchlist, un archivo cada vez. Los títulos se buscan por su id de IMDb.',
-    'run_summary' => 'Se importaron registros del historial: :plays, puntuaciones: :ratings, favoritos: :favorites, estados: :statuses, abandonos: :drops, elementos de listas: :list_items, vueltas: :cycles, seguimientos: :follows; entradas omitidas: :skipped.',
+    'run_summary' => 'Se importaron registros del historial: :plays, puntuaciones: :ratings, favoritos: :favorites, estados: :statuses, abandonos: :drops, elementos de listas: :list_items, vueltas: :cycles, seguimientos: :follows; entradas no reconocidas: :unrecognized, omitidas por otro motivo: :skipped.',
     'run_processed' => 'Procesada :count entrada.|Procesadas :count entradas.',
     'run_processing_of' => 'Procesando la entrada :processed de :total… :summary',
     'run_processing' => 'Procesando la entrada :processed… :summary',

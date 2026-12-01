@@ -73,7 +73,7 @@ test('a TV Time package places episodes by their TVDB ids and films by title and
     $taskRun = runImportFile($user, 'tvtime', putZipFixture('tvtime/gdpr'), new ImportSelection(['history', 'watchlist', 'ratings']));
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->summary)->toContain('plays: 7', 'ratings: 2', 'list items: 3', 'skipped entries: 2', '3 titles matched by name, not by id.')
+        ->and($taskRun->summary)->toContain('plays: 7', 'ratings: 2', 'list items: 3', 'unrecognized entries: 1, skipped for another reason: 1', '3 titles matched by name, not by id.')
         ->and($taskRun->errors)->toBe([
             'Nameless: neither the episode\'s TVDB id nor its show\'s and numbers.',
             'Heretic: a rating TV Time\'s star scale does not know.',

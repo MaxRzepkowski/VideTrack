@@ -241,12 +241,12 @@ final class WeTrakrZipSource implements ExplainsSetup, ReadsFile
     private function media(WeTrakrArchive $archive, array $row, Closure $build): MediaRow|SkipRow
     {
         if (WeTrakrArchive::kind($row) === MediaKind::Season) {
-            return new SkipRow('import.skip_wetrakr_season', ['label' => $this->rowLabel($row)]);
+            return SkipRow::unrecognized('import.skip_wetrakr_season', ['label' => $this->rowLabel($row)]);
         }
 
         $subject = $this->subject($archive, $row);
 
-        return $subject === null ? new SkipRow('import.skip_wetrakr_unknown_place', ['label' => $this->rowLabel($row)]) : $build($subject);
+        return $subject === null ? SkipRow::unrecognized('import.skip_wetrakr_unknown_place', ['label' => $this->rowLabel($row)]) : $build($subject);
     }
 
     /**

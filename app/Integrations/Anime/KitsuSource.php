@@ -148,7 +148,7 @@ final class KitsuSource extends AnimeProfileSource
         $malId = $document->malId($media, $medium);
 
         if ($malId === null) {
-            return new SkipRow('import.skip_kitsu_no_mal_id', ['label' => $title]);
+            return SkipRow::unrecognized('import.skip_kitsu_no_mal_id', ['label' => $title]);
         }
 
         $rating = Payload::positiveInt($attributes, 'ratingTwenty');

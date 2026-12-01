@@ -233,7 +233,7 @@ return [
     'your_profile_address_or_your_steamid64' => 'L’indirizzo del tuo profilo o il tuo SteamID64. In Steam, Privacy → Dettagli dei giochi deve essere Pubblico.',
     'your_ratings_and_watch_history_each' => 'I tuoi voti e la tua cronologia delle visioni, ciascuno nel formato che quel servizio si aspetta per la propria importazione.',
     'your_ratings_or_your_watchlist_one' => 'I tuoi voti o la tua watchlist, un file alla volta. I titoli vengono cercati tramite il loro id IMDb.',
-    'run_summary' => 'Importati – voci di cronologia: :plays, voti: :ratings, preferiti: :favorites, stati: :statuses, abbandoni: :drops, voci di liste: :list_items, cicli: :cycles, elementi seguiti: :follows; voci saltate: :skipped.',
+    'run_summary' => 'Importati – voci di cronologia: :plays, voti: :ratings, preferiti: :favorites, stati: :statuses, abbandoni: :drops, voci di liste: :list_items, cicli: :cycles, elementi seguiti: :follows; voci non riconosciute: :unrecognized, saltate per altri motivi: :skipped.',
     'run_processed' => 'Elaborata :count voce.|Elaborate :count voci.',
     'run_processing_of' => 'Elaborazione della voce :processed di :total… :summary',
     'run_processing' => 'Elaborazione della voce :processed… :summary',

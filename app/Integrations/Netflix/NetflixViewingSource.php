@@ -180,7 +180,8 @@ final class NetflixViewingSource implements ExplainsSetup, ReadsFile
             $title = trim($row['Title']);
 
             if ($at === null || $title === '') {
-                yield new SkipRow('import.skip_netflix_unreadable', ['label' => $title === '' ? trim($row['Start Time']) : $title]);
+                // Without a title nothing says which one it was; without a time, only when.
+                yield new SkipRow('import.skip_netflix_unreadable', ['label' => $title === '' ? trim($row['Start Time']) : $title], $title === '');
 
                 continue;
             }

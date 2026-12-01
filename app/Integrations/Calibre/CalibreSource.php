@@ -103,7 +103,7 @@ final class CalibreSource implements ExplainsSetup, ReadsFile
 
         foreach ($calibre->books() as $book) {
             if ($book->title === '') {
-                yield new SkipRow('import.skip_calibre_no_title', ['id' => $book->id]);
+                yield SkipRow::unrecognized('import.skip_calibre_no_title', ['id' => $book->id]);
 
                 continue;
             }

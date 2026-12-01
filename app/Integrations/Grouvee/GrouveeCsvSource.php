@@ -133,7 +133,7 @@ final class GrouveeCsvSource implements ExplainsSetup, ReadsFile
             $name = trim($row['name']);
 
             if ($name === '') {
-                yield new SkipRow('import.skip_grouvee_no_name');
+                yield SkipRow::unrecognized('import.skip_grouvee_no_name');
 
                 continue;
             }

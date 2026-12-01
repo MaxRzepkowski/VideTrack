@@ -16,6 +16,8 @@ final class InvalidBackupEntry extends RuntimeException
     private function __construct(
         public readonly string $key,
         public readonly ?string $title,
+        /** Nothing in the entry says which title or creator it is. */
+        public readonly bool $unrecognized = false,
     ) {
         parent::__construct($key);
     }
@@ -28,6 +30,16 @@ final class InvalidBackupEntry extends RuntimeException
         return new self($key, is_string($entry['title'] ?? null) && $entry['title'] !== '' ? $entry['title'] : null);
     }
 
+    /**
+     * An entry that does not say what it is about: no position, no creator.
+     *
+     * @param  array<mixed>  $entry
+     */
+    public static function unidentified(string $key, array $entry): self
+    {
+        return new self($key, self::because($key, $entry)->title, true);
+    }
+
     /** An entry named by something other than a title: a setting by its key. */
     public static function named(string $key, string $name): self
     {
@@ -37,6 +49,6 @@ final class InvalidBackupEntry extends RuntimeException
     /** The skipped row, naming an entry without a title by where it stands in the file. */
     public function skip(string $place): SkipRow
     {
-        return new SkipRow($this->key, ['label' => $this->title ?? $place]);
+        return new SkipRow($this->key, ['label' => $this->title ?? $place], $this->unrecognized);
     }
 }

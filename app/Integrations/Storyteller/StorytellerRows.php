@@ -54,7 +54,7 @@ final class StorytellerRows
         $title = Payload::string($book, 'title');
 
         if ($title === null) {
-            return new SkipRow('import.skip_storyteller_no_title');
+            return SkipRow::unrecognized('import.skip_storyteller_no_title');
         }
 
         $position = Payload::map($book['position'] ?? null);
