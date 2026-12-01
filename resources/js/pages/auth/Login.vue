@@ -58,7 +58,8 @@ const submit = () => {
                         autocapitalize="none"
                         spellcheck="false"
                     />
-                    <InputError :message="form.errors.login" />
+                    <!-- The form's own answer, or why a session elsewhere was ended: a blocked account lands here. -->
+                    <InputError :message="form.errors.login ?? page.props.errors.login" />
                 </div>
 
                 <div class="grid gap-2">

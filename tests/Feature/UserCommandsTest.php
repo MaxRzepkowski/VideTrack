@@ -111,7 +111,9 @@ test('a user blocked mid-session is logged out on the next request', function ()
 
     $user->forceFill(['blocked_at' => now()])->save();
 
-    $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['login' => trans('auth.blocked')]);
     $this->assertGuest();
 });
 
