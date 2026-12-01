@@ -325,6 +325,17 @@ test('a play can be dated, but not in the future: the api says why', function ()
     expect(Play::query()->where('user_id', $user->id)->sole()->watched_at->toDateTimeString())->toBe('2026-03-01 21:30:00');
 });
 
+test('a time the assistant gives without a zone is the user\'s own clock', function () {
+    $user = User::factory()->create(['preferences' => ['timezone' => 'Europe/Warsaw']]);
+    Sanctum::actingAs($user, ['read', 'write']);
+    $movie = MediaItem::factory()->movie()->create();
+
+    mcpTool('mark_watched', ['type' => 'movie', 'ref' => $movie->provider_ref, 'watched_at' => '2026-03-01T21:30']);
+
+    expect(Play::query()->where('user_id', $user->id)->sole()->watched_at?->getTimestamp())
+        ->toBe(CarbonImmutable::parse('2026-03-01T20:30:00Z')->getTimestamp());
+});
+
 test('the next episode of a show is marked alone', function () {
     $user = assistant();
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);

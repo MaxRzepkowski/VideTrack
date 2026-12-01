@@ -4,10 +4,10 @@ namespace App\Accounts;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
-use InvalidArgumentException;
 
 /**
  * The user's own calendar, not Greenwich's: the day a moment falls on for
@@ -64,16 +64,35 @@ final readonly class UserCalendar
         return CarbonImmutable::now($this->zone)->startOfDay();
     }
 
+    /**
+     * The moment a written time names: on the user's clock, unless the text
+     * carries its own offset.
+     *
+     * @throws InvalidFormatException when the text is not in the format, or
+     *                                names a day that does not exist (PHP would
+     *                                quietly roll February 30th into March)
+     */
+    public function read(string $format, string $text): CarbonImmutable
+    {
+        $moment = CarbonImmutable::createFromFormat($format, $text, $this->zone);
+
+        if ($moment === null || CarbonImmutable::getLastErrors() !== false) {
+            throw new InvalidFormatException("Not [{$format}]: [{$text}].");
+        }
+
+        return $moment;
+    }
+
     /** The moment a calendar day (Y-m-d) begins for the user. */
     public function startOf(string $day): CarbonImmutable
     {
-        return $this->onDay($day)->startOfDay();
+        return $this->read('!Y-m-d', $day);
     }
 
     /** The last moment of a calendar day (Y-m-d) for the user. */
     public function endOf(string $day): CarbonImmutable
     {
-        return $this->onDay($day)->endOfDay();
+        return $this->read('!Y-m-d', $day)->endOfDay();
     }
 
     /**
@@ -83,10 +102,5 @@ final readonly class UserCalendar
     public static function weekStart(CarbonImmutable $date, int $firstWeekday): CarbonImmutable
     {
         return $date->subDays(($date->dayOfWeekIso - $firstWeekday + 7) % 7);
-    }
-
-    private function onDay(string $day): CarbonImmutable
-    {
-        return CarbonImmutable::createFromFormat('!Y-m-d', $day, $this->zone) ?: throw new InvalidArgumentException("Not a day: [{$day}].");
     }
 }

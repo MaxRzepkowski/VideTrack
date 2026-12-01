@@ -3,15 +3,15 @@
 namespace App\Http\Requests\Settings;
 
 use App\Accounts\TokenAbility;
-use App\Accounts\UserCalendar;
-use App\Models\User;
+use App\Http\Requests\Concerns\ReadsViewerCalendar;
 use App\Support\StoredTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
-use LogicException;
 
 class StoreApiTokenRequest extends FormRequest
 {
+    use ReadsViewerCalendar;
+
     /**
      * @return array<string, mixed>
      */
@@ -22,13 +22,8 @@ class StoreApiTokenRequest extends FormRequest
             // Read is implied — a token that cannot read is of no use.
             'write' => ['sometimes', 'boolean'],
             // After the viewer's today: past their midnight it is already tomorrow there.
-            'expires_at' => ['nullable', 'date_format:Y-m-d', 'after:'.UserCalendar::of($this->viewer())->today()->toDateString()],
+            'expires_at' => ['nullable', 'date_format:Y-m-d', 'after:'.$this->viewerCalendar()->today()->toDateString()],
         ];
-    }
-
-    private function viewer(): User
-    {
-        return $this->user() instanceof User ? $this->user() : throw new LogicException('A token is only ever made by a signed-in user.');
     }
 
     public function name(): string
@@ -52,6 +47,6 @@ class StoreApiTokenRequest extends FormRequest
     {
         $day = $this->string('expires_at')->toString();
 
-        return $day === '' ? null : StoredTime::of(UserCalendar::of($this->viewer())->endOf($day));
+        return $day === '' ? null : StoredTime::of($this->viewerCalendar()->endOf($day));
     }
 }

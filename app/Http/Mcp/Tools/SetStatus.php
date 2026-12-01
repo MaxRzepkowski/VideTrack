@@ -34,7 +34,7 @@ final class SetStatus extends LibraryTool
         return [
             ...$this->position($schema),
             'status' => $schema->string()->enum([PositionStatus::Dropped->value, PositionStatus::OnHold->value, self::CLEARED])->description('"none" clears the status.')->required(),
-            'dropped_at' => $schema->string()->description('When it was dropped: "now", "release", a day or a time. Now when left out.'),
+            'dropped_at' => $schema->string()->description('When it was dropped: "now", "release", a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'discard_progress' => $schema->boolean()->description('With "none": throw away what was logged of the paused attempt.'),
         ];
     }
