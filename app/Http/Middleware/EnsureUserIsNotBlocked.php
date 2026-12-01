@@ -23,7 +23,7 @@ class EnsureUserIsNotBlocked
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => trans('auth.blocked')]);
+            return redirect()->route('login')->withErrors(['login' => trans('auth.blocked')]);
         }
 
         return $next($request);

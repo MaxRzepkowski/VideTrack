@@ -31,6 +31,12 @@ describe('the login page', () => {
         expect(field.attributes('autocomplete')).toBe('username');
     });
 
+    it('says why a session ended when the account was blocked meanwhile', () => {
+        setPageProps({ errors: { login: 'This account has been blocked.' } });
+
+        expect(page().find('#login').element.parentElement?.textContent).toContain('This account has been blocked.');
+    });
+
     it('offers each provider below the form, as a plain link to the trip there', () => {
         setPageProps({ guest: true, identityProviders: [HOME_SSO, { code: 'github', label: 'GitHub', glyph: 'github' }] });
         const wrapper = page();
