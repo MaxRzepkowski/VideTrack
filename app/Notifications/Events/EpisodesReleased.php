@@ -3,7 +3,7 @@
 namespace App\Notifications\Events;
 
 use App\Catalog\EpisodeBadge;
-use App\Catalog\EpisodeCode;
+use App\Notifications\Copy\CopyFormat;
 use App\Notifications\Data\EventLine;
 use App\Notifications\MediaEventPayload;
 use App\Notifications\MediaEventType;
@@ -14,6 +14,8 @@ use InvalidArgumentException;
 /** A show's episodes out today: one, or several as one piece of news, and the one opening a season premieres it. */
 final readonly class EpisodesReleased implements EventKind
 {
+    public function __construct(private CopyFormat $format) {}
+
     /** One episode out today. */
     public static function one(ReleaseEntry $entry, string $today): MediaEventPayload
     {
@@ -81,8 +83,7 @@ final readonly class EpisodesReleased implements EventKind
             return $finale === null ? [] : [$finale->label($locale)];
         }
 
-        $extra = Payload::map($event->media['extra'] ?? null);
-        $code = EpisodeCode::of($event->season ?? Payload::positiveInt($extra, 'seasonNumber') ?? 0, Payload::positiveInt($event->media, 'number') ?? 0);
+        $code = $this->format->episodeCode($event->media, $event->season);
 
         return $event->title() !== '' ? [$code, $event->title()] : [$code];
     }
