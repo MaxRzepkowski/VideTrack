@@ -7,14 +7,9 @@
 Mark what you watched, played and read. VideTrack remembers where you stopped,
 tells you when the next episode or release is out, and keeps all of it on your own server.
 
-[![ci](https://github.com/MaxRzepkowski/VideTrack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MaxRzepkowski/VideTrack/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/MaxRzepkowski/VideTrack/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/MaxRzepkowski/VideTrack/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/MaxRzepkowski/VideTrack)](https://github.com/MaxRzepkowski/VideTrack/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
-![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vue.js&logoColor=white)
-![PHP 8.5](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+[![ci](https://github.com/MaxRzepkowski/VideTrack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MaxRzepkowski/VideTrack/actions/workflows/ci.yml)
 
 [Features](#features) | [Screenshots](#screenshots) | [Install](#install) | [Documentation](#documentation)
 
