@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import Hairline from '@/components/Hairline.vue';
 import InstanceHeader from '@/components/settings/InstanceHeader.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { formatDateTime } from '@/lib/format';
-import { levelLook, wordedText, writtenMoment } from '@/lib/tasks';
-import type { AttentionItem } from '@/types/generated';
+import { healthAmount, healthChange, levelLook, wordedText, writtenMoment } from '@/lib/tasks';
+import type { AttentionItem, HealthGroup, UpdateNotice } from '@/types/generated';
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 
@@ -13,6 +14,10 @@ defineProps<{
     attention: AttentionItem[];
     /** When the maintenance checks last looked, so an empty list reads as checked. */
     checkedAt: string | null;
+    /** What changed since a week before; a part not measured yet is left out. */
+    sinceLastWeek: HealthGroup[];
+    /** A newer release, said in one quiet line. */
+    update: UpdateNotice | null;
 }>();
 </script>
 
@@ -23,6 +28,12 @@ defineProps<{
         <SettingsLayout>
             <div class="space-y-8">
                 <InstanceHeader active="overview" />
+
+                <p v-if="update" class="text-ink-muted text-sm">
+                    <a :href="update.url" target="_blank" rel="noopener" class="hover:text-ink underline underline-offset-4">{{
+                        trans('common.version_is_available', { version: update.version })
+                    }}</a>
+                </p>
 
                 <SettingsCard :title="trans('tasks.needs_attention')">
                     <ul v-if="attention.length > 0" class="divide-line-subtle -my-1 divide-y">
@@ -53,6 +64,27 @@ defineProps<{
                                 : trans('tasks.nothing_needs_your_attention')
                         }}
                     </p>
+                </SettingsCard>
+
+                <SettingsCard v-if="sinceLastWeek.length > 0" :title="trans('tasks.since_last_week')">
+                    <ul class="divide-line-subtle -my-1 divide-y">
+                        <li v-for="group in sinceLastWeek" :key="group.title" class="py-4">
+                            <div class="text-ink text-base font-medium">{{ group.title }}</div>
+                            <!-- As a check's table reads: the names in one column, the value with its change beside it. -->
+                            <dl class="mt-3 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+                                <template v-for="row in group.rows" :key="row.label">
+                                    <dt class="text-ink">{{ row.label }}</dt>
+                                    <dd class="flex min-w-0 flex-wrap items-center gap-x-2">
+                                        <span class="text-ink-secondary tabular-nums">{{ healthAmount(row.unit, row.value) }}</span>
+                                        <template v-if="healthChange(row) !== null">
+                                            <Hairline />
+                                            <span class="text-ink-muted tabular-nums">{{ healthChange(row) }}</span>
+                                        </template>
+                                    </dd>
+                                </template>
+                            </dl>
+                        </li>
+                    </ul>
                 </SettingsCard>
             </div>
         </SettingsLayout>

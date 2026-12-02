@@ -1,5 +1,5 @@
-import { formatDateTime, formatTime, localDateKey, todayDateKey } from '@/lib/format';
-import type { CheckLevel, TaskRunStatus, TasksPage, WordedLine } from '@/types/generated';
+import { formatDateTime, formatNumber, formatTime, localDateKey, todayDateKey } from '@/lib/format';
+import type { CheckLevel, HealthRow, HealthUnit, TaskRunStatus, TasksPage, WordedLine } from '@/types/generated';
 import { CircleCheck, CircleX, Clock, LoaderCircle, TriangleAlert, type LucideIcon } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 
@@ -64,4 +64,33 @@ export function writtenMoment(moment: string): string {
 /** A sentence the server worded, its moments written here. */
 export function wordedText(line: WordedLine): string {
     return Object.entries(line.moments).reduce((text, [name, moment]) => text.replaceAll(`:${name}`, writtenMoment(moment)), line.text);
+}
+
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+
+/** A number of the weekly report as the page writes it: a size in whole megabytes, as every size on the instance's pages; a count; minutes. */
+export function healthAmount(unit: HealthUnit, value: number): string {
+    switch (unit) {
+        case 'bytes':
+            return trans('tasks.megabytes', { size: formatNumber(Math.round(value / BYTES_PER_MEGABYTE)) });
+        case 'minutes':
+            return trans('tasks.health_minutes', { count: formatNumber(value) });
+        case 'count':
+            return formatNumber(value);
+    }
+}
+
+/** How a row moved since a week before ("+12 MB", "No change"); null when there is nothing a week old to compare with. */
+export function healthChange(row: HealthRow): string | null {
+    if (row.change === null) {
+        return null;
+    }
+
+    if (row.change === 0) {
+        return trans('tasks.health_no_change');
+    }
+
+    const amount = healthAmount(row.unit, Math.abs(row.change));
+
+    return row.change > 0 ? trans('tasks.health_more', { amount }) : trans('tasks.health_less', { amount });
 }

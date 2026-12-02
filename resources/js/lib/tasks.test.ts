@@ -1,7 +1,7 @@
 import { taskRun } from '@/test/factories';
 import type { ScheduleEntry, TaskRunStatus } from '@/types/generated';
 import { describe, expect, it } from 'vitest';
-import { hasWorkUnderWay, isUnderWay, levelLook, statusLook, wordedText, writtenMoment } from './tasks';
+import { hasWorkUnderWay, healthAmount, healthChange, isUnderWay, levelLook, statusLook, wordedText, writtenMoment } from './tasks';
 
 describe('statusLook', () => {
     it("words every ending in the reader's language", () => {
@@ -67,5 +67,28 @@ describe('wordedText', () => {
 
     it('leaves a sentence without moments as it came', () => {
         expect(wordedText({ text: 'TMDB answers.', moments: {} })).toBe('TMDB answers.');
+    });
+});
+
+const MB = 1024 * 1024;
+
+describe('healthAmount', () => {
+    it('writes sizes in whole megabytes, their digits grouped', () => {
+        expect(healthAmount('bytes', 120.4 * MB)).toBe('120 MB');
+        expect(healthAmount('bytes', 32154 * MB)).toBe('32,154 MB');
+    });
+
+    it('writes counts and minutes with their digits grouped', () => {
+        expect(healthAmount('count', 12345)).toBe('12,345');
+        expect(healthAmount('minutes', 14)).toBe('14 min');
+    });
+});
+
+describe('healthChange', () => {
+    it('signs a change, says when there is none, and is silent with nothing a week old', () => {
+        expect(healthChange({ label: 'Database', unit: 'bytes', value: 120 * MB, change: 12 * MB })).toBe('+12 MB');
+        expect(healthChange({ label: 'Free disk space', unit: 'bytes', value: 31 * 1024 * MB, change: -614 * MB })).toBe('−614 MB');
+        expect(healthChange({ label: 'People', unit: 'count', value: 40, change: 0 })).toBe('No change');
+        expect(healthChange({ label: 'Titles', unit: 'count', value: 1200, change: null })).toBeNull();
     });
 });

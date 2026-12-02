@@ -426,6 +426,17 @@ export type GenreStat = {
     readonly averageRating: number | null;
     readonly rated: number;
 };
+export type HealthGroup = {
+    readonly title: string;
+    readonly rows: HealthRow[];
+};
+export type HealthRow = {
+    readonly label: string;
+    readonly unit: HealthUnit;
+    readonly value: number;
+    readonly change: number | null;
+};
+export type HealthUnit = 'bytes' | 'count' | 'minutes';
 export type IdentityProviderOption = {
     readonly code: string;
     readonly label: string;
@@ -1191,6 +1202,10 @@ export type UpNextEntry = {
 };
 export type UpNextSort = 'activity' | 'remaining' | 'released' | 'title';
 export type UpNextTarget = 'episode' | 'season' | 'show';
+export type UpdateNotice = {
+    readonly version: string;
+    readonly url: string;
+};
 export type UserList = {
     readonly id: number;
     readonly title: string;

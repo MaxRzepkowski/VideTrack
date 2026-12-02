@@ -3,7 +3,7 @@ import SectionHeading from '@/components/SectionHeading.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { splitAtPlaceholder } from '@/lib/format';
 import type { SharedData } from '@/types';
-import type { DataSourceCredit } from '@/types/generated';
+import type { DataSourceCredit, UpdateNotice } from '@/types/generated';
 import { Head, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 
@@ -12,6 +12,8 @@ import { trans } from 'laravel-vue-i18n';
 // with every page, for the footer.
 defineProps<{
     dataSources: DataSourceCredit[];
+    /** A newer release the instance's nightly check found. */
+    update: UpdateNotice | null;
 }>();
 
 const { version, sourceUrl } = usePage<SharedData>().props;
@@ -48,6 +50,11 @@ function licenseOf(credit: DataSourceCredit): License | undefined {
             <div class="flex flex-col items-center text-center">
                 <img src="/logo.svg" alt="VideTrack" width="162" height="27" loading="lazy" class="h-8 w-auto" />
                 <p class="text-ink-muted mt-3 text-sm">{{ trans('app.version_version', { version }) }}</p>
+                <p v-if="update" class="text-ink-muted mt-1 text-sm">
+                    <a :href="update.url" target="_blank" rel="noopener" class="hover:text-ink underline underline-offset-4">{{
+                        trans('common.version_is_available', { version: update.version })
+                    }}</a>
+                </p>
                 <p class="text-ink-muted mt-6 max-w-lg text-base">
                     {{ trans('app.track_movies_tv_shows_games_books') }}
                 </p>

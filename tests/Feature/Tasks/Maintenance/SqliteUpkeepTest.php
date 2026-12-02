@@ -2,6 +2,7 @@
 
 use App\Jobs\RefreshCollections;
 use App\Models\TaskRun;
+use App\Support\Database\DataVolume;
 use App\Support\Database\SqliteFile;
 use App\Support\DiskSpace;
 use App\Tasks\Data\TaskLine;
@@ -9,6 +10,7 @@ use App\Tasks\Maintenance\CheckLevel;
 use App\Tasks\Maintenance\CheckReport;
 use App\Tasks\Maintenance\Checks\SqliteUpkeep;
 use App\Tasks\Maintenance\Data\CheckLine;
+use App\Tasks\Maintenance\Health\HealthMetric;
 use App\Tasks\Maintenance\SqliteUpkeepRow;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -34,7 +36,8 @@ function fillAndEmpty(int $megabytes, float $emptied): void
 function upkeep(): CheckReport
 {
     $report = new CheckReport;
-    (new SqliteUpkeep(SqliteFile::of(DB::connection('instance')), new DiskSpace))->run($report);
+    $file = SqliteFile::of(DB::connection('instance'));
+    (new SqliteUpkeep($file, DataVolume::of($file), new DiskSpace))->run($report);
 
     return $report;
 }
@@ -56,7 +59,8 @@ test('a file mostly unused is written anew, and the history says how much it shr
     $report = upkeep();
 
     clearstatcache();
-    expect(File::size($this->path))->toBeLessThan($before / 2)
+    expect($report->measures())->toBe([HealthMetric::DatabaseBytes->value => File::size($this->path)])
+        ->and(File::size($this->path))->toBeLessThan($before / 2)
         ->and(said(stateOf($report, SqliteUpkeepRow::Compaction)?->state))->toBe('done')
         ->and(said(stateOf($report, SqliteUpkeepRow::File)?->state))->toMatch('/^\d+ MB, was 4 MB$/')
         ->and(said(stateOf($report, SqliteUpkeepRow::Unused)?->state))->toBe('0 MB, 0% of the file')
@@ -105,5 +109,5 @@ test('the write-ahead log is reported as it stands', function () {
 
 test('a database in memory or of another engine has no file to look after', function () {
     expect(app(SqliteUpkeep::class)->applies())->toBeFalse()
-        ->and((new SqliteUpkeep(SqliteFile::of(DB::connection('instance')), new DiskSpace))->applies())->toBeTrue();
+        ->and((new SqliteUpkeep(SqliteFile::of(DB::connection('instance')), new DataVolume(storage_path()), new DiskSpace))->applies())->toBeTrue();
 });

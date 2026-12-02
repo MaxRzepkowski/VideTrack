@@ -3,6 +3,7 @@
 namespace App\Tasks\Maintenance\Checks;
 
 use App\Support\Bytes;
+use App\Support\Database\DataVolume;
 use App\Support\Database\SqliteFile;
 use App\Support\Database\SqliteUsage;
 use App\Support\DiskSpace;
@@ -11,6 +12,7 @@ use App\Tasks\Maintenance\CheckLevel;
 use App\Tasks\Maintenance\CheckReport;
 use App\Tasks\Maintenance\Contracts\MaintenanceCheck;
 use App\Tasks\Maintenance\Data\CheckLine;
+use App\Tasks\Maintenance\Health\HealthMetric;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use App\Tasks\Maintenance\SqliteUpkeepRow;
 use Illuminate\Support\Facades\Queue;
@@ -31,6 +33,7 @@ final readonly class SqliteUpkeep implements MaintenanceCheck
 
     public function __construct(
         private ?SqliteFile $file,
+        private DataVolume $volume,
         private DiskSpace $disk,
     ) {}
 
@@ -67,6 +70,7 @@ final readonly class SqliteUpkeep implements MaintenanceCheck
         [$level, $compaction] = $this->compactWhenWorthIt($file, $before);
         $after = $file->usage();
         $compacted = $after->fileBytes < $before->fileBytes;
+        $report->measure(HealthMetric::DatabaseBytes, $after->fileBytes);
 
         $report->add(self::line(SqliteUpkeepRow::File, $compacted
             ? new TaskLine('tasks.sqlite_file_compacted', ['after' => Bytes::megabytes($after->fileBytes), 'before' => Bytes::megabytes($before->fileBytes)])
@@ -98,7 +102,7 @@ final readonly class SqliteUpkeep implements MaintenanceCheck
         }
 
         $needed = self::DISK_NEEDED_PER_USED_BYTE * $usage->usedBytes();
-        $free = $this->disk->free(dirname($file->path()));
+        $free = $this->disk->free($this->volume->path);
 
         if ($free !== null && $free < $needed) {
             return [CheckLevel::Warning, new TaskLine('tasks.sqlite_compaction_no_disk', ['need' => Bytes::megabytes($needed), 'free' => Bytes::megabytes($free)])];

@@ -165,4 +165,5 @@ return [
     'back' => 'Back',
     'instance' => 'Instance',
     'every_count_minutes' => 'Every :count minute|Every :count minutes',
+    'version_is_available' => 'Version :version is available',
 ];
