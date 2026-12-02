@@ -299,4 +299,6 @@ return [
     'mature_level_safe' => 'Ukrywaj tytuły sugestywne i dla dorosłych',
     'mature_level_suggestive' => 'Ukrywaj tytuły dla dorosłych',
     'mature_level_adult' => 'Pokazuj wszystko',
+    'gone_from_the_data_source' => 'Zniknięcie ze źródła danych',
+    'a_title_of_your_library_or_a_collection' => 'Tytuł z Twojej biblioteki albo śledzona kolekcja znika ze źródła swoich danych.',
 ];

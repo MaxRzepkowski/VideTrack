@@ -67,6 +67,7 @@ const EVENT_LOOKS: Record<MediaEventType, EventLook> = {
     collection_new_item: ANNOUNCED,
     show_status: { icon: RefreshCw, ...QUIET },
     titles_removed: { icon: Trash2, ...QUIET },
+    collection_removed: { icon: Trash2, ...QUIET },
 };
 
 /** The look of an event's line; an event this version does not know wears the bell. */

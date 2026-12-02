@@ -80,11 +80,12 @@ final readonly class NotificationCopy
 
     /**
      * Where the notification leads in the app: its own page for one that
-     * lists several titles (it names them all), else the title's page.
+     * lists several titles (it names them all) or whose kind opens there,
+     * else the title's page.
      */
     public function href(string $notificationId, MediaEventPayload $event): string
     {
-        return $event->type === MediaEventType::TitlesRemoved || $event->listsSeveral()
+        return $event->type?->opensOwnPage() === true || $event->listsSeveral()
             ? route('notifications.show', ['notification' => $notificationId])
             : url($this->titlePath($event->media));
     }

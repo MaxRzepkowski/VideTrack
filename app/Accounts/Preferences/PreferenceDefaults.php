@@ -85,6 +85,7 @@ final class PreferenceDefaults
         'notify_company_titles' => true,
         'notify_collection_items' => true,
         'notify_related_announced' => false,
+        'notify_removals' => true,
         'person_follow_scope' => PersonFollowScope::KnownFor,
         'company_follow_scope' => CompanyFollowScope::Both,
 

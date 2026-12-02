@@ -299,4 +299,6 @@ return [
     'mature_level_safe' => 'Hide suggestive and adult titles',
     'mature_level_suggestive' => 'Hide adult titles',
     'mature_level_adult' => 'Show everything',
+    'gone_from_the_data_source' => 'Gone from the data source',
+    'a_title_of_your_library_or_a_collection' => 'A title of your library or a collection you follow disappears from where its data comes from.',
 ];

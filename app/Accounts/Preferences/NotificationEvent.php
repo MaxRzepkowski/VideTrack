@@ -23,4 +23,7 @@ enum NotificationEvent: string
 
     /** A bell on a collection IS the opt-in; the toggle is for whoever changes their mind. */
     case CollectionItems = 'collection_items';
+
+    /** A title of the library or a followed collection gone from where its data comes from. */
+    case Removals = 'removals';
 }

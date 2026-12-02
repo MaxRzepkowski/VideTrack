@@ -55,6 +55,10 @@ const deleted = computed(() => props.items.length - available.value.length);
                     {{ trans('notifications.all_archived_titles_in_your_library') }}
                 </Link>
             </p>
+
+            <p v-if="notification.event === 'collection_removed'" class="text-ink-muted mt-6 text-sm">
+                {{ trans('notifications.its_titles_stay_you_no_longer_follow') }}
+            </p>
         </div>
     </AppLayout>
 </template>

@@ -1733,6 +1733,148 @@
             "season": null
         }
     },
+    "a collection of one part removed": {
+        "en": {
+            "title": "Dune Collection is no longer available at its data source",
+            "detail": [
+                "Dune"
+            ],
+            "plain": "Dune",
+            "timed": "Dune",
+            "digest": {
+                "subject": "Dune Collection is no longer available at its data source",
+                "label": "",
+                "meta": "Dune"
+            }
+        },
+        "pl": {
+            "title": "Kolekcja Dune Collection zniknęła ze swojego źródła danych",
+            "detail": [
+                "Dune"
+            ],
+            "plain": "Dune",
+            "timed": "Dune",
+            "digest": {
+                "subject": "Kolekcja Dune Collection zniknęła ze swojego źródła danych",
+                "label": "",
+                "meta": "Dune"
+            }
+        },
+        "href": "http://localhost/notifications/notification-1",
+        "url": "http://localhost/movie/603",
+        "image": [
+            "/dune.jpg",
+            "https://image.tmdb.org/t/p/w500/dune.jpg"
+        ],
+        "color": 3051770,
+        "stored": {
+            "key": "key-of-a collection of one part removed",
+            "event": "collection_removed",
+            "media": {
+                "type": "movie",
+                "ref": "603",
+                "title": "Dune",
+                "posterPath": "/dune.jpg",
+                "backdropPath": "/dune-wide.jpg",
+                "extra": []
+            },
+            "items": [
+                {
+                    "type": "movie",
+                    "ref": "603",
+                    "title": "Dune",
+                    "posterPath": "/dune.jpg",
+                    "backdropPath": "/dune-wide.jpg",
+                    "extra": []
+                }
+            ],
+            "showTitle": null,
+            "date": null,
+            "oldDate": null,
+            "status": null,
+            "oldStatus": null,
+            "season": null,
+            "collectionTitle": "Dune Collection",
+            "collectionProvider": "tmdb",
+            "collectionRef": "726871"
+        }
+    },
+    "a collection removed": {
+        "en": {
+            "title": "Dune Collection is no longer available at its data source",
+            "detail": [
+                "Title 1",
+                "Title 2"
+            ],
+            "plain": "Title 1 – Title 2",
+            "timed": "Title 1 – Title 2",
+            "digest": {
+                "subject": "Dune Collection is no longer available at its data source",
+                "label": "",
+                "meta": "Title 1 – Title 2"
+            }
+        },
+        "pl": {
+            "title": "Kolekcja Dune Collection zniknęła ze swojego źródła danych",
+            "detail": [
+                "Title 1",
+                "Title 2"
+            ],
+            "plain": "Title 1 – Title 2",
+            "timed": "Title 1 – Title 2",
+            "digest": {
+                "subject": "Kolekcja Dune Collection zniknęła ze swojego źródła danych",
+                "label": "",
+                "meta": "Title 1 – Title 2"
+            }
+        },
+        "href": "http://localhost/notifications/notification-1",
+        "url": "http://localhost/movie/701",
+        "image": [
+            "/dune.jpg",
+            "https://image.tmdb.org/t/p/w500/dune.jpg"
+        ],
+        "color": 3051770,
+        "stored": {
+            "key": "key-of-a collection removed",
+            "event": "collection_removed",
+            "media": {
+                "type": "movie",
+                "ref": "701",
+                "title": "Title 1",
+                "posterPath": "/dune.jpg",
+                "backdropPath": "/dune-wide.jpg",
+                "extra": []
+            },
+            "items": [
+                {
+                    "type": "movie",
+                    "ref": "701",
+                    "title": "Title 1",
+                    "posterPath": "/dune.jpg",
+                    "backdropPath": "/dune-wide.jpg",
+                    "extra": []
+                },
+                {
+                    "type": "movie",
+                    "ref": "702",
+                    "title": "Title 2",
+                    "posterPath": "/dune.jpg",
+                    "backdropPath": "/dune-wide.jpg",
+                    "extra": []
+                }
+            ],
+            "showTitle": null,
+            "date": null,
+            "oldDate": null,
+            "status": null,
+            "oldStatus": null,
+            "season": null,
+            "collectionTitle": "Dune Collection",
+            "collectionProvider": "tmdb",
+            "collectionRef": "726871"
+        }
+    },
     "a dlc announced": {
         "en": {
             "title": "Announced: The Master Trials",

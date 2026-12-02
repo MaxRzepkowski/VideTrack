@@ -3,7 +3,6 @@
 namespace App\Library;
 
 use App\Catalog\Creators\CreatorKind;
-use App\Enums\FollowMode;
 use App\Library\Data\CollectionSyncResult;
 use App\Models\Follow;
 use App\Models\MediaItem;
@@ -38,8 +37,7 @@ final readonly class CollectionSponsorship
         }
 
         return Follow::query()
-            ->where('list_id', $result->list->id)
-            ->where('mode', FollowMode::Follow->value)
+            ->ringingFor(CreatorKind::Collection, $result->list->id)
             ->with('user')
             ->get()
             ->map(fn (Follow $follow): User => $follow->user)

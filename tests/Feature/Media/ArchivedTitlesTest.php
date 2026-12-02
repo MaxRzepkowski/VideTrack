@@ -67,6 +67,17 @@ test('a title its source dropped becomes an archive entry and its holder hears o
     expect($user->notifications()->count())->toBe(1);
 });
 
+test('a title gone from its source is not said to whoever switched that news off', function () {
+    $user = User::factory()->create(['preferences' => ['notify_removals' => false]]);
+    $show = keptShow($user);
+    sourceDropsEverything();
+
+    RefreshCatalog::queueTask();
+
+    expect($show->fresh()->gone_at)->not->toBeNull()
+        ->and($user->notifications()->count())->toBe(0);
+});
+
 test('an episode out today stays aired when its title becomes an archive entry', function () {
     $user = User::factory()->create();
     $show = makeShowTree([1 => ['2026-10-01', '2026-10-10', '2026-10-20']]);

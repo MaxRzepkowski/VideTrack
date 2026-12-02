@@ -2,8 +2,8 @@
 
 namespace App\Jobs;
 
-use App\Actions\Media\DeleteCollection;
 use App\Actions\Media\RefreshCollection;
+use App\Actions\Media\RemoveVanishedCollection;
 use App\Catalog\Contracts\SupportsCollections;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\KeyRefusals;
@@ -41,7 +41,7 @@ class RefreshCollections implements CarriesTaskRun, ShouldQueue
         self::dispatch(TaskRun::queueTask(TaskName::RefreshCollections->value));
     }
 
-    public function handle(ProviderRegistry $providers, RefreshCollection $refresh, DeleteCollection $delete, KeyRefusals $refusals): void
+    public function handle(ProviderRegistry $providers, RefreshCollection $refresh, RemoveVanishedCollection $remove, KeyRefusals $refusals): void
     {
         $this->taskRun->markStarted();
         $progress = new ProgressReporter($this->taskRun);
@@ -82,7 +82,7 @@ class RefreshCollections implements CarriesTaskRun, ShouldQueue
             } catch (ItemNotFoundException) {
                 // The collection no longer exists at the provider (404).
                 // Reported as removed, not an error.
-                $delete->execute($list);
+                $remove->execute($list);
                 $removed[] = "{$list->title}: removed (no longer at the provider).";
             } catch (ExternalServiceException $e) {
                 $errors[] = "{$list->title}: {$e->wording()}";
