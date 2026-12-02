@@ -3,7 +3,7 @@
 namespace App\Actions\Media;
 
 use App\Accounts\Preferences\NotificationEvent;
-use App\Enums\FollowMode;
+use App\Catalog\Creators\CreatorKind;
 use App\Library\Data\CollectionSyncResult;
 use App\Models\Follow;
 use App\Models\MediaItem;
@@ -54,8 +54,7 @@ final readonly class NotifyCollectionAdditions
         }
 
         $followers = Follow::query()
-            ->where('list_id', $result->list->id)
-            ->where('mode', FollowMode::Follow->value)
+            ->ringingFor(CreatorKind::Collection, $result->list->id)
             ->with('user')
             ->get()
             // Who switched the news off is not asked about each part; what is left of it, `wantedBy` decides per part.

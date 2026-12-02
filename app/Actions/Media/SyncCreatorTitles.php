@@ -10,7 +10,6 @@ use App\Catalog\Creators\CreatorRef;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\Department;
 use App\Catalog\TitleStore;
-use App\Enums\FollowMode;
 use App\Models\Company;
 use App\Models\Follow;
 use App\Models\MediaItem;
@@ -70,8 +69,7 @@ final readonly class SyncCreatorTitles
 
         /** @var Collection<int, User> $followers */
         $followers = Follow::query()
-            ->where(Follow::creatorColumn($kind), $creator->id)
-            ->where('mode', FollowMode::Follow->value)
+            ->ringingFor($kind, $creator->id)
             ->with('user')
             ->get()
             ->map(fn (Follow $follow): User => $follow->user)

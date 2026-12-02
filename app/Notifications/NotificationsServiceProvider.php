@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Events\CollectionParts;
+use App\Notifications\Events\CollectionRemoved;
 use App\Notifications\Events\CreatorNewTitle;
 use App\Notifications\Events\DateChanged;
 use App\Notifications\Events\EpisodesMoved;
@@ -37,6 +38,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             $kinds->register(MediaEventType::CompanyNewTitle->value, CreatorNewTitle::class);
             $kinds->register(MediaEventType::CollectionNewItem->value, CollectionParts::class);
             $kinds->register(MediaEventType::TitlesRemoved->value, TitlesRemoved::class);
+            $kinds->register(MediaEventType::CollectionRemoved->value, CollectionRemoved::class);
         });
     }
 }

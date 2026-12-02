@@ -47,6 +47,13 @@ describe('NotificationDetails', () => {
         expect(details({ ...removed, event: 'collection_new_item' }, [true]).text()).not.toContain('All archived titles in your library');
     });
 
+    it('says what became of the titles of a collection gone from its source', () => {
+        const sentence = 'Its titles stay. You no longer follow the collection';
+
+        expect(details({ ...removed, event: 'collection_removed' }, [true]).text()).toContain(sentence);
+        expect(details(removed, [true]).text()).not.toContain(sentence);
+    });
+
     it("shows an episode as the history does: its show's name under it, its code in the corner", () => {
         const episode = mediaSummary({ type: 'episode', ref: '10:1:2', number: 2, extra: { seasonNumber: 1, showTitle: 'Crystal Lake' } });
         const wrapper = mount(NotificationDetails, {

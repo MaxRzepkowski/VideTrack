@@ -9,6 +9,7 @@ use App\Enums\ReleaseKind;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Notifications\Events\CollectionParts;
+use App\Notifications\Events\CollectionRemoved;
 use App\Notifications\Events\CreatorNewTitle;
 use App\Notifications\Events\DateChanged;
 use App\Notifications\Events\EpisodesMoved;
@@ -70,6 +71,8 @@ test('every kind of event says the same, wherever it is shown', function () {
         'a collection without an address' => ['event' => 'collection_new_item', 'media' => $titles(2)[0], 'items' => $titles(2), 'collectionTitle' => 'Old List'],
         'one title removed' => ['event' => 'titles_removed', 'media' => $card(), 'items' => [$card()]],
         'titles removed' => ['event' => 'titles_removed', 'media' => $titles(4)[0], 'items' => $titles(4)],
+        'a collection of one part removed' => ['event' => 'collection_removed', 'media' => $card(), 'items' => [$card()], 'collectionTitle' => 'Dune Collection', 'collectionProvider' => 'tmdb', 'collectionRef' => '726871'],
+        'a collection removed' => ['event' => 'collection_removed', 'media' => $titles(2)[0], 'items' => $titles(2), 'collectionTitle' => 'Dune Collection', 'collectionProvider' => 'tmdb', 'collectionRef' => '726871'],
         'a dlc announced' => ['event' => 'related_announced', 'media' => $dlc, 'date' => '2027-03-12'],
         'a remaster announced for a year' => ['event' => 'related_announced', 'media' => $card(['type' => 'game', 'ref' => '5003', 'title' => 'HD', 'extra' => ['gameType' => 'remaster', 'relatedTo' => 'Breath of the Wild', 'releasePrecision' => 'year']]), 'date' => '2027-12-31'],
     ];
@@ -139,6 +142,8 @@ test('every factory keys its event and stores it the same', function () {
         'collection part' => CollectionParts::of($saga, [$film]),
         'collection parts' => CollectionParts::of($saga, [$sequel, $film]),
         'titles removed' => TitlesRemoved::of([$film, $sequel]),
+        'collection removed' => CollectionRemoved::of($saga, [$film, $sequel]),
+        'collection of one part removed' => CollectionRemoved::of($saga, [$film]),
     ];
 
     // The cards are the summaries' business; the event's own fields and which cards it holds are its factory's.

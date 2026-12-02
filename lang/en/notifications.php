@@ -48,4 +48,6 @@ return [
     'at_time' => '(:time)',
     'unread_title' => 'Unread: :title',
     'changed_from_to' => 'Changed from :from to :to',
+    'collection_is_no_longer_at_its_source' => ':collection is no longer available at its data source',
+    'its_titles_stay_you_no_longer_follow' => 'Its titles stay. You no longer follow the collection; titles you rang the bell on yourself still notify you.',
 ];

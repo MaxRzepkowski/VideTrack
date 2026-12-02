@@ -120,6 +120,17 @@ class Follow extends Model
     }
 
     /**
+     * The bells rung on a creator (a person, a company, a collection), a mute
+     * left out: whoever hears its news.
+     *
+     * @param  Builder<Follow>  $query
+     */
+    public function scopeRingingFor(Builder $query, CreatorKind $kind, int $creatorId): void
+    {
+        $query->where(self::creatorColumn($kind), $creatorId)->where('mode', FollowMode::Follow->value);
+    }
+
+    /**
      * Rows no creator backs: the user's own.
      *
      * @param  Builder<Follow>  $query

@@ -23,7 +23,11 @@ final readonly class AnnounceArchivedTitles
         $sent = 0;
 
         foreach (User::query()->whereIn('id', array_keys($archived))->get() as $user) {
-            $sent += (int) $this->send->execute($user, TitlesRemoved::of($archived[$user->id]));
+            $event = TitlesRemoved::of($archived[$user->id]);
+
+            if ($event->wantedBy($user)) {
+                $sent += (int) $this->send->execute($user, $event);
+            }
         }
 
         return $sent;

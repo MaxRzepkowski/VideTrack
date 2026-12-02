@@ -70,6 +70,7 @@ final readonly class PreferenceRules
             'notify_person_titles' => ['sometimes', 'boolean'],
             'notify_company_titles' => ['sometimes', 'boolean'],
             'notify_collection_items' => ['sometimes', 'boolean'],
+            'notify_removals' => ['sometimes', 'boolean'],
             // Which departments of a followed person feed auto-follows.
             'person_follow_scope' => ['sometimes', 'string', Rule::enum(PersonFollowScope::class)],
             // Which roles of a followed company feed auto-follows.

@@ -68,6 +68,7 @@ const form = useForm({
     notify_person_titles: preferences.notify_person_titles,
     notify_company_titles: preferences.notify_company_titles,
     notify_collection_items: preferences.notify_collection_items,
+    notify_removals: preferences.notify_removals,
     person_follow_scope: preferences.person_follow_scope,
     company_follow_scope: preferences.company_follow_scope,
 });
@@ -89,6 +90,11 @@ const notificationEvents = computed(
                 field: 'notify_title_changes',
                 label: trans('settings.title_changes'),
                 description: trans('settings.a_tracked_title_not_yet_out_takes'),
+            },
+            {
+                field: 'notify_removals',
+                label: trans('settings.gone_from_the_data_source'),
+                description: trans('settings.a_title_of_your_library_or_a_collection'),
             },
         ] as const,
 );

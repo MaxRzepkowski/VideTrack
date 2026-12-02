@@ -493,5 +493,72 @@
         "status": null,
         "oldStatus": null,
         "season": null
+    },
+    "collection removed": {
+        "key": "collection_removed:tmdb:726871",
+        "event": "collection_removed",
+        "media": {
+            "type": "movie",
+            "ref": "603",
+            "title": "Dune",
+            "releaseDate": "2027-03-12",
+            "extra": []
+        },
+        "items": [
+            {
+                "type": "movie",
+                "ref": "603",
+                "title": "Dune",
+                "releaseDate": "2027-03-12",
+                "extra": []
+            },
+            {
+                "type": "movie",
+                "ref": "604",
+                "title": "Dune Two",
+                "releaseDate": "2028-12-31",
+                "extra": {
+                    "releasePrecision": "year"
+                }
+            }
+        ],
+        "showTitle": null,
+        "date": null,
+        "oldDate": null,
+        "status": null,
+        "oldStatus": null,
+        "season": null,
+        "collectionTitle": "Dune Collection",
+        "collectionProvider": "tmdb",
+        "collectionRef": "726871"
+    },
+    "collection of one part removed": {
+        "key": "collection_removed:tmdb:726871",
+        "event": "collection_removed",
+        "media": {
+            "type": "movie",
+            "ref": "603",
+            "title": "Dune",
+            "releaseDate": "2027-03-12",
+            "extra": []
+        },
+        "items": [
+            {
+                "type": "movie",
+                "ref": "603",
+                "title": "Dune",
+                "releaseDate": "2027-03-12",
+                "extra": []
+            }
+        ],
+        "showTitle": null,
+        "date": null,
+        "oldDate": null,
+        "status": null,
+        "oldStatus": null,
+        "season": null,
+        "collectionTitle": "Dune Collection",
+        "collectionProvider": "tmdb",
+        "collectionRef": "726871"
     }
 }

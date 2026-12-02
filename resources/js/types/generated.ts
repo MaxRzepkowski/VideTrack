@@ -689,7 +689,8 @@ export type MediaEventType =
     | 'person_new_title'
     | 'company_new_title'
     | 'collection_new_item'
-    | 'titles_removed';
+    | 'titles_removed'
+    | 'collection_removed';
 export type MediaSummary = {
     readonly type: string;
     readonly ref: string;

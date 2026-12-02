@@ -28,11 +28,13 @@ enum MediaEventType: string
     case CollectionNewItem = 'collection_new_item';
     /** Titles of the user's library their source no longer has. */
     case TitlesRemoved = 'titles_removed';
+    /** A followed collection its source no longer has. */
+    case CollectionRemoved = 'collection_removed';
 
     /**
      * The switches that let it through, every one of them on; none where
      * nothing silences it — a home release answers to the release mode the
-     * feed already applied, and losing titles from the library is always said.
+     * feed already applied.
      *
      * @return list<NotificationEvent>
      */
@@ -41,7 +43,7 @@ enum MediaEventType: string
         return match ($this) {
             self::EpisodeAired, self::SeasonPremiere => [NotificationEvent::Episodes],
             self::Premiere => [NotificationEvent::Premieres],
-            self::HomeRelease, self::TitlesRemoved => [],
+            self::HomeRelease => [],
             self::DateChanged => [NotificationEvent::DateChanges],
             // A moved episode is a moved date, and news of the show's episodes.
             self::EpisodesMoved => [NotificationEvent::DateChanges, NotificationEvent::Episodes],
@@ -52,7 +54,17 @@ enum MediaEventType: string
             self::CompanyNewTitle => [NotificationEvent::CompanyTitles],
             self::CollectionNewItem => [NotificationEvent::CollectionItems],
             self::RelatedAnnounced => [NotificationEvent::RelatedAnnounced],
+            self::TitlesRemoved, self::CollectionRemoved => [NotificationEvent::Removals],
         };
+    }
+
+    /**
+     * Whether it opens on a page of its own whatever it lists: news of what
+     * went away is read there, with what became of it.
+     */
+    public function opensOwnPage(): bool
+    {
+        return in_array($this, [self::TitlesRemoved, self::CollectionRemoved], true);
     }
 
     /** Whether it announces a title a followed person, company or collection brought in. */

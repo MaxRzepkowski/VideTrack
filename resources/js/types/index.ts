@@ -150,6 +150,7 @@ export interface UserPreferences {
     notify_company_titles: boolean;
     notify_collection_items: boolean;
     notify_related_announced: boolean;
+    notify_removals: boolean;
     person_follow_scope: PersonFollowScope;
     company_follow_scope: CompanyFollowScope;
     /** How many pages, chapters and issues the user reads in an hour: the statistics' estimated reading time. */
