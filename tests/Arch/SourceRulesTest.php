@@ -77,6 +77,35 @@ test('an integration asks a service through ServiceHttpClient', function () {
     expect(array_values($offenders))->toBe([]);
 });
 
+test('every request to an outside service names the instance', function () {
+    // Some services turn away a bare HTTP library; the ones with a policy ask
+    // for a client name and a page about it.
+    $builders = array_keys(array_filter(
+        appSources(),
+        fn (string $contents): bool => preg_match('/\bHttp::|new (?:\\\\?GuzzleHttp\\\\)?Client\(/', $contents) === 1,
+    ));
+    $nameless = array_filter($builders, fn (string $path): bool => ! str_contains(appSources()[$path], "'tracker.http.user_agent'"));
+
+    $otherNames = [];
+
+    foreach (appSources() as $path => $contents) {
+        preg_match_all("/(?:withUserAgent\\(|'User-Agent'\\s*(?:=>|,)\\s*)(.{0,60})/i", $contents, $matches);
+
+        foreach ($matches[1] as $value) {
+            // Wikidata asks for a way to reach the operator, so an instance may name itself there apart.
+            $allowed = $path === 'app/Catalog/Wikidata/WikidataClient.php' ? 'tracker.wikidata.user_agent' : 'tracker.http.user_agent';
+
+            if (! str_contains($value, "'{$allowed}'")) {
+                $otherNames[] = $path;
+            }
+        }
+    }
+
+    expect($builders)->not->toBe([])
+        ->and(array_values($nameless))->toBe([])
+        ->and($otherNames)->toBe([]);
+});
+
 test('provider codes are spoken only by providers, integrations and service providers', function () {
     $codes = implode('|', ['tmdb', 'igdb', 'hardcover', 'mal', 'comicvine', 'tvmaze', 'wikidata', 'justwatch']);
 

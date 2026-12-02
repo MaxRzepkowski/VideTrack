@@ -63,7 +63,7 @@ class WikidataClient
             timeoutSeconds: $timeoutSeconds,
             retries: 0,
         )
-            ->withHeaders(['User-Agent' => config()->string('tracker.wikidata.user_agent')])
+            ->withUserAgent(config()->string('tracker.wikidata.user_agent'))
             ->get('/sparql', ['query' => $sparql, 'format' => 'json']));
 
         if ($response->failed()) {
