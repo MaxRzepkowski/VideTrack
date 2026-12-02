@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => '팔로우한 스튜디오, 배급사, 출판사, 방송사의 새 작품이 예정될 때.',
     'a_tracked_movie_game_or_book' => '추적하는 영화, 게임, 책이 공개될 때.',
     'a_tracked_show_gets_a_new' => '추적하는 시리즈에 새 시즌이 생기거나 상태가 바뀔 때(시즌 연장, 종영 등).',
-    'a_tracked_title_moves_its_release' => '추적하는 작품의 출시일이 바뀔 때.',
     'acting_directing_and_writing' => '연기, 연출, 각본',
     'after_a_finale_the_show_gets' => '피날레가 끝나면 ‘이어 보기’에 시리즈 평가를 권하는 카드가 나타나요. 평가하거나 페이지를 떠나면 사라져요.',
     'all_data_cleared' => '모든 데이터를 지웠어요.',

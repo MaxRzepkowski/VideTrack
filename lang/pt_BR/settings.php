@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => 'Um estúdio, uma editora ou uma emissora que você acompanha ganha um novo título futuro.',
     'a_tracked_movie_game_or_book' => 'Um filme, jogo ou livro monitorado é lançado.',
     'a_tracked_show_gets_a_new' => 'Uma série monitorada ganha uma nova temporada ou muda de status (renovada, encerrada…).',
-    'a_tracked_title_moves_its_release' => 'Um título monitorado muda a data de lançamento.',
     'acting_directing_and_writing' => 'Atuação, direção e roteiro',
     'after_a_finale_the_show_gets' => 'Depois de um final, a série ganha um cartão em “A seguir” oferecendo uma avaliação, até você avaliá-la ou sair da página.',
     'all_data_cleared' => 'Todos os dados foram apagados.',

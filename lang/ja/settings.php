@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => 'フォローしているスタジオ、パブリッシャー、放送局に新しい作品が予定されたとき。',
     'a_tracked_movie_game_or_book' => 'トラッキングしている映画、ゲーム、本がリリースされたとき。',
     'a_tracked_show_gets_a_new' => 'トラッキングしているTV番組に新シーズンが決まったとき、またはステータスが変わったとき（継続決定、終了など）。',
-    'a_tracked_title_moves_its_release' => 'トラッキングしている作品のリリース日が変わったとき。',
     'acting_directing_and_writing' => '出演、監督、脚本',
     'after_a_finale_the_show_gets' => '最終話のあと、その番組は「次に見る」に評価用のカードとして表示されます。評価するかページを離れると消えます。',
     'all_data_cleared' => 'すべてのデータを消去しました。',

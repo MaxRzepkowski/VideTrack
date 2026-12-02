@@ -17,6 +17,8 @@ enum MediaEventType: string
     case DateChanged = 'date_changed';
     /** A title not yet out took a new name. */
     case TitleChanged = 'title_changed';
+    /** A show's coming episodes moved to other days or pulled from the schedule. */
+    case EpisodesMoved = 'episodes_moved';
     case ShowStatus = 'show_status';
     case SeasonAnnounced = 'season_announced';
     /** A tracked game's DLC, remake or remaster first listed, still to come. */
@@ -28,24 +30,28 @@ enum MediaEventType: string
     case TitlesRemoved = 'titles_removed';
 
     /**
-     * The switch that silences it; null where none does — a home release
-     * answers to the release mode the feed already applied, and losing titles
-     * from the library is always said.
+     * The switches that let it through, every one of them on; none where
+     * nothing silences it — a home release answers to the release mode the
+     * feed already applied, and losing titles from the library is always said.
+     *
+     * @return list<NotificationEvent>
      */
-    public function preference(): ?NotificationEvent
+    public function preferences(): array
     {
         return match ($this) {
-            self::EpisodeAired, self::SeasonPremiere => NotificationEvent::Episodes,
-            self::Premiere => NotificationEvent::Premieres,
-            self::HomeRelease, self::TitlesRemoved => null,
-            self::DateChanged => NotificationEvent::DateChanges,
-            self::TitleChanged => NotificationEvent::TitleChanges,
+            self::EpisodeAired, self::SeasonPremiere => [NotificationEvent::Episodes],
+            self::Premiere => [NotificationEvent::Premieres],
+            self::HomeRelease, self::TitlesRemoved => [],
+            self::DateChanged => [NotificationEvent::DateChanges],
+            // A moved episode is a moved date, and news of the show's episodes.
+            self::EpisodesMoved => [NotificationEvent::DateChanges, NotificationEvent::Episodes],
+            self::TitleChanged => [NotificationEvent::TitleChanges],
             // A new season is news about the show, as its status is.
-            self::ShowStatus, self::SeasonAnnounced => NotificationEvent::ShowStatus,
-            self::PersonNewTitle => NotificationEvent::PersonTitles,
-            self::CompanyNewTitle => NotificationEvent::CompanyTitles,
-            self::CollectionNewItem => NotificationEvent::CollectionItems,
-            self::RelatedAnnounced => NotificationEvent::RelatedAnnounced,
+            self::ShowStatus, self::SeasonAnnounced => [NotificationEvent::ShowStatus],
+            self::PersonNewTitle => [NotificationEvent::PersonTitles],
+            self::CompanyNewTitle => [NotificationEvent::CompanyTitles],
+            self::CollectionNewItem => [NotificationEvent::CollectionItems],
+            self::RelatedAnnounced => [NotificationEvent::RelatedAnnounced],
         };
     }
 

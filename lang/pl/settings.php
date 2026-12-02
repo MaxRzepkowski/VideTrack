@@ -9,7 +9,7 @@ return [
     'a_studio_publisher_or_network_you' => 'Śledzone studio, wydawca lub sieć dostaje nowy nadchodzący tytuł.',
     'a_tracked_movie_game_or_book' => 'Premiera śledzonego filmu, gry lub książki.',
     'a_tracked_show_gets_a_new' => 'Śledzony serial dostaje nowy sezon albo zmienia status (przedłużony, zakończony…).',
-    'a_tracked_title_moves_its_release' => 'Śledzony tytuł zmienia datę premiery.',
+    'a_tracked_title_or_episode_moves' => 'Śledzony tytuł zmienia datę premiery albo serial przesuwa nadchodzący odcinek.',
     'a_tracked_title_not_yet_out_takes' => 'Śledzony tytuł przed premierą zmienia nazwę.',
     'acting_directing_and_writing' => 'Aktorstwo, reżyseria i scenariusz',
     'after_a_finale_the_show_gets' => 'Po finale serial dostaje w „Do obejrzenia” kafelek z oceną do momentu, aż ocenisz albo opuścisz stronę.',

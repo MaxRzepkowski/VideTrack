@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => '你关注的工作室、发行商或播出平台有了即将推出的新作品。',
     'a_tracked_movie_game_or_book' => '你追踪的电影、游戏或图书推出了。',
     'a_tracked_show_gets_a_new' => '你追踪的剧集有了新一季或状态发生变化（续订、完结…）。',
-    'a_tracked_title_moves_its_release' => '你追踪的作品更改了发布日期。',
     'acting_directing_and_writing' => '表演、导演和编剧',
     'after_a_finale_the_show_gets' => '大结局之后，这部剧会在“继续观看”中出现一张评分卡片，直到你评分或离开页面。',
     'all_data_cleared' => '所有数据已清除。',

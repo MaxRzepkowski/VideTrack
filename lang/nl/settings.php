@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => 'Een studio, uitgever of zender die je volgt, krijgt een nieuwe komende titel.',
     'a_tracked_movie_game_or_book' => 'Een film, game of boek dat je bijhoudt, is uit.',
     'a_tracked_show_gets_a_new' => 'Een serie die je bijhoudt, krijgt een nieuw seizoen of een andere status (verlengd, afgelopen…).',
-    'a_tracked_title_moves_its_release' => 'Een titel die je bijhoudt, verschuift zijn releasedatum.',
     'acting_directing_and_writing' => 'Acteren, regie en scenario',
     'after_a_finale_the_show_gets' => 'Na een finale krijgt de serie een kaart in Verder kijken waarmee je hem kunt beoordelen, tot je dat doet of de pagina verlaat.',
     'all_data_cleared' => 'Alle gegevens gewist.',

@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => 'Uno studio, un editore o una rete che segui ha un nuovo titolo in arrivo.',
     'a_tracked_movie_game_or_book' => 'Esce un film, un gioco o un libro che segui.',
     'a_tracked_show_gets_a_new' => 'Una serie che segui riceve una nuova stagione o cambia stato (rinnovata, conclusa…).',
-    'a_tracked_title_moves_its_release' => 'Un titolo che segui sposta la sua data di uscita.',
     'acting_directing_and_writing' => 'Recitazione, regia e sceneggiatura',
     'after_a_finale_the_show_gets' => 'Dopo un finale, la serie riceve una scheda in «Prossimi episodi» che propone di votarla, finché non la voti o non lasci la pagina.',
     'all_data_cleared' => 'Tutti i dati sono stati cancellati.',

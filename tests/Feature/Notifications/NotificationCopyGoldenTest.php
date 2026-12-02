@@ -11,6 +11,7 @@ use App\Models\MediaList;
 use App\Notifications\Events\CollectionParts;
 use App\Notifications\Events\CreatorNewTitle;
 use App\Notifications\Events\DateChanged;
+use App\Notifications\Events\EpisodesMoved;
 use App\Notifications\Events\EpisodesReleased;
 use App\Notifications\Events\HomeRelease;
 use App\Notifications\Events\RelatedAnnounced;
@@ -22,6 +23,7 @@ use App\Notifications\Events\TitlesRemoved;
 use App\Notifications\MediaEventPayload;
 use App\Notifications\MediaEventType;
 use App\Notifications\NotificationCopy;
+use App\Tracking\Data\EpisodeMove;
 use App\Tracking\Releases\ReleaseEntry;
 use Illuminate\Support\Facades\URL;
 
@@ -55,6 +57,9 @@ test('every kind of event says the same, wherever it is shown', function () {
         'a dlc date moved' => ['event' => 'date_changed', 'media' => $dlc, 'date' => '2027-03-12', 'oldDate' => '2027-01-15'],
         'a title renamed' => ['event' => 'title_changed', 'media' => $card(['title' => 'Avengers: Doomsday']), 'oldTitle' => 'Untitled Avengers Movie'],
         'a title renamed, stored without the old name' => ['event' => 'title_changed', 'media' => $card(['title' => 'Avengers: Doomsday'])],
+        'an episode moved' => ['event' => 'episodes_moved', 'media' => $episode(5), 'showTitle' => 'Severance', 'date' => '2026-12-19', 'oldDate' => '2026-12-12'],
+        'an episode pulled' => ['event' => 'episodes_moved', 'media' => $episode(5), 'showTitle' => 'Severance', 'oldDate' => '2026-12-12'],
+        'episodes moved' => ['event' => 'episodes_moved', 'media' => $episode(5), 'showTitle' => 'Severance', 'items' => [[...$episode(5), 'releaseDate' => '2026-12-19'], [...$episode(6), 'releaseDate' => '2026-12-26'], [...$episode(7), 'releaseDate' => null], [...$episode(8), 'releaseDate' => '2027-01-09']]],
         'a status change' => ['event' => 'show_status', 'media' => $card(['type' => 'show', 'ref' => '1399', 'title' => 'Severance']), 'status' => 'ended', 'oldStatus' => 'returning_series'],
         'a status of no known kind' => ['event' => 'show_status', 'media' => $card(['type' => 'show']), 'status' => 'something_new', 'oldStatus' => 'ended'],
         'a season announced' => ['event' => 'season_announced', 'media' => $card(['type' => 'show', 'ref' => '1399', 'title' => 'Severance']), 'season' => 3],
@@ -100,6 +105,7 @@ test('every factory keys its event and stores it the same', function () {
     $sequel = MediaItem::factory()->movie()->create(['provider_ref' => '604', 'title' => 'Dune Two', 'release_date' => '2028-12-31', 'release_date_precision' => DatePrecision::Year]);
     $show = MediaItem::factory()->show()->create(['provider_ref' => '1399', 'title' => 'Severance', 'release_date' => '2022-02-18']);
     $game = MediaItem::factory()->game()->create(['provider_ref' => '7346', 'title' => 'Breath of the Wild', 'release_date' => '2017-03-03']);
+    $finale = MediaItem::factory()->episode(MediaItem::factory()->season($show, 2)->create(), 9, '2026-12-19')->create(['provider_ref' => '1399:2:9', 'title' => 'Cold Harbor', 'runtime' => 50]);
     $saga = MediaList::factory()->collection('tmdb', '726871')->create(['title' => 'Dune Collection']);
     $dlc = new RelatedRelease('5000', 'The Master Trials', GameKind::Dlc, null, '2027-12-31', DatePrecision::Year);
     $filmEntry = fn (?ReleaseKind $kind = null): ReleaseEntry => new ReleaseEntry(new MediaSummary(type: 'movie', ref: '603', provider: 'tmdb', title: 'Dune', releaseKind: $kind), rootId: $film->id, rootType: 'movie');
@@ -125,6 +131,7 @@ test('every factory keys its event and stores it the same', function () {
         'dlc date moved' => DateChanged::ofRelated($game, $dlc, '2027-06-30', DatePrecision::Quarter),
         'dlc announced' => RelatedAnnounced::of($game, $dlc),
         'title renamed' => TitleChanged::of($film, 'Untitled Villeneuve Project'),
+        'episode moved' => EpisodesMoved::of($show, [new EpisodeMove($finale->load('parent'), '2026-12-12')]),
         'status' => ShowStatus::of($show, 'Returning Series', 'Ended'),
         'season announced' => SeasonAnnounced::of($show, 3),
         'person title' => CreatorNewTitle::of(MediaEventType::PersonNewTitle, $film, 'Denis Villeneuve'),

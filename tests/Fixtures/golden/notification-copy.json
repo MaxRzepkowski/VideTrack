@@ -832,6 +832,248 @@
             "season": null
         }
     },
+    "an episode moved": {
+        "en": {
+            "title": "New air date for an episode of Severance",
+            "detail": [
+                "S02E05",
+                "December 12, 2026 → December 19, 2026"
+            ],
+            "plain": "S02E05 – December 12, 2026 → December 19, 2026",
+            "timed": "S02E05 – December 12, 2026 → December 19, 2026 (3:00 AM)",
+            "digest": {
+                "subject": "Severance",
+                "label": "S02E05 moved",
+                "meta": "December 12, 2026 → December 19, 2026"
+            }
+        },
+        "pl": {
+            "title": "Nowa data odcinka Severance",
+            "detail": [
+                "S02E05",
+                "12 grudnia 2026 → 19 grudnia 2026"
+            ],
+            "plain": "S02E05 – 12 grudnia 2026 → 19 grudnia 2026",
+            "timed": "S02E05 – 12 grudnia 2026 → 19 grudnia 2026 (03:00)",
+            "digest": {
+                "subject": "Severance",
+                "label": "S02E05 przesunięty",
+                "meta": "12 grudnia 2026 → 19 grudnia 2026"
+            }
+        },
+        "href": "http://localhost/show/1399/season/2/episode/5",
+        "url": "http://localhost/show/1399/season/2/episode/5",
+        "image": [
+            "/dune-wide.jpg",
+            "https://image.tmdb.org/t/p/w500/dune-wide.jpg"
+        ],
+        "color": 8468223,
+        "stored": {
+            "key": "key-of-an episode moved",
+            "event": "episodes_moved",
+            "media": {
+                "type": "episode",
+                "ref": "1399:2:5",
+                "title": "Chapter 5",
+                "posterPath": null,
+                "backdropPath": "/dune-wide.jpg",
+                "extra": {
+                    "seasonNumber": 2,
+                    "showBackdrop": "/show.jpg"
+                },
+                "number": 5,
+                "releaseTime": "2026-10-10T01:00:00+00:00"
+            },
+            "showTitle": "Severance",
+            "date": "2026-12-19",
+            "oldDate": "2026-12-12",
+            "status": null,
+            "oldStatus": null,
+            "season": null
+        }
+    },
+    "an episode pulled": {
+        "en": {
+            "title": "An episode of Severance was pulled from the schedule",
+            "detail": [
+                "S02E05",
+                "December 12, 2026 → no date"
+            ],
+            "plain": "S02E05 – December 12, 2026 → no date",
+            "timed": "S02E05 – December 12, 2026 → no date (3:00 AM)",
+            "digest": {
+                "subject": "Severance",
+                "label": "S02E05 pulled from the schedule",
+                "meta": "December 12, 2026 → no date"
+            }
+        },
+        "pl": {
+            "title": "Odcinek Severance zdjęty z ramówki",
+            "detail": [
+                "S02E05",
+                "12 grudnia 2026 → brak daty"
+            ],
+            "plain": "S02E05 – 12 grudnia 2026 → brak daty",
+            "timed": "S02E05 – 12 grudnia 2026 → brak daty (03:00)",
+            "digest": {
+                "subject": "Severance",
+                "label": "S02E05 zdjęty z ramówki",
+                "meta": "12 grudnia 2026 → brak daty"
+            }
+        },
+        "href": "http://localhost/show/1399/season/2/episode/5",
+        "url": "http://localhost/show/1399/season/2/episode/5",
+        "image": [
+            "/dune-wide.jpg",
+            "https://image.tmdb.org/t/p/w500/dune-wide.jpg"
+        ],
+        "color": 8468223,
+        "stored": {
+            "key": "key-of-an episode pulled",
+            "event": "episodes_moved",
+            "media": {
+                "type": "episode",
+                "ref": "1399:2:5",
+                "title": "Chapter 5",
+                "posterPath": null,
+                "backdropPath": "/dune-wide.jpg",
+                "extra": {
+                    "seasonNumber": 2,
+                    "showBackdrop": "/show.jpg"
+                },
+                "number": 5,
+                "releaseTime": "2026-10-10T01:00:00+00:00"
+            },
+            "showTitle": "Severance",
+            "date": null,
+            "oldDate": "2026-12-12",
+            "status": null,
+            "oldStatus": null,
+            "season": null
+        }
+    },
+    "episodes moved": {
+        "en": {
+            "title": "4 episodes of Severance changed their dates",
+            "detail": [
+                "S02E05: December 19, 2026",
+                "S02E06: December 26, 2026",
+                "S02E07: no date",
+                "1 more"
+            ],
+            "plain": "S02E05: December 19, 2026 – S02E06: December 26, 2026 – S02E07: no date – 1 more",
+            "timed": "S02E05: December 19, 2026 – S02E06: December 26, 2026 – S02E07: no date – 1 more (3:00 AM)",
+            "digest": {
+                "subject": "Severance",
+                "label": "4 episodes changed their dates",
+                "meta": "S02E05: December 19, 2026 – S02E06: December 26, 2026 – S02E07: no date – 1 more"
+            }
+        },
+        "pl": {
+            "title": "4 odcinki Severance zmieniły daty",
+            "detail": [
+                "S02E05: 19 grudnia 2026",
+                "S02E06: 26 grudnia 2026",
+                "S02E07: brak daty",
+                "i jeszcze 1"
+            ],
+            "plain": "S02E05: 19 grudnia 2026 – S02E06: 26 grudnia 2026 – S02E07: brak daty – i jeszcze 1",
+            "timed": "S02E05: 19 grudnia 2026 – S02E06: 26 grudnia 2026 – S02E07: brak daty – i jeszcze 1 (03:00)",
+            "digest": {
+                "subject": "Severance",
+                "label": "4 odcinki zmieniły daty",
+                "meta": "S02E05: 19 grudnia 2026 – S02E06: 26 grudnia 2026 – S02E07: brak daty – i jeszcze 1"
+            }
+        },
+        "href": "http://localhost/notifications/notification-1",
+        "url": "http://localhost/show/1399/season/2/episode/5",
+        "image": [
+            "/dune-wide.jpg",
+            "https://image.tmdb.org/t/p/w500/dune-wide.jpg"
+        ],
+        "color": 8468223,
+        "stored": {
+            "key": "key-of-episodes moved",
+            "event": "episodes_moved",
+            "media": {
+                "type": "episode",
+                "ref": "1399:2:5",
+                "title": "Chapter 5",
+                "posterPath": null,
+                "backdropPath": "/dune-wide.jpg",
+                "extra": {
+                    "seasonNumber": 2,
+                    "showBackdrop": "/show.jpg"
+                },
+                "number": 5,
+                "releaseTime": "2026-10-10T01:00:00+00:00"
+            },
+            "items": [
+                {
+                    "type": "episode",
+                    "ref": "1399:2:5",
+                    "title": "Chapter 5",
+                    "posterPath": null,
+                    "backdropPath": "/dune-wide.jpg",
+                    "extra": {
+                        "seasonNumber": 2,
+                        "showBackdrop": "/show.jpg"
+                    },
+                    "number": 5,
+                    "releaseTime": "2026-10-10T01:00:00+00:00",
+                    "releaseDate": "2026-12-19"
+                },
+                {
+                    "type": "episode",
+                    "ref": "1399:2:6",
+                    "title": "Chapter 6",
+                    "posterPath": null,
+                    "backdropPath": "/dune-wide.jpg",
+                    "extra": {
+                        "seasonNumber": 2,
+                        "showBackdrop": "/show.jpg"
+                    },
+                    "number": 6,
+                    "releaseTime": "2026-10-10T01:00:00+00:00",
+                    "releaseDate": "2026-12-26"
+                },
+                {
+                    "type": "episode",
+                    "ref": "1399:2:7",
+                    "title": "Chapter 7",
+                    "posterPath": null,
+                    "backdropPath": "/dune-wide.jpg",
+                    "extra": {
+                        "seasonNumber": 2,
+                        "showBackdrop": "/show.jpg"
+                    },
+                    "number": 7,
+                    "releaseTime": "2026-10-10T01:00:00+00:00",
+                    "releaseDate": null
+                },
+                {
+                    "type": "episode",
+                    "ref": "1399:2:8",
+                    "title": "Chapter 8",
+                    "posterPath": null,
+                    "backdropPath": "/dune-wide.jpg",
+                    "extra": {
+                        "seasonNumber": 2,
+                        "showBackdrop": "/show.jpg"
+                    },
+                    "number": 8,
+                    "releaseTime": "2026-10-10T01:00:00+00:00",
+                    "releaseDate": "2027-01-09"
+                }
+            ],
+            "showTitle": "Severance",
+            "date": null,
+            "oldDate": null,
+            "status": null,
+            "oldStatus": null,
+            "season": null
+        }
+    },
     "a status change": {
         "en": {
             "title": "Severance changed status",

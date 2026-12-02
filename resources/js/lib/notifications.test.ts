@@ -67,6 +67,11 @@ describe('eventLook', () => {
         expect(eventLook(null).iconClass).toBe('text-ink-secondary');
     });
 
+    it('marks moved episodes with a calendar of their own, in the releases blue', () => {
+        expect(eventLook('episodes_moved').icon).not.toBe(eventLook('date_changed').icon);
+        expect(eventLook('episodes_moved').iconClass).toBe('text-event-dated');
+    });
+
     it('marks a renamed title with a pen of its own, quietly', () => {
         expect(eventLook('title_changed').icon).not.toBe(eventLook('show_status').icon);
         expect(eventLook('title_changed').labelClass).toBe('text-ink-secondary');

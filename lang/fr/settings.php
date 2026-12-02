@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => 'Un studio, un éditeur ou une chaîne que tu suis a un nouveau titre à venir.',
     'a_tracked_movie_game_or_book' => 'Un film, un jeu ou un livre suivi sort.',
     'a_tracked_show_gets_a_new' => 'Une série suivie a une nouvelle saison ou change de statut (renouvelée, terminée…).',
-    'a_tracked_title_moves_its_release' => 'Un titre suivi change de date de sortie.',
     'acting_directing_and_writing' => 'Interprétation, réalisation et scénario',
     'after_a_finale_the_show_gets' => 'Après une fin de saison ou de série, la série reçoit dans « À voir ensuite » une carte qui propose de la noter, jusqu’à ce que tu la notes ou quittes la page.',
     'all_data_cleared' => 'Toutes les données ont été effacées.',

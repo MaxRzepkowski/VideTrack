@@ -85,17 +85,17 @@ final readonly class MediaEventPayload
     }
 
     /**
-     * Whether the user's toggles let this event through; one with no toggle
-     * always goes. A title the user's followed creators brought in also
+     * Whether the user's toggles let this event through: every one its kind
+     * answers to is on, and one with none always goes. A title the user's followed creators brought in also
      * answers to their row of the notifications, as its kind of title has it:
      * switching that row off silences what they bring, news of it included.
      */
     public function wantedBy(User $user): bool
     {
-        $preference = $this->type?->preference();
-
-        if ($preference !== null && ! $user->preferences->notifies($preference)) {
-            return false;
+        foreach ($this->type?->preferences() ?? [] as $preference) {
+            if (! $user->preferences->notifies($preference)) {
+                return false;
+            }
         }
 
         // A tracked game's DLC, remake or remaster also answers to its kind's switch.
@@ -116,9 +116,18 @@ final readonly class MediaEventPayload
      */
     public function datePrecision(): DatePrecision
     {
-        $extra = Payload::map($this->media['extra'] ?? null);
+        return self::precisionOf($this->media);
+    }
 
-        return Payload::enum($extra, 'releasePrecision', DatePrecision::class) ?? DatePrecision::Day;
+    /**
+     * How much of a stored card's release date is known; a card stored
+     * without a precision has an exact day.
+     *
+     * @param  array<array-key, mixed>  $card
+     */
+    public static function precisionOf(array $card): DatePrecision
+    {
+        return Payload::enum(Payload::map($card['extra'] ?? null), 'releasePrecision', DatePrecision::class) ?? DatePrecision::Day;
     }
 
     /** What a tracked game's release of its own (its DLC, a remake) is and whose; null for a title tracked in its own right. */
