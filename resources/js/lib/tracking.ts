@@ -78,13 +78,13 @@ export function trackingSources(): {
         {
             key: 'on_hold',
             label: trans('settings.on_hold_titles'),
-            description: trans('settings.paused_titles_a_fresh_season_is'),
+            description: trans('settings.titles_you_put_on_hold'),
             preferences: { calendar: 'calendar_on_hold', countdowns: 'countdown_on_hold', notifications: 'notifications_on_hold' },
         },
         {
             key: 'dropped',
             label: trans('settings.dropped_titles'),
-            description: trans('settings.you_gave_up_on_it_but'),
+            description: trans('settings.titles_you_gave_up_on'),
             preferences: { calendar: 'calendar_dropped', countdowns: 'countdown_dropped', notifications: 'notifications_dropped' },
         },
         {
