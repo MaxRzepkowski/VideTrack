@@ -10,6 +10,7 @@ use App\Integrations\Import\Contracts\ReadsFromConnection;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\ImportSourceRegistry;
+use App\Integrations\Import\ImportUploads;
 use App\Models\ServiceConnection;
 use App\Models\User;
 use App\Support\Payload;
@@ -17,7 +18,6 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use LogicException;
@@ -127,7 +127,7 @@ class ImportRequest extends FormRequest
             throw new LogicException('A file import validated without its file.');
         }
 
-        return ImportInput::file(Storage::disk('local')->path((string) $file->store('imports', 'local')), $file->getClientOriginalName());
+        return ImportInput::file(app(ImportUploads::class)->stash($file), $file->getClientOriginalName());
     }
 
     public function selection(): ImportSelection

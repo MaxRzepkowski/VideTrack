@@ -11,6 +11,7 @@ enum ExpiredKind: string
     case Notifications = 'notifications';
     case WebhookDeliveries = 'webhook-deliveries';
     case RecentViews = 'recent-views';
+    case ImportUploads = 'import-uploads';
 
     /** A translation key: what the clean-up's row calls the kind. */
     public function label(): string
@@ -22,6 +23,7 @@ enum ExpiredKind: string
             self::Notifications => 'tasks.expired_notifications',
             self::WebhookDeliveries => 'tasks.expired_webhook_deliveries',
             self::RecentViews => 'tasks.expired_recent_views',
+            self::ImportUploads => 'tasks.expired_import_uploads',
         };
     }
 }
