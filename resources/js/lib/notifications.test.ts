@@ -66,4 +66,9 @@ describe('eventLook', () => {
         expect(eventLook('date_changed').iconClass).toBe('text-event-dated');
         expect(eventLook(null).iconClass).toBe('text-ink-secondary');
     });
+
+    it('marks a renamed title with a pen of its own, quietly', () => {
+        expect(eventLook('title_changed').icon).not.toBe(eventLook('show_status').icon);
+        expect(eventLook('title_changed').labelClass).toBe('text-ink-secondary');
+    });
 });

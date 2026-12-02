@@ -14,6 +14,7 @@ enum NotificationEvent: string
     case Episodes = 'episodes';
     case Premieres = 'premieres';
     case DateChanges = 'date_changes';
+    case TitleChanges = 'title_changes';
     case ShowStatus = 'show_status';
     case PersonTitles = 'person_titles';
     case CompanyTitles = 'company_titles';

@@ -21,6 +21,12 @@ final readonly class MediaItemSummaries
 {
     public function __construct(private ProgressTotals $totals) {}
 
+    /** The language a card names its title in: whoever compares a name with a card's reads it in this one. */
+    public static function locale(): string
+    {
+        return App::getLocale();
+    }
+
     /**
      * The row alone, for surfaces that show it among its own kind. A pure
      * mapping of the columns, so it needs no instance.
@@ -55,9 +61,9 @@ final readonly class MediaItemSummaries
             type: $item->type,
             ref: $item->provider_ref,
             provider: $item->provider,
-            title: $item->titleIn(App::getLocale()),
+            title: $item->titleIn(self::locale()),
             year: $item->year,
-            posterPath: $posterPath ?? $item->posterIn(App::getLocale()),
+            posterPath: $posterPath ?? $item->posterIn(self::locale()),
             backdropPath: $item->backdrop_path,
             communityRating: $item->community_rating,
             releaseDate: $releaseDate ?? $item->release_date?->toDateString(),
@@ -106,7 +112,7 @@ final readonly class MediaItemSummaries
             releaseDate: $releaseDate ?? $release->date,
             platform: $platform,
             releaseStatus: $releaseStatus,
-            extra: ['gameType' => $release->kind->value, 'relatedTo' => $game->titleIn(App::getLocale()), ...$extra],
+            extra: ['gameType' => $release->kind->value, 'relatedTo' => $game->titleIn(self::locale()), ...$extra],
             releasePrecision: $releasePrecision ?? $release->precision,
         );
     }
@@ -162,7 +168,7 @@ final readonly class MediaItemSummaries
         return self::summary(
             $item,
             extra: [...$this->context($item, $parent, $root), ...($parent === null ? $this->kindOf($item) : []), ...$extra],
-            posterPath: $item->posterIn(App::getLocale()) ?? $parent?->posterIn(App::getLocale()) ?? $root?->posterIn(App::getLocale()),
+            posterPath: $item->posterIn(self::locale()) ?? $parent?->posterIn(self::locale()) ?? $root?->posterIn(self::locale()),
             releaseDate: $releaseDate,
             seasonNumber: $parent === null ? null : Hierarchy::seasonNumber($parent),
             releaseKind: $releaseKind,
@@ -186,11 +192,11 @@ final readonly class MediaItemSummaries
     private function context(MediaItem $item, ?MediaItem $parent, ?MediaItem $root): array
     {
         if ($root !== null) {
-            return ['showTitle' => $root->titleIn(App::getLocale())];
+            return ['showTitle' => $root->titleIn(self::locale())];
         }
 
         if ($parent !== null) {
-            return ['showTitle' => $parent->titleIn(App::getLocale())];
+            return ['showTitle' => $parent->titleIn(self::locale())];
         }
 
         return $this->progress($item);

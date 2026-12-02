@@ -15,8 +15,8 @@ use App\Tracking\TrackedAudience;
 
 /**
  * Brings a stored title up to what its provider says now — the parts it no
- * longer lists retired — and lets the users tracking it know what changed: a moved date, a new status, a new season —
- * the difference between before and after, each user's toggles honoured.
+ * longer lists retired — and lets the users tracking it know what changed between before and after
+ * ({@see MetadataChanges}), each user's toggles honoured.
  */
 final readonly class RefreshTitle
 {

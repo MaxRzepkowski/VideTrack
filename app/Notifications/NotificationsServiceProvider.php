@@ -12,6 +12,7 @@ use App\Notifications\Events\Premiere;
 use App\Notifications\Events\RelatedAnnounced;
 use App\Notifications\Events\SeasonAnnounced;
 use App\Notifications\Events\ShowStatus;
+use App\Notifications\Events\TitleChanged;
 use App\Notifications\Events\TitlesRemoved;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +27,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             $kinds->register(MediaEventType::Premiere->value, Premiere::class);
             $kinds->register(MediaEventType::HomeRelease->value, HomeRelease::class);
             $kinds->register(MediaEventType::DateChanged->value, DateChanged::class);
+            $kinds->register(MediaEventType::TitleChanged->value, TitleChanged::class);
             $kinds->register(MediaEventType::ShowStatus->value, ShowStatus::class);
             $kinds->register(MediaEventType::SeasonAnnounced->value, SeasonAnnounced::class);
             $kinds->register(MediaEventType::RelatedAnnounced->value, RelatedAnnounced::class);

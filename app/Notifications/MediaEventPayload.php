@@ -41,6 +41,8 @@ final readonly class MediaEventPayload
         public ?DatePrecision $oldDatePrecision = null,
         public ?string $status = null,
         public ?string $oldStatus = null,
+        /** A renamed title: the name it went by; `media` holds the new one. */
+        public ?string $oldTitle = null,
         public ?int $season = null,
         public ?array $items = null,
         public ?string $personName = null,
@@ -71,6 +73,7 @@ final readonly class MediaEventPayload
             oldDatePrecision: Payload::enum($data, 'oldDatePrecision', DatePrecision::class),
             status: Payload::string($data, 'status'),
             oldStatus: Payload::string($data, 'oldStatus'),
+            oldTitle: Payload::string($data, 'oldTitle'),
             season: Payload::int($data, 'season'),
             items: $items,
             personName: Payload::string($data, 'personName'),
@@ -195,6 +198,7 @@ final readonly class MediaEventPayload
             'status' => $this->status,
             'oldStatus' => $this->oldStatus,
             'season' => $this->season,
+            ...($this->oldTitle === null ? [] : ['oldTitle' => $this->oldTitle]),
             ...($this->personName === null ? [] : ['personName' => $this->personName]),
             ...($this->companyName === null ? [] : ['companyName' => $this->companyName]),
             ...($this->collectionTitle === null ? [] : [
