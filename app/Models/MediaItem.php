@@ -149,11 +149,25 @@ class MediaItem extends Model
         return $this->localizedTitle($locale)->posterPath ?? $this->poster_path;
     }
 
-    private function localizedTitle(string $locale): ?LocalizedTitle
+    /** The language whose version titleIn() reads for a reader of `$locale`; null when it reads the row's own. */
+    public function titleLanguageIn(string $locale): ?string
     {
         $titles = $this->localized_titles;
 
-        return $titles[$locale] ?? $titles[Locales::fallback()] ?? null;
+        foreach ([$locale, Locales::fallback()] as $language) {
+            if (isset($titles[$language])) {
+                return $language;
+            }
+        }
+
+        return null;
+    }
+
+    private function localizedTitle(string $locale): ?LocalizedTitle
+    {
+        $language = $this->titleLanguageIn($locale);
+
+        return $language === null ? null : $this->localized_titles[$language];
     }
 
     /**

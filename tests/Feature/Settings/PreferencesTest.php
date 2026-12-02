@@ -131,6 +131,7 @@ test('each settings page saves its complete form without overwriting the other p
         'notify_episodes' => false,
         'notify_premieres' => true,
         'notify_date_changes' => false,
+        'notify_title_changes' => false,
         'notify_show_status' => true,
         'notify_person_titles' => false,
         'notify_company_titles' => true,

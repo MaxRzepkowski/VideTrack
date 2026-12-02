@@ -66,6 +66,7 @@ final readonly class PreferenceRules
             // Which event kinds create notifications, besides those of a kind of title.
             'notify_premieres' => ['sometimes', 'boolean'],
             'notify_date_changes' => ['sometimes', 'boolean'],
+            'notify_title_changes' => ['sometimes', 'boolean'],
             'notify_person_titles' => ['sometimes', 'boolean'],
             'notify_company_titles' => ['sometimes', 'boolean'],
             'notify_collection_items' => ['sometimes', 'boolean'],

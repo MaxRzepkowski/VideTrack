@@ -289,6 +289,24 @@
         "oldStatus": null,
         "season": null
     },
+    "title renamed": {
+        "key": "title_changed:movie:603:baa25eb4ed6ca6ed",
+        "event": "title_changed",
+        "media": {
+            "type": "movie",
+            "ref": "603",
+            "title": "Dune",
+            "releaseDate": "2027-03-12",
+            "extra": []
+        },
+        "showTitle": null,
+        "date": null,
+        "oldDate": null,
+        "status": null,
+        "oldStatus": null,
+        "season": null,
+        "oldTitle": "Untitled Villeneuve Project"
+    },
     "status": {
         "key": "show_status:show:1399:returning-series",
         "event": "show_status",

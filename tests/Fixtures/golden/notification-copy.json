@@ -733,6 +733,105 @@
             "season": null
         }
     },
+    "a title renamed": {
+        "en": {
+            "title": "Untitled Avengers Movie is now called Avengers: Doomsday",
+            "detail": [],
+            "plain": null,
+            "timed": null,
+            "digest": {
+                "subject": "Avengers: Doomsday",
+                "label": "Title change",
+                "meta": "Untitled Avengers Movie → Avengers: Doomsday"
+            }
+        },
+        "pl": {
+            "title": "Untitled Avengers Movie nazywa się teraz Avengers: Doomsday",
+            "detail": [],
+            "plain": null,
+            "timed": null,
+            "digest": {
+                "subject": "Avengers: Doomsday",
+                "label": "Zmiana tytułu",
+                "meta": "Untitled Avengers Movie → Avengers: Doomsday"
+            }
+        },
+        "href": "http://localhost/movie/603",
+        "url": "http://localhost/movie/603",
+        "image": [
+            "/dune.jpg",
+            "https://image.tmdb.org/t/p/w500/dune.jpg"
+        ],
+        "color": 3051770,
+        "stored": {
+            "key": "key-of-a title renamed",
+            "event": "title_changed",
+            "media": {
+                "type": "movie",
+                "ref": "603",
+                "title": "Avengers: Doomsday",
+                "posterPath": "/dune.jpg",
+                "backdropPath": "/dune-wide.jpg",
+                "extra": []
+            },
+            "showTitle": null,
+            "date": null,
+            "oldDate": null,
+            "status": null,
+            "oldStatus": null,
+            "season": null,
+            "oldTitle": "Untitled Avengers Movie"
+        }
+    },
+    "a title renamed, stored without the old name": {
+        "en": {
+            "title": "Avengers: Doomsday was renamed",
+            "detail": [],
+            "plain": null,
+            "timed": null,
+            "digest": {
+                "subject": "Avengers: Doomsday",
+                "label": "Title change",
+                "meta": null
+            }
+        },
+        "pl": {
+            "title": "Zmiana tytułu: Avengers: Doomsday",
+            "detail": [],
+            "plain": null,
+            "timed": null,
+            "digest": {
+                "subject": "Avengers: Doomsday",
+                "label": "Zmiana tytułu",
+                "meta": null
+            }
+        },
+        "href": "http://localhost/movie/603",
+        "url": "http://localhost/movie/603",
+        "image": [
+            "/dune.jpg",
+            "https://image.tmdb.org/t/p/w500/dune.jpg"
+        ],
+        "color": 3051770,
+        "stored": {
+            "key": "key-of-a title renamed, stored without the old name",
+            "event": "title_changed",
+            "media": {
+                "type": "movie",
+                "ref": "603",
+                "title": "Avengers: Doomsday",
+                "posterPath": "/dune.jpg",
+                "backdropPath": "/dune-wide.jpg",
+                "extra": []
+            },
+            "showTitle": null,
+            "date": null,
+            "oldDate": null,
+            "status": null,
+            "oldStatus": null,
+            "season": null
+        }
+    },
     "a status change": {
         "en": {
             "title": "Severance changed status",

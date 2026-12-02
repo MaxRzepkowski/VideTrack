@@ -144,6 +144,7 @@ export interface UserPreferences {
     notify_episodes: boolean;
     notify_premieres: boolean;
     notify_date_changes: boolean;
+    notify_title_changes: boolean;
     notify_show_status: boolean;
     notify_person_titles: boolean;
     notify_company_titles: boolean;

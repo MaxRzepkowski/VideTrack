@@ -6,6 +6,8 @@ use App\Accounts\Preferences\NotificationEvent;
 use App\Accounts\Preferences\PreferenceKeys;
 use App\Catalog\DatePrecision;
 use App\Catalog\ItemMetadata;
+use App\Catalog\Matching;
+use App\Catalog\MediaItemSummaries;
 use App\Catalog\MediaTypeDefinition;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\TitleStore;
@@ -14,6 +16,7 @@ use App\Notifications\Events\DateChanged;
 use App\Notifications\Events\RelatedAnnounced;
 use App\Notifications\Events\SeasonAnnounced;
 use App\Notifications\Events\ShowStatus;
+use App\Notifications\Events\TitleChanged;
 use App\Notifications\MediaEventPayload;
 use App\Support\Numbers;
 use App\Tracking\Data\TitleSnapshot;
@@ -24,7 +27,8 @@ use App\Tracking\Settings\TypeOption;
 /**
  * Diff-based media events around a metadata refresh: the caller snapshots a
  * root before TitleStore::refresh() and diffs after. Detected
- * here: a moved (or first-announced) release date still in the future, a show
+ * here: a title not yet out taking a new name, a moved (or first-announced)
+ * release date still in the future, a show
  * status change and a newly announced season, which takes in the status
  * change that only says the show is back; for a game, its DLC, remakes and
  * remasters still to come, newly listed or moved. Date-REACHED events (aired
@@ -76,6 +80,8 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
     public function snapshot(MediaItem $root): TitleSnapshot
     {
         return new TitleSnapshot(
+            title: $root->titleIn(MediaItemSummaries::locale()),
+            titleLanguage: $root->titleLanguageIn(MediaItemSummaries::locale()),
             releaseDate: $root->release_date?->toDateString(),
             releaseDatePrecision: $root->release_date_precision,
             status: $this->status($root),
@@ -93,6 +99,10 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
     public function diff(MediaItem $root, TitleSnapshot $before): array
     {
         $events = [];
+
+        if ($this->isRenamed($root, $before)) {
+            $events[] = TitleChanged::of($root, $before->title);
+        }
 
         $date = $root->release_date?->toDateString();
         $precision = $root->release_date_precision;
@@ -150,6 +160,30 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
         }
 
         return $events;
+    }
+
+    /**
+     * A new name for a title still to come, read in the language of the
+     * event's card and from the same language version as before: a
+     * translation arriving is not a rename, nor is a name only spelled
+     * differently (case, spacing and punctuation, by the matcher's rule).
+     * Renaming something already out is the catalogue tidying up, not news.
+     */
+    private function isRenamed(MediaItem $root, TitleSnapshot $before): bool
+    {
+        $title = $root->titleIn(MediaItemSummaries::locale());
+
+        if ($root->titleLanguageIn(MediaItemSummaries::locale()) !== $before->titleLanguage || trim($title) === '' || trim($before->title) === '') {
+            return false;
+        }
+
+        if (Matching::sameTitle($title, $before->title)) {
+            return false;
+        }
+
+        $date = $root->release_date?->toDateString();
+
+        return $date === null || $root->release_date_precision->isStillAhead($date, today()->toDateString());
     }
 
     /**

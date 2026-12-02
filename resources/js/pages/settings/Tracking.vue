@@ -64,6 +64,7 @@ const form = useForm({
     notifications_creators: preferences.notifications_creators,
     notify_premieres: preferences.notify_premieres,
     notify_date_changes: preferences.notify_date_changes,
+    notify_title_changes: preferences.notify_title_changes,
     notify_person_titles: preferences.notify_person_titles,
     notify_company_titles: preferences.notify_company_titles,
     notify_collection_items: preferences.notify_collection_items,
@@ -83,6 +84,11 @@ const notificationEvents = computed(
                 field: 'notify_date_changes',
                 label: trans('settings.release_date_changes'),
                 description: trans('settings.a_tracked_title_moves_its_release'),
+            },
+            {
+                field: 'notify_title_changes',
+                label: trans('settings.title_changes'),
+                description: trans('settings.a_tracked_title_not_yet_out_takes'),
             },
         ] as const,
 );

@@ -17,6 +17,7 @@ use App\Notifications\Events\RelatedAnnounced;
 use App\Notifications\Events\Released;
 use App\Notifications\Events\SeasonAnnounced;
 use App\Notifications\Events\ShowStatus;
+use App\Notifications\Events\TitleChanged;
 use App\Notifications\Events\TitlesRemoved;
 use App\Notifications\MediaEventPayload;
 use App\Notifications\MediaEventType;
@@ -52,6 +53,8 @@ test('every kind of event says the same, wherever it is shown', function () {
         'a date sharpened from a year' => ['event' => 'date_changed', 'media' => $card(['extra' => ['releasePrecision' => 'day']]), 'date' => '2028-03-12', 'oldDate' => '2028-12-31', 'oldDatePrecision' => 'year'],
         'a date first announced, a quarter' => ['event' => 'date_changed', 'media' => $card(['extra' => ['releasePrecision' => 'quarter']]), 'date' => '2027-03-31'],
         'a dlc date moved' => ['event' => 'date_changed', 'media' => $dlc, 'date' => '2027-03-12', 'oldDate' => '2027-01-15'],
+        'a title renamed' => ['event' => 'title_changed', 'media' => $card(['title' => 'Avengers: Doomsday']), 'oldTitle' => 'Untitled Avengers Movie'],
+        'a title renamed, stored without the old name' => ['event' => 'title_changed', 'media' => $card(['title' => 'Avengers: Doomsday'])],
         'a status change' => ['event' => 'show_status', 'media' => $card(['type' => 'show', 'ref' => '1399', 'title' => 'Severance']), 'status' => 'ended', 'oldStatus' => 'returning_series'],
         'a status of no known kind' => ['event' => 'show_status', 'media' => $card(['type' => 'show']), 'status' => 'something_new', 'oldStatus' => 'ended'],
         'a season announced' => ['event' => 'season_announced', 'media' => $card(['type' => 'show', 'ref' => '1399', 'title' => 'Severance']), 'season' => 3],
@@ -121,6 +124,7 @@ test('every factory keys its event and stores it the same', function () {
         'date first announced' => DateChanged::of($film, null, DatePrecision::Day),
         'dlc date moved' => DateChanged::ofRelated($game, $dlc, '2027-06-30', DatePrecision::Quarter),
         'dlc announced' => RelatedAnnounced::of($game, $dlc),
+        'title renamed' => TitleChanged::of($film, 'Untitled Villeneuve Project'),
         'status' => ShowStatus::of($show, 'Returning Series', 'Ended'),
         'season announced' => SeasonAnnounced::of($show, 3),
         'person title' => CreatorNewTitle::of(MediaEventType::PersonNewTitle, $film, 'Denis Villeneuve'),

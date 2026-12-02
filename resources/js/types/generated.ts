@@ -670,6 +670,7 @@ export type MediaEventType =
     | 'premiere'
     | 'home_release'
     | 'date_changed'
+    | 'title_changed'
     | 'show_status'
     | 'season_announced'
     | 'related_announced'

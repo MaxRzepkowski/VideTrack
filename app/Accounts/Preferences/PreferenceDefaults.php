@@ -79,6 +79,7 @@ final class PreferenceDefaults
         'notify_episodes' => true,
         'notify_premieres' => true,
         'notify_date_changes' => true,
+        'notify_title_changes' => true,
         'notify_show_status' => true,
         'notify_person_titles' => true,
         'notify_company_titles' => true,

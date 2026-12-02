@@ -4,7 +4,7 @@ import { jsonFetch } from '@/lib/http';
 import { pageLocale, viewerTimeZone } from '@/lib/pageContext';
 import type { MediaEventType } from '@/types/generated';
 import type { NotificationEntry } from '@/types/notifications';
-import { Bell, CalendarClock, CalendarPlus, Play, RefreshCw, Trash2, type LucideIcon } from '@lucide/vue';
+import { Bell, CalendarClock, CalendarPlus, PenLine, Play, RefreshCw, Trash2, type LucideIcon } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 
 /*
@@ -58,6 +58,7 @@ const EVENT_LOOKS: Record<MediaEventType, EventLook> = {
     premiere: OUT,
     home_release: OUT,
     date_changed: DATED,
+    title_changed: { icon: PenLine, ...QUIET },
     season_announced: ANNOUNCED,
     related_announced: ANNOUNCED,
     person_new_title: ANNOUNCED,

@@ -15,6 +15,8 @@ enum MediaEventType: string
     /** A film leaving cinemas for home release. */
     case HomeRelease = 'home_release';
     case DateChanged = 'date_changed';
+    /** A title not yet out took a new name. */
+    case TitleChanged = 'title_changed';
     case ShowStatus = 'show_status';
     case SeasonAnnounced = 'season_announced';
     /** A tracked game's DLC, remake or remaster first listed, still to come. */
@@ -37,6 +39,7 @@ enum MediaEventType: string
             self::Premiere => NotificationEvent::Premieres,
             self::HomeRelease, self::TitlesRemoved => null,
             self::DateChanged => NotificationEvent::DateChanges,
+            self::TitleChanged => NotificationEvent::TitleChanges,
             // A new season is news about the show, as its status is.
             self::ShowStatus, self::SeasonAnnounced => NotificationEvent::ShowStatus,
             self::PersonNewTitle => NotificationEvent::PersonTitles,

@@ -8,5 +8,6 @@ test('every event answers to the switch that silences it, and only these to none
 
     expect(array_values($silent))->toBe([MediaEventType::HomeRelease, MediaEventType::TitlesRemoved])
         ->and(MediaEventType::SeasonAnnounced->preference())->toBe(NotificationEvent::ShowStatus)
-        ->and(MediaEventType::DateChanged->preference())->toBe(NotificationEvent::DateChanges);
+        ->and(MediaEventType::DateChanged->preference())->toBe(NotificationEvent::DateChanges)
+        ->and(MediaEventType::TitleChanged->preference())->toBe(NotificationEvent::TitleChanges);
 });
