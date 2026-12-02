@@ -9,7 +9,7 @@ return [
     'a_studio_publisher_or_network_you' => 'A studio, publisher or network you follow gets a new upcoming title.',
     'a_tracked_movie_game_or_book' => 'A tracked movie, game or book is out.',
     'a_tracked_show_gets_a_new' => 'A tracked show gets a new season or changes status (renewed, ended…).',
-    'a_tracked_title_moves_its_release' => 'A tracked title moves its release date.',
+    'a_tracked_title_or_episode_moves' => 'A tracked title moves its release date, or a show moves one of its coming episodes.',
     'a_tracked_title_not_yet_out_takes' => 'A tracked title not yet out takes a new name.',
     'acting_directing_and_writing' => 'Acting, directing and writing',
     'after_a_finale_the_show_gets' => 'After a finale, the show gets a card in Up Next offering a rating, until you rate it or leave the page.',

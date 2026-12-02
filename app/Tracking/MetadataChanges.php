@@ -28,9 +28,10 @@ use App\Tracking\Settings\TypeOption;
  * Diff-based media events around a metadata refresh: the caller snapshots a
  * root before TitleStore::refresh() and diffs after. Detected
  * here: a title not yet out taking a new name, a moved (or first-announced)
- * release date still in the future, a show
- * status change and a newly announced season, which takes in the status
- * change that only says the show is back; for a game, its DLC, remakes and
+ * release date still in the future, a show status change and a newly
+ * announced season, which takes in the status change that only says the show
+ * is back; a show's coming episodes moved or pulled ({@see EpisodeMoves}); for
+ * a game, its DLC, remakes and
  * remasters still to come, newly listed or moved. Date-REACHED events (aired
  * episodes, premieres) are not diffs — the daily notify-releases task derives
  * them from the same engine as the calendar.
@@ -40,6 +41,7 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
     public function __construct(
         private MediaTypeRegistry $types,
         private RelatedReleases $related,
+        private EpisodeMoves $episodes,
     ) {}
 
     /**
@@ -87,6 +89,7 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
             status: $this->status($root),
             maxSeason: $this->maxSeason($root),
             related: $this->relatedDates($root),
+            episodes: $this->episodes->window($root),
         );
     }
 
@@ -128,7 +131,9 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
             $events[] = SeasonAnnounced::of($root, $maxSeason);
         }
 
-        return [...$events, ...$this->relatedEvents($root, $before->related)];
+        $moved = $this->episodes->changes($root, $before->episodes);
+
+        return [...$events, ...($moved === null ? [] : [$moved]), ...$this->relatedEvents($root, $before->related)];
     }
 
     /**

@@ -83,7 +83,7 @@ const notificationEvents = computed(
             {
                 field: 'notify_date_changes',
                 label: trans('settings.release_date_changes'),
-                description: trans('settings.a_tracked_title_moves_its_release'),
+                description: trans('settings.a_tracked_title_or_episode_moves'),
             },
             {
                 field: 'notify_title_changes',

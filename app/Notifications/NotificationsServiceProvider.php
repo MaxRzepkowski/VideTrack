@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Notifications\Events\CollectionParts;
 use App\Notifications\Events\CreatorNewTitle;
 use App\Notifications\Events\DateChanged;
+use App\Notifications\Events\EpisodesMoved;
 use App\Notifications\Events\EpisodesReleased;
 use App\Notifications\Events\EventKinds;
 use App\Notifications\Events\HomeRelease;
@@ -28,6 +29,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             $kinds->register(MediaEventType::HomeRelease->value, HomeRelease::class);
             $kinds->register(MediaEventType::DateChanged->value, DateChanged::class);
             $kinds->register(MediaEventType::TitleChanged->value, TitleChanged::class);
+            $kinds->register(MediaEventType::EpisodesMoved->value, EpisodesMoved::class);
             $kinds->register(MediaEventType::ShowStatus->value, ShowStatus::class);
             $kinds->register(MediaEventType::SeasonAnnounced->value, SeasonAnnounced::class);
             $kinds->register(MediaEventType::RelatedAnnounced->value, RelatedAnnounced::class);

@@ -5,6 +5,7 @@ use App\Catalog\Providers\Tmdb\TmdbProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 function tmdbProvider(): TmdbProvider
 {
@@ -129,4 +130,31 @@ function tmdbSearchAnswer(array $results): Closure
 
         return Http::response(['page' => 1, 'results' => $result === null ? [] : [$result], 'total_pages' => 1, 'total_results' => $result === null ? 0 : 1]);
     };
+}
+
+/**
+ * Game of Thrones as the fixtures have it, season 1 answering whatever
+ * `$season1` holds at the moment it is asked.
+ *
+ * @param  array<string, mixed>  $season1
+ */
+function fakeShowWithSeason1(array &$season1): void
+{
+    Http::fake(function (Request $request) use (&$season1) {
+        $url = $request->url();
+
+        foreach (providerDictionaryFakes() as $pattern => $response) {
+            if (Str::is($pattern, preg_replace('#^https?://#', '', $url))) {
+                return $response;
+            }
+        }
+
+        return match (true) {
+            str_contains($url, '/tv/1399/season/0') => Http::response(jsonFixture('tmdb/season0')),
+            str_contains($url, '/tv/1399/season/1') => Http::response($season1),
+            str_contains($url, '/tv/1399/season/2') => Http::response(jsonFixture('tmdb/season2')),
+            str_contains($url, '/tv/1399') => tmdbShowAnswer(seasons: array_replace(tmdbShowSeasons(), [1 => $season1]))($request),
+            default => Http::response([], 404),
+        };
+    });
 }

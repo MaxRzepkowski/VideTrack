@@ -307,6 +307,26 @@
         "season": null,
         "oldTitle": "Untitled Villeneuve Project"
     },
+    "episode moved": {
+        "key": "episodes_moved:show:1399:2026-W41:91619053e779f2c43bd9b6400c7a5ef2",
+        "event": "episodes_moved",
+        "media": {
+            "type": "episode",
+            "ref": "1399:2:9",
+            "title": "Cold Harbor",
+            "releaseDate": "2026-12-19",
+            "extra": {
+                "seasonNumber": 2,
+                "runtime": 50
+            }
+        },
+        "showTitle": "Severance",
+        "date": "2026-12-19",
+        "oldDate": "2026-12-12",
+        "status": null,
+        "oldStatus": null,
+        "season": null
+    },
     "status": {
         "key": "show_status:show:1399:returning-series",
         "event": "show_status",

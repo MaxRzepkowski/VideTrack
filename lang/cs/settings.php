@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => 'Hlídané studio, vydavatel nebo stanice má nový nadcházející titul.',
     'a_tracked_movie_game_or_book' => 'Sledovaný film, hra nebo kniha vychází.',
     'a_tracked_show_gets_a_new' => 'Sledovaný seriál dostane novou řadu nebo změní stav (prodloužen, ukončen…).',
-    'a_tracked_title_moves_its_release' => 'Sledovaný titul posune datum vydání.',
     'acting_directing_and_writing' => 'Herectví, režie a scénář',
     'after_a_finale_the_show_gets' => 'Po finále dostane seriál v Rozkoukaných kartu s nabídkou hodnocení, dokud ho neohodnotíš nebo neodejdeš ze stránky.',
     'all_data_cleared' => 'Všechna data vymazána.',

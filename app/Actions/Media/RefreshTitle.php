@@ -8,6 +8,7 @@ use App\Catalog\TitleStore;
 use App\Models\MediaItem;
 use App\Notifications\MediaEventPayload;
 use App\Support\ExternalServiceException;
+use App\Tracking\EpisodeMoves;
 use App\Tracking\EpisodeTimes;
 use App\Tracking\MetadataChanges;
 use App\Tracking\Releases\OwnStances;
@@ -29,6 +30,7 @@ final readonly class RefreshTitle
         private ScheduleFingerprint $fingerprint,
         private EpisodeTimes $episodeTimes,
         private OwnStances $stances,
+        private EpisodeMoves $episodeMoves,
     ) {}
 
     /**
@@ -45,6 +47,7 @@ final readonly class RefreshTitle
         $this->retireParts->execute($root, $this->titles->refresh($root, $locale));
 
         $events = $this->changes->diff($root->refresh(), $before);
+        $this->episodeMoves->noteUndated($root, $before->episodes);
         $sent = $events === [] ? 0 : $this->notify($root, $events);
 
         $this->episodeTimes->afterRefresh($root, $schedule !== $this->fingerprint->of($root));

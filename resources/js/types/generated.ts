@@ -671,6 +671,7 @@ export type MediaEventType =
     | 'home_release'
     | 'date_changed'
     | 'title_changed'
+    | 'episodes_moved'
     | 'show_status'
     | 'season_announced'
     | 'related_announced'

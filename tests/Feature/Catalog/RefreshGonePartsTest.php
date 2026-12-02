@@ -7,37 +7,7 @@ use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
-
-/**
- * Game of Thrones as the fixtures have it, season 1 answering whatever
- * `$season1` holds at the moment it is asked.
- *
- * @param  array<string, mixed>  $season1
- */
-function fakeShowWithSeason1(array &$season1): void
-{
-    Http::fake(function (Request $request) use (&$season1) {
-        $url = $request->url();
-
-        foreach (providerDictionaryFakes() as $pattern => $response) {
-            if (Str::is($pattern, preg_replace('#^https?://#', '', $url))) {
-                return $response;
-            }
-        }
-
-        return match (true) {
-            str_contains($url, '/tv/1399/season/0') => Http::response(jsonFixture('tmdb/season0')),
-            str_contains($url, '/tv/1399/season/1') => Http::response($season1),
-            str_contains($url, '/tv/1399/season/2') => Http::response(jsonFixture('tmdb/season2')),
-            str_contains($url, '/tv/1399') => tmdbShowAnswer(seasons: array_replace(tmdbShowSeasons(), [1 => $season1]))($request),
-            default => Http::response([], 404),
-        };
-    });
-}
 
 function refreshShow(): MediaItem
 {

@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => 'En studio, utgivare eller kanal du bevakar får en ny kommande titel.',
     'a_tracked_movie_game_or_book' => 'En film, ett spel eller en bok som du bevakar kommer ut.',
     'a_tracked_show_gets_a_new' => 'En bevakad serie får en ny säsong eller ändrar status (förnyad, avslutad…).',
-    'a_tracked_title_moves_its_release' => 'En bevakad titel flyttar sitt premiärdatum.',
     'acting_directing_and_writing' => 'Skådespeleri, regi och manus',
     'after_a_finale_the_show_gets' => 'Efter en final får serien ett kort i Härnäst där du kan betygsätta den, tills du betygsätter den eller lämnar sidan.',
     'all_data_cleared' => 'Alla data rensade.',

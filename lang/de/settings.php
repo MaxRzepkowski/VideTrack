@@ -9,7 +9,6 @@ return [
     'a_studio_publisher_or_network_you' => 'Ein Studio, Verlag oder Sender, den du verfolgst, bekommt einen neuen anstehenden Titel.',
     'a_tracked_movie_game_or_book' => 'Ein verfolgter Film, ein Spiel oder ein Buch erscheint.',
     'a_tracked_show_gets_a_new' => 'Eine verfolgte Serie bekommt eine neue Staffel oder ändert ihren Status (verlängert, beendet…).',
-    'a_tracked_title_moves_its_release' => 'Ein verfolgter Titel verschiebt seinen Erscheinungstermin.',
     'acting_directing_and_writing' => 'Schauspiel, Regie und Drehbuch',
     'after_a_finale_the_show_gets' => 'Nach einem Finale bekommt die Serie unter „Als Nächstes“ eine Karte zum Bewerten, bis du bewertest oder die Seite verlässt.',
     'all_data_cleared' => 'Alle Daten gelöscht.',
