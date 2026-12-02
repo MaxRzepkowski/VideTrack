@@ -16,6 +16,7 @@ use App\Notifications\Events\SeasonAnnounced;
 use App\Notifications\Events\ShowStatus;
 use App\Notifications\MediaEventPayload;
 use App\Support\Numbers;
+use App\Tracking\Data\TitleSnapshot;
 use App\Tracking\Releases\RelatedReleases;
 use App\Tracking\Settings\DeclaresTypeOptions;
 use App\Tracking\Settings\TypeOption;
@@ -29,14 +30,6 @@ use App\Tracking\Settings\TypeOption;
  * remasters still to come, newly listed or moved. Date-REACHED events (aired
  * episodes, premieres) are not diffs — the daily notify-releases task derives
  * them from the same engine as the calendar.
- *
- * @phpstan-type Snapshot array{
- *     release_date: string|null,
- *     release_date_precision: DatePrecision,
- *     status: string|null,
- *     maxSeason: int|null,
- *     related: array<string, array{date: string, precision: DatePrecision}>|null
- * }
  */
 final readonly class MetadataChanges implements DeclaresTypeOptions
 {
@@ -80,40 +73,36 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
         return $options;
     }
 
-    /**
-     * @return Snapshot
-     */
-    public function snapshot(MediaItem $root): array
+    public function snapshot(MediaItem $root): TitleSnapshot
     {
-        return [
-            'release_date' => $root->release_date?->toDateString(),
-            'release_date_precision' => $root->release_date_precision,
-            'status' => $this->status($root),
-            'maxSeason' => $this->maxSeason($root),
-            'related' => $this->relatedDates($root),
-        ];
+        return new TitleSnapshot(
+            releaseDate: $root->release_date?->toDateString(),
+            releaseDatePrecision: $root->release_date_precision,
+            status: $this->status($root),
+            maxSeason: $this->maxSeason($root),
+            related: $this->relatedDates($root),
+        );
     }
 
     /**
      * Events for a freshly refreshed root against its snapshot — payloads
      * without an audience (the caller resolves users and event preferences).
      *
-     * @param  Snapshot  $before
      * @return list<MediaEventPayload>
      */
-    public function diff(MediaItem $root, array $before): array
+    public function diff(MediaItem $root, TitleSnapshot $before): array
     {
         $events = [];
 
         $date = $root->release_date?->toDateString();
         $precision = $root->release_date_precision;
         // A vanished date is provider noise, not news.
-        if ($date !== null && $this->isDateNews($date, $precision, $before['release_date'], $before['release_date_precision'])) {
-            $events[] = DateChanged::of($root, $before['release_date'], $before['release_date_precision']);
+        if ($date !== null && $this->isDateNews($date, $precision, $before->releaseDate, $before->releaseDatePrecision)) {
+            $events[] = DateChanged::of($root, $before->releaseDate, $before->releaseDatePrecision);
         }
 
         $maxSeason = $this->maxSeason($root);
-        $newSeason = $maxSeason !== null && $before['maxSeason'] !== null && $maxSeason > $before['maxSeason'];
+        $newSeason = $maxSeason !== null && $before->maxSeason !== null && $maxSeason > $before->maxSeason;
         $status = $this->status($root);
 
         // A renewed show comes back with its next season: the season says
@@ -121,15 +110,15 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
         // that says anything else is its own.
         $cameBack = $newSeason && $root->status?->isRunning() === true;
 
-        if ($status !== null && $before['status'] !== null && $status !== $before['status'] && ! $cameBack) {
-            $events[] = ShowStatus::of($root, $status, $before['status']);
+        if ($status !== null && $before->status !== null && $status !== $before->status && ! $cameBack) {
+            $events[] = ShowStatus::of($root, $status, $before->status);
         }
 
         if ($newSeason) {
             $events[] = SeasonAnnounced::of($root, $maxSeason);
         }
 
-        return [...$events, ...$this->relatedEvents($root, $before['related'])];
+        return [...$events, ...$this->relatedEvents($root, $before->related)];
     }
 
     /**
