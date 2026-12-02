@@ -36,9 +36,11 @@ trait SendsHttpRequests
 
     /**
      * A pending request pre-configured with the shared timeout, retry and
-     * Accept policy; pass a base URL to bind the client's host. Only
-     * transient failures are retried — never an answered 4xx. A client on a
-     * render path may ask for a shorter timeout and no retries.
+     * Accept policy and the instance's User-Agent; pass a base URL to bind the
+     * client's host. Only transient failures are retried — never an answered
+     * 4xx. A client on a render path may ask for a shorter timeout and no
+     * retries. The User-Agent is set here because some services turn away
+     * the HTTP library's default name.
      */
     protected function httpClient(
         ?string $baseUrl = null,
@@ -47,7 +49,8 @@ trait SendsHttpRequests
     ): PendingRequest {
         $client = Http::timeout($timeoutSeconds)
             ->retry($retries, self::HTTP_RETRY_DELAY_MS, HttpRetry::isTransient(...), throw: false)
-            ->acceptJson();
+            ->acceptJson()
+            ->withUserAgent(config()->string('tracker.http.user_agent'));
 
         return $baseUrl === null ? $client : $client->baseUrl($baseUrl);
     }

@@ -115,9 +115,7 @@ class ComicVineClient
      */
     private function send(string $path, array $query): ?array
     {
-        // ComicVine turns away requests without a client of their own.
         $response = $this->guardConnection('ComicVine', fn () => $this->httpClient(config()->string('tracker.comicvine.base_url'))
-            ->withUserAgent(config()->string('tracker.http.user_agent'))
             ->get($path, [
                 ...$query,
                 'api_key' => $this->apiKey(),
