@@ -2,6 +2,67 @@
 
 Written by release-please from the pull request titles on `main`. The first release is summarized by hand.
 
+## [0.6.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.5.0...v0.6.0) (2026-12-01)
+
+
+### Features
+
+* add a skip-to-content link and calm motion for readers who ask for less ([f620c9b](https://github.com/MaxRzepkowski/VideTrack/commit/f620c9b01fea8706335f2faeecc56f7766158944))
+* back up each account every night and let its owner download the copy ([29ba011](https://github.com/MaxRzepkowski/VideTrack/commit/29ba011355a80eec519e46da07a5fe9b710236c6))
+* back up the whole database every night and restore compressed backups ([7d58f50](https://github.com/MaxRzepkowski/VideTrack/commit/7d58f503a01b10ebeab3cc1833630fad5870f8d2))
+* compact the SQLite database file in a weekly upkeep ([71a8e71](https://github.com/MaxRzepkowski/VideTrack/commit/71a8e7156a3934c21254d1f8ba833a0e68bc2819))
+* count a playback stopped in its credits as watched ([0da5b43](https://github.com/MaxRzepkowski/VideTrack/commit/0da5b43b70826c6d9f35a97679408f15d5cb0e05))
+* import what you watch in Nuvio, every quarter hour ([173e585](https://github.com/MaxRzepkowski/VideTrack/commit/173e5857a45eb4a4368b182bd6d65dc407e1939b))
+* include profile and settings in the account backup ([06d560f](https://github.com/MaxRzepkowski/VideTrack/commit/06d560fbb60fd7557e24ec6f425c40fb9c19baba))
+* log in with the username as well as the e-mail ([fe17e60](https://github.com/MaxRzepkowski/VideTrack/commit/fe17e60e9e7d89c405fcda2c749ad352eaf6364f))
+* move connected accounts from Import to Integrations ([1f62a7b](https://github.com/MaxRzepkowski/VideTrack/commit/1f62a7b05ee380240eb1d9bac76fa74b3ed8cada))
+* move the expired data clean-up to the Maintenance tab ([e6ccee6](https://github.com/MaxRzepkowski/VideTrack/commit/e6ccee68ce0c00b8cf5fd726eb5c9a9aed71beca))
+* open a film or show in Stremio or Nuvio from its page ([ac12fd4](https://github.com/MaxRzepkowski/VideTrack/commit/ac12fd4be4fbe30cfffb26df4cf60252b7ea6f6d))
+* remove titles, people and companies nobody holds, every night ([214762a](https://github.com/MaxRzepkowski/VideTrack/commit/214762a54bd8f432033e2fde14e07f5e1c25fed9))
+* restore a backup safely with vide:backup:restore ([aac391c](https://github.com/MaxRzepkowski/VideTrack/commit/aac391c3243e354fb7d502aed36f9ce54ebf8651))
+* save a settings card with plain buttons under its fields ([8e2b881](https://github.com/MaxRzepkowski/VideTrack/commit/8e2b8814d9db95ce1c91674f36b0b44452a19127))
+* say how many entries an import found already in the library ([b837c00](https://github.com/MaxRzepkowski/VideTrack/commit/b837c0014d7f60c5aa46ceccd289ca79e718f6a9))
+* show episode descriptions and sort Up Next by least left by default ([9ae1606](https://github.com/MaxRzepkowski/VideTrack/commit/9ae16067a14301c90d07c1ca10983ddc664846d8))
+* show since when a scheduled task runs ([d832e3b](https://github.com/MaxRzepkowski/VideTrack/commit/d832e3b025c4c3051651d0a4de34cbd9588adddc))
+* show the admin an Instance page that flags a refused provider key ([19901f9](https://github.com/MaxRzepkowski/VideTrack/commit/19901f9fc452b0b9f8dbb706739a78590d35bedb))
+* sign release images and attach an SBOM and full provenance ([69a3a14](https://github.com/MaxRzepkowski/VideTrack/commit/69a3a149780dd2515a36ce15e5e8464ed97fdd83))
+* warn the admin when background work, storage or Apprise fail ([1e7e271](https://github.com/MaxRzepkowski/VideTrack/commit/1e7e271997aaf00a9e060950ea863cb14090e249))
+
+
+### Bug Fixes
+
+* back up only before migrating and refuse a newer database ([0c80185](https://github.com/MaxRzepkowski/VideTrack/commit/0c80185b6a58eaee1cc0a5d00ae17364342beaca))
+* clear expired cache rows left in the database after the cache moved to files ([83965ac](https://github.com/MaxRzepkowski/VideTrack/commit/83965ac16adce0e3903ab3b1503cdeddfd93e6cf))
+* close task runs whose job left the queue and run the task again ([bf3d172](https://github.com/MaxRzepkowski/VideTrack/commit/bf3d172572581131fe76191025b8d73b19b78752))
+* connect an account whose key is all a service asks for ([07911a1](https://github.com/MaxRzepkowski/VideTrack/commit/07911a1f8c3bf031bc1c117432b308394e2707be))
+* count a Nuvio playback stopped past the completion threshold as watched ([#142](https://github.com/MaxRzepkowski/VideTrack/issues/142)) ([b0b750b](https://github.com/MaxRzepkowski/VideTrack/commit/b0b750be702c35e4d78cb1ae0264092e9cde9b8d))
+* keep a single upcoming day on the dashboard at its own width ([#158](https://github.com/MaxRzepkowski/VideTrack/issues/158)) ([24bc434](https://github.com/MaxRzepkowski/VideTrack/commit/24bc434f36ef2b9a4e00fdb454feffa236dfb278))
+* let a stopping worker finish its job and resume cut-off work at start ([d25c3ee](https://github.com/MaxRzepkowski/VideTrack/commit/d25c3eef1d00b1032b74bbb7bcdbbbb857b087dd))
+* name posters, photo tiles, icons and the bell for screen readers ([7cca863](https://github.com/MaxRzepkowski/VideTrack/commit/7cca8638d2ccca362d654a6696c90e6d85bbd56f))
+* never lock an account's owner out over wrong passwords from elsewhere ([d865004](https://github.com/MaxRzepkowski/VideTrack/commit/d865004c4e1453c33cc13bcced1f0547f70a1c82))
+* read times without a zone on the user's clock in the API ([#161](https://github.com/MaxRzepkowski/VideTrack/issues/161)) ([c4b95a2](https://github.com/MaxRzepkowski/VideTrack/commit/c4b95a24307aefe18b504fddc6ccd72fee0aba71))
+* remove expired file cache entries in the nightly clean-up ([f932f4e](https://github.com/MaxRzepkowski/VideTrack/commit/f932f4e1484604322f08343f9aa3affdcfb6e433))
+* report the instance unhealthy when its database cannot be read ([845f456](https://github.com/MaxRzepkowski/VideTrack/commit/845f4567ed44cca3b0b8cf58947a2afe11069f21))
+* right-clicking a watched title no longer shows a loader ([#139](https://github.com/MaxRzepkowski/VideTrack/issues/139)) ([66f131f](https://github.com/MaxRzepkowski/VideTrack/commit/66f131f66c5f545453305dba0b5f8fa2479da01a))
+* say why a blocked user was signed out ([6f00dee](https://github.com/MaxRzepkowski/VideTrack/commit/6f00deeefa6cb976f6d92f7bcfac1b48536de789))
+* ship Debian's latest security fixes in the image ([59f8eb2](https://github.com/MaxRzepkowski/VideTrack/commit/59f8eb2b4a6bfb87e241e7f0d0bdc0dc128cb8e4))
+* stop imports logging a viewing another source already logged ([fb95cd8](https://github.com/MaxRzepkowski/VideTrack/commit/fb95cd87b4b9f69763e44b9532fc42947a50f79b))
+* stop the false scheduler alarm on start and calm error banners ([#137](https://github.com/MaxRzepkowski/VideTrack/issues/137)) ([1fdc8ad](https://github.com/MaxRzepkowski/VideTrack/commit/1fdc8ad9d02b8a77cd40df4812e4c34288a0cfa7))
+* wait out a service that asks for a pause the same way in every import ([3cd7237](https://github.com/MaxRzepkowski/VideTrack/commit/3cd723758cf38d8ebbfa0417e9b8b39f31033351))
+
+
+### Performance
+
+* refresh the query planner statistics on every start ([#134](https://github.com/MaxRzepkowski/VideTrack/issues/134)) ([cea87b1](https://github.com/MaxRzepkowski/VideTrack/commit/cea87b1155778a15bfff64ce35a54cdc08439c6d))
+* shrink the Docker image to half its size ([c1e1a38](https://github.com/MaxRzepkowski/VideTrack/commit/c1e1a387694ceca1460904b90104a3790d0e3e2e))
+
+
+### Dependencies
+
+* bump @lucide/vue from 1.78.0 to 1.81.0 in the production group ([#152](https://github.com/MaxRzepkowski/VideTrack/issues/152)) ([65d139c](https://github.com/MaxRzepkowski/VideTrack/commit/65d139ced4d065151898aa15b5c1c96328abc518))
+* bump @lucide/vue from 1.81.0 to 1.83.0 in the production group ([#163](https://github.com/MaxRzepkowski/VideTrack/issues/163)) ([7d1f416](https://github.com/MaxRzepkowski/VideTrack/commit/7d1f4165e270511aee17cc1a8a0693e50b05088b))
+* update the image to PHP 8.5.13 and FrankenPHP 1.14 ([9b1eb65](https://github.com/MaxRzepkowski/VideTrack/commit/9b1eb65e2458657e36bc34c0f8a9854881a6598f))
+
 ## [0.5.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.4.0...v0.5.0) (2026-11-26)
 
 
