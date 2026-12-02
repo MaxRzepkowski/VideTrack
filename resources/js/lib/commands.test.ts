@@ -14,14 +14,14 @@ describe('allCommands', () => {
         expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it('tells your profile lists apart from the lists manager, and prefixes settings', () => {
+    it('names your lists as the profile tab does, and prefixes settings', () => {
         const label = (id: string) =>
             allCommands()
                 .find((command) => command.id === id)
                 ?.label();
 
-        expect(label('nav.lists')).toBe('Lists');
-        expect(label('nav.profile.lists')).toBe('Profile – Lists');
+        expect(label('nav.lists')).toBeUndefined();
+        expect(label('nav.profile.lists')).toBe('Lists');
         expect(label('nav.settings.password')).toBe('Settings – Password');
     });
 
@@ -57,7 +57,7 @@ describe('matchCommands', () => {
 
         try {
             expect(ids('kalendarz')).toContain('nav.calendar');
-            expect(ids('watchlist')).toContain('nav.lists');
+            expect(ids('watchlist')).toContain('nav.backlog');
             expect(ids('sledzenie')).toContain('nav.settings.tracking');
         } finally {
             await loadLanguageAsync('en');

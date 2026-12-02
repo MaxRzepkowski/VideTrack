@@ -6,7 +6,6 @@ return [
     'behind_you' => 'Achter de rug',
     'count_list' => ':count lijst|:count lijsten',
     'counted_from' => 'Geteld over',
-    'create_and_organize_lists_for_the' => 'Maak en orden lijsten voor de titels die je bijhoudt.',
     'current_of_total_positions' => ':current van :total items',
     'delete' => 'Verwijderen',
     'delete_list' => 'Lijst verwijderen',

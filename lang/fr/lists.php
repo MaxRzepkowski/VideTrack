@@ -6,7 +6,6 @@ return [
     'behind_you' => 'Déjà fait',
     'count_list' => ':count liste|:count listes',
     'counted_from' => 'Calculé sur',
-    'create_and_organize_lists_for_the' => 'Crée et organise des listes pour les titres que tu suis.',
     'current_of_total_positions' => ':current titres sur :total',
     'delete' => 'Supprimer',
     'delete_list' => 'Supprimer la liste',

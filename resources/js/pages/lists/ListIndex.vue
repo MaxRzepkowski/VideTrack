@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { groupOf, userPanel } from '@/lib/navigation';
 import ListCardFooter from '@/components/lists/ListCardFooter.vue';
 import ListCover from '@/components/lists/ListCover.vue';
-import PageHeading from '@/components/PageHeading.vue';
 import PageMasthead from '@/components/PageMasthead.vue';
 import PageToolbar from '@/components/PageToolbar.vue';
 import ReorderControls from '@/components/ReorderControls.vue';
@@ -18,23 +16,19 @@ import { listUrl } from '@/lib/urls';
 import type { ListOverview, ProfileData } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
 import { trans, transChoice } from 'laravel-vue-i18n';
-import { GripVertical, List as ListIcon, Pin, Plus } from '@lucide/vue';
+import { GripVertical, Pin, Plus } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
 
-const props = withDefaults(
-    defineProps<{
-        lists: ListOverview[];
-        /** Username of whose lists these are: each one lives under them. */
-        owner: string;
-        /** Set on /user/{username}/lists — there this is a panel of a user
-         *  view and wears its header; absent on the own /lists page. */
-        profile?: ProfileData | null;
-        isOwner?: boolean;
-    }>(),
-    { profile: null, isOwner: true },
-);
+// A panel of a user view, so it wears that view's header.
+const props = defineProps<{
+    lists: ListOverview[];
+    /** Username of whose lists these are: each one lives under them. */
+    owner: string;
+    profile: ProfileData;
+    isOwner: boolean;
+}>();
 
-const heading = computed(() => (props.profile && !props.isOwner ? trans('lists.name_lists', { name: props.profile.name }) : trans('common.lists')));
+const heading = computed(() => (props.isOwner ? trans('common.lists') : trans('lists.name_lists', { name: props.profile.name })));
 
 function listTitle(list: ListOverview): string {
     return list.displayTitle;
@@ -163,18 +157,11 @@ async function create(): Promise<void> {
     <AppLayout>
         <Head :title="heading" />
 
-        <!-- As a profile panel the lit tab is the title. Reached from the app
-             nav there is no tab bar to carry it, so the heading stands. -->
-        <h1 v-if="profile" class="sr-only">{{ trans('common.lists') }}</h1>
+        <!-- The lit tab is the title. -->
+        <h1 class="sr-only">{{ trans('common.lists') }}</h1>
 
-        <PageMasthead :class="profile && 'pb-4'">
-            <UserHeader v-if="profile" :profile="profile" active="lists" identity="link" />
-
-            <div v-else class="max-w-content mx-auto w-full px-4 pt-8 pb-6 md:px-10">
-                <PageHeading :group="groupOf(userPanel('lists'))" :title="heading" :subtitle="trans('lists.create_and_organize_lists_for_the')">
-                    <template #icon><ListIcon class="size-6" /></template>
-                </PageHeading>
-            </div>
+        <PageMasthead class="pb-4">
+            <UserHeader :profile="profile" active="lists" identity="link" />
         </PageMasthead>
 
         <PageToolbar variant="band" :count="transChoice('lists.count_list', lists.length)">

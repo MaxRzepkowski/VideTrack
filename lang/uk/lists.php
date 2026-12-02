@@ -6,7 +6,6 @@ return [
     'behind_you' => 'Уже позаду',
     'count_list' => ':count список|:count списки|:count списків',
     'counted_from' => 'Враховано',
-    'create_and_organize_lists_for_the' => 'Створюй і впорядковуй списки творів, за якими стежиш.',
     'current_of_total_positions' => ':current з :total елементів',
     'delete' => 'Видалити',
     'delete_list' => 'Видалити список',

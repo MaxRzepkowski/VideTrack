@@ -52,7 +52,7 @@ afterEach(() => {
 
 function page(lists: ListOverview[] = [BACKLOG, WEEKEND, ANIME, CLASSICS], props: Partial<PageProps> = {}): VueWrapper {
     wrapper = mount(ListIndex, {
-        props: { lists, owner: 'alex', ...props },
+        props: { lists, owner: 'alex', profile: profile({ username: 'alex' }), isOwner: true, ...props },
         global: { stubs: { AppLayout: appLayoutStub, UserHeader: true } },
         attachTo: document.body,
     });

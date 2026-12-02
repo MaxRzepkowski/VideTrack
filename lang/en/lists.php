@@ -6,7 +6,6 @@ return [
     'behind_you' => 'Behind you',
     'count_list' => ':count list|:count lists',
     'counted_from' => 'Counted from',
-    'create_and_organize_lists_for_the' => 'Create and organize lists for the titles you track.',
     'current_of_total_positions' => ':current of :total positions',
     'delete' => 'Delete',
     'delete_list' => 'Delete list',

@@ -25,8 +25,7 @@ class UserListsController extends Controller
         return Inertia::render('lists/ListIndex', [
             'lists' => $summaries->execute($user, includePrivate: $isOwner),
             'owner' => $user->username,
-            // Reached as a panel of a user view, so it wears that view's
-            // header; the own /lists page sends no profile and keeps none.
+            // Reached as a panel of a user view, so it wears that view's header.
             ...$this->profileHeader($viewer, $user),
         ]);
     }

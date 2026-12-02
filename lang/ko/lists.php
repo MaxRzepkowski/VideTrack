@@ -6,7 +6,6 @@ return [
     'behind_you' => '끝낸 분량',
     'count_list' => '목록 :count개',
     'counted_from' => '집계 대상',
-    'create_and_organize_lists_for_the' => '내 작품으로 목록을 만들고 정리하세요.',
     'current_of_total_positions' => '항목 :total개 중 :current개',
     'delete' => '삭제',
     'delete_list' => '목록 삭제',

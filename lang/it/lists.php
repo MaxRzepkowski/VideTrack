@@ -6,7 +6,6 @@ return [
     'behind_you' => 'Già alle spalle',
     'count_list' => ':count lista|:count liste',
     'counted_from' => 'Calcolato su',
-    'create_and_organize_lists_for_the' => 'Crea e organizza liste per i titoli che segui.',
     'current_of_total_positions' => ':current di :total voci',
     'delete' => 'Elimina',
     'delete_list' => 'Elimina lista',

@@ -142,13 +142,6 @@ const BACKLOG: NavEntry = {
 /** Places reached from elsewhere than a menu: the header's own buttons, the footer, the palette. */
 export const OTHER_PLACES: NavEntry[] = [
     {
-        id: 'lists',
-        route: 'lists.index',
-        label: () => trans('common.lists'),
-        icon: List,
-        keywords: () => trans('palette.keywords_lists'),
-    },
-    {
         id: 'search',
         route: 'search',
         label: () => trans('common.search'),

@@ -49,18 +49,9 @@ function goTo(id: string, entry: NavEntry, label: () => string = entry.label, us
 export function allCommands(): Command[] {
     return [
         ...[...menuPlaces(), ...OTHER_PLACES].map((entry) => goTo(`nav.${entry.id}`, entry)),
-        // Your profile's lists panel is not the Lists manager, and both would
-        // otherwise read "Lists".
-        ...USER_PANELS.map((panel) =>
-            goTo(
-                `nav.profile.${panel.id}`,
-                panel,
-                panel.id === 'lists' ? () => trans('palette.profile_section', { section: panel.label() }) : panel.label,
-                // Read at perform() time, so a command declared once still
-                // points at whoever is signed in now.
-                viewerUsername,
-            ),
-        ),
+        // Read at perform() time, so a command declared once still points at
+        // whoever is signed in now.
+        ...USER_PANELS.map((panel) => goTo(`nav.profile.${panel.id}`, panel, panel.label, viewerUsername)),
         ...settingsNav().map((entry) => goTo(`nav.${entry.id}`, entry, () => trans('palette.settings_section', { section: entry.label() }))),
         {
             id: 'action.logout',
