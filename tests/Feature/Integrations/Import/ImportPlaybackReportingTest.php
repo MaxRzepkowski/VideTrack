@@ -112,7 +112,7 @@ test('an episode stopped in its credits counts once the next one starts soon aft
     'newest first' => [true],
 ]);
 
-test('an episode stopped in its credits that the webhook logged before the next one came counts as held already', function () {
+test('an episode stopped in its credits that the webhook logged before the next one came is skipped as a duplicate', function () {
     $user = User::factory()->create();
     $show = MediaItem::factory()->show()->create(['provider_ref' => '1396', 'title' => 'Breaking Bad']);
     $season = MediaItem::factory()->season($show, 1)->create();
@@ -131,7 +131,7 @@ test('an episode stopped in its credits that the webhook logged before the next 
     Storage::disk('local')->put('imports/backup.tsv', "2024-05-04 22:41:00.0000000\t".PLAYBACK_REPORTING_ME."\tb2\tEpisode\tBreaking Bad - s01e02 - Cat's in the Bag\tDirectPlay\tJellyfin Web\tFirefox\t2700\n");
     $again = runImportFile($user, 'jellyfin-playback-reporting', 'imports/backup.tsv', $selection);
 
-    expect($again->summary)->toContain('Imported plays: 1,', 'Already in your library – plays: 1.')
+    expect($again->summary)->toContain('Imported plays: 1,', 'Skipped as duplicates of entries logged around the same time – plays: 1.')
         ->and($user->plays()->where('media_item_id', $pilot->id)->count())->toBe(1);
 });
 
@@ -157,7 +157,9 @@ test('importing the same backup twice adds nothing', function () {
     putTransferFixture('jellyfin', PLAYBACK_REPORTING_FIXTURE);
     $again = runImportFile($user, 'jellyfin-playback-reporting', 'imports/'.PLAYBACK_REPORTING_FIXTURE, $selection);
 
-    expect($again->summary)->toContain('plays: 0');
+    // The same entries met again, not viewings another record holds.
+    expect($again->summary)->toContain('plays: 0', 'Already in your library – plays:')
+        ->not->toContain('duplicates');
 });
 
 test('a CSV is not a Playback Reporting backup', function () {

@@ -40,44 +40,46 @@ final readonly class ScrobbleDedup
     }
 
     /**
-     * Whether an imported viewing is one the library already holds, weighed
-     * as the kind of record it comes from says ({@see RecordKind}). Only a
-     * finished viewing stands for another.
+     * What becomes of an imported viewing the library already holds, null
+     * when it holds none, weighed as the kind of record it comes from says
+     * ({@see RecordKind}). Only a finished viewing stands for another. A
+     * viewing held at the entry's very moment is the same entry met again,
+     * whoever wrote it (Present); held only a little apart, the entry is a
+     * duplicate of another record's (Duplicate).
+     *
+     * A history is weighed against the viewings any other source holds in
+     * the window, a click or a history whose source was never kept included.
+     * The source's own entries hours apart are two viewings: its history
+     * lists each one. Only a viewing dated to when it happened is weighed; a
+     * date that is the source's last activity, or none, says nothing about
+     * the moment. A playback log is weighed against every finished viewing
+     * in the window, as a media server's report is.
      */
-    public function heardBefore(User $user, MediaItem $item, ?CarbonImmutable $at, PlayDating $dating, PlayOutcome $outcome, RecordKind $record): bool
+    public function heldOutcome(User $user, MediaItem $item, ?CarbonImmutable $at, PlayDating $dating, PlayOutcome $outcome, RecordKind $record): ?BackfillOutcome
     {
-        if ($outcome !== PlayOutcome::Completed) {
-            return false;
-        }
-
-        return match ($record) {
-            RecordKind::History => $this->reportedElsewhere($user, $item, $at, $dating),
-            RecordKind::PlaybackLog => $at !== null && $this->alreadyPlayed($user, $item, $at),
+        $weighed = $outcome === PlayOutcome::Completed && $at !== null && match ($record) {
+            RecordKind::History => $dating === PlayDating::Viewing,
+            RecordKind::PlaybackLog => true,
             RecordKind::Backup => false,
         };
-    }
 
-    /**
-     * An imported viewing against the finished viewings any other source
-     * holds in the window, a click or a history whose source was never kept
-     * included. The source's own entries hours apart are two viewings: its
-     * history lists each one, and the same entry again is the same moment.
-     * Only a viewing dated to when it happened is weighed; a date that is the
-     * source's last activity, or none, says nothing about the moment. The
-     * source is the import under way.
-     */
-    public function reportedElsewhere(User $user, MediaItem $item, ?CarbonImmutable $at, PlayDating $dating): bool
-    {
-        if ($at === null || $dating !== PlayDating::Viewing) {
-            return false;
+        if (! $weighed) {
+            return null;
         }
 
-        return $this->finishedAround($user, $item, $at)
-            ->where(fn (Builder $plays) => $plays->whereNull('source')->orWhere('source', '!=', $this->mutations->current()->value()))
-            // The very moment is the same entry again, whoever wrote it: the
-            // import's own write knows it, and fills in what it lacked.
-            ->whereNotIn('watched_at', BackfillRules::stampsOf($at))
-            ->exists();
+        $around = $this->finishedAround($user, $item, $at)->get(['watched_at', 'source']);
+        $atTheMoment = fn (Play $play): bool => BackfillRules::isStampOf($play->watched_at, $at);
+        $held = $record === RecordKind::PlaybackLog
+            ? $around->isNotEmpty()
+            // The very moment is the same entry again: the import's own write
+            // knows it, and fills in what it lacked.
+            : $around->reject($atTheMoment)->contains(fn (Play $play): bool => $play->source !== $this->mutations->current()->value());
+
+        if (! $held) {
+            return null;
+        }
+
+        return $around->contains($atTheMoment) ? BackfillOutcome::Present : BackfillOutcome::Duplicate;
     }
 
     /** @return Builder<Play> */

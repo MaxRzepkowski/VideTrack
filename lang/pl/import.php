@@ -241,6 +241,7 @@ return [
     'your_ratings_or_your_watchlist_one' => 'Oceny albo watchlista, jeden plik naraz. Tytuły są odnajdywane po identyfikatorze IMDb.',
     'run_summary' => 'Zaimportowano – historia: :plays, oceny: :ratings, ulubione: :favorites, statusy: :statuses, porzucenia: :drops, pozycje list: :list_items, podejścia: :cycles, śledzenia: :follows; nierozpoznane wpisy: :unrecognized, pominięte z innego powodu: :skipped.',
     'run_held' => 'Już w bibliotece – :counts.',
+    'run_duplicates' => 'Pominięte jako duplikaty wpisów zapisanych o podobnej porze – :counts.',
     'run_kept' => 'Inne niż Twoje, zostawione bez zmian – :counts.',
     'kind_count' => ':kind: :count',
     'count_separator' => ', ',

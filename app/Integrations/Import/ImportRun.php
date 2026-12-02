@@ -43,6 +43,9 @@ final class ImportRun
     /** @var array<string, int> kind => entries where the user's own value stays */
     private array $kept = [];
 
+    /** @var array<string, int> kind => entries another record holds a little apart, told apart from the same entry met again */
+    private array $duplicates = [];
+
     /** Entries whose title nobody could find: no match for their ids or name, or a reference the provider does not know. */
     private int $unrecognized = 0;
 
@@ -200,14 +203,12 @@ final class ImportRun
     public function record(ImportedKind $kind, BackfillOutcome $outcome): void
     {
         $key = $kind->value;
-
-        if ($outcome === BackfillOutcome::Written) {
-            $this->imported[$key] = ($this->imported[$key] ?? 0) + 1;
-        } elseif ($outcome === BackfillOutcome::Differs) {
-            $this->kept[$key] = ($this->kept[$key] ?? 0) + 1;
-        } else {
-            $this->held[$key] = ($this->held[$key] ?? 0) + 1;
-        }
+        match ($outcome) {
+            BackfillOutcome::Written => $this->imported[$key] = ($this->imported[$key] ?? 0) + 1,
+            BackfillOutcome::Differs => $this->kept[$key] = ($this->kept[$key] ?? 0) + 1,
+            BackfillOutcome::Duplicate => $this->duplicates[$key] = ($this->duplicates[$key] ?? 0) + 1,
+            BackfillOutcome::Present, BackfillOutcome::Refused => $this->held[$key] = ($this->held[$key] ?? 0) + 1,
+        };
     }
 
     /** A setting from a backup: counted when the account took it; one the account keeps is no news. */
@@ -264,6 +265,10 @@ final class ImportRun
 
         if ($this->held !== []) {
             $summary .= ' '.__('import.run_held', ['counts' => $this->countList($this->held)], $this->locale);
+        }
+
+        if ($this->duplicates !== []) {
+            $summary .= ' '.__('import.run_duplicates', ['counts' => $this->countList($this->duplicates)], $this->locale);
         }
 
         if ($this->kept !== []) {

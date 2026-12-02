@@ -24,6 +24,7 @@ use App\Catalog\HierarchyPath;
 use App\Catalog\MediaKind;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\TitleStore;
+use App\Enums\PlayOutcome;
 use App\Integrations\Import\Contracts\ImportSource;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportListRef;
@@ -45,6 +46,7 @@ use App\Library\BackfillOutcome;
 use App\Library\Data\ListTarget;
 use App\Library\LibraryProjector;
 use App\Library\RatingScale;
+use App\Library\RecordKind;
 use App\Library\ScrobbleDedup;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -254,9 +256,8 @@ final readonly class ImportRunner
                 return;
             }
 
-            $run->record(ImportedKind::Plays, $this->dedup->reportedElsewhere($run->user, $item, $row->at, $row->dating)
-                ? BackfillOutcome::Present
-                : $this->play->execute($run->user, $item, $row->at, dating: $row->dating));
+            $run->record(ImportedKind::Plays, $this->dedup->heldOutcome($run->user, $item, $row->at, $row->dating, PlayOutcome::Completed, RecordKind::History)
+                ?? $this->play->execute($run->user, $item, $row->at, dating: $row->dating));
         }
     }
 
