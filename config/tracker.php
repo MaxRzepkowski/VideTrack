@@ -47,6 +47,15 @@ return [
     'source_url' => $source,
 
     /*
+    | Once a night the instance asks GitHub for the newest release of the
+    | repository above (only when it is one on GitHub) and says on the Instance
+    | page and on About when one newer than this is out. The request carries
+    | nothing of the instance but its User-Agent. False turns it off.
+    */
+
+    'check_for_updates' => (bool) env('CHECK_FOR_UPDATES', true),
+
+    /*
     | The API reference linked from Settings → API. It lives with the source, so
     | a fork on another host or branch points it at its own copy.
     */
@@ -519,6 +528,10 @@ return [
     | age and a per-endpoint cap.
     |
     */
+
+    // The Instance page says the disk runs low when less than this is free
+    // beside the database (or the storage, for another database engine).
+    'low_disk_megabytes' => (int) env('LOW_DISK_MEGABYTES', 1024),
 
     'retention' => [
         'task_runs_days' => 30,

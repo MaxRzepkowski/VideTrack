@@ -170,6 +170,8 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 | `SCROBBLE_DELIVERY_RETENTION_DAYS` | `30` | how long the delivery log of an integration is kept |
 | `BACKUPS_DIRECTORY` | `/data/backups` | where the nightly backups go; another disk mounted into the container keeps them when the data volume's disk fails ([Administration](administration.md#backup)) |
 | `BACKUPS_ENABLED` | `true` | `false` stops the nightly backups, for an instance backed up by other means |
+| `CHECK_FOR_UPDATES` | `true` | once a night, ask GitHub for the newest release of `SOURCE_URL` (when it is a GitHub repository) and say on the Instance page and on About when a newer one is out; the request carries nothing of the instance but its User-Agent. `false` turns it off |
+| `LOW_DISK_MEGABYTES` | `1024` | the Instance page says the disk runs low when less than this many megabytes are free beside the database |
 | `MCP_ENABLED` | `true` | `false` closes the MCP server for AI assistants at `/api/mcp` ([API](api.md#mcp-server-for-ai-assistants)); the API itself stays open |
 | `API_RATE_LIMIT_PER_MINUTE` | `240` | requests a minute one account may send to the API, and apart from them to the MCP server |
 | `WEBHOOK_RATE_LIMIT_PER_MINUTE` | `60` | reports a minute one integration's webhook address may receive |

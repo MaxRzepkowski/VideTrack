@@ -8,6 +8,8 @@ use App\Models\MaintenanceCheckState;
 use App\Models\NotificationChannel;
 use App\Models\TaskRun;
 use App\Models\User;
+use App\Support\Bytes;
+use App\Support\DiskSpace;
 use App\Tasks\Attention\AttentionRegistry;
 use App\Tasks\Attention\Data\PageVisit;
 use App\Tasks\Attention\RecentlyFailedJobs;
@@ -29,6 +31,7 @@ use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
+use Tests\Fakes\FakeDiskSpace;
 
 // A checkout has no public storage link, a development instance does: the
 // list is read from a setup that is sound wherever the tests run, and the
@@ -221,4 +224,15 @@ test('Apprise is checked once a channel sends through it, and a silent container
     app(MaintenanceChecks::class)->perform('run-of-alex', [AppriseReach::CODE]);
 
     expect(attentionTitles())->not->toContain($silent);
+});
+
+test('little room on the disk beside the database needs the admin', function () {
+    app()->instance(DiskSpace::class, new FakeDiskSpace);
+    FakeDiskSpace::$free = Bytes::fromMegabytes(config()->integer('tracker.low_disk_megabytes') - 1);
+
+    expect(attentionTitles())->toContain('The disk is running low');
+
+    FakeDiskSpace::$free = Bytes::fromMegabytes(config()->integer('tracker.low_disk_megabytes'));
+
+    expect(attentionTitles())->not->toContain('The disk is running low');
 });

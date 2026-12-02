@@ -15,6 +15,7 @@ use App\Tasks\Data\TaskLine;
 use App\Tasks\Maintenance\CheckReport;
 use App\Tasks\Maintenance\Contracts\MaintenanceCheck;
 use App\Tasks\Maintenance\Data\CheckLine;
+use App\Tasks\Maintenance\Health\HealthMetric;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use App\Tasks\Maintenance\OrphanKind;
 use Carbon\CarbonImmutable;
@@ -122,6 +123,7 @@ final readonly class OrphanSweep implements MaintenanceCheck
             $deadline,
         );
         $report->add($this->line(OrphanKind::Collections, $count, $removed[OrphanKind::Collections->value]));
+        $report->measure(HealthMetric::OrphansRemoved, array_sum($removed));
 
         if (array_sum($removed) > 0) {
             $report->note('tasks.removed_orphans', $removed);

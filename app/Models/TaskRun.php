@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\TaskRunStatus;
 use App\Tasks\TaskName;
+use Database\Factories\TaskRunFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -28,6 +30,9 @@ use LogicException;
  */
 class TaskRun extends Model
 {
+    /** @use HasFactory<TaskRunFactory> */
+    use HasFactory;
+
     protected $guarded = [];
 
     /**

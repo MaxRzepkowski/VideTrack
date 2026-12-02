@@ -12,6 +12,7 @@ use App\Tasks\Maintenance\CheckReport;
 use App\Tasks\Maintenance\Contracts\MaintenanceCheck;
 use App\Tasks\Maintenance\Data\CheckLine;
 use App\Tasks\Maintenance\ExpiredKind;
+use App\Tasks\Maintenance\Health\HealthMetric;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use ErrorException;
 use FilesystemIterator;
@@ -80,6 +81,8 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
             // Trimmed here, not on every page view: a GET should not delete.
             ExpiredKind::RecentViews->value => $this->recentViews->prune(),
         ];
+
+        $report->measure(HealthMetric::ExpiredRemoved, array_sum($removed));
 
         foreach (ExpiredKind::cases() as $kind) {
             $state = $removed[$kind->value] === 0

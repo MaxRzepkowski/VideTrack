@@ -4,13 +4,15 @@ namespace App\Tasks\Maintenance;
 
 use App\Tasks\Data\TaskLine;
 use App\Tasks\Maintenance\Data\CheckLine;
+use App\Tasks\Maintenance\Health\HealthMetric;
 
 /**
  * What a check tells about its run. Its lines are what it sees now, shown in
  * its row until the next run; the lines of the run before are at hand, so a
  * check can tell what changed. A note is something that happened and is
  * worth the task history (a change, a clean-up done); a run without notes
- * leaves no history behind.
+ * leaves no history behind. A measure is a number the weekly report reads
+ * (the database's size, rows a clean-up removed); the runner keeps it.
  */
 final class CheckReport
 {
@@ -19,6 +21,9 @@ final class CheckReport
 
     /** @var list<TaskLine> */
     private array $notes = [];
+
+    /** @var array<string, int> by HealthMetric value */
+    private array $measures = [];
 
     /**
      * @param  list<CheckLine>  $previous  what the run before said
@@ -51,6 +56,19 @@ final class CheckReport
     public function note(string $key, array $params = []): void
     {
         $this->notes[] = new TaskLine($key, $params);
+    }
+
+    public function measure(HealthMetric $metric, int $value): void
+    {
+        $this->measures[$metric->value] = $value;
+    }
+
+    /**
+     * @return array<string, int> by HealthMetric value
+     */
+    public function measures(): array
+    {
+        return $this->measures;
     }
 
     /**

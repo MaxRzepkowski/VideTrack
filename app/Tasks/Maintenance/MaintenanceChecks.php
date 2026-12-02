@@ -5,6 +5,7 @@ namespace App\Tasks\Maintenance;
 use App\Enums\TaskRunStatus;
 use App\Jobs\RunMaintenanceChecks;
 use App\Models\MaintenanceCheckState;
+use App\Models\MaintenanceMetric;
 use App\Models\TaskRun;
 use App\Tasks\Data\TaskLine;
 use App\Tasks\Maintenance\Contracts\MaintenanceCheck;
@@ -181,12 +182,28 @@ final readonly class MaintenanceChecks
             'checked_at' => now(),
         ])->save();
 
+        $this->keepMeasures($report);
         $notes = $report->notes();
 
         if ($error !== null) {
             self::remember($state->code, $error, $notes, failed: true);
         } elseif ($notes !== []) {
             self::remember($state->code, $notes[0], array_slice($notes, 1), failed: false);
+        }
+    }
+
+    /** What the run measured, for the weekly report; a check that broke keeps what it measured before it did. */
+    private function keepMeasures(CheckReport $report): void
+    {
+        $at = now();
+        $rows = [];
+
+        foreach ($report->measures() as $code => $value) {
+            $rows[] = ['code' => $code, 'value' => $value, 'recorded_at' => $at];
+        }
+
+        if ($rows !== []) {
+            MaintenanceMetric::query()->insert($rows);
         }
     }
 
