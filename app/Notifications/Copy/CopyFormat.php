@@ -3,6 +3,7 @@
 namespace App\Notifications\Copy;
 
 use App\Catalog\DatePrecision;
+use App\Catalog\EpisodeCode;
 use App\Notifications\Data\ValueChange;
 use App\Notifications\MediaEventPayload;
 use App\Support\Payload;
@@ -10,9 +11,9 @@ use Illuminate\Support\Carbon;
 
 /**
  * The pieces of a notification's words every kind of event writes alike: a
- * date as far as it is known, the first few of a list of titles, the facts as
- * one line of plain text, a moved value as "old → new", the hour an episode
- * airs, and what a game's DLC or remake is and whose.
+ * date as far as it is known, the first few of a list, the facts as one line
+ * of plain text, a moved value as "old → new", an episode's code and the hour
+ * it airs, and what a game's DLC or remake is and whose.
  */
 final readonly class CopyFormat
 {
@@ -128,11 +129,33 @@ final readonly class CopyFormat
      */
     public function titlesPreview(MediaEventPayload $event, string $locale): array
     {
-        $titles = $event->titles();
-        $named = array_slice($titles, 0, self::PREVIEW_TITLES);
-        $rest = count($titles) - count($named);
+        return $this->preview($event->titles(), $locale);
+    }
+
+    /**
+     * The first few of a list, then how many more there are.
+     *
+     * @param  list<string>  $parts
+     * @return list<string>
+     */
+    public function preview(array $parts, string $locale): array
+    {
+        $named = array_slice($parts, 0, self::PREVIEW_TITLES);
+        $rest = count($parts) - count($named);
 
         return $rest > 0 ? [...$named, trans_choice('notifications.count_more', $rest, [], $locale)] : $named;
+    }
+
+    /**
+     * An episode's code from its stored card ("S02E05"); `$season` stands in
+     * when the event names the season itself. A card stored without the
+     * numbers still reads, as the season and episode zero.
+     *
+     * @param  array<array-key, mixed>  $card
+     */
+    public function episodeCode(array $card, ?int $season = null): string
+    {
+        return EpisodeCode::of($season ?? Payload::positiveInt(Payload::map($card['extra'] ?? null), 'seasonNumber') ?? 0, Payload::positiveInt($card, 'number') ?? 0);
     }
 
     /**
