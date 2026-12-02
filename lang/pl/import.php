@@ -441,4 +441,7 @@ return [
     'this_nuvio_account_has_no_profile_yet' => 'To konto Nuvio nie ma jeszcze profilu. Otwórz Nuvio raz, potem połącz ponownie.',
     'skip_nuvio_unknown_kind' => ':label: Nuvio zapisuje to jako :kind, czego ta instancja nie śledzi.',
     'the_anime_id_map_could_not_be_loaded' => 'Nie udało się wczytać mapy identyfikatorów anime; przebieg zostanie powtórzony później.',
+    'history_that_keeps_itself_up_to_date' => 'Historia, która uzupełnia się sama',
+    'connected_under_integrations' => 'Serwery mediów i konta serwisów, które na bieżąco zgłaszają, co oglądasz, podłączasz w Integracjach.',
+    'go_to_integrations' => 'Przejdź do Integracji',
 ];

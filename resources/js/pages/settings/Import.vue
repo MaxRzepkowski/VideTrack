@@ -6,6 +6,8 @@ import ServiceLogo from '@/components/ServiceLogo.vue';
 import ServiceTile from '@/components/settings/ServiceTile.vue';
 import CredentialFields from '@/components/settings/CredentialFields.vue';
 import SetupNotes from '@/components/settings/SetupNotes.vue';
+import SettingsCard from '@/components/settings/SettingsCard.vue';
+import SettingsRow from '@/components/settings/SettingsRow.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -14,7 +16,7 @@ import { jsonFetch } from '@/lib/http';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
 import type { ImportManifest, ImportSourceDef } from '@/types/generated';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { FileUp } from '@lucide/vue';
+import { ArrowRight, FileUp } from '@lucide/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
@@ -208,6 +210,20 @@ function submit(): void {
         <SettingsLayout width="wide">
             <div class="space-y-6">
                 <HeadingSmall :title="trans('common.import_data')" :description="trans('import.restore_a_videtrack_backup_or_bring')" />
+
+                <SettingsCard>
+                    <SettingsRow
+                        :title="trans('import.history_that_keeps_itself_up_to_date')"
+                        :description="trans('import.connected_under_integrations')"
+                    >
+                        <Button variant="outline" class="h-10 py-2" as-child>
+                            <Link :href="route('settings.integrations.index')">
+                                {{ trans('import.go_to_integrations') }}
+                                <ArrowRight class="size-4" aria-hidden="true" />
+                            </Link>
+                        </Button>
+                    </SettingsRow>
+                </SettingsCard>
 
                 <form class="space-y-6" @submit.prevent="submit">
                     <fieldset class="space-y-3">

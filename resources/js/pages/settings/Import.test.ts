@@ -134,6 +134,14 @@ describe('Import', () => {
         expect(mountImport([source, other]).text()).not.toContain('Films you logged on Letterboxd.');
     });
 
+    it('sends service accounts that report as they go to Integrations', () => {
+        const link = mountImport()
+            .findAll('a')
+            .find((candidate) => candidate.text() === 'Go to Integrations');
+
+        expect(link?.attributes('href')).toBe('/settings.integrations.index');
+    });
+
     it('names a setup link by its text when it has one, else by its address', () => {
         const noted: ImportSourceDef = {
             ...source,
