@@ -24,7 +24,7 @@ const inList = computed(() => state.value.listIds.length > 0);
 <template>
     <div
         v-if="inList || state.favorite"
-        class="shadow-card xs:hidden bg-scrim/80 absolute bottom-2 left-2 z-10 flex items-center gap-2 rounded-md px-1.5 py-1 backdrop-blur-sm"
+        class="shadow-card xs:hidden bg-scrim/80 pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-2 rounded-md px-1.5 py-1 backdrop-blur-sm"
     >
         <List v-if="inList" class="text-action-watchlist size-4.5 shrink-0" :stroke-width="2.5" />
         <Heart v-if="state.favorite" class="fill-action-favorite text-action-favorite size-4 shrink-0" :stroke-width="2.2" />

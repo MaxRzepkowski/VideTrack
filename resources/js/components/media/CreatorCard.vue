@@ -10,7 +10,6 @@ import { mediaTypeMeta } from '@/lib/mediaTypes';
 import { POSTER_CARD_SIZES } from '@/lib/ui';
 import { mediaUrl } from '@/lib/urls';
 import type { MediaSummary } from '@/types/media';
-import { Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { Bell, BellRing, Building2, List, RadioTower, User } from '@lucide/vue';
 import { computed } from 'vue';
@@ -82,57 +81,56 @@ const kindBadge = computed(() => {
 <template>
     <div data-tooltip-group class="group flex flex-col">
         <div
+            data-card
             class="border-line-subtle bg-surface group-hover:border-brand xs:rounded-2xl flex flex-col overflow-hidden rounded-xl border transition-colors duration-150"
         >
-            <Link :href="href" class="block">
-                <div v-if="isPerson" class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
-                    <img
-                        v-if="image"
-                        :src="image"
-                        :srcset="mediaImageSrcSet(media.posterPath, [185, 342])"
-                        :sizes="POSTER_CARD_SIZES"
-                        :alt="media.title"
-                        width="342"
-                        height="513"
-                        loading="lazy"
-                        class="h-full w-full object-cover"
-                    />
-                    <div
-                        v-else
-                        role="img"
-                        :aria-label="media.title"
-                        class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br"
-                    >
-                        <User class="text-ink-muted size-10" />
-                    </div>
-                </div>
-                <!-- Provider logos are drawn for a light background — white when
-                     one is present, dark surface for the icon fallback. -->
+            <div v-if="isPerson" class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
+                <img
+                    v-if="image"
+                    :src="image"
+                    :srcset="mediaImageSrcSet(media.posterPath, [185, 342])"
+                    :sizes="POSTER_CARD_SIZES"
+                    :alt="media.title"
+                    width="342"
+                    height="513"
+                    loading="lazy"
+                    class="h-full w-full object-cover"
+                />
                 <div
                     v-else
-                    class="aspect-poster relative flex w-full items-center justify-center overflow-hidden p-6"
-                    :class="image ? 'bg-paper' : 'bg-surface-raised'"
+                    role="img"
+                    :aria-label="media.title"
+                    class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br"
                 >
-                    <img
-                        v-if="image"
-                        :src="image"
-                        :alt="media.title"
-                        width="342"
-                        height="342"
-                        loading="lazy"
-                        class="max-h-full max-w-full object-contain"
-                    />
-                    <Building2 v-else role="img" :aria-label="media.title" class="text-ink-muted size-10" />
-                    <span
-                        class="text-ink shadow-card xs:top-3 xs:right-3 xs:gap-1.5 xs:px-2.5 xs:py-1 absolute top-2 right-2 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-extrabold"
-                        :class="kindBadge.background"
-                    >
-                        <component :is="kindBadge.icon" class="xs:size-3.75 size-3" :stroke-width="2" />
-                        {{ kindBadge.label }}
-                    </span>
+                    <User class="text-ink-muted size-10" />
                 </div>
-            </Link>
-            <div class="border-surface-overlay bg-surface-raised flex items-stretch border-y">
+            </div>
+            <!-- Provider logos are drawn for a light background — white when
+                 one is present, dark surface for the icon fallback. -->
+            <div
+                v-else
+                class="aspect-poster relative flex w-full items-center justify-center overflow-hidden p-6"
+                :class="image ? 'bg-paper' : 'bg-surface-raised'"
+            >
+                <img
+                    v-if="image"
+                    :src="image"
+                    :alt="media.title"
+                    width="342"
+                    height="342"
+                    loading="lazy"
+                    class="max-h-full max-w-full object-contain"
+                />
+                <Building2 v-else role="img" :aria-label="media.title" class="text-ink-muted size-10" />
+                <span
+                    class="text-ink shadow-card xs:top-3 xs:right-3 xs:gap-1.5 xs:px-2.5 xs:py-1 absolute top-2 right-2 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-extrabold"
+                    :class="kindBadge.background"
+                >
+                    <component :is="kindBadge.icon" class="xs:size-3.75 size-3" :stroke-width="2" />
+                    {{ kindBadge.label }}
+                </span>
+            </div>
+            <div class="border-surface-overlay bg-surface-raised relative z-10 flex items-stretch border-y">
                 <button
                     v-tooltip="listsTitle"
                     type="button"
@@ -167,7 +165,7 @@ const kindBadge = computed(() => {
                     />
                 </button>
             </div>
-            <CardCaption :title="media.title" :subtitle="subtitle" :href="href" :subtitle-href="href" />
+            <CardCaption :title="media.title" :subtitle="subtitle" :href="href" />
         </div>
     </div>
 </template>

@@ -368,10 +368,24 @@
      */
     a:focus-visible,
     button:focus-visible,
-    [role='button']:focus-visible {
+    [role='button']:focus-visible,
+    [data-card]:has([data-card-link]:focus-visible) {
         outline: 2px solid var(--color-brand-soft);
         outline-offset: 2px;
         border-radius: var(--radius-sm);
+    }
+
+    /*
+     * A card is one stop for the keyboard: its title's link stretches over
+     * the frame (CardCaption), so the frame, not the title, wears the focus
+     * (its own rounding, a utility, outranks the radius above).
+     */
+    [data-card] {
+        position: relative;
+    }
+
+    [data-card-link]:focus-visible {
+        outline: none;
     }
 }
 
