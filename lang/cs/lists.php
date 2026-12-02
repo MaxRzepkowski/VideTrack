@@ -6,7 +6,6 @@ return [
     'behind_you' => 'Máš za sebou',
     'count_list' => ':count seznam|:count seznamy|:count seznamů',
     'counted_from' => 'Spočteno z',
-    'create_and_organize_lists_for_the' => 'Vytvářej a uspořádej seznamy titulů, které sleduješ.',
     'current_of_total_positions' => ':current z :total položek',
     'delete' => 'Smazat',
     'delete_list' => 'Smazat seznam',

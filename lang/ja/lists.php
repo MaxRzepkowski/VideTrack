@@ -6,7 +6,6 @@ return [
     'behind_you' => '消化済み',
     'count_list' => ':count件のリスト',
     'counted_from' => '集計対象',
-    'create_and_organize_lists_for_the' => '作品のリストを作成して整理できます。',
     'current_of_total_positions' => ':total件中:current件',
     'delete' => '削除',
     'delete_list' => 'リストを削除',

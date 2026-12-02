@@ -531,7 +531,6 @@ function pages(User $user): array
         'following' => '/following',
         'notifications' => '/notifications',
         'notifications-feed' => '/notifications/feed',
-        'lists' => '/lists',
         'discover' => '/discover',
         'search' => '/search',
         'archived' => '/archived',

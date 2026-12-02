@@ -6,7 +6,6 @@ return [
     'behind_you' => 'Redan avklarat',
     'count_list' => ':count lista|:count listor',
     'counted_from' => 'Räknat på',
-    'create_and_organize_lists_for_the' => 'Skapa och ordna listor för titlarna du håller koll på.',
     'current_of_total_positions' => ':current av :total poster',
     'delete' => 'Radera',
     'delete_list' => 'Radera lista',

@@ -60,7 +60,7 @@ test('the index shows own lists with the watchlist first', function () {
     makeList($user, [], 2);
 
     $this->actingAs($user)
-        ->get('/lists')
+        ->get(route('users.lists', ['user' => $user->username]))
         ->assertInertia(fn (Assert $page) => $page
             ->component('lists/ListIndex')
             ->count('lists', 2)
@@ -381,12 +381,12 @@ test('a private profile keeps its public lists with it', function () {
     $this->actingAs($owner)->get(listPage($list))->assertOk();
 });
 
-test('the own lists index names whose lists they are', function () {
+test('the short lists address leads to your lists on your profile', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get(route('lists.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('owner', $user->username));
+        ->assertRedirect(route('users.lists', ['user' => $user->username]));
 });
 
 test('creating a list answers the new list', function () {
@@ -552,7 +552,7 @@ test('the index reorders lists and ignores foreign ids', function () {
     // The index renders the persisted order; the backlog created by the visit
     // itself keeps leading it.
     $this->actingAs($user)
-        ->get('/lists')
+        ->get(route('users.lists', ['user' => $user->username]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('lists.0.systemKey', 'watchlist')
             ->where('lists.1.id', $b->id)
@@ -577,7 +577,7 @@ test('the backlog cannot be dragged out of the lead', function () {
         ->and($user->lists()->whereNull('system_key')->orderBy('position')->pluck('position')->all())->toBe([1, 2]);
 
     $this->actingAs($user)
-        ->get('/lists')
+        ->get(route('users.lists', ['user' => $user->username]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('lists.0.systemKey', 'watchlist')
             ->where('lists.1.id', $b->id)
@@ -591,7 +591,7 @@ test('a new list lands at the end of the manual order, the backlog stays first',
     $last = makeList($user, ['title' => 'Last']);
 
     $this->actingAs($user)
-        ->get('/lists')
+        ->get(route('users.lists', ['user' => $user->username]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('lists.0.id', $watchlist->id)
             ->where('lists.1.id', $first->id)

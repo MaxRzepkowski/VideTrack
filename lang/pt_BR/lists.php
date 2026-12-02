@@ -6,7 +6,6 @@ return [
     'behind_you' => 'Já feito',
     'count_list' => ':count lista|:count listas',
     'counted_from' => 'Calculado com base em',
-    'create_and_organize_lists_for_the' => 'Crie e organize listas para os títulos que você monitora.',
     'current_of_total_positions' => ':current de :total itens',
     'delete' => 'Excluir',
     'delete_list' => 'Excluir lista',

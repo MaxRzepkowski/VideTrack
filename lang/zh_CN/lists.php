@@ -6,7 +6,6 @@ return [
     'behind_you' => '已完成量',
     'count_list' => ':count 个列表',
     'counted_from' => '统计范围',
-    'create_and_organize_lists_for_the' => '为你的作品创建和整理列表。',
     'current_of_total_positions' => ':total 项中的 :current 项',
     'delete' => '删除',
     'delete_list' => '删除列表',

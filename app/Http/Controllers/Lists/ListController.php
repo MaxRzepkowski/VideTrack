@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Lists;
 
 use App\Actions\Media\BuildListPage;
-use App\Actions\Media\BuildListSummaries;
 use App\Http\Controllers\Controller;
 use App\Models\MediaList;
 use App\Models\User;
@@ -19,12 +18,10 @@ use Inertia\Response;
  */
 class ListController extends Controller
 {
-    public function index(#[CurrentUser] User $viewer, BuildListSummaries $summaries): Response
+    /** The signed-in user's lists, which live on their profile; the short address stays for bookmarks and sign-in returns. */
+    public function index(#[CurrentUser] User $viewer): RedirectResponse
     {
-        return Inertia::render('lists/ListIndex', [
-            'lists' => $summaries->execute($viewer, includePrivate: true),
-            'owner' => $viewer->username,
-        ]);
+        return to_route('users.lists', ['user' => $viewer->username]);
     }
 
     /** The signed-in user's Backlog, which every account has from the start. */
