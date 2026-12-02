@@ -18,6 +18,7 @@ enum BackupSection: string
     case Statuses = 'statuses';
     case Lists = 'lists';
     case Follows = 'follows';
+    case HiddenEvents = 'hidden_events';
 
     /** How the import page names the section. */
     public function label(): string
@@ -27,6 +28,7 @@ enum BackupSection: string
             self::Preferences => __('import.backup_preferences'),
             self::Cycles => __('import.backup_cycles'),
             self::Follows => __('import.backup_follows'),
+            self::HiddenEvents => __('import.backup_hidden_events'),
             self::Plays => __('common.history'),
             self::Ratings => __('common.ratings'),
             self::Favorites => __('common.favorites'),

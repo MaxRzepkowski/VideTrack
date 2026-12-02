@@ -33,7 +33,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Pobierz swoją historię oglądania, oceny, ulubione i listy',
     'drag_and_drop_your_export_file' => 'Przeciągnij i upuść plik eksportu tutaj albo',
     'enter_your_steam_profile_address_or' => 'Wpisz adres profilu Steam albo SteamID64.',
-    'everything_in_one_file_history_ratings' => 'Wszystko w jednym pliku: historia, podejścia, oceny, ulubione, statusy, listy, to, co śledzisz i wyciszasz, oraz ustawienia i profil. Ten plik można ponownie zaimportować do VideTrack.',
+    'everything_in_one_file_history_ratings' => 'Wszystko w jednym pliku: historia, podejścia, oceny, ulubione, statusy, listy, to, co śledzisz i wyciszasz, wydarzenia ukryte w kalendarzu oraz ustawienia i profil. Ten plik można ponownie zaimportować do VideTrack.',
     'export_your_game_list_as_csv' => 'Wyeksportuj listę gier do CSV w HowLongToBeat.',
     'flat_per_section_files_for_spreadsheet' => 'Płaskie pliki per sekcja dla arkuszy kalkulacyjnych.',
     'full_backup_json' => 'Pełna kopia zapasowa (JSON)',
@@ -444,4 +444,7 @@ return [
     'history_that_keeps_itself_up_to_date' => 'Historia, która uzupełnia się sama',
     'connected_under_integrations' => 'Serwery mediów i konta serwisów, które na bieżąco zgłaszają, co oglądasz, podłączasz w Integracjach.',
     'go_to_integrations' => 'Przejdź do Integracji',
+    'backup_hidden_events' => 'Ukryte wydarzenia',
+    'run_hidden_events_restored' => 'Przywrócone ukryte wydarzenia: :count.',
+    'skip_backup_event_incomplete' => ':label: brak dostawcy albo ref wydarzenia.',
 ];

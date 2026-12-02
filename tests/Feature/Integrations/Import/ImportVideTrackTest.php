@@ -3,6 +3,7 @@
 use App\Accounts\Preferences\UserPreferences;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\StartRewatch;
+use App\Actions\Tracking\HideEvent;
 use App\Catalog\Data\MediaSummary;
 use App\Enums\MediaUserStatus;
 use App\Enums\TaskRunStatus;
@@ -11,8 +12,10 @@ use App\Library\Events\PlayRecorded;
 use App\Library\Events\RatingChanged;
 use App\Library\LibraryStates;
 use App\Library\WatchedAt;
+use App\Models\CatalogEvent;
 use App\Models\Company;
 use App\Models\Favorite;
+use App\Models\HiddenEvent;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Person;
@@ -492,4 +495,30 @@ test('a setting this instance does not take is skipped by its name, the rest res
         ->and($user->refresh()->preferences->toStored())->toBe(['reading_pace_pages' => 80])
         ->and($user->locale)->toBeNull()
         ->and($user->is_private)->toBeFalse();
+});
+
+test('the events hidden from the calendar round-trip, and one this instance does not know stays visible without a word', function () {
+    $owner = User::factory()->create();
+    [$showcase, $direct] = CatalogEvent::factory()->count(2)->create();
+    app(HideEvent::class)->execute($owner, $showcase);
+    app(HideEvent::class)->execute($owner, $direct);
+
+    $export = backupOf($owner);
+    $export['hidden_events'][1]['ref'] = 'unknown-of-alex';
+
+    $target = User::factory()->create();
+    $run = runVideTrackImport($target, $export);
+    $again = runVideTrackImport($target, $export);
+
+    expect($run->status)->toBe(TaskRunStatus::Success)
+        ->and($run->summary)->toContain('1 hidden event restored.')
+        ->and($run->errors)->toBeEmpty()
+        ->and(HiddenEvent::query()->where('user_id', $target->id)->pluck('catalog_event_id')->all())->toBe([$showcase->id])
+        ->and($again->summary)->not->toContain('hidden event');
+});
+
+test('a hidden event without its coordinates is skipped by its place in the file', function () {
+    $run = runVideTrackImport(User::factory()->create(), videTrackExportFile(['hidden_events' => [['provider' => 'igdb']]]));
+
+    expect($run->errors)->toBe(['hidden_events #1: no provider or ref of the event.']);
 });

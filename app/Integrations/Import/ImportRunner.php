@@ -32,6 +32,7 @@ use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Rows\CompanyListRow;
 use App\Integrations\Import\Rows\CreatorFollowRow;
 use App\Integrations\Import\Rows\EpisodeRunRow;
+use App\Integrations\Import\Rows\HiddenEventRow;
 use App\Integrations\Import\Rows\ImportRow;
 use App\Integrations\Import\Rows\ListRow;
 use App\Integrations\Import\Rows\MediaRow;
@@ -148,7 +149,7 @@ final readonly class ImportRunner
             $row instanceof MediaRow => $this->media($run, $row),
             $row instanceof EpisodeRunRow => $this->episodes($run, $row),
             $row instanceof CreatorFollowRow => $this->creatorFollow($run, $row),
-            $row instanceof ProfileRow, $row instanceof PreferenceRow => $this->account->write($run, $row),
+            $row instanceof ProfileRow, $row instanceof PreferenceRow, $row instanceof HiddenEventRow => $this->account->write($run, $row),
             default => throw new LogicException('An import row of a kind the runner does not know: '.$row::class),
         };
     }

@@ -33,7 +33,7 @@ return [
     'download_your_watch_history_ratings_favorites' => 'Download your watch history, ratings, favorites and lists',
     'drag_and_drop_your_export_file' => 'Drag and drop your export file here, or',
     'enter_your_steam_profile_address_or' => 'Enter your Steam profile address or your SteamID64.',
-    'everything_in_one_file_history_ratings' => 'Everything in one file: history, viewing cycles, ratings, favorites, statuses, lists, what you follow or muted, your settings and profile. This file can be imported back into VideTrack.',
+    'everything_in_one_file_history_ratings' => 'Everything in one file: history, viewing cycles, ratings, favorites, statuses, lists, what you follow or muted, the events you hid from the calendar, your settings and profile. This file can be imported back into VideTrack.',
     'export_your_game_list_as_csv' => 'Export your game list as CSV on HowLongToBeat.',
     'flat_per_section_files_for_spreadsheet' => 'Flat per-section files for spreadsheet tools.',
     'full_backup_json' => 'Full backup (JSON)',
@@ -444,4 +444,7 @@ return [
     'history_that_keeps_itself_up_to_date' => 'History that keeps itself up to date',
     'connected_under_integrations' => 'Media servers and service accounts that report what you watch as it happens are connected under Integrations.',
     'go_to_integrations' => 'Go to Integrations',
+    'backup_hidden_events' => 'Hidden events',
+    'run_hidden_events_restored' => ':count hidden event restored.|:count hidden events restored.',
+    'skip_backup_event_incomplete' => ':label: no provider or ref of the event.',
 ];

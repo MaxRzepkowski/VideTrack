@@ -37,7 +37,8 @@ filling the disk. What stays: the newest copy of each of the last 7 days and of 
 weeks. With a backup every night, at most a day's work is lost.
 
 The same night, each account gets a backup of its own: the file **Settings → Export data** downloads
-as the full backup (history, lists, ratings, what it follows, its settings and profile), compressed, in
+as the full backup (history, lists, ratings, what it follows, the events it hid from the calendar, its
+settings and profile), compressed, in
 `/data/backups/accounts/<id>-<time the account was made>/videtrack-<date>-<time>.json.gz`, kept the
 same way. Its owner downloads the newest from the same page. It holds no password, address, token or
 notification channel, and an account that is deleted takes its backups with it. The backups of an

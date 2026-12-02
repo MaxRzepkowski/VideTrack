@@ -58,6 +58,9 @@ final class ImportRun
     /** Settings a backup restored onto the account. */
     private int $settingsRestored = 0;
 
+    /** Events a backup took off the account's calendar again. */
+    private int $hiddenEventsRestored = 0;
+
     /** @var list<string> */
     private array $errors = [];
 
@@ -211,6 +214,12 @@ final class ImportRun
         };
     }
 
+    /** An event a backup took off the calendar, which it was still on. */
+    public function restoredHiddenEvent(): void
+    {
+        $this->hiddenEventsRestored++;
+    }
+
     /** A setting from a backup: counted when the account took it; one the account keeps is no news. */
     public function restoredSetting(bool $changed): void
     {
@@ -278,6 +287,10 @@ final class ImportRun
         // Only a backup brings settings: a sentence of its own rather than a nought in every other report.
         if ($this->settingsRestored > 0) {
             $summary .= ' '.trans_choice('import.run_settings_restored', $this->settingsRestored, [], $this->locale);
+        }
+
+        if ($this->hiddenEventsRestored > 0) {
+            $summary .= ' '.trans_choice('import.run_hidden_events_restored', $this->hiddenEventsRestored, [], $this->locale);
         }
 
         return $summary;

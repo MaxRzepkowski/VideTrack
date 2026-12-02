@@ -9,6 +9,7 @@ use App\Integrations\VideTrack\Backup\BackupCycle;
 use App\Integrations\VideTrack\Backup\BackupFavorite;
 use App\Integrations\VideTrack\Backup\BackupFollow;
 use App\Integrations\VideTrack\Backup\BackupFormat;
+use App\Integrations\VideTrack\Backup\BackupHiddenEvent;
 use App\Integrations\VideTrack\Backup\BackupList;
 use App\Integrations\VideTrack\Backup\BackupListItem;
 use App\Integrations\VideTrack\Backup\BackupPlay;
@@ -45,6 +46,7 @@ test('every kind of entry reads back as it was written', function (object $entry
     'a muted title' => fn () => new BackupFollow(backupShow(), FollowMode::Mute),
     'a followed collection' => fn () => new BackupFollow(new BackupCreator(CreatorKind::Collection, 'tmdb', '2344', 'The Saga'), FollowMode::Follow),
     'a followed studio' => fn () => new BackupFollow(new BackupCreator(CreatorKind::Company, 'tmdb', '174', 'AMC Studios'), FollowMode::Follow),
+    'a hidden event' => fn () => new BackupHiddenEvent('igdb', '512', 'Summer Showcase'),
     'a list of a title, a person and a network' => fn () => new BackupList('Best of', 'Mine', true, null, [
         new BackupListItem(backupShow(), CarbonImmutable::parse('2026-01-01T00:00:00+00:00')),
         new BackupListItem(new BackupCreator(CreatorKind::Person, 'tmdb', '17419', 'Bryan Cranston'), null),
@@ -76,6 +78,7 @@ test('a broken entry says what is missing', function (Closure $read, string $rea
     'a follow without a mode' => [fn () => BackupFollow::fromArray(['type' => 'show', 'provider' => 'tmdb', 'ref' => '1396', 'mode' => 'loud']), 'import.skip_backup_follow_no_mode'],
     'a setting without a name' => [fn () => BackupSetting::fromArray(['value' => true]), 'import.skip_backup_setting_incomplete'],
     'a setting without a value' => [fn () => BackupSetting::fromArray(['key' => 'timezone']), 'import.skip_backup_setting_incomplete'],
+    'an event without its ref' => [fn () => BackupHiddenEvent::fromArray(['provider' => 'igdb', 'title' => 'Summer Showcase']), 'import.skip_backup_event_incomplete'],
     'a collection on a list' => [fn () => BackupListItem::fromArray(['type' => 'collection', 'provider' => 'tmdb', 'ref' => '1', 'title' => 'Saga']), 'import.skip_backup_collection_on_list'],
 ]);
 

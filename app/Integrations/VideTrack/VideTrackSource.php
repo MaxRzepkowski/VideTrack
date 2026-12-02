@@ -19,6 +19,7 @@ use App\Integrations\Import\Data\ImportStatus;
 use App\Integrations\Import\Data\ManifestCategory;
 use App\Integrations\Import\Rows\CompanyListRow;
 use App\Integrations\Import\Rows\CreatorFollowRow;
+use App\Integrations\Import\Rows\HiddenEventRow;
 use App\Integrations\Import\Rows\ImportRow;
 use App\Integrations\Import\Rows\ListRow;
 use App\Integrations\Import\Rows\MediaRow;
@@ -31,6 +32,7 @@ use App\Integrations\VideTrack\Backup\BackupCycle;
 use App\Integrations\VideTrack\Backup\BackupFavorite;
 use App\Integrations\VideTrack\Backup\BackupFollow;
 use App\Integrations\VideTrack\Backup\BackupFormat;
+use App\Integrations\VideTrack\Backup\BackupHiddenEvent;
 use App\Integrations\VideTrack\Backup\BackupList;
 use App\Integrations\VideTrack\Backup\BackupListItem;
 use App\Integrations\VideTrack\Backup\BackupPlay;
@@ -155,6 +157,7 @@ final class VideTrackSource implements ReadsFile
             BackupSection::Favorites => [$this->favorite(BackupFavorite::fromArray($entry))],
             BackupSection::Statuses => $this->status(BackupStatus::fromArray($entry)),
             BackupSection::Lists => $this->list(BackupList::fromArray($entry)),
+            BackupSection::HiddenEvents => [$this->hiddenEvent(BackupHiddenEvent::fromArray($entry))],
         };
     }
 
@@ -238,6 +241,11 @@ final class VideTrackSource implements ReadsFile
         return $target instanceof BackupCreator
             ? new CreatorFollowRow($target->ref(), $target->name, $follow->mode)
             : new MediaRow($target->subject(), follow: $follow->mode);
+    }
+
+    private function hiddenEvent(BackupHiddenEvent $event): HiddenEventRow
+    {
+        return new HiddenEventRow($event->provider, $event->ref);
     }
 
     private function play(BackupPlay $play): MediaRow
