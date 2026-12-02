@@ -16,6 +16,8 @@ enum BackfillOutcome
     case Differs;
     /** A library rule keeps it out: the title cannot hold it, or the history moved past it. */
     case Refused;
+    /** Another record holds the same viewing a little apart ({@see ScrobbleDedup}), so the entry is a duplicate of it. */
+    case Duplicate;
 
     /**
      * A write that tells only whether it changed anything (onto a list, a

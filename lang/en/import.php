@@ -241,6 +241,7 @@ return [
     'your_ratings_or_your_watchlist_one' => 'Your ratings or your watchlist, one file at a time. Titles are found by their IMDb id.',
     'run_summary' => 'Imported plays: :plays, ratings: :ratings, favorites: :favorites, statuses: :statuses, drops: :drops, list items: :list_items, viewing cycles: :cycles, follows: :follows; unrecognized entries: :unrecognized, skipped for another reason: :skipped.',
     'run_held' => 'Already in your library – :counts.',
+    'run_duplicates' => 'Skipped as duplicates of entries logged around the same time – :counts.',
     'run_kept' => 'Different from yours, left as you have them – :counts.',
     'kind_count' => ':kind: :count',
     'count_separator' => ', ',

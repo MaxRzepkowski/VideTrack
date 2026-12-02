@@ -5,7 +5,6 @@ namespace App\Integrations\Import;
 use App\Actions\Library\BackfillPlay;
 use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportPlayback;
-use App\Library\BackfillOutcome;
 use App\Library\CatalogRuntime;
 use App\Library\Data\RecordedPlayback;
 use App\Library\Data\ReportedPlayback;
@@ -39,8 +38,10 @@ final readonly class ImportPlays
     public function write(ImportRun $run, MediaItem $item, string $label, array $plays): void
     {
         foreach ($plays as $play) {
-            if ($this->dedup->heardBefore($run->user, $item, $play->at, $play->dating, $play->outcome, $play->record)) {
-                $run->record(ImportedKind::Plays, BackfillOutcome::Present);
+            $held = $this->dedup->heldOutcome($run->user, $item, $play->at, $play->dating, $play->outcome, $play->record);
+
+            if ($held !== null) {
+                $run->record(ImportedKind::Plays, $held);
 
                 // Already a viewing here: as good as finished, and still a sign of what it followed.
                 if ($play->playback !== null) {
@@ -128,9 +129,11 @@ final readonly class ImportPlays
             foreach ($recorded->counted as $stop) {
                 $play = new ImportPlay($stop->at, record: RecordKind::PlaybackLog);
 
-                $this->dedup->heardBefore($run->user, $stop->episode, $play->at, $play->dating, $play->outcome, $play->record)
-                    ? $run->record(ImportedKind::Plays, BackfillOutcome::Present)
-                    : $this->writePlay($run, $stop->episode, $play);
+                $held = $this->dedup->heldOutcome($run->user, $stop->episode, $play->at, $play->dating, $play->outcome, $play->record);
+
+                $held === null
+                    ? $this->writePlay($run, $stop->episode, $play)
+                    : $run->record(ImportedKind::Plays, $held);
             }
 
             return $recorded;

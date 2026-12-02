@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\WatchCycle;
 use App\Support\Numbers;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * What a dated fact from elsewhere (an import, a restored backup) needs to
@@ -127,5 +128,20 @@ final readonly class BackfillRules
     public static function stampsOf(CarbonImmutable $at): array
     {
         return [$at, $at->utc()];
+    }
+
+    /**
+     * Whether a stored stamp is one of {@see stampsOf()}, compared as the
+     * database compares a bound moment: by its wall clock.
+     */
+    public static function isStampOf(CarbonInterface $stored, CarbonImmutable $at): bool
+    {
+        foreach (self::stampsOf($at) as $stamp) {
+            if ($stored->toDateTimeString() === $stamp->toDateTimeString()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

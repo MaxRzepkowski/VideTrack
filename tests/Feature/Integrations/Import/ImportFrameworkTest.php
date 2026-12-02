@@ -422,7 +422,7 @@ test('an entry the library\'s rules keep out counts as held already', function (
     expect($run->summary)->toContain('Imported plays: 1,', 'drops: 0,', 'Already in your library – drops: 1.');
 });
 
-test('a viewing another source logged around the same time counts as held already', function () {
+test('a viewing another source logged around the same time is skipped as a duplicate', function () {
     $user = User::factory()->create();
     $movie = MediaItem::factory()->movie()->create(['provider_ref' => '603']);
     Play::factory()->for($user)->for($movie, 'mediaItem')->create(['watched_at' => '2025-01-10 20:00:00', 'source' => 'scrobble:plex']);
@@ -432,7 +432,8 @@ test('a viewing another source logged around the same time counts as held alread
         new MediaRow(MediaSubject::external(MediaKind::Movie, ['tmdb' => '603'], 'The Matrix'), plays: [new ImportPlay(new CarbonImmutable('2025-01-10 20:30:00'))]),
     ]);
 
-    expect($run->summary)->toContain('Imported plays: 0,', 'Already in your library – plays: 1.')
+    expect($run->summary)->toContain('Imported plays: 0,', 'Skipped as duplicates of entries logged around the same time – plays: 1.')
+        ->not->toContain('Already in your library')
         ->and($user->plays()->count())->toBe(1);
 });
 
@@ -451,7 +452,7 @@ test('a title the provider does not know is unrecognized, one it could not be as
     expect($run->summary)->toContain('unrecognized entries: 2, skipped for another reason: 1.');
 });
 
-test('an episode of a run another source logged around the same time counts as held already', function () {
+test('an episode of a run another source logged around the same time is skipped as a duplicate', function () {
     $user = User::factory()->create();
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     Play::factory()->for($user)->for(episodeOf($show, 1, 1), 'mediaItem')->create(['watched_at' => '2025-01-10 20:00:00', 'source' => 'scrobble:plex']);
@@ -461,5 +462,6 @@ test('an episode of a run another source logged around the same time counts as h
         new EpisodeRunRow('A Show', ['tmdb' => $show->provider_ref], 1, 1, 2, new CarbonImmutable('2025-01-10 20:30:00')),
     ]);
 
-    expect($run->summary)->toContain('Imported plays: 1,', 'Already in your library – plays: 1.');
+    expect($run->summary)->toContain('Imported plays: 1,', 'Skipped as duplicates of entries logged around the same time – plays: 1.')
+        ->not->toContain('Already in your library');
 });

@@ -8,6 +8,7 @@ use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Integrations\Scrobble\DeliveryNote;
 use App\Integrations\Scrobble\ScrobbleEventKind;
+use App\Library\BackfillOutcome;
 use App\Library\MutationContext;
 use App\Library\MutationSource;
 use App\Library\PlayDating;
@@ -85,7 +86,7 @@ test('a date that is only the source\'s last activity, or none, says nothing abo
 
     $weigh = fn (?CarbonImmutable $at, PlayDating $dating): bool => app(MutationContext::class)->run(
         MutationSource::import(FakeImportSource::CODE),
-        fn (): bool => app(ScrobbleDedup::class)->reportedElsewhere($user, $movie, $at, $dating),
+        fn (): bool => app(ScrobbleDedup::class)->heldOutcome($user, $movie, $at, $dating, PlayOutcome::Completed, RecordKind::History) !== null,
     );
 
     expect($weigh($held->addHour(), PlayDating::Viewing))->toBeTrue()
@@ -107,6 +108,33 @@ test('the very moment another source logged is the same entry, which the import 
     runFakeImport($user, [new MediaRow(subjectOf($manga), plays: [new ImportPlay($read, amount: 380)])]);
 
     expect($user->plays()->sole()->amount)->toBe(380);
+})->with([
+    'on the instance\'s clock' => ['UTC', fn (CarbonImmutable $at) => $at],
+    'on UTC\'s wall clock, the instance elsewhere' => ['Europe/Warsaw', fn (CarbonImmutable $at) => $at->utc()],
+]);
+
+test('a viewing held already is the same entry at its very moment, else a duplicate of another record\'s', function (string $zone, Closure $stamp) {
+    instanceTimezone($zone);
+    $movie = MediaItem::factory()->movie()->create();
+    $user = User::factory()->create();
+    $seen = CarbonImmutable::parse('2026-03-01 21:00');
+    heldViewing($user, $movie, $stamp($seen), MutationSource::scrobble('jellyfin')->value());
+
+    $weigh = fn (CarbonImmutable $at, RecordKind $record): ?BackfillOutcome => app(MutationContext::class)->run(
+        MutationSource::import(FakeImportSource::CODE),
+        fn (): ?BackfillOutcome => app(ScrobbleDedup::class)->heldOutcome($user, $movie, $at, PlayDating::Viewing, PlayOutcome::Completed, $record),
+    );
+
+    // A history's very moment alone is its own entry, which the import's write finds; a log's is held already.
+    expect($weigh($seen, RecordKind::History))->toBeNull()
+        ->and($weigh($seen, RecordKind::PlaybackLog))->toBe(BackfillOutcome::Present)
+        ->and($weigh($seen->addMinutes(20), RecordKind::History))->toBe(BackfillOutcome::Duplicate)
+        ->and($weigh($seen->addMinutes(20), RecordKind::PlaybackLog))->toBe(BackfillOutcome::Duplicate);
+
+    heldViewing($user, $movie, $stamp($seen->addMinutes(20)), MutationSource::scrobble('plex')->value());
+
+    // Both at once: the same entry met again, not a duplicate.
+    expect($weigh($seen, RecordKind::History))->toBe(BackfillOutcome::Present);
 })->with([
     'on the instance\'s clock' => ['UTC', fn (CarbonImmutable $at) => $at],
     'on UTC\'s wall clock, the instance elsewhere' => ['Europe/Warsaw', fn (CarbonImmutable $at) => $at->utc()],
