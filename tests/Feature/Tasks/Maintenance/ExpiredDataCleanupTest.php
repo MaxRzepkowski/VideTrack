@@ -1,7 +1,10 @@
 <?php
 
+use App\Integrations\Import\ImportSourceRegistry;
+use App\Integrations\Import\ImportUploads;
 use App\Models\MaintenanceCheckState;
 use App\Models\TaskRun;
+use App\Models\User;
 use App\Tasks\Maintenance\Checks\ExpiredDataCleanup;
 use App\Tasks\Maintenance\Data\CheckLine;
 use App\Tasks\Maintenance\ExpiredKind;
@@ -12,6 +15,7 @@ use App\Tasks\TaskName;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 function cleanExpired(): MaintenanceCheckState
 {
@@ -65,7 +69,7 @@ test('old task runs go, and the run that removed something says so in the histor
     expect(TaskRun::query()->whereKey($old->id)->exists())->toBeFalse()
         ->and(TaskRun::query()->whereKey($fresh->id)->exists())->toBeTrue()
         ->and(TaskRun::query()->where('name', MaintenanceChecks::historyName(ExpiredDataCleanup::CODE))->sole()->summary)
-        ->toBe(__('tasks.removed_expired_data', ['runs' => 1, 'cache' => 0, 'jobs' => 0, 'notifications' => 0, 'deliveries' => 0, 'views' => 0]));
+        ->toBe(__('tasks.removed_expired_data', ['runs' => 1, 'cache' => 0, 'jobs' => 0, 'notifications' => 0, 'deliveries' => 0, 'views' => 0, 'uploads' => 0]));
 });
 
 test('a quiet night leaves no history', function () {
@@ -76,4 +80,61 @@ test('a quiet night leaves no history', function () {
 
 test('the clean-up runs with the other night checks', function () {
     expect(app(MaintenanceRegistry::class)->applicable(MaintenanceWindow::Nightly))->toHaveKey(ExpiredDataCleanup::CODE);
+});
+
+/** An import's upload, stashed $hoursAgo hours ago; answers its path. */
+function stashedUpload(string $name, float $hoursAgo): string
+{
+    $path = Storage::disk('local')->path("imports/{$name}");
+    File::ensureDirectoryExists(dirname($path));
+    File::put($path, 'export-of-alex');
+    touch($path, (int) now()->subSeconds((int) round($hoursAgo * 3600))->getTimestamp());
+
+    return $path;
+}
+
+test('a file left behind by an import that never finished goes once nothing could still read it', function () {
+    Storage::fake('local');
+    $hours = config()->integer('tracker.retention.import_uploads_hours');
+    $left = stashedUpload('left.zip', $hours + 1);
+    $fresh = stashedUpload('fresh.zip', $hours - 1);
+
+    $state = cleanExpired();
+
+    expect(File::exists($left))->toBeFalse()
+        ->and(File::exists($fresh))->toBeTrue()
+        ->and(collect(CheckLine::listFromStored($state->result))->firstWhere('subject', ExpiredKind::ImportUploads->value)->state->wording())
+        ->toBe(__('tasks.removed_count', ['count' => 1]))
+        ->and(TaskRun::query()->where('name', MaintenanceChecks::historyName(ExpiredDataCleanup::CODE))->sole()->summary)
+        ->toBe(__('tasks.removed_expired_data', ['runs' => 0, 'cache' => 0, 'jobs' => 0, 'notifications' => 0, 'deliveries' => 0, 'views' => 0, 'uploads' => 1]));
+});
+
+test('an import still waiting in the queue keeps every file stashed since it was queued', function () {
+    Storage::fake('local');
+    $hours = config()->integer('tracker.retention.import_uploads_hours');
+    $waiting = TaskRun::queueTask(ImportSourceRegistry::taskName('trakt'), User::factory()->create()->id);
+    $waiting->forceFill(['queued_at' => now()->subHours($hours * 2)])->save();
+    // The upload is stored a moment before its run is written.
+    $its = stashedUpload('its.zip', $hours * 2 + (ImportUploads::STASHED_BEFORE_RUN_SECONDS / 2) / 3600);
+    $later = stashedUpload('later.zip', $hours * 2 - 0.1);
+    $before = stashedUpload('before.zip', $hours * 2 + 1);
+
+    cleanExpired();
+
+    expect(File::exists($its))->toBeTrue()
+        ->and(File::exists($later))->toBeTrue()
+        ->and(File::exists($before))->toBeFalse();
+});
+
+test('a finished import keeps nothing back', function () {
+    Storage::fake('local');
+    $hours = config()->integer('tracker.retention.import_uploads_hours');
+    $done = TaskRun::queueTask(ImportSourceRegistry::taskName('trakt'), User::factory()->create()->id);
+    $done->forceFill(['queued_at' => now()->subHours($hours * 2)])->save();
+    $done->markSuccess('Done.');
+    $left = stashedUpload('left.zip', $hours + 1);
+
+    cleanExpired();
+
+    expect(File::exists($left))->toBeFalse();
 });

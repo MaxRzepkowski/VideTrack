@@ -539,6 +539,9 @@ return [
         'notifications_days' => 30,
         'webhook_deliveries_days' => (int) env('SCROBBLE_DELIVERY_RETENTION_DAYS', 30),
         'webhook_deliveries_per_endpoint' => 100,
+        // A file import's upload is read by its run within minutes; one older
+        // than this, with no run waiting that could read it, was left behind.
+        'import_uploads_hours' => 24,
         // What nobody holds (titles, people, companies, empty collections)
         // is removed at night only once it has stood this long and nobody
         // opened it for so long. It goes so many at a time, each chunk a short

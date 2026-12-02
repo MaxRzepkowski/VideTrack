@@ -2,6 +2,7 @@
 
 namespace App\Tasks\Maintenance\Checks;
 
+use App\Integrations\Import\ImportUploads;
 use App\Library\RecentViews;
 use App\Models\TaskRun;
 use App\Models\WebhookDelivery;
@@ -25,8 +26,8 @@ use SplFileInfo;
 /**
  * Nightly housekeeping, by `tracker.retention`: old task runs and
  * notifications, expired entries of the database and file caches, stale failed jobs,
- * webhook deliveries past their age or their cap, and the tail of each
- * user's browsing history.
+ * webhook deliveries past their age or their cap, the tail of each
+ * user's browsing history, and the files of imports that never finished.
  */
 final readonly class ExpiredDataCleanup implements MaintenanceCheck
 {
@@ -35,7 +36,7 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
     /** The file store writes the moment an entry expires as ten digits at the start of its file. */
     private const FILE_EXPIRY_DIGITS = 10;
 
-    public function __construct(private RecentViews $recentViews) {}
+    public function __construct(private RecentViews $recentViews, private ImportUploads $uploads) {}
 
     public function label(): string
     {
@@ -80,6 +81,7 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
             ExpiredKind::WebhookDeliveries->value => $this->pruneWebhookDeliveries(),
             // Trimmed here, not on every page view: a GET should not delete.
             ExpiredKind::RecentViews->value => $this->recentViews->prune(),
+            ExpiredKind::ImportUploads->value => $this->uploads->prune(),
         ];
 
         $report->measure(HealthMetric::ExpiredRemoved, array_sum($removed));
@@ -100,6 +102,7 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
                 'notifications' => $removed[ExpiredKind::Notifications->value],
                 'deliveries' => $removed[ExpiredKind::WebhookDeliveries->value],
                 'views' => $removed[ExpiredKind::RecentViews->value],
+                'uploads' => $removed[ExpiredKind::ImportUploads->value],
             ]);
         }
     }

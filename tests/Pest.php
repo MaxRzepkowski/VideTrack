@@ -33,6 +33,10 @@ pest()->extend(TestCase::class)
         ]);
         // Nor its backups: an account a test deletes takes its backups with it.
         config(['tracker.backups.directory' => scratchLocation('backups')]);
+        // Nor its private files: an upload a test queues and never runs
+        // would stay among the instance's, and the night's clean-up of
+        // imports' files would sweep the instance's own.
+        config(['filesystems.disks.local.root' => scratchLocation('local')]);
         // Nor the front-end build: a page renders without a running Vite or
         // a built manifest, as on a fresh clone or in CI.
         $this->withoutVite();
