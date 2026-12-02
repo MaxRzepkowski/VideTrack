@@ -24,7 +24,8 @@ function card(entry: UpNextEntry = upNextEntry()) {
     });
 }
 
-const code = (wrapper: ReturnType<typeof card>) => wrapper.find('a').text();
+// The episode code rides on the poster.
+const code = (wrapper: ReturnType<typeof card>) => wrapper.find('.aspect-poster').text();
 
 describe('UpNextCard', () => {
     it('opens the season by default, and the episode or the show where the viewer asked for them', () => {

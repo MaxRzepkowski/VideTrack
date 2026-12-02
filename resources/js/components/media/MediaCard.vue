@@ -9,7 +9,6 @@ import { useMediaActions } from '@/composables/useMediaActions';
 import { cardBadge, hasStateMarkers } from '@/lib/badges';
 import { mediaUrl } from '@/lib/urls';
 import type { MediaSummary } from '@/types/media';
-import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = withDefaults(
@@ -44,30 +43,29 @@ const markersVisible = computed(() => props.withActions && hasStateMarkers(state
          other instantly, the next card waits out the delay. -->
     <div data-tooltip-group class="group flex flex-col">
         <div
+            data-card
             class="border-line-subtle bg-surface group-hover:border-brand xs:rounded-2xl flex flex-col overflow-hidden rounded-xl border transition-colors duration-150"
         >
-            <Link :href="href" class="block">
-                <PosterArt :media="media" :corner-badge="cornerBadge" :show-type-badge="showTypeBadge">
-                    <div class="scrim-bottom absolute inset-0"></div>
-                    <div
-                        v-if="badge"
-                        class="shadow-card xs:bottom-3 xs:left-3 xs:px-2.5 xs:py-1 text-on-photo absolute left-2 rounded-md px-1.5 py-0.5 text-sm font-extrabold"
-                        :class="markersVisible ? 'bottom-9' : 'bottom-2'"
-                        :style="{ background: badge.color }"
-                    >
-                        {{ badge.label }}
-                    </div>
-                    <MediaStateMarkers v-if="withActions" :media="media" />
-                    <UserRatingBadge
-                        v-if="withActions && state.rating !== null"
-                        :rating="state.rating"
-                        class="xs:right-3! xs:bottom-3! xs:scale-100 right-2! bottom-2! origin-bottom-right scale-80"
-                    />
-                    <CardBusyOverlay :media="media" />
-                </PosterArt>
-            </Link>
-            <MediaActionBar v-if="withActions" :media="media" />
-            <CardCaption :title="media.title" :subtitle="subtitle" :href="href" :subtitle-href="href" />
+            <PosterArt :media="media" :corner-badge="cornerBadge" :show-type-badge="showTypeBadge">
+                <div class="scrim-bottom absolute inset-0"></div>
+                <div
+                    v-if="badge"
+                    class="shadow-card xs:bottom-3 xs:left-3 xs:px-2.5 xs:py-1 text-on-photo absolute left-2 rounded-md px-1.5 py-0.5 text-sm font-extrabold"
+                    :class="markersVisible ? 'bottom-9' : 'bottom-2'"
+                    :style="{ background: badge.color }"
+                >
+                    {{ badge.label }}
+                </div>
+                <MediaStateMarkers v-if="withActions" :media="media" />
+                <UserRatingBadge
+                    v-if="withActions && state.rating !== null"
+                    :rating="state.rating"
+                    class="xs:right-3! xs:bottom-3! xs:scale-100 right-2! bottom-2! origin-bottom-right scale-80"
+                />
+                <CardBusyOverlay :media="media" />
+            </PosterArt>
+            <MediaActionBar v-if="withActions" class="relative z-10" :media="media" />
+            <CardCaption :title="media.title" :subtitle="subtitle" :href="href" />
         </div>
     </div>
 </template>

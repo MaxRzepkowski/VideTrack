@@ -11,7 +11,6 @@ import { counterView } from '@/lib/progress';
 import { POSTER_CARD_SIZES } from '@/lib/ui';
 import { mediaUrl } from '@/lib/urls';
 import type { PlayingEntry } from '@/types/media';
-import { Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
@@ -40,33 +39,32 @@ const progress = computed(() => counterView(props.entry.media, amount.value));
         <!-- The hover colour belongs to the card itself, not to the progress
              below it: reading how far you are is not aiming at the poster. -->
         <div
+            data-card
             class="border-line-subtle bg-surface hover:border-brand xs:rounded-2xl flex flex-col overflow-hidden rounded-xl border transition-colors duration-150"
         >
-            <Link :href="href" class="block">
-                <div class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
-                    <img
-                        v-if="poster"
-                        :src="poster"
-                        :srcset="mediaImageSrcSet(entry.media.posterPath, [185, 342, 500])"
-                        :sizes="POSTER_CARD_SIZES"
-                        :alt="entry.media.title"
-                        width="500"
-                        height="750"
-                        loading="lazy"
-                        class="h-full w-full object-cover"
-                    />
-                    <div v-else role="img" :aria-label="entry.media.title" class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
-                    <div class="scrim-bottom absolute inset-0"></div>
-                    <MediaStateMarkers :media="entry.media" />
-                    <UserRatingBadge
-                        v-if="state.rating !== null"
-                        :rating="state.rating"
-                        class="xs:right-3! xs:bottom-3! xs:scale-100 right-2! bottom-2! origin-bottom-right scale-80"
-                    />
-                    <CardBusyOverlay :media="entry.media" />
-                </div>
-            </Link>
-            <MediaActionBar :media="entry.media" />
+            <div class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
+                <img
+                    v-if="poster"
+                    :src="poster"
+                    :srcset="mediaImageSrcSet(entry.media.posterPath, [185, 342, 500])"
+                    :sizes="POSTER_CARD_SIZES"
+                    :alt="entry.media.title"
+                    width="500"
+                    height="750"
+                    loading="lazy"
+                    class="h-full w-full object-cover"
+                />
+                <div v-else role="img" :aria-label="entry.media.title" class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
+                <div class="scrim-bottom absolute inset-0"></div>
+                <MediaStateMarkers :media="entry.media" />
+                <UserRatingBadge
+                    v-if="state.rating !== null"
+                    :rating="state.rating"
+                    class="xs:right-3! xs:bottom-3! xs:scale-100 right-2! bottom-2! origin-bottom-right scale-80"
+                />
+                <CardBusyOverlay :media="entry.media" />
+            </div>
+            <MediaActionBar class="relative z-10" :media="entry.media" />
             <CardCaption :title="entry.media.title" :subtitle="String(entry.media.year ?? trans('common.n_a'))" :href="href" />
         </div>
         <div class="mt-auto pt-5">

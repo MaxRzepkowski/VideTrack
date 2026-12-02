@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import MetaLine from '@/components/MetaLine.vue';
 import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 // The text under a poster: a bold title and one muted line beneath it — a
-// year, a role, an episode count, the show an episode belongs to. Either line
-// becomes a link when it has somewhere to point.
+// year, a role, an episode count, the show an episode belongs to.
+//
+// The title's link is the card's one link and one keyboard stop: it stretches
+// over the whole card, whose frame carries `data-card` (app.css), so a click
+// on the poster follows it too. What else in the card answers a click (an
+// action bar, a subtitle leading somewhere of its own) stands above it,
+// `relative z-10`. The subtitle links only where it leads elsewhere.
 //
 // A subtitle made of SEVERAL facts comes as a list, not as a sentence the
 // caller punctuated: the hairline rule then sets them apart (`MetaLine`).
-withDefaults(
+const props = withDefaults(
     defineProps<{
         title: string;
         subtitle?: string | string[] | null;
@@ -18,6 +24,8 @@ withDefaults(
     }>(),
     { subtitle: null, href: null, subtitleHref: null },
 );
+
+const ownSubtitleHref = computed(() => (props.subtitleHref === props.href ? null : props.subtitleHref));
 </script>
 
 <template>
@@ -28,20 +36,22 @@ withDefaults(
     <div class="xs:min-h-17.5 xs:p-3 flex min-h-15 flex-col justify-center p-2 text-center">
         <component
             :is="href ? Link : 'div'"
-            v-tooltip.truncated="title"
             :href="href ?? undefined"
-            class="text-ink xs:text-base block truncate text-sm font-bold transition-colors duration-150"
-            :class="href ? 'hover:text-brand-soft' : undefined"
+            :data-card-link="href ? '' : undefined"
+            class="text-ink xs:text-base block text-sm font-bold transition-colors duration-150"
+            :class="href ? 'hover:text-brand-soft after:absolute after:inset-0' : undefined"
         >
-            {{ title }}
+            <!-- The hint on the text, lifted above the link's span over the card
+                 so a pointer reaches it; a click on it is still the link's. -->
+            <span v-tooltip.truncated="title" class="relative block truncate">{{ title }}</span>
         </component>
         <component
-            :is="subtitleHref ? Link : 'div'"
+            :is="ownSubtitleHref ? Link : 'div'"
             v-if="Array.isArray(subtitle) ? subtitle.length : subtitle"
             v-tooltip.truncated="Array.isArray(subtitle) ? null : subtitle"
-            :href="subtitleHref ?? undefined"
+            :href="ownSubtitleHref ?? undefined"
             class="text-ink-muted mt-0.5 block truncate text-sm font-semibold transition-colors duration-150"
-            :class="subtitleHref ? 'hover:text-brand-soft' : undefined"
+            :class="ownSubtitleHref ? 'hover:text-brand-soft relative z-10' : undefined"
         >
             <MetaLine v-if="Array.isArray(subtitle)" :parts="subtitle" class="justify-center" />
             <template v-else>{{ subtitle }}</template>
