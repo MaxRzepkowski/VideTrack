@@ -118,6 +118,16 @@ final readonly class VisibleEvents implements DeclaresTypeOptions
     }
 
     /**
+     * The events the user took off their views, served here or not.
+     *
+     * @return Builder<CatalogEvent>
+     */
+    public function hiddenBy(User $user): Builder
+    {
+        return $this->events->kept()->whereIn('id', $this->hiddenIds($user));
+    }
+
+    /**
      * Over is judged by the end, the usual length of a show standing in for a missing one.
      *
      * @return Builder<CatalogEvent>
@@ -146,6 +156,12 @@ final readonly class VisibleEvents implements DeclaresTypeOptions
     /** @return Builder<CatalogEvent> */
     private function of(User $user): Builder
     {
-        return $this->events->kept()->whereNotIn('id', HiddenEvent::query()->where('user_id', $user->id)->select('catalog_event_id'));
+        return $this->events->kept()->whereNotIn('id', $this->hiddenIds($user));
+    }
+
+    /** @return Builder<HiddenEvent> */
+    private function hiddenIds(User $user): Builder
+    {
+        return HiddenEvent::query()->where('user_id', $user->id)->select('catalog_event_id');
     }
 }

@@ -3,8 +3,10 @@
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
+use App\Actions\Tracking\HideEvent;
 use App\Enums\MediaUserStatus;
 use App\Library\WatchedAt;
+use App\Models\CatalogEvent;
 use App\Models\Favorite;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
@@ -52,6 +54,8 @@ test('the export page renders', function () {
 test('the JSON export contains every user state section', function () {
     $user = User::factory()->create();
     seedExportData($user);
+    $showcase = CatalogEvent::factory()->create(['name' => 'Showcase']);
+    app(HideEvent::class)->execute($user, $showcase);
 
     $response = $this->actingAs($user)->get('/settings/export/videtrack');
 
@@ -70,7 +74,8 @@ test('the JSON export contains every user state section', function () {
         ->and($data['ratings'][0]['rating'])->toBe(8)
         ->and($data['favorites'])->toHaveCount(1)
         ->and($data['statuses'][0]['status'])->toBe('on_hold')
-        ->and(collect($data['lists'])->pluck('system_key')->all())->toContain('watchlist');
+        ->and(collect($data['lists'])->pluck('system_key')->all())->toContain('watchlist')
+        ->and($data['hidden_events'])->toBe([['provider' => $showcase->provider, 'ref' => $showcase->ref, 'title' => 'Showcase']]);
 
     $custom = collect($data['lists'])->firstWhere('title', 'Cyberpunk');
 

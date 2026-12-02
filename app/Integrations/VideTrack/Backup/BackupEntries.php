@@ -6,6 +6,7 @@ use App\Accounts\Preferences\UserPreferences;
 use App\Accounts\ProfileField;
 use App\Enums\FollowMode;
 use App\Library\MutationSource;
+use App\Models\CatalogEvent;
 use App\Models\Favorite;
 use App\Models\Follow;
 use App\Models\MediaList;
@@ -14,6 +15,7 @@ use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
 use App\Models\WatchCycle;
+use App\Tracking\Events\VisibleEvents;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Generator;
@@ -27,6 +29,8 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class BackupEntries
 {
     private const CHUNK = 500;
+
+    public function __construct(private VisibleEvents $events) {}
 
     /**
      * @return Generator<int, BackupEntry>
@@ -43,6 +47,7 @@ final readonly class BackupEntries
             BackupSection::Favorites => $this->favorites($user),
             BackupSection::Statuses => $this->statuses($user),
             BackupSection::Lists => $this->lists($user),
+            BackupSection::HiddenEvents => $this->hiddenEvents($user),
         };
     }
 
@@ -197,6 +202,19 @@ final readonly class BackupEntries
         foreach ($follows as $follow) {
             /** @var Follow $follow */
             yield BackupFollow::of($follow);
+        }
+    }
+
+    /**
+     * @return Generator<int, BackupHiddenEvent>
+     */
+    public function hiddenEvents(User $user): Generator
+    {
+        $events = $this->events->hiddenBy($user)->lazyById(self::CHUNK);
+
+        foreach ($events as $event) {
+            /** @var CatalogEvent $event */
+            yield BackupHiddenEvent::of($event);
         }
     }
 
