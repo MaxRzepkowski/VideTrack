@@ -3,16 +3,15 @@
 namespace App\Integrations\GogGalaxy;
 
 use App\Catalog\MediaKind;
-use App\Enums\MediaUserStatus;
 use App\Integrations\Import\Contracts\ExplainsSetup;
 use App\Integrations\Import\Contracts\ReadsFile;
 use App\Integrations\Import\CsvStream;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportListEntry;
 use App\Integrations\Import\Data\ImportManifest;
+use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportRating;
 use App\Integrations\Import\Data\ImportSelection;
-use App\Integrations\Import\Data\ImportStatus;
 use App\Integrations\Import\Data\ManifestCategory;
 use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Data\SetupNote;
@@ -22,6 +21,7 @@ use App\Integrations\Import\Playtime;
 use App\Integrations\Import\Rows\ListRow;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
+use App\Library\PlayDating;
 use App\Library\RatingScale;
 use App\Support\Payload;
 use Generator;
@@ -32,11 +32,12 @@ use Generator;
  * game across every store Galaxy links, DLCs left out.
  *
  * Galaxy knows what a user owns and how long they played, never whether a
- * game was finished, so nothing here is a finished play: every game goes on
- * a "GOG Galaxy" list, with the user's stars. A played game can come over as
- * in progress with its play time, only when the user asks, as play time
- * alone does not say the game is still being played. The script exports no
- * store ids, so games are found by name and release year.
+ * game was finished: every game goes on a "GOG Galaxy" list, with the user's
+ * stars, and a game with play time is played once, as Steam's are: one play
+ * carrying the total time on the day it was last played (the release date
+ * when Galaxy never noted one). The user changes it to dropped where that is
+ * the truth. The script exports no store ids, so games are found by name and
+ * release year.
  */
 final class GogGalaxyCsvSource implements ExplainsSetup, ReadsFile
 {
@@ -103,7 +104,7 @@ final class GogGalaxyCsvSource implements ExplainsSetup, ReadsFile
 
         return ImportManifest::selectable([
             (new LibraryList(self::SERVICE))->category($games),
-            (new ManifestCategory(self::PLAYED, __('import.gog_galaxy_played_games_in_progress'), $played))->optIn(),
+            new ManifestCategory(self::PLAYED, __('import.played'), $played),
         ], unreadable: $unreadable);
     }
 
@@ -126,9 +127,9 @@ final class GogGalaxyCsvSource implements ExplainsSetup, ReadsFile
             }
 
             $minutes = $this->minutes($row);
-            $inProgress = $playing && $minutes !== null;
+            $played = $playing && $minutes !== null;
 
-            if ($this->hidden($row) || (! $listing && ! $inProgress)) {
+            if ($this->hidden($row) || (! $listing && ! $played)) {
                 continue;
             }
 
@@ -146,7 +147,8 @@ final class GogGalaxyCsvSource implements ExplainsSetup, ReadsFile
             yield new MediaRow(
                 MediaSubject::external(MediaKind::Game, [], $title, byTitle: new TitleQuery($title, Payload::yearOf(Payload::text($row, 'releaseDate')), exactTitle: true)),
                 rating: $rating === null ? null : new ImportRating($rating),
-                status: $inProgress ? new ImportStatus(MediaUserStatus::InProgress, $lastPlayed, $minutes) : null,
+                // Galaxy knows the last launch, not a viewing: the play is "has played".
+                plays: $played ? [new ImportPlay($lastPlayed, amount: $minutes, dating: PlayDating::Activity)] : [],
                 lists: $listing ? [new ImportListEntry($list)] : [],
             );
         }

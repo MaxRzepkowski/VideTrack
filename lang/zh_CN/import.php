@@ -97,7 +97,6 @@ return [
     'gog_galaxy_has_no_export_of' => 'GOG Galaxy 自己没有导出功能。GOG-Galaxy-Export-Script 可以把你电脑上 Galaxy 的游戏库保存为 gameDB.csv，上传这个文件：',
     'gog_galaxy_games_are_found_by' => '文件中没有商店 ID，所以游戏按名称和发行年份查找。',
     'the_file_is_not_a_gog_galaxy' => '这个文件不是由 GOG-Galaxy-Export-Script 导出的 GOG Galaxy 游戏库：其中没有 title 列。',
-    'gog_galaxy_played_games_in_progress' => '有游戏时长的游戏设为进行中',
     'skip_gog_galaxy_no_title' => 'GOG Galaxy 中没有游戏标题的一行。',
     'grouvee_export_csv' => 'Grouvee 导出（CSV）',
     'import_from_grouvee' => '从 Grouvee 导入',

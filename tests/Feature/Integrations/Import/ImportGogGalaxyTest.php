@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\MediaUserStatus;
+use App\Enums\PlayOutcome;
 use App\Enums\TaskRunStatus;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportSelection;
@@ -9,6 +10,7 @@ use App\Integrations\Import\ImportSourceRegistry;
 use App\Models\MediaItem;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 
 /*
@@ -24,18 +26,18 @@ beforeEach(function () {
     Http::fake(['api.igdb.com/v4/games' => Http::response(jsonFixture('igdb/search'))]);
 });
 
-test('every game goes on the GOG Galaxy list; play time as in progress waits for the user to tick it', function () {
+test('every game goes on the GOG Galaxy list and every game with play time is played', function () {
     $manifest = app(ImportSourceRegistry::class)->get('gog-galaxy')
         ->analyze(ImportInput::file(base_path('tests/Fixtures/transfer/gog-galaxy/gameDB.csv')));
 
     // The hidden game is left out.
     expect(array_map(fn (ManifestCategory $category) => [$category->key, $category->count, $category->preselected], $manifest->categories))->toBe([
         ['library', 3, true],
-        ['played', 2, false],
+        ['played', 2, true],
     ]);
 });
 
-test('a GOG Galaxy library comes over as a list with the stars, never as finished games', function () {
+test('the library alone puts every game on a list with the stars and logs no play', function () {
     $user = User::factory()->create();
     $knight = MediaItem::factory()->game()->create(['provider_ref' => '14593']);
     $silksong = MediaItem::factory()->game()->create(['provider_ref' => '115289']);
@@ -50,17 +52,21 @@ test('a GOG Galaxy library comes over as a list with the stars, never as finishe
         ->and($user->mediaStates()->count())->toBe(0);
 });
 
-test('played games come over as in progress with their play time when the user asks', function () {
+test('a game with play time is played once, with its time, on the day it was last played', function () {
     $user = User::factory()->create();
-    MediaItem::factory()->game()->create(['provider_ref' => '14593']);
-    $silksong = MediaItem::factory()->game()->create(['provider_ref' => '115289']);
+    $knight = MediaItem::factory()->game()->create(['provider_ref' => '14593']);
+    $silksong = MediaItem::factory()->game()->create(['provider_ref' => '115289', 'release_date' => '2025-09-04']);
 
     runImportFile($user, 'gog-galaxy', putTransferFixture('gog-galaxy', 'gameDB.csv'), new ImportSelection(['played']));
 
-    $state = $user->mediaStates()->where('media_item_id', $silksong->id)->firstOrFail();
+    $play = $user->plays()->where('media_item_id', $knight->id)->sole();
 
-    expect($state->status)->toBe(MediaUserStatus::InProgress)
-        ->and($state->progress)->toBe(47)
+    expect($play->outcome)->toBe(PlayOutcome::Completed)
+        ->and($play->amount)->toBe(1820)
+        ->and($play->watched_at->toDateTimeString())->toBe('2024-03-09 23:02:13')
+        // Galaxy never noted a launch: the play takes the release date.
+        ->and($user->plays()->where('media_item_id', $silksong->id)->sole()->watched_at->toDateString())->toBe('2025-09-04')
+        ->and($user->mediaStates()->where('status', MediaUserStatus::InProgress)->exists())->toBeFalse()
         ->and($user->lists()->where('title', 'GOG Galaxy')->exists())->toBeFalse();
 });
 
@@ -71,9 +77,13 @@ test('importing the same GOG Galaxy library twice adds nothing', function () {
     $selection = new ImportSelection(['library', 'played']);
 
     runImportFile($user, 'gog-galaxy', putTransferFixture('gog-galaxy', 'gameDB.csv'), $selection);
-    $again = runImportFile($user, 'gog-galaxy', putTransferFixture('gog-galaxy', 'gameDB.csv'), $selection);
+    // Played again since: the last launch moved, which is not a second play.
+    $later = (string) file_get_contents(base_path('tests/Fixtures/transfer/gog-galaxy/gameDB.csv'));
+    Storage::disk('local')->put('imports/later.csv', str_replace('2024-03-09 23:02:13', '2024-06-01 10:00:00', $later));
+    $again = runImportFile($user, 'gog-galaxy', 'imports/later.csv', $selection);
 
-    expect($again->summary)->toContain('ratings: 0', 'statuses: 0', 'list items: 0');
+    expect($again->summary)->toContain('ratings: 0', 'list items: 0')
+        ->and($user->plays()->count())->toBe(2);
 });
 
 test('a file without a title column is not a GOG Galaxy library', function () {
