@@ -97,7 +97,6 @@ return [
     'gog_galaxy_has_no_export_of' => 'GOG Galaxy vlastní export nemá. GOG-Galaxy-Export-Script uloží knihovnu z Galaxy na tvém počítači jako gameDB.csv; nahraj ten soubor:',
     'gog_galaxy_games_are_found_by' => 'Soubor neobsahuje ID z obchodů, takže hry se hledají podle názvu a roku vydání.',
     'the_file_is_not_a_gog_galaxy' => 'Soubor není knihovna GOG Galaxy z GOG-Galaxy-Export-Script: chybí v něm sloupec title.',
-    'gog_galaxy_played_games_in_progress' => 'Hry s časem hraní jako rozpracované',
     'skip_gog_galaxy_no_title' => 'Řádek z GOG Galaxy bez názvu hry.',
     'grouvee_export_csv' => 'Export z Grouvee (CSV)',
     'import_from_grouvee' => 'Import z Grouvee',

@@ -97,7 +97,6 @@ return [
     'gog_galaxy_has_no_export_of' => 'GOG Galaxy har ingen egen export. GOG-Galaxy-Export-Script sparar ditt bibliotek från Galaxy på din dator som gameDB.csv; ladda upp den filen:',
     'gog_galaxy_games_are_found_by' => 'Filen innehåller inga butiks-id, så spel hittas på namn och utgivningsår.',
     'the_file_is_not_a_gog_galaxy' => 'Filen är inget GOG Galaxy-bibliotek från GOG-Galaxy-Export-Script: den saknar titelkolumn.',
-    'gog_galaxy_played_games_in_progress' => 'Spel med speltid som pågående',
     'skip_gog_galaxy_no_title' => 'En rad från GOG Galaxy utan speltitel.',
     'grouvee_export_csv' => 'Grouvee-export (CSV)',
     'import_from_grouvee' => 'Importera från Grouvee',

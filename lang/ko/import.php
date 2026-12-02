@@ -97,7 +97,6 @@ return [
     'gog_galaxy_has_no_export_of' => 'GOG Galaxy에는 자체 내보내기 기능이 없어요. GOG-Galaxy-Export-Script가 컴퓨터의 Galaxy에서 라이브러리를 gameDB.csv로 저장해 줘요. 그 파일을 올리세요:',
     'gog_galaxy_games_are_found_by' => '파일에 스토어 ID가 없어서 게임을 이름과 출시 연도로 찾아요.',
     'the_file_is_not_a_gog_galaxy' => 'GOG-Galaxy-Export-Script로 만든 GOG Galaxy 라이브러리가 아니에요: 제목 열이 없어요.',
-    'gog_galaxy_played_games_in_progress' => '플레이 시간이 있는 게임을 진행 중으로',
     'skip_gog_galaxy_no_title' => '게임 제목이 없는 GOG Galaxy 행이에요.',
     'grouvee_export_csv' => 'Grouvee 내보내기 (CSV)',
     'import_from_grouvee' => 'Grouvee에서 가져오기',

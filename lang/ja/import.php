@@ -97,7 +97,6 @@ return [
     'gog_galaxy_has_no_export_of' => 'GOG Galaxyには独自のエクスポート機能がありません。GOG-Galaxy-Export-Scriptを使うと、パソコン上のGalaxyからライブラリをgameDB.csvとして保存できます。そのファイルをアップロードしてください：',
     'gog_galaxy_games_are_found_by' => 'ファイルにはストアのIDがないため、ゲームは名前と発売年で探します。',
     'the_file_is_not_a_gog_galaxy' => 'このファイルはGOG-Galaxy-Export-Scriptで作ったGOG Galaxyのライブラリではありません：title列がありません。',
-    'gog_galaxy_played_games_in_progress' => 'プレイ時間のあるゲームを進行中として',
     'skip_gog_galaxy_no_title' => 'ゲームタイトルのないGOG Galaxyの行。',
     'grouvee_export_csv' => 'Grouveeのエクスポート（CSV）',
     'import_from_grouvee' => 'Grouveeからインポート',

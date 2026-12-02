@@ -97,7 +97,6 @@ return [
     'gog_galaxy_has_no_export_of' => 'GOG Galaxy не має власного експорту. GOG-Galaxy-Export-Script зберігає бібліотеку з Galaxy на твоєму комп’ютері як gameDB.csv; завантаж цей файл:',
     'gog_galaxy_games_are_found_by' => 'У файлі немає ідентифікаторів магазинів, тож ігри шукаються за назвою та роком виходу.',
     'the_file_is_not_a_gog_galaxy' => 'Цей файл не є бібліотекою GOG Galaxy з GOG-Galaxy-Export-Script: у ньому немає стовпця title.',
-    'gog_galaxy_played_games_in_progress' => 'Ігри з часом гри як «у процесі»',
     'skip_gog_galaxy_no_title' => 'Рядок GOG Galaxy без назви гри.',
     'grouvee_export_csv' => 'Експорт із Grouvee (CSV)',
     'import_from_grouvee' => 'Імпорт із Grouvee',

@@ -97,7 +97,6 @@ return [
     'gog_galaxy_has_no_export_of' => 'GOG Galaxy non ha un’esportazione propria. GOG-Galaxy-Export-Script salva la tua libreria da Galaxy sul tuo computer come gameDB.csv; carica quel file:',
     'gog_galaxy_games_are_found_by' => 'Il file non contiene id dei negozi, quindi i giochi vengono cercati per nome e anno di uscita.',
     'the_file_is_not_a_gog_galaxy' => 'Il file non è una libreria di GOG Galaxy creata con GOG-Galaxy-Export-Script: manca la colonna title.',
-    'gog_galaxy_played_games_in_progress' => 'Giochi con tempo di gioco come in corso',
     'skip_gog_galaxy_no_title' => 'Una riga di GOG Galaxy senza titolo del gioco.',
     'grouvee_export_csv' => 'Esportazione di Grouvee (CSV)',
     'import_from_grouvee' => 'Importa da Grouvee',
