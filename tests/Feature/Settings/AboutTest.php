@@ -6,6 +6,7 @@ use App\Tasks\Attention\Data\PageVisit;
 use App\Tasks\Maintenance\CheckLevel;
 use App\Tasks\Updates\UpdateCheck;
 use App\Tasks\Updates\UpdateState;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -51,20 +52,23 @@ test('the page asks for the newest release itself and is answered with what GitH
 
 test('a newer release About found waits among what needs the admin, as a warning that raises no banner', function () {
     Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v0.7.0'])]);
+    $visit = new PageVisit(config()->string('app.url'));
+    $problemsBefore = app(AttentionRegistry::class)->problemCount($visit);
     app(UpdateCheck::class)->check();
 
     $this->actingAs(User::factory()->admin()->create())
         ->get(route('settings.instance.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('attention', [[
+        // Among whatever else the test machine needs (a storage link, say): the list is not this source's alone.
+        ->assertInertia(fn (Assert $page) => $page->where('attention', fn (Collection $items): bool => $items->contains([
             'level' => CheckLevel::Warning->value,
             'title' => 'Version 0.7.0 is available',
             'details' => [],
             'since' => null,
             'link' => ['label' => 'What’s new', 'url' => 'https://github.com/example/videtrack/releases/tag/v0.7.0'],
-        ]]));
+        ])));
     Http::assertSentCount(1);
 
-    expect(app(AttentionRegistry::class)->problemCount(new PageVisit(config()->string('app.url'))))->toBe(0);
+    expect(app(AttentionRegistry::class)->problemCount($visit))->toBe($problemsBefore);
 });
 
 test('the old address leads to the tab for good', function () {
