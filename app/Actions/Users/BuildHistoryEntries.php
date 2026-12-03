@@ -56,7 +56,7 @@ final readonly class BuildHistoryEntries
         }
 
         // Filtering by a container type (shows, seasons) collapses the plays
-        // into the containers themselves — see ActivityFeed::rollUpType.
+        // into the containers themselves — see MediaTypeRegistry::rollUpType.
         $rollUp = $this->feed->rollUpType($filters);
 
         if ($rollUp !== null) {

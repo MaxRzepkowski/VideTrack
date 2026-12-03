@@ -35,7 +35,7 @@ final class GetLibrary extends LibraryTool
     {
         return [
             'tab' => $schema->string()->enum(array_column(LibraryTab::cases(), 'value'))->description('Which part of the library. History when left out.'),
-            'type' => $schema->string()->enum(array_keys($this->types->all()))->description('Only titles of this media type.'),
+            'type' => $schema->string()->enum(array_keys($this->types->all()))->description('Only titles of this media type. In the history, a show or season type lists the shows or seasons watched in, not their episodes.'),
             'min_rating' => $schema->integer()->min(RatingScale::MIN)->max(RatingScale::MAX)->description('Only what the user rated at least this (10: their tens).'),
             'page' => $schema->integer()->min(1)->description('The page, from 1.'),
             'per_page' => $schema->integer()->min(1)->max(PageRequest::MAX_PER_PAGE)->description('Titles per page, '.PageRequest::DEFAULT_PER_PAGE.' when left out.'),

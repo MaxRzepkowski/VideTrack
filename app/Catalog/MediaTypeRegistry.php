@@ -128,6 +128,19 @@ final class MediaTypeRegistry
     }
 
     /**
+     * The container type a history filtered by `$type` rolls its plays up
+     * to: the type itself when it has parts (a show, a season), null for a
+     * playable one and for no filter. Asking for a container type means "list
+     * me those", but completions land on the parts below it; only a drop sits
+     * on the container itself. Without the roll-up a "shows" filter would
+     * list abandoned shows alone.
+     */
+    public function rollUpType(?string $type): ?string
+    {
+        return $type !== null && $this->get($type)->childType !== null ? $type : null;
+    }
+
+    /**
      * What the companies of a provider make: the first root type it serves
      * that can be searched, in the registry's order (a film provider's
      * studios make films; a game provider's companies make games). Null

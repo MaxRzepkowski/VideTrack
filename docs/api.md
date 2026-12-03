@@ -30,7 +30,8 @@ curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/jso
 
 Reading: your profile, search, many titles by name at once with your state for each (`lookup`), one
 title's details and history, your library (`history`, `ratings`, `favorites`, `progress`, each also
-only what you rated at least so high), the next
+only what you rated at least so high; `history` of shows or seasons lists the shows and seasons you
+watched episodes of), the next
 episode of every show you watch (`up-next`), your lists, the release calendar (from a day, to a day or
 for a number of `days`), every premiere you count down to, years ahead (`countdowns`), your statistics for a year, a range of
 days or the whole history (`statistics`, each section of the statistics page on its own), what is
