@@ -272,6 +272,17 @@ test('the history lists each viewing with the id that deletes it', function () {
         ->assertJsonPath('result.structuredContent.data.state.plays', 1);
 });
 
+test('the history of a show names each episode watched under it', function () {
+    $user = assistant(['read']);
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+    app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+    app(MarkWatched::class)->execute($user, episodeOf($show, 1, 2), WatchedAt::at(CarbonImmutable::parse('2026-02-01')));
+
+    mcpTool('get_history', ['type' => 'show', 'ref' => $show->provider_ref, 'per_page' => 1])
+        ->assertJsonPath('result.structuredContent.meta.total', 2)
+        ->assertJsonPath('result.structuredContent.data.0.media.ref', episodeOf($show, 1, 2)->provider_ref);
+});
+
 test('suggestions list their kinds, and none here is none', function () {
     assistant(['read']);
 

@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\MediaFollowController;
+use App\Http\Controllers\Api\V1\MediaHistoryController;
 use App\Http\Controllers\Api\V1\MediaStateController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PlayController;
@@ -79,6 +80,7 @@ Route::middleware('abilities:'.TokenAbility::Read->value)->group(function () {
     Route::where(['ref' => MediaRef::PATTERN])->group(function () {
         Route::get('media/{type}/{ref}', [MediaController::class, 'show'])->middleware('throttle:providers')->name('media.show');
         Route::get('media/{type}/{ref}/plays', [PlayController::class, 'index'])->name('media.plays.index');
+        Route::get('media/{type}/{ref}/history', MediaHistoryController::class)->name('media.history.index');
         Route::get('media/{type}/{ref}/cycles', [WatchCycleController::class, 'index'])->name('media.cycles.index');
     });
 

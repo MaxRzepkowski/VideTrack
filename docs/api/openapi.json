@@ -2856,6 +2856,97 @@
                 }
             }
         },
+        "/media/{type}/{ref}/history": {
+            "get": {
+                "operationId": "v1.media.history.index",
+                "tags": [
+                    "MediaHistory"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `HistoryEntryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/HistoryEntryResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/media/{type}/{ref}/rating": {
             "put": {
                 "operationId": "v1.media.rating.update",
@@ -5311,6 +5402,153 @@
                     "mute"
                 ],
                 "title": "FollowMode"
+            },
+            "HistoryEntryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "watchedAt": {
+                        "type": "string"
+                    },
+                    "outcome": {
+                        "type": "string",
+                        "enum": [
+                            "completed",
+                            "dropped"
+                        ]
+                    },
+                    "amount": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "cycle": {
+                        "type": "integer"
+                    },
+                    "source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "media": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string"
+                            },
+                            "ref": {
+                                "type": "string"
+                            },
+                            "provider": {
+                                "type": "string"
+                            },
+                            "title": {
+                                "type": "string"
+                            },
+                            "year": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "posterPath": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "backdropPath": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "communityRating": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ]
+                            },
+                            "releaseDate": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "releaseTime": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "number": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "totalRuntime": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "progressTotal": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "extra": {
+                                "type": "object"
+                            },
+                            "posterUrl": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "backdropUrl": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "type",
+                            "ref",
+                            "provider",
+                            "title",
+                            "year",
+                            "posterPath",
+                            "backdropPath",
+                            "communityRating",
+                            "releaseDate",
+                            "releaseTime",
+                            "number",
+                            "totalRuntime",
+                            "progressTotal",
+                            "extra",
+                            "posterUrl",
+                            "backdropUrl"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "watchedAt",
+                    "outcome",
+                    "amount",
+                    "cycle",
+                    "source",
+                    "media"
+                ],
+                "title": "HistoryEntryResource"
             },
             "LibraryTab": {
                 "type": "string",
