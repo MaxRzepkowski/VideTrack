@@ -2,6 +2,7 @@
 
 namespace App\Users;
 
+use App\Catalog\AncestorSql;
 use App\Catalog\StoredGenres;
 use App\Models\User;
 use App\Support\LikePattern;
@@ -9,7 +10,6 @@ use App\Users\Data\ActivityFilters;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Query\JoinClause;
 
 /**
  * The filters of a user view that judge the title a card shows rather than
@@ -19,28 +19,6 @@ use Illuminate\Database\Query\JoinClause;
  */
 final readonly class TitleFilters
 {
-    private const PARENTS = 'media_items as parents';
-
-    /**
-     * The parent and grandparent of the joined item: a hierarchy is at most
-     * three levels deep (show → season → episode). Joined once per query, so
-     * a caller that reads the ancestors for its own reasons shares the join.
-     *
-     * @param  Builder<covariant Model>  $query
-     */
-    public function joinAncestors(Builder $query): void
-    {
-        $joined = collect($query->getQuery()->joins ?? [])->contains(fn (JoinClause $join): bool => $join->table === self::PARENTS);
-
-        if ($joined) {
-            return;
-        }
-
-        $query
-            ->leftJoin(self::PARENTS, 'parents.id', '=', 'media_items.parent_id')
-            ->leftJoin('media_items as grandparents', 'grandparents.id', '=', 'parents.parent_id');
-    }
-
     /**
      * `$subject` is what the hide toggles look at: the item itself, or an
      * expression naming the container a card rolls up into.
@@ -52,22 +30,23 @@ final readonly class TitleFilters
     public function apply(Builder $query, User $user, ActivityFilters $filters, string $subject, array $subjectBindings): void
     {
         if ($filters->genre !== null || $filters->q !== null) {
-            $this->joinAncestors($query);
+            AncestorSql::join($query);
         }
 
         if ($filters->q !== null) {
             // An episode is found by its show's name as well as its own.
             $like = LikePattern::containing($filters->q);
 
-            $query->where(fn (Builder $sub) => $sub
-                ->whereRaw('media_items.title like ? escape ?', [$like, LikePattern::ESCAPE])
-                ->orWhereRaw('parents.title like ? escape ?', [$like, LikePattern::ESCAPE])
-                ->orWhereRaw('grandparents.title like ? escape ?', [$like, LikePattern::ESCAPE]));
+            $query->where(function (Builder $sub) use ($like): void {
+                foreach (AncestorSql::levels('title') as $title) {
+                    $sub->orWhereRaw("{$title} like ? escape ?", [$like, LikePattern::ESCAPE]);
+                }
+            });
         }
 
         if ($filters->genre !== null) {
             // Genres live in the ROOT item's metadata (episode → season → show).
-            $root = 'case when grandparents.id is not null then grandparents.metadata when parents.id is not null then parents.metadata else media_items.metadata end';
+            $root = AncestorSql::rootColumn('metadata');
 
             $query->whereRaw('exists (select 1 from '.StoredGenres::entries($root).' as genre_entry where genre_entry.value = ?)', [$filters->genre]);
         }
