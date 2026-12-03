@@ -161,7 +161,7 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 | `SESSION_LIFETIME` | `43200` (30 days) | minutes of inactivity before a session ends; "remember me" keeps it about five years |
 | `INTEGRATION_PRIVATE_HOSTS` | | hosts on the server itself an ordinary account may connect an integration, point a notification channel or send a webhook to, comma-separated: `kavita,tracearr` for containers beside VideTrack. Every account may use the internet and the home network, except on the host's network (`network_mode: host`), where the home network is the server's own. A network VideTrack shares with other services (a reverse proxy's) is the server's too: there an ordinary account gives a service's outside or home-network address, and a container name needs this list; an administrator may use any address |
 | `LOG_CHANNEL` / `LOG_LEVEL` | `stderr` / `warning` | `stderr` writes to `docker logs`; `daily` or `single` write a file on the storage volume |
-| `SOURCE_URL` | this repository | where About links for the source code; point it at your fork when you run a modified version (AGPL-3.0, section 13) |
+| `SOURCE_URL` | this repository | where Settings → About links for the source code; point it at your fork when you run a modified version (AGPL-3.0, section 13) |
 | `API_DOCS_URL` | `docs/api.md` in this repository | the API reference linked from Settings → API; point it at your fork's copy |
 | `VIDETRACK_USER_AGENT` | `VideTrack/<version> (+SOURCE_URL)` | how the instance names itself to providers and integrations |
 | `WIKIDATA_USER_AGENT` | same as above | Wikidata asks heavy clients for a descriptive name with a contact |
@@ -170,7 +170,7 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 | `SCROBBLE_DELIVERY_RETENTION_DAYS` | `30` | how long the delivery log of an integration is kept |
 | `BACKUPS_DIRECTORY` | `/data/backups` | where the nightly backups go; another disk mounted into the container keeps them when the data volume's disk fails ([Administration](administration.md#backup)) |
 | `BACKUPS_ENABLED` | `true` | `false` stops the nightly backups, for an instance backed up by other means |
-| `CHECK_FOR_UPDATES` | `true` | once a night, ask GitHub for the newest release of `SOURCE_URL` (when it is a GitHub repository) and say on the Instance page and on About when a newer one is out; the request carries nothing of the instance but its User-Agent. `false` turns it off |
+| `CHECK_FOR_UPDATES` | `true` | when Settings → About is opened, ask GitHub for the newest release of `SOURCE_URL` (when it is a GitHub repository; at most every 12 hours, an hour after a failed ask) and say there and on the Instance page when a newer one is out; the request carries nothing of the instance but its User-Agent. `false` turns it off |
 | `LOW_DISK_MEGABYTES` | `1024` | the Instance page says the disk runs low when less than this many megabytes are free beside the database |
 | `MCP_ENABLED` | `true` | `false` closes the MCP server for AI assistants at `/api/mcp` ([API](api.md#mcp-server-for-ai-assistants)); the API itself stays open |
 | `API_RATE_LIMIT_PER_MINUTE` | `240` | requests a minute one account may send to the API, and apart from them to the MCP server |

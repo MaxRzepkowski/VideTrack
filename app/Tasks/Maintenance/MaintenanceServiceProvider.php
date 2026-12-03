@@ -8,6 +8,7 @@ use App\Support\DiskSpace;
 use App\Tasks\Attention\AttentionRegistry;
 use App\Tasks\Attention\LoopbackAppUrl;
 use App\Tasks\Attention\LowDiskSpace;
+use App\Tasks\Attention\NewRelease;
 use App\Tasks\Attention\ProblemsFromChecks;
 use App\Tasks\Attention\RecentlyFailedJobs;
 use App\Tasks\Attention\StalledProcesses;
@@ -21,7 +22,6 @@ use App\Tasks\Maintenance\Checks\OrphanSweep;
 use App\Tasks\Maintenance\Checks\ProviderProbe;
 use App\Tasks\Maintenance\Checks\ScheduledBackups;
 use App\Tasks\Maintenance\Checks\SqliteUpkeep;
-use App\Tasks\Updates\NewVersion;
 use App\Tasks\Updates\SourceReleases;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -42,7 +42,6 @@ final class MaintenanceServiceProvider extends ServiceProvider
             $checks->register(SqliteUpkeep::CODE, SqliteUpkeep::class);
             $checks->register(ScheduledBackups::CODE, ScheduledBackups::class);
             $checks->register(HealthSnapshot::CODE, HealthSnapshot::class);
-            $checks->register(NewVersion::CODE, NewVersion::class);
         });
         // The database of the default connection; an engine other than SQLite has no file to look after.
         $this->app->bind(SqliteUpkeep::class, fn (): SqliteUpkeep => new SqliteUpkeep(SqliteFile::of(DB::connection()), $this->app->make(DataVolume::class), $this->app->make(DiskSpace::class)));
@@ -58,6 +57,7 @@ final class MaintenanceServiceProvider extends ServiceProvider
             $attention->register('low-disk-space', LowDiskSpace::class);
             $attention->register('recently-failed-jobs', RecentlyFailedJobs::class);
             $attention->register('app-url', LoopbackAppUrl::class);
+            $attention->register('new-release', NewRelease::class);
         });
     }
 }

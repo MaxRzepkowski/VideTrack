@@ -37,6 +37,12 @@ final readonly class SourceReleases
         return $running !== null && $latest !== null && version_compare($latest, $running, '>');
     }
 
+    /** Whether the running version is a release, which a newer one can follow; a build from source is not. */
+    public function runsRelease(): bool
+    {
+        return self::number($this->runningVersion) !== null;
+    }
+
     /** The version a tag names, as the instance writes its own ("0.7.0" for "v0.7.0"). */
     public function versionOf(string $tag): string
     {

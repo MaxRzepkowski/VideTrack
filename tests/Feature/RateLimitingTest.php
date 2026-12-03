@@ -6,14 +6,14 @@ use Illuminate\Support\Facades\Route;
 test('everything a signed-in person clicks shares one budget per user', function () {
     // The throttle middleware advertises its ceiling in the response headers.
     $this->actingAs(User::factory()->create())
-        ->get('/about')
+        ->get(route('settings.about.show'))
         ->assertOk()
         ->assertHeader('X-RateLimit-Limit', config('tracker.rate_limits.web'));
 });
 
 test('the routes that call a provider have a narrower budget of their own', function () {
     $search = Route::getRoutes()->getByName('search');
-    $about = Route::getRoutes()->getByName('about');
+    $about = Route::getRoutes()->getByName('settings.about.show');
 
     expect($search?->gatherMiddleware())->toContain('throttle:web', 'throttle:providers')
         ->and($about?->gatherMiddleware())->not->toContain('throttle:providers');

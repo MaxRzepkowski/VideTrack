@@ -11,6 +11,6 @@ test('every page shares the registry as the front tests know it, every module on
     enableComicsModule();
 
     $this->actingAs(User::factory()->create())
-        ->get(route('about'))
+        ->get(route('settings.about.show'))
         ->assertInertia(fn (Assert $page) => $page->where('mediaTypes', jsonFixture('media-types/all-modules')));
 });

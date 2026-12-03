@@ -43,6 +43,11 @@ export type AttentionItem = {
     readonly title: string;
     readonly details: WordedLine[];
     readonly since: string | null;
+    readonly link: AttentionLink | null;
+};
+export type AttentionLink = {
+    readonly label: string;
+    readonly url: string;
 };
 export type BellEntryKind = 'person' | 'company' | 'collection' | 'manual' | 'via' | 'muted';
 export type BookKind =
@@ -1203,10 +1208,7 @@ export type UpNextEntry = {
 };
 export type UpNextSort = 'activity' | 'remaining' | 'released' | 'title';
 export type UpNextTarget = 'episode' | 'season' | 'show';
-export type UpdateNotice = {
-    readonly version: string;
-    readonly url: string;
-};
+export type UpdateState = 'up-to-date' | 'behind' | 'unchecked' | 'unanswered' | 'off' | 'from-source';
 export type UserList = {
     readonly id: number;
     readonly title: string;
@@ -1247,6 +1249,13 @@ export type UserMediaState = {
 export type ValueChange = {
     readonly from: string | null;
     readonly to: string;
+};
+export type VersionStatus = {
+    readonly version: string;
+    readonly state: UpdateState;
+    readonly latest: string | null;
+    readonly url: string | null;
+    readonly checkedAt: string | null;
 };
 export type VideoData = {
     readonly key: string;

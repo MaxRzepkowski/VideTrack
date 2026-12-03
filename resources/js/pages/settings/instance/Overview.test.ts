@@ -8,7 +8,7 @@ type Props = InstanceType<typeof Overview>['$props'];
 
 function page(props: Pick<Props, 'attention' | 'checkedAt'> & Partial<Props>) {
     return mount(Overview, {
-        props: { sinceLastWeek: [], update: null, ...props },
+        props: { sinceLastWeek: [], ...props },
         global: {
             stubs: { ...settingsPageStubs },
         },
@@ -27,12 +27,14 @@ describe('Overview', () => {
                         { text: 'Restart the container.', moments: {} },
                     ],
                     since: '2026-10-10T11:00:00+00:00',
+                    link: null,
                 },
                 {
                     level: 'warning',
                     title: 'TMDB refuses the key',
                     details: [{ text: 'Answered 401 at :time.', moments: { time: '2026-10-08T10:30:00Z' } }],
                     since: '2026-10-08T10:30:00+00:00',
+                    link: null,
                 },
             ],
             checkedAt: '2026-10-10T11:52:00+00:00',
@@ -52,6 +54,7 @@ describe('Overview', () => {
                         { text: 'Restart the container.', moments: {} },
                     ],
                     since: '2026-10-10T11:00:00+00:00',
+                    link: null,
                 },
             ],
             checkedAt: null,
@@ -70,6 +73,7 @@ describe('Overview', () => {
                     title: 'TMDB refuses the key',
                     details: [{ text: 'Answered 401 at :time.', moments: { time: '2026-10-08T10:30:00Z' } }],
                     since: '2026-10-08T10:30:00+00:00',
+                    link: null,
                 },
             ],
             checkedAt: null,
@@ -115,15 +119,17 @@ describe('Overview', () => {
         expect(page({ attention: [], checkedAt: null }).text()).not.toContain('Since last week');
     });
 
-    it('links a newer release in one quiet line', () => {
-        const link = page({
-            attention: [],
+    it('links the page an item names, in the words the item gives', () => {
+        const release = 'https://github.com/example/videtrack/releases/tag/v0.7.0';
+        const wrapper = page({
+            attention: [
+                { level: 'warning', title: 'Version 0.7.0 is available', details: [], since: null, link: { label: 'What’s new', url: release } },
+            ],
             checkedAt: null,
-            update: { version: '0.7.0', url: 'https://github.com/example/videtrack/releases/tag/v0.7.0' },
-        }).find('a[href="https://github.com/example/videtrack/releases/tag/v0.7.0"]');
+        });
 
-        expect(link.text()).toBe('Version 0.7.0 is available');
-        expect(page({ attention: [], checkedAt: null }).text()).not.toContain('is available');
+        expect(wrapper.text()).toContain('Version 0.7.0 is available');
+        expect(wrapper.find(`a[href="${release}"]`).text()).toBe('What’s new');
     });
 
     it('marks the tab it is on', () => {

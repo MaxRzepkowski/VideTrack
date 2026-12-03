@@ -31,7 +31,7 @@ return [
     | Application version
     |--------------------------------------------------------------------------
     |
-    | Shown on the About page. Set at image build time (release tag); "dev"
+    | Shown in Settings → About. Set at image build time (release tag); "dev"
     | when running from source.
     |
     */
@@ -47,10 +47,11 @@ return [
     'source_url' => $source,
 
     /*
-    | Once a night the instance asks GitHub for the newest release of the
-    | repository above (only when it is one on GitHub) and says on the Instance
-    | page and on About when one newer than this is out. The request carries
-    | nothing of the instance but its User-Agent. False turns it off.
+    | Opening Settings → About asks GitHub for the newest release of the
+    | repository above (only when it is one on GitHub, at most every 12 hours)
+    | and says there and on the Instance page when one newer than this is out.
+    | The request carries nothing of the instance but its User-Agent. False
+    | turns it off.
     */
 
     'check_for_updates' => (bool) env('CHECK_FOR_UPDATES', true),

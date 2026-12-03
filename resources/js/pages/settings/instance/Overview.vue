@@ -2,12 +2,14 @@
 import Hairline from '@/components/Hairline.vue';
 import InstanceHeader from '@/components/settings/InstanceHeader.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { formatDateTime } from '@/lib/format';
 import { healthAmount, healthChange, levelLook, wordedText, writtenMoment } from '@/lib/tasks';
-import type { AttentionItem, HealthGroup, UpdateNotice } from '@/types/generated';
+import type { AttentionItem, HealthGroup } from '@/types/generated';
 import { Head } from '@inertiajs/vue3';
+import { ArrowUpRight } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 
 defineProps<{
@@ -16,8 +18,6 @@ defineProps<{
     checkedAt: string | null;
     /** What changed since a week before; a part not measured yet is left out. */
     sinceLastWeek: HealthGroup[];
-    /** A newer release, said in one quiet line. */
-    update: UpdateNotice | null;
 }>();
 </script>
 
@@ -28,12 +28,6 @@ defineProps<{
         <SettingsLayout>
             <div class="space-y-8">
                 <InstanceHeader active="overview" />
-
-                <p v-if="update" class="text-ink-muted text-sm">
-                    <a :href="update.url" target="_blank" rel="noopener" class="hover:text-ink underline underline-offset-4">{{
-                        trans('common.version_is_available', { version: update.version })
-                    }}</a>
-                </p>
 
                 <SettingsCard :title="trans('tasks.needs_attention')">
                     <ul v-if="attention.length > 0" class="divide-line-subtle -my-1 divide-y">
@@ -54,6 +48,12 @@ defineProps<{
                                 <p v-if="item.details.length > 0" class="text-ink-muted mt-1 max-w-prose text-sm leading-relaxed">
                                     {{ item.details.map(wordedText).join(' ') }}
                                 </p>
+                                <Button v-if="item.link" size="sm" variant="outline" class="mt-3" as-child>
+                                    <a :href="item.link.url" target="_blank" rel="noopener">
+                                        {{ item.link.label }}
+                                        <ArrowUpRight class="size-4" aria-hidden="true" />
+                                    </a>
+                                </Button>
                             </div>
                         </li>
                     </ul>

@@ -36,7 +36,7 @@ const page = usePage<SharedData>();
                 >
                     {{ trans('app.source_code') }}
                 </a>
-                <Link :href="route('about')" class="text-ink-muted hover:text-ink text-base transition-colors duration-150">
+                <Link :href="route('settings.about.show')" class="text-ink-muted hover:text-ink text-base transition-colors duration-150">
                     {{ trans('common.about') }}
                 </Link>
             </div>

@@ -26,4 +26,12 @@ describe('the settings menu', () => {
         expect(ids()).not.toContain('settings.tasks');
         expect(ids()).toContain('settings.instance');
     });
+
+    it('ends with About and the danger zone, About open to every account', () => {
+        expect(
+            settingsNav()
+                .map((entry) => entry.id)
+                .slice(-2),
+        ).toEqual(['settings.about', 'settings.danger']);
+    });
 });

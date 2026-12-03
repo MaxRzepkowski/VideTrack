@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => '推荐, 补看, 补番, 缺少, suggestions, catch up, missing, recommendations',
     'keywords_search' => '搜索, 查找, search, find',
     'keywords_notifications' => '通知, 消息, 收件箱, notifications, inbox',
-    'keywords_about' => '关于, 版本, 许可证, about, version, license',
+    'keywords_settings_about' => '关于, 版本, 许可证, about, version, license',
     'keywords_profile' => '个人主页, 我, 账号, profile, me, account',
     'keywords_history' => '历史记录, 看过, 观看记录, history, watched',
     'keywords_ratings' => '评分, 已评分, 星级, ratings, rated, stars',
