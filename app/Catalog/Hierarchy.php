@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
- * Walks the media hierarchy (show → season → episode) both ways. Every climb
- * and every descent goes through here, so the two rules that come with them
- * live once: a cascade skips the specials child (season 0), and a parent
+ * Walks the media hierarchy (show → season → episode) both ways. Every climb and
+ * every descent goes through here (in SQL: AncestorSql), so the two rules that come
+ * with them live once: a cascade skips the specials child (season 0), and a parent
  * cycle in corrupt data fails loudly instead of spinning or stopping short.
  */
 final readonly class Hierarchy

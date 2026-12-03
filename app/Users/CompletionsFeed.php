@@ -3,6 +3,7 @@
 namespace App\Users;
 
 use App\Accounts\UserCalendar;
+use App\Catalog\AncestorSql;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
 use App\Models\LibraryEntry;
@@ -30,9 +31,6 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class CompletionsFeed
 {
-    /** The ids a finish counts for: the finished position and the two above it (show → season → episode). */
-    private const COUNTS_FOR = ['media_items.id', 'parents.id', 'grandparents.id'];
-
     public function __construct(
         private MediaTypeRegistry $types,
         private TitleFilters $titles,
@@ -76,8 +74,9 @@ final readonly class CompletionsFeed
             $finished = $this->finishes($user);
             $this->days->apply($finished, 'plays.watched_at', $filters, $calendar);
 
+            // A finish counts for the finished position and the two above it.
             $query->where(function (Builder $sub) use ($finished): void {
-                foreach (self::COUNTS_FOR as $column) {
+                foreach (AncestorSql::levels('id') as $column) {
                     $sub->orWhereIn('media_items.id', (clone $finished)->select($column));
                 }
             });
@@ -119,7 +118,7 @@ final readonly class CompletionsFeed
             ->where('plays.outcome', PlayOutcome::Completed->value)
             ->join('media_items', 'media_items.id', '=', 'plays.media_item_id');
 
-        $this->titles->joinAncestors($finishes);
+        AncestorSql::join($finishes);
 
         return $finishes;
     }
@@ -129,7 +128,7 @@ final readonly class CompletionsFeed
     {
         $levels = array_map(
             fn (string $column): QueryBuilder => $this->finishes($user)->toBase()->select(["{$column} as position_id", 'plays.watched_at as finished_at']),
-            self::COUNTS_FOR,
+            AncestorSql::levels('id'),
         );
 
         $union = array_shift($levels);

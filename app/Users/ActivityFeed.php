@@ -3,6 +3,7 @@
 namespace App\Users;
 
 use App\Accounts\UserCalendar;
+use App\Catalog\AncestorSql;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\ActivityGrouping;
 use App\Enums\ActivitySort;
@@ -39,20 +40,6 @@ final readonly class ActivityFeed
     public const PER_PAGE = 50;
 
     private const DAYS_PER_PAGE = 10;
-
-    /**
-     * Id of the ancestor of a given type — the entry's own item, its parent
-     * or its grandparent, since a hierarchy is at most three levels deep
-     * (show → season → episode). Null when no ancestor is of that type.
-     * Takes the type code three times.
-     */
-    private const ANCESTOR_ID = <<<'SQL'
-        case
-            when media_items.type = ? then media_items.id
-            when parents.type = ? then parents.id
-            when grandparents.type = ? then grandparents.id
-        end
-        SQL;
 
     public function __construct(
         private MediaTypeRegistry $types,
@@ -148,8 +135,7 @@ final readonly class ActivityFeed
 
         $this->applyFilters($query, $viewer, $source, $filters, $calendar, $rollUpType);
 
-        $expression = self::ANCESTOR_ID;
-        $bindings = array_fill(0, 3, $rollUpType);
+        [$expression, $bindings] = AncestorSql::ancestorId($rollUpType);
 
         $rows = $this->groupRows((clone $query)
             ->toBase()
@@ -400,11 +386,13 @@ final readonly class ActivityFeed
 
         // What the hide toggles look at: the entry itself, or the container
         // it rolls up into.
-        $subject = $rollUp === null ? 'media_items.id' : '('.self::ANCESTOR_ID.')';
-        $subjectBindings = $rollUp === null ? [] : array_fill(0, 3, $rollUp);
+        $subject = 'media_items.id';
+        $subjectBindings = [];
 
         if ($rollUp !== null) {
-            $query->whereRaw(self::ANCESTOR_ID.' is not null', $subjectBindings);
+            [$ancestor, $subjectBindings] = AncestorSql::ancestorId($rollUp);
+            $subject = "({$ancestor})";
+            $query->whereRaw("{$ancestor} is not null", $subjectBindings);
         } elseif ($filters->type !== null) {
             $query->where('media_items.type', $filters->type);
         }
@@ -415,10 +403,10 @@ final readonly class ActivityFeed
 
         $this->days->apply($query, "{$table}.{$atColumn}", $filters, $calendar);
 
-        // The roll-up reads the ancestors too (ANCESTOR_ID), whatever the
-        // title filters ask for.
+        // The roll-up reads the ancestors too, whatever the title filters
+        // ask for.
         if ($rollUp !== null) {
-            $this->titles->joinAncestors($query);
+            AncestorSql::join($query);
         }
 
         // What the viewer already rated or listed hides, on anyone's panel.
