@@ -25,9 +25,10 @@ final readonly class LibraryTabQuery
 
     /**
      * @param  int|null  $minRating  only positions the user rated at least this
+     * @param  HistoryGrouping  $grouping  what a row of the history stands for; the other tabs list what was marked
      * @return Builder<MediaItem>
      */
-    public function of(User $viewer, LibraryTab $tab, ?string $type, ?int $minRating = null): Builder
+    public function of(User $viewer, LibraryTab $tab, ?string $type, ?int $minRating, HistoryGrouping $grouping): Builder
     {
         $userId = $viewer->id;
 
@@ -47,10 +48,10 @@ final readonly class LibraryTabQuery
             );
 
         return match ($tab) {
-            // Latest play first — a position appears once, however many
-            // times it was watched, and only once it was completed.
+            // Latest play first — a row appears once, however many times
+            // it was watched, and only once something was completed.
             LibraryTab::History => $query
-                ->joinSub($this->history($userId, $type), 'history', 'history.media_item_id', '=', 'media_items.id')
+                ->joinSub($this->history($userId, $type, $grouping), 'history', 'history.media_item_id', '=', 'media_items.id')
                 ->select('media_items.*')
                 ->orderByDesc('history.last_played_at'),
             LibraryTab::Ratings => $query
@@ -77,22 +78,28 @@ final readonly class LibraryTabQuery
 
     /**
      * One row per position the user completed something on, with the latest
-     * play. Filtered by a container type, the plays roll up into the
-     * container above them (MediaTypeRegistry::rollUpType). One grouped pass
-     * over the plays, not a lookup per title.
+     * play. Grouped by title, every play rolls up into the title at the root
+     * of its tree; filtered by a container type, into the container of that
+     * type above it (MediaTypeRegistry::rollUpType). One grouped pass over
+     * the plays, not a lookup per title.
      *
      * @return Builder<Play>
      */
-    private function history(int $userId, ?string $type): Builder
+    private function history(int $userId, ?string $type, HistoryGrouping $grouping): Builder
     {
         $plays = Play::query()->where('plays.user_id', $userId);
         $position = 'plays.media_item_id';
         $bindings = [];
         $rollUp = $this->types->rollUpType($type);
 
-        if ($rollUp !== null) {
+        if ($grouping === HistoryGrouping::Title || $rollUp !== null) {
             $plays->join('media_items', 'media_items.id', '=', 'plays.media_item_id');
             AncestorSql::join($plays);
+        }
+
+        if ($grouping === HistoryGrouping::Title) {
+            $position = AncestorSql::rootColumn('id');
+        } elseif ($rollUp !== null) {
             [$position, $bindings] = AncestorSql::ancestorId($rollUp);
             $plays->whereRaw("({$position}) is not null", $bindings);
         }

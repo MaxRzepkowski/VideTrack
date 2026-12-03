@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1;
 
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\LibraryTab;
+use App\Library\HistoryGrouping;
 use App\Library\RatingScale;
 use Illuminate\Validation\Rule;
 
@@ -14,10 +15,15 @@ class LibraryRequest extends PageRequest
      */
     public function rules(): array
     {
+        $types = app(MediaTypeRegistry::class);
+
         return [
             'tab' => ['sometimes', Rule::enum(LibraryTab::class)],
             // In the history, a show or season type lists the shows or seasons watched in.
-            'type' => ['sometimes', Rule::in(array_keys(app(MediaTypeRegistry::class)->all()))],
+            // Grouped by title, only a title's own type can match a row.
+            'type' => ['sometimes', Rule::in($this->grouping() === HistoryGrouping::Title ? $types->rootCodes() : array_keys($types->all()))],
+            // One row per title in the history (a show for its episodes) instead of one per position watched.
+            'by' => ['sometimes', Rule::enum(HistoryGrouping::class), Rule::prohibitedIf(fn (): bool => $this->tab() !== LibraryTab::History)],
             // Only what the user rated at least this: "my tens" is min_rating=10.
             'min_rating' => ['sometimes', 'integer', 'between:'.RatingScale::MIN.','.RatingScale::MAX],
             ...parent::rules(),
@@ -27,6 +33,11 @@ class LibraryRequest extends PageRequest
     public function tab(): LibraryTab
     {
         return LibraryTab::tryFrom((string) $this->string('tab')) ?? LibraryTab::History;
+    }
+
+    public function grouping(): HistoryGrouping
+    {
+        return $this->enum('by', HistoryGrouping::class) ?? HistoryGrouping::Position;
     }
 
     public function minRating(): ?int

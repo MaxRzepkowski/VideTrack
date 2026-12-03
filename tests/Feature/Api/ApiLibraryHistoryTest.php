@@ -5,6 +5,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Enums\PlayOutcome;
 use App\Http\Requests\Api\V1\PageRequest;
+use App\Library\HistoryGrouping;
 use App\Library\RatingScale;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -260,4 +261,58 @@ test('a page of the history of a show above the cap is refused', function () {
     $this->getJson(route('api.v1.media.history.index', ['type' => 'show', 'ref' => $show->provider_ref, 'per_page' => PageRequest::MAX_PER_PAGE + 1]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('per_page');
+});
+
+test('the history by title gives one row per title, the latest first', function () {
+    $user = historyReader();
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08'], 2 => ['2021-01-01']]);
+    $show->update(['title' => 'Show']);
+    $movie = MediaItem::factory()->movie()->create(['title' => 'Film']);
+
+    watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
+    watchOn($user, $movie, '2026-03-02');
+    watchOn($user, episodeOf($show, 1, 2), '2026-03-03');
+    watchOn($user, episodeOf($show, 2, 1), '2026-03-04');
+
+    $this->getJson(route('api.v1.library', ['tab' => 'history', 'by' => HistoryGrouping::Title->value]))
+        ->assertOk()
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('data.0.title', 'Show')
+        ->assertJsonPath('data.1.title', 'Film');
+});
+
+test('the history by title keeps to one type when asked', function () {
+    $user = historyReader();
+    $show = makeShowTree([1 => ['2020-01-01']]);
+    $show->update(['title' => 'Show']);
+
+    watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
+    watchOn($user, MediaItem::factory()->movie()->create(), '2026-03-02');
+
+    expect(historyTitles(['type' => 'show', 'by' => HistoryGrouping::Title->value]))->toBe(['Show']);
+});
+
+test('the history by title leaves out a title only dropped', function () {
+    $user = historyReader();
+    $show = makeShowTree([1 => ['2020-01-01']]);
+
+    app(DropAttempt::class)->execute($user, $show, WatchedAt::at(CarbonImmutable::parse('2026-03-01')));
+
+    expect(historyTitles(['by' => HistoryGrouping::Title->value]))->toBe([]);
+});
+
+test('grouping by title is refused outside the history and for a type below a title', function () {
+    historyReader();
+
+    $this->getJson(route('api.v1.library', ['tab' => 'ratings', 'by' => HistoryGrouping::Title->value]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('by');
+
+    $this->getJson(route('api.v1.library', ['tab' => 'history', 'type' => 'season', 'by' => HistoryGrouping::Title->value]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('type');
+
+    $this->getJson(route('api.v1.library', ['by' => 'everything']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('by');
 });

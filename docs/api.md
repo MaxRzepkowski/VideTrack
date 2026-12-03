@@ -32,7 +32,7 @@ Reading: your profile, search, many titles by name at once with your state for e
 title's details and history (`plays`: the entries on that title, season or episode alone, the ones you
 edit; `history`: those and every entry under it, a show's episodes with it, a page at a time), your library (`history`, `ratings`, `favorites`, `progress`, each also
 only what you rated at least so high; `history` of shows or seasons lists the shows and seasons you
-watched episodes of), the next
+watched episodes of, and `by=title` lists each title once, a show for all its episodes), the next
 episode of every show you watch (`up-next`), your lists, the release calendar (from a day, to a day or
 for a number of `days`), every premiere you count down to, years ahead (`countdowns`), your statistics for a year, a range of
 days or the whole history (`statistics`, each section of the statistics page on its own), what is
