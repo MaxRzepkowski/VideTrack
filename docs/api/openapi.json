@@ -1788,7 +1788,7 @@
                     {
                         "name": "type",
                         "in": "query",
-                        "description": "In the history, a show or season type lists the shows or seasons watched in.",
+                        "description": "In the history, a show or season type lists the shows or seasons watched in.\nGrouped by title, only a title's own type can match a row.",
                         "schema": {
                             "type": "string",
                             "enum": [
@@ -1801,6 +1801,14 @@
                                 "manga",
                                 "comic"
                             ]
+                        }
+                    },
+                    {
+                        "name": "by",
+                        "in": "query",
+                        "description": "One row per title in the history (a show for its episodes) instead of one per position watched.",
+                        "schema": {
+                            "$ref": "#/components/schemas/HistoryGrouping"
                         }
                     },
                     {
@@ -5549,6 +5557,15 @@
                     "media"
                 ],
                 "title": "HistoryEntryResource"
+            },
+            "HistoryGrouping": {
+                "type": "string",
+                "description": "What one row of a history listing stands for: the position a play was logged on (an episode), or the title above it (its show), for a client asking what was watched rather than every episode of it.\n",
+                "enum": [
+                    "position",
+                    "title"
+                ],
+                "title": "HistoryGrouping"
             },
             "LibraryTab": {
                 "type": "string",

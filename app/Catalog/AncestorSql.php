@@ -73,7 +73,7 @@ final class AncestorSql
      * A column of the root above the row (the row itself when it has no
      * parent). Needs {@see join()}.
      *
-     * @param  'metadata'  $column
+     * @param  'id'|'metadata'  $column
      * @return literal-string
      */
     public static function rootColumn(string $column): string

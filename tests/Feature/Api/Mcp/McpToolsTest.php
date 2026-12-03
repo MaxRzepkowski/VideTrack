@@ -6,6 +6,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Library\Data\ListTarget;
 use App\Library\Events\PlayRecorded;
+use App\Library\HistoryGrouping;
 use App\Library\ListAddOutcome;
 use App\Library\MutationSource;
 use App\Library\RatingScale;
@@ -270,6 +271,17 @@ test('the history lists each viewing with the id that deletes it', function () {
 
     mcpTool('delete_history_entry', ['play_id' => $plays[0]['id']])
         ->assertJsonPath('result.structuredContent.data.state.plays', 1);
+});
+
+test('the history by title names each title once', function () {
+    $user = assistant(['read']);
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+    app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::now());
+    app(MarkWatched::class)->execute($user, episodeOf($show, 1, 2), WatchedAt::now());
+
+    mcpTool('get_library', ['by' => HistoryGrouping::Title->value])
+        ->assertJsonPath('result.structuredContent.meta.total', 1)
+        ->assertJsonPath('result.structuredContent.data.0.ref', $show->provider_ref);
 });
 
 test('the history of a show names each episode watched under it', function () {
