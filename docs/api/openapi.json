@@ -1788,6 +1788,7 @@
                     {
                         "name": "type",
                         "in": "query",
+                        "description": "In the history, a show or season type lists the shows or seasons watched in.",
                         "schema": {
                             "type": "string",
                             "enum": [

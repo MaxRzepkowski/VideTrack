@@ -10,7 +10,7 @@
     "non-null assertion or double cast (front)": 0,
     "wire shape written by hand (front)": 18,
     "lint switched off": 0,
-    "lines of PHP classes over 400": 188,
+    "lines of PHP classes over 400": 184,
     "lines of controllers over 150": 7,
     "lines of Vue components over 400": 220,
     "lines of TS modules over 400": 299

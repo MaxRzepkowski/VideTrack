@@ -48,17 +48,13 @@ final readonly class ActivityFeed
     ) {}
 
     /**
-     * The container type this panel has to roll its entries up to, null for
-     * the flat listing. Picking a container type in the type filter (a show,
-     * a season) means "list me those" — but watching a container logs nothing
-     * ON it: completions land on the episodes below, only DROPS sit on the
-     * container itself, so the flat listing would answer a "shows" filter
-     * with abandoned shows alone. Rolled up it answers with one card per
-     * show / season instead, whatever happened underneath.
+     * The container type this panel rolls its entries up to, one card per
+     * show or season (MediaTypeRegistry::rollUpType); null for the flat
+     * listing.
      */
     public function rollUpType(ActivityFilters $filters): ?string
     {
-        return $filters->type !== null && $this->types->get($filters->type)->childType !== null ? $filters->type : null;
+        return $this->types->rollUpType($filters->type);
     }
 
     /**

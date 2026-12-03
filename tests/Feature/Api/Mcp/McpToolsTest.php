@@ -136,6 +136,18 @@ test('the library comes a page at a time, without links to follow', function () 
     expect($response->json('result.structuredContent'))->not->toHaveKey('links');
 });
 
+test('the history of shows names the shows watched in, not their episodes', function () {
+    $user = assistant(['read']);
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+    app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::now());
+    app(MarkWatched::class)->execute($user, episodeOf($show, 1, 2), WatchedAt::now());
+
+    mcpTool('get_library', ['tab' => 'history', 'type' => 'show'])
+        ->assertJsonPath('result.structuredContent.meta.total', 1)
+        ->assertJsonPath('result.structuredContent.data.0.type', 'show')
+        ->assertJsonPath('result.structuredContent.data.0.ref', $show->provider_ref);
+});
+
 test("the user's tens come without paging through every rating", function () {
     $user = assistant(['read']);
     app(RateItem::class)->execute($user, MediaItem::factory()->show()->create(['title' => 'Best']), RatingScale::MAX);
