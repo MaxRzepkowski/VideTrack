@@ -3,6 +3,8 @@
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
+use App\Enums\PlayOutcome;
+use App\Http\Requests\Api\V1\PageRequest;
 use App\Library\RatingScale;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -137,4 +139,125 @@ test('the history of a playable type still lists the positions themselves', func
         ->json('data');
 
     expect(array_column($data, 'ref'))->toBe([episodeOf($show, 1, 2)->provider_ref, episodeOf($show, 1, 1)->provider_ref]);
+});
+
+/** @return array<string, mixed> */
+function historyUnder(MediaItem $item, array $query = []): array
+{
+    return test()->getJson(route('api.v1.media.history.index', ['type' => $item->type, 'ref' => $item->provider_ref, ...$query]))
+        ->assertOk()
+        ->json();
+}
+
+test('the history of a show lists its episodes, the latest first, each named', function () {
+    $user = historyReader();
+    $show = makeShowTree([1 => ['2020-01-01'], 2 => ['2021-01-01']]);
+    seasonOf($show, 2)->children()->firstOrFail()->update(['title' => 'Pilot of the second']);
+
+    watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
+    watchOn($user, episodeOf($show, 2, 1), '2026-03-02');
+
+    $data = historyUnder($show)['data'];
+
+    expect(array_column(array_column($data, 'media'), 'ref'))->toBe([episodeOf($show, 2, 1)->provider_ref, episodeOf($show, 1, 1)->provider_ref])
+        ->and($data[0]['media']['title'])->toBe('Pilot of the second')
+        ->and($data[0]['media']['extra']['seasonNumber'])->toBe(2)
+        ->and($data[0]['media'])->not->toHaveKey('state')
+        ->and($data[0]['outcome'])->toBe(PlayOutcome::Completed->value)
+        ->and($data[0]['id'])->toBeInt();
+});
+
+test('the history of a show carries a drop of the show itself', function () {
+    $user = historyReader();
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+
+    watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
+    app(DropAttempt::class)->execute($user, $show, WatchedAt::at(CarbonImmutable::parse('2026-03-05')));
+
+    $data = historyUnder($show)['data'];
+
+    expect(array_column($data, 'outcome'))->toBe([PlayOutcome::Dropped->value, PlayOutcome::Completed->value])
+        ->and($data[0]['media']['type'])->toBe('show');
+});
+
+test('the history of a season keeps to its own episodes', function () {
+    $user = historyReader();
+    $show = makeShowTree([1 => ['2020-01-01'], 2 => ['2021-01-01']]);
+
+    watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
+    watchOn($user, episodeOf($show, 2, 1), '2026-03-02');
+
+    expect(array_column(array_column(historyUnder(seasonOf($show, 1))['data'], 'media'), 'ref'))
+        ->toBe([episodeOf($show, 1, 1)->provider_ref]);
+});
+
+test('the history of a show pages its entries', function () {
+    $user = historyReader();
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08', '2020-01-15']]);
+
+    foreach ([1, 2, 3] as $episode) {
+        watchOn($user, episodeOf($show, 1, $episode), "2026-03-0{$episode}");
+    }
+
+    $answer = historyUnder($show, ['per_page' => 2, 'page' => 2]);
+
+    expect($answer['data'])->toHaveCount(1)
+        ->and($answer['meta']['total'])->toBe(3)
+        ->and($answer['meta']['currentPage'])->toBe(2)
+        ->and($answer['data'][0]['media']['ref'])->toBe(episodeOf($show, 1, 1)->provider_ref);
+});
+
+test('the history of a show leaves out what someone else watched', function () {
+    $show = makeShowTree([1 => ['2020-01-01']]);
+    watchOn(User::factory()->create(), episodeOf($show, 1, 1), '2026-03-01');
+
+    historyReader();
+
+    expect(historyUnder($show)['data'])->toBe([]);
+});
+
+test('the history of a position nobody stored is empty, not missing', function () {
+    historyReader();
+
+    $answer = $this->getJson(route('api.v1.media.history.index', ['type' => 'movie', 'ref' => '999999']))
+        ->assertOk()
+        ->json();
+
+    expect($answer['data'])->toBe([])
+        ->and($answer['meta']['total'])->toBe(0)
+        ->and($answer['links']['first'])->toBe(route('api.v1.media.history.index', ['type' => 'movie', 'ref' => '999999', 'page' => 1]));
+});
+
+test('the history of a film holds the same entries as its plays', function () {
+    $user = historyReader();
+    $movie = MediaItem::factory()->movie()->create();
+
+    watchOn($user, $movie, '2026-01-01');
+    watchOn($user, $movie, '2026-02-01');
+
+    $plays = $this->getJson(route('api.v1.media.plays.index', ['type' => 'movie', 'ref' => $movie->provider_ref]))->json('data');
+    $history = historyUnder($movie)['data'];
+
+    expect(array_map(fn (array $entry): array => array_diff_key($entry, ['media' => true]), $history))->toBe($plays);
+});
+
+test('the plays of a show stay the entries on the show alone', function () {
+    $user = historyReader();
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+
+    watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
+    app(DropAttempt::class)->execute($user, $show, WatchedAt::at(CarbonImmutable::parse('2026-03-05')));
+
+    $plays = $this->getJson(route('api.v1.media.plays.index', ['type' => 'show', 'ref' => $show->provider_ref]))->json('data');
+
+    expect(array_column($plays, 'outcome'))->toBe([PlayOutcome::Dropped->value]);
+});
+
+test('a page of the history of a show above the cap is refused', function () {
+    historyReader();
+    $show = makeShowTree([1 => ['2020-01-01']]);
+
+    $this->getJson(route('api.v1.media.history.index', ['type' => 'show', 'ref' => $show->provider_ref, 'per_page' => PageRequest::MAX_PER_PAGE + 1]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('per_page');
 });

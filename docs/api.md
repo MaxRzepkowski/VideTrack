@@ -29,7 +29,8 @@ curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/jso
 ## What it covers
 
 Reading: your profile, search, many titles by name at once with your state for each (`lookup`), one
-title's details and history, your library (`history`, `ratings`, `favorites`, `progress`, each also
+title's details and history (`plays`: the entries on that title, season or episode alone, the ones you
+edit; `history`: those and every entry under it, a show's episodes with it, a page at a time), your library (`history`, `ratings`, `favorites`, `progress`, each also
 only what you rated at least so high; `history` of shows or seasons lists the shows and seasons you
 watched episodes of), the next
 episode of every show you watch (`up-next`), your lists, the release calendar (from a day, to a day or
@@ -92,7 +93,7 @@ without `write` sees only the reading tools.
 |---|---|
 | `search` | titles, people, companies or collections by name |
 | `check_titles` | up to 25 titles by name and year at once, each with your state |
-| `get_title`, `get_history` | one title in full; every time you watched it |
+| `get_title`, `get_history` | one title in full; every time you watched it, on a show or season every episode too |
 | `get_library` | your history, ratings, favorites or titles in progress, a page at a time, also only what you rated at least so high |
 | `get_up_next`, `get_calendar` | the next episode of each show; releases day by day (a week by default) |
 | `get_countdowns` | every premiere you count down to, soonest first, years ahead |

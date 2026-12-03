@@ -99,6 +99,19 @@ class Play extends Model
      */
     public function scopeHistoryOf(Builder $query, User $user, MediaItem $item): Builder
     {
-        return $query->where('user_id', $user->id)->where('media_item_id', $item->id)->orderByDesc('watched_at');
+        return $query->where('user_id', $user->id)->where('media_item_id', $item->id)->newestFirst();
+    }
+
+    /**
+     * The order a history reads in. Marking a season watched dates all its
+     * episodes alike, so the later entry breaks the tie and a page boundary
+     * stays put.
+     *
+     * @param  Builder<Play>  $query
+     * @return Builder<Play>
+     */
+    public function scopeNewestFirst(Builder $query): Builder
+    {
+        return $query->orderByDesc('plays.watched_at')->orderByDesc('plays.id');
     }
 }
