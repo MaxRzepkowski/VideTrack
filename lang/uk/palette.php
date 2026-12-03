@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'пропозиції, надолужити, бракує, рекомендації, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'пошук, шукати, знайти, search, find',
     'keywords_notifications' => 'сповіщення, вхідні, notifications, inbox',
-    'keywords_about' => 'про застосунок, версія, ліцензія, about, version, license',
+    'keywords_settings_about' => 'про застосунок, версія, ліцензія, about, version, license',
     'keywords_profile' => 'профіль, я, акаунт, profile, me, account',
     'keywords_history' => 'історія, переглянуто, history, watched',
     'keywords_ratings' => 'оцінки, оцінено, зірки, ratings, rated, stars',

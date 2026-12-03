@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'propozycje, nadrobić, brakujące, suggestions, rekomendacje',
     'keywords_search' => 'szukaj, wyszukiwanie, search',
     'keywords_notifications' => 'powiadomienia, notifications, inbox',
-    'keywords_about' => 'o aplikacji, wersja, licencja, about, version, license',
+    'keywords_settings_about' => 'o aplikacji, wersja, aktualizacja, licencja, kod źródłowy, about, version, update, license',
     'keywords_profile' => 'profil, ja, konto, profile, me, account',
     'keywords_history' => 'historia, obejrzane, history, watched',
     'keywords_ratings' => 'oceny, gwiazdki, ratings, rated',

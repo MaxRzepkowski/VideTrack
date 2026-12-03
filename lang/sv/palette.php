@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'förslag, ikapp, saknas, rekommendationer, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'sök, hitta, search, find',
     'keywords_notifications' => 'notiser, aviseringar, inkorg, notifications, inbox',
-    'keywords_about' => 'om, version, licens, about, license',
+    'keywords_settings_about' => 'om, version, licens, about, license',
     'keywords_profile' => 'profil, jag, konto, profile, me, account',
     'keywords_history' => 'historik, sett, history, watched',
     'keywords_ratings' => 'betyg, betygsatt, stjärnor, ratings, rated, stars',

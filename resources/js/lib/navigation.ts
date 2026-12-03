@@ -10,7 +10,6 @@ import {
     Compass,
     Heart,
     History,
-    Info,
     Layers,
     LayoutGrid,
     Library,
@@ -139,7 +138,7 @@ const BACKLOG: NavEntry = {
     keywords: () => trans('palette.keywords_backlog'),
 };
 
-/** Places reached from elsewhere than a menu: the header's own buttons, the footer, the palette. */
+/** Places reached from elsewhere than a menu: the header's own buttons, the palette. */
 export const OTHER_PLACES: NavEntry[] = [
     {
         id: 'search',
@@ -154,13 +153,6 @@ export const OTHER_PLACES: NavEntry[] = [
         label: () => trans('common.notifications'),
         icon: Bell,
         keywords: () => trans('palette.keywords_notifications'),
-    },
-    {
-        id: 'about',
-        route: 'about',
-        label: () => trans('common.about'),
-        icon: Info,
-        keywords: () => trans('palette.keywords_about'),
     },
 ];
 

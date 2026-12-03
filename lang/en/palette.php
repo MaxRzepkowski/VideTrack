@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'suggestions, catch up, missing, recommendations',
     'keywords_search' => 'search, find',
     'keywords_notifications' => 'notifications, inbox',
-    'keywords_about' => 'about, version, license',
+    'keywords_settings_about' => 'about, version, update, license, source code',
     'keywords_profile' => 'profile, me, account',
     'keywords_history' => 'history, watched',
     'keywords_ratings' => 'ratings, rated, stars',

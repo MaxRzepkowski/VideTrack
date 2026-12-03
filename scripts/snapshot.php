@@ -534,7 +534,7 @@ function pages(User $user): array
         'discover' => '/discover',
         'search' => '/search',
         'archived' => '/archived',
-        'about' => '/about',
+        'about' => '/settings/about',
         'profile' => "/user/{$username}",
         'profile-history' => "/user/{$username}/history",
         'profile-ratings' => "/user/{$username}/ratings",

@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => '提案, おすすめ, 見逃し, 未視聴, ていあん, suggestions, catch up, missing, recommendations',
     'keywords_search' => '検索, 探す, けんさく, search, find',
     'keywords_notifications' => '通知, 受信箱, つうち, notifications, inbox',
-    'keywords_about' => 'このアプリについて, バージョン, ライセンス, ばーじょん, about, version, license',
+    'keywords_settings_about' => 'このアプリについて, バージョン, ライセンス, ばーじょん, about, version, license',
     'keywords_profile' => 'プロフィール, 自分, アカウント, ぷろふぃーる, profile, me, account',
     'keywords_history' => '履歴, 視聴済み, りれき, history, watched',
     'keywords_ratings' => '評価, 評価済み, 星, ひょうか, ratings, rated, stars',

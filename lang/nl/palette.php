@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'suggesties, inhalen, ontbrekend, aanbevelingen, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'zoeken, vinden, search, find',
     'keywords_notifications' => 'meldingen, notificaties, inbox, notifications',
-    'keywords_about' => 'over, versie, licentie, about, version, license',
+    'keywords_settings_about' => 'over, versie, licentie, about, version, license',
     'keywords_profile' => 'profiel, ik, account, profile, me',
     'keywords_history' => 'geschiedenis, gezien, gekeken, history, watched',
     'keywords_ratings' => 'beoordelingen, beoordeeld, cijfers, sterren, ratings, rated, stars',

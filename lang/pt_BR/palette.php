@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'sugestões, pôr em dia, faltando, recomendações, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'buscar, procurar, pesquisar, search, find',
     'keywords_notifications' => 'notificações, caixa de entrada, avisos, notifications, inbox',
-    'keywords_about' => 'sobre, versão, licença, about, version, license',
+    'keywords_settings_about' => 'sobre, versão, licença, about, version, license',
     'keywords_profile' => 'perfil, eu, conta, profile, me, account',
     'keywords_history' => 'histórico, assistidos, history, watched',
     'keywords_ratings' => 'avaliações, avaliados, notas, estrelas, ratings, rated, stars',

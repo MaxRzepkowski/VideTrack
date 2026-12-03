@@ -34,7 +34,7 @@ test("the page names its reader's language at an address that carries the texts'
         ->assertSee('<link rel="preload" href="'.$english.'"', escape: false)
         ->assertInertia(fn ($page) => $page->where('translations', $english));
 
-    $this->actingAs(User::factory()->create(['locale' => 'pl']))->get(route('about'))
+    $this->actingAs(User::factory()->create(['locale' => 'pl']))->get(route('settings.about.show'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('translations', $polish));
 });

@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => '제안, 추천, 놓친 작품, 빠진 작품, suggestions, catch up, missing, recommendations',
     'keywords_search' => '검색, 찾기, search, find',
     'keywords_notifications' => '알림, 받은 편지함, notifications, inbox',
-    'keywords_about' => '정보, 버전, 라이선스, about, version, license',
+    'keywords_settings_about' => '정보, 버전, 라이선스, about, version, license',
     'keywords_profile' => '프로필, 나, 계정, profile, me, account',
     'keywords_history' => '기록, 시청 기록, 본 작품, history, watched',
     'keywords_ratings' => '평점, 평가, 별점, ratings, rated, stars',

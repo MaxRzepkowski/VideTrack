@@ -6,6 +6,7 @@ import {
     Calendar,
     Cog,
     Download,
+    Info,
     KeyRound,
     Link2,
     ListChecks,
@@ -125,6 +126,13 @@ export const SETTINGS_NAV: NonEmpty<NavEntry> = [
         icon: Server,
         keywords: () => trans('palette.keywords_settings_instance'),
         exists: viewerIsAdmin,
+    },
+    {
+        id: 'settings.about',
+        route: 'settings.about.show',
+        label: () => trans('common.about'),
+        icon: Info,
+        keywords: () => trans('palette.keywords_settings_about'),
     },
     {
         id: 'settings.danger',

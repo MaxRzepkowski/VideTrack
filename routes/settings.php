@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\AboutController;
 use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\CalendarSubscriptionController;
 use App\Http\Controllers\Settings\CalendarTokenController;
@@ -134,6 +135,10 @@ Route::middleware(['auth', 'throttle:web'])->name('settings.')->group(function (
     Route::get('settings/tasks/page', [TasksController::class, 'page'])->name('tasks.page');
     Route::post('settings/tasks/run', [TasksController::class, 'run'])->middleware('throttle:library-heavy')->name('tasks.run');
     Route::delete('settings/tasks', [TasksController::class, 'destroy'])->name('tasks.destroy');
+
+    Route::get('settings/about', [AboutController::class, 'show'])->name('about.show');
+    // The page asks this itself, in the background, when it knows nothing fresh; it answers JSON, not a redirect.
+    Route::post('settings/about/check-for-updates', [AboutController::class, 'check'])->name('about.check-for-updates');
 
     Route::get('settings/danger', [DangerZoneController::class, 'index'])->name('danger.index');
     Route::delete('settings/data', [DangerZoneController::class, 'clearData'])->name('data.destroy');

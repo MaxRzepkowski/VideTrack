@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'návrhy, doporučení, dohnat, chybějící, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'hledat, vyhledávání, najít, search, find',
     'keywords_notifications' => 'oznámení, upozornění, notifications, inbox',
-    'keywords_about' => 'o aplikaci, verze, licence, about, version, license',
+    'keywords_settings_about' => 'o aplikaci, verze, licence, about, version, license',
     'keywords_profile' => 'profil, já, účet, profile, me, account',
     'keywords_history' => 'historie, zhlédnuté, history, watched',
     'keywords_ratings' => 'hodnocení, ohodnocené, hvězdičky, ratings, rated, stars',

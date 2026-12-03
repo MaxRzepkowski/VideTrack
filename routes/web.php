@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AboutController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CountdownController;
 use App\Http\Controllers\DashboardController;
@@ -41,7 +40,7 @@ Route::redirect('/', '/dashboard')->name('home');
 // the pages that ask one.
 Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
-    Route::get('about', AboutController::class)->name('about');
+    Route::permanentRedirect('about', 'settings/about');
     Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
     Route::get('countdowns', [CountdownController::class, 'index'])->name('countdowns');
     Route::get('statistics', StatisticsController::class)->name('statistics');

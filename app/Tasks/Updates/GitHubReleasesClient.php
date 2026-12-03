@@ -9,10 +9,10 @@ use App\Support\ServiceRejected;
 use App\Support\ServiceUnavailable;
 
 /**
- * Asks GitHub for a repository's newest release. One request a night with no
- * credentials, well inside GitHub's limit for anonymous clients; a dropped
- * connection or a server error is asked again, an answered refusal (a limit)
- * never is.
+ * Asks GitHub for a repository's newest release, with no credentials: a
+ * request when About opens with nothing fresh remembered, a few a day, well
+ * inside GitHub's limit for anonymous clients. A dropped connection or a
+ * server error is asked again, an answered refusal (a limit) never is.
  */
 final readonly class GitHubReleasesClient
 {

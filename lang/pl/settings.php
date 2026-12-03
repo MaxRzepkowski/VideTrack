@@ -301,4 +301,12 @@ return [
     'mature_level_adult' => 'Pokazuj wszystko',
     'gone_from_the_data_source' => 'Zniknięcie ze źródła danych',
     'a_title_of_your_library_or_a_collection' => 'Tytuł z Twojej biblioteki albo śledzona kolekcja znika ze źródła swoich danych.',
+    'checking_for_updates' => 'Sprawdzanie aktualizacji…',
+    'version_up_to_date' => 'Masz najnowszą wersję',
+    'update_check_failed' => 'Nie udało się sprawdzić aktualizacji',
+    'update_check_off' => 'Sprawdzanie aktualizacji jest wyłączone',
+    'version_from_source' => 'Wersja deweloperska nie jest porównywana z wydaniami',
+    'license' => 'Licencja',
+    'version_checked_at' => 'Sprawdzono :time',
+    'contact_your_administrator' => 'Skontaktuj się z administratorem',
 ];

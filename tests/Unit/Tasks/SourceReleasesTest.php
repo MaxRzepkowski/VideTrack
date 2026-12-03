@@ -34,3 +34,11 @@ test('a tag names its version without the prefix, and a tag that is no version a
         ->and($releases->versionOf('nightly'))->toBe('nightly')
         ->and($releases->pageOf('example/videtrack', 'v0.7.0'))->toBe('https://github.com/example/videtrack/releases/tag/v0.7.0');
 });
+
+test('only a running version number is a release a newer one can follow', function (string $running, bool $release) {
+    expect((new SourceReleases('https://github.com/example/videtrack', $running))->runsRelease())->toBe($release);
+})->with([
+    'a version' => ['0.6.0', true],
+    'a tag' => ['v0.6.0', true],
+    'a build from source' => ['dev', false],
+]);

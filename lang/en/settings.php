@@ -301,4 +301,12 @@ return [
     'mature_level_adult' => 'Show everything',
     'gone_from_the_data_source' => 'Gone from the data source',
     'a_title_of_your_library_or_a_collection' => 'A title of your library or a collection you follow disappears from where its data comes from.',
+    'checking_for_updates' => 'Checking for updates…',
+    'version_up_to_date' => 'You have the newest version',
+    'update_check_failed' => 'Could not check for updates',
+    'update_check_off' => 'Checking for updates is turned off',
+    'version_from_source' => 'A development version is not compared with releases',
+    'license' => 'License',
+    'version_checked_at' => 'Checked :time',
+    'contact_your_administrator' => 'Contact your administrator',
 ];
