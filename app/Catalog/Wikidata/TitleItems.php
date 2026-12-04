@@ -2,7 +2,6 @@
 
 namespace App\Catalog\Wikidata;
 
-use App\Catalog\ExternalIdSource;
 use App\Catalog\ExternalRefLookup;
 use App\Catalog\ItemMetadata;
 use App\Catalog\MediaKind;
@@ -36,24 +35,10 @@ final readonly class TitleItems
      */
     public function findableTypes(): array
     {
-        $findable = [];
-
-        foreach ($this->types->all() as $code => $type) {
-            $kind = MediaKind::tryFrom($code);
-            $own = $type->ownCatalogue();
-
-            if ($own === null || $kind === null) {
-                continue;
-            }
-
-            $catalogues = [$own, ...array_map(fn (ExternalIdSource $source): string => $source->value, $this->externalRefs->sourcesFor($code))];
-
-            if (array_filter($catalogues, fn (string $catalogue): bool => CatalogueId::finding($kind, $catalogue) !== null) !== []) {
-                $findable[] = $code;
-            }
-        }
-
-        return $findable;
+        return array_values(array_filter(
+            array_keys($this->types->all()),
+            fn (string $code): bool => $this->externalRefs->wikidataCatalogue($code) !== null,
+        ));
     }
 
     /** Whether the title is one the relations task asks about: a root still at its provider, of a type it can find. */

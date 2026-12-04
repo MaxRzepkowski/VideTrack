@@ -212,3 +212,12 @@ function providerOutage(callable $healthy, int $status = 500): Closure
         Cache::flush();
     };
 }
+
+/** A SPARQL answer naming each Wikidata item's id under the variable. */
+function wikidataIdsAnswer(string $variable, array $ids): array
+{
+    return ['results' => ['bindings' => array_map(fn (string $item, string $id): array => [
+        'item' => ['type' => 'uri', 'value' => "http://www.wikidata.org/entity/{$item}"],
+        $variable => ['type' => 'literal', 'value' => $id],
+    ], array_keys($ids), $ids)]];
+}

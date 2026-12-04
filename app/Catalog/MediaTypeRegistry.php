@@ -83,6 +83,17 @@ final class MediaTypeRegistry
     }
 
     /**
+     * The catalogues whose ids name titles here, as their refs: each root
+     * type's own, once.
+     *
+     * @return list<string>
+     */
+    public function ownCatalogues(): array
+    {
+        return array_values(array_unique(array_filter(array_map(fn (MediaTypeDefinition $d): ?string => $d->ownCatalogue(), array_values($this->definitions)))));
+    }
+
+    /**
      * Types a title is searched for and kept under as a whole (a film, a
      * show, a game): the types a statistic or a tile is counted per.
      *
