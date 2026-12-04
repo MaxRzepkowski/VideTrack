@@ -48,7 +48,7 @@ test('reading a collection keeps no list of it, as its page does', function () {
         ->and(MediaItem::query()->exists())->toBeFalse();
 });
 
-test('a collection nothing here serves is not found, one its catalogue cannot give is unavailable', function () {
+test('a collection nothing here serves is not found, one its catalog cannot give is unavailable', function () {
     Http::fake(['*/collection/2344*' => Http::response([], 500), '*/collection/1*' => Http::response([], 404)]);
     apiUser(['read']);
 

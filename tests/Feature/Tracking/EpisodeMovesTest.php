@@ -57,7 +57,7 @@ test('an episode moved to another day still ahead is news, with the day it had a
         ->and($copy->digestParts($news, 'pl', 'Europe/Warsaw'))->toBe(['subject' => 'Severance', 'label' => 'S01E02 przesunięty', 'meta' => '17 października 2026 → 31 października 2026']);
 });
 
-test('a move earlier is news while the new day is still ahead, a move into the past is the catalogue catching up', function () {
+test('a move earlier is news while the new day is still ahead, a move into the past is the catalog catching up', function () {
     $show = makeShowTree([1 => ['2026-10-24', '2026-10-31']]);
 
     expect(episodeNews($show, fn () => moveEpisode($show, 1, 1, '2026-10-10'))?->date)->toBe('2026-10-10')

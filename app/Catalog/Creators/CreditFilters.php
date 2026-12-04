@@ -21,13 +21,13 @@ final readonly class CreditFilters
         public ?Department $department = null,
         /** A company's or network's part; companies and networks only. */
         public ?CompanyRole $role = null,
-        /** A person's titles only: they come whole from the catalogue. A company's come a chunk at a time, in the catalogue's order. */
-        public CreditOrder $order = CreditOrder::Catalogue,
+        /** A person's titles only: they come whole from the catalog. A company's come a chunk at a time, in the catalog's order. */
+        public CreditOrder $order = CreditOrder::Catalog,
     ) {}
 
     /**
-     * The catalogue's credits as titles, each once with all the creator did
-     * on it, in the order the catalogue listed them first.
+     * The catalog's credits as titles, each once with all the creator did
+     * on it, in the order the catalog listed them first.
      *
      * @param  list<PersonCredit>|list<CompanyCredit>  $credits
      * @return list<CreditedTitle>
@@ -46,7 +46,7 @@ final readonly class CreditFilters
         ));
 
         if ($this->order === CreditOrder::Release) {
-            // Oldest first; a title without a date yet goes last. The sort is stable, so ties keep the catalogue's order.
+            // Oldest first; a title without a date yet goes last. The sort is stable, so ties keep the catalog's order.
             usort($titles, fn (CreditedTitle $a, CreditedTitle $b): int => [$a->media->releaseDate === null, $a->media->releaseDate]
                 <=> [$b->media->releaseDate === null, $b->media->releaseDate]);
         }

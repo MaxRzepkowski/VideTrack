@@ -78,7 +78,7 @@ function fakeWikidataAcrossMedia(array $items, array $rows, ?Closure $otherwise 
     });
 }
 
-test('one question across media reads each catalogue\'s id, and a book known by none by its title', function () {
+test('one question across media reads each catalog\'s id, and a book known by none by its title', function () {
     fakeWikidataAcrossMedia([], [
         acrossMediaRow('Q482494', TitleRelation::Adaptation, 'Q55633945', ['manga' => '17517']),
         acrossMediaRow('Q482494', TitleRelation::Adaptation, 'Q1', ['game' => '2262', 'show' => '42509']),
@@ -313,7 +313,7 @@ test('a book of the work\'s title by someone else is asked for again with the au
     'another writer' => ['Someone Else', null],
 ]);
 
-test('a book whose edition our book catalogue does not know is found by its title and authors', function () {
+test('a book whose edition our book catalog does not know is found by its title and authors', function () {
     enableBooksModule();
     $film = MediaItem::factory()->movie()->create(['metadata' => ['wikidataId' => 'Q1']]);
     fakeWikidataAcrossMedia([], [

@@ -76,7 +76,7 @@ final readonly class CreatorPages
     }
 
     /**
-     * The later chunks of a studio or network catalogue.
+     * The later chunks of a studio or network catalog.
      *
      * @throws UnknownCreator|ExternalServiceException
      */

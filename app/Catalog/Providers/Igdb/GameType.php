@@ -2,7 +2,7 @@
 
 namespace App\Catalog\Providers\Igdb;
 
-use App\Catalog\CatalogueShelf;
+use App\Catalog\CatalogShelf;
 use App\Catalog\GameKind;
 
 /**
@@ -114,12 +114,12 @@ enum GameType: int
      * The shelf of a company page it goes on: standalone games, add-ons, or
      * everything else.
      */
-    public function shelf(): CatalogueShelf
+    public function shelf(): CatalogShelf
     {
         return match ($this) {
-            self::Dlc, self::Expansion => CatalogueShelf::Dlc,
-            self::Bundle, self::Mod, self::Episode, self::Season, self::Port, self::Fork, self::Pack, self::Update => CatalogueShelf::Other,
-            self::Main, self::StandaloneExpansion, self::Remake, self::Remaster, self::Expanded => CatalogueShelf::Game,
+            self::Dlc, self::Expansion => CatalogShelf::Dlc,
+            self::Bundle, self::Mod, self::Episode, self::Season, self::Port, self::Fork, self::Pack, self::Update => CatalogShelf::Other,
+            self::Main, self::StandaloneExpansion, self::Remake, self::Remaster, self::Expanded => CatalogShelf::Game,
         };
     }
 }

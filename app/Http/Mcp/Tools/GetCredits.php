@@ -26,7 +26,7 @@ use LogicException;
 #[IsReadOnly]
 final class GetCredits extends LibraryTool
 {
-    /** The creators with a catalogue of their own; a collection's titles are its parts. */
+    /** The creators with a catalog of their own; a collection's titles are its parts. */
     private const KINDS = [CreatorKind::Person, CreatorKind::Company, CreatorKind::Network];
 
     protected function ability(): TokenAbility

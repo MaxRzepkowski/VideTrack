@@ -4,7 +4,7 @@ namespace App\Integrations\RetroAchievements;
 
 /**
  * A game's title as RetroAchievements writes it, read back into the name a
- * catalogue knows it by. RetroAchievements files a leading article at the
+ * catalog knows it by. RetroAchievements files a leading article at the
  * end ("Legend of Zelda, The: A Link to the Past"), joins alternative names
  * with " | ", marks what is not a retail release with a tilde tag
  * ("~Unlicensed~ Hi-Leg Fantasy") and a set of extra achievements with a
@@ -13,11 +13,11 @@ namespace App\Integrations\RetroAchievements;
  */
 final class RetroAchievementsTitle
 {
-    /** Tags of titles no catalogue holds: fan-made games and changed ones. */
-    private const UNCATALOGUED_TAGS = ['hack', 'homebrew'];
+    /** Tags of titles no catalog holds: fan-made games and changed ones. */
+    private const UNCATALOGED_TAGS = ['hack', 'homebrew'];
 
     /**
-     * The name to search for; null for a title no catalogue holds (a hack, a
+     * The name to search for; null for a title no catalog holds (a hack, a
      * homebrew game, a subset of another game's achievements).
      */
     public static function searchable(string $title): ?string
@@ -29,7 +29,7 @@ final class RetroAchievementsTitle
         }
 
         while (preg_match('/^~([^~]+)~\s*/', $title, $tag) === 1) {
-            if (in_array(mb_strtolower(trim($tag[1])), self::UNCATALOGUED_TAGS, true)) {
+            if (in_array(mb_strtolower(trim($tag[1])), self::UNCATALOGED_TAGS, true)) {
                 return null;
             }
 

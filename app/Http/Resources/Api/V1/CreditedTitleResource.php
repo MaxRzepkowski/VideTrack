@@ -9,7 +9,7 @@ use App\Library\Data\UserMediaState;
 use Illuminate\Http\Request;
 
 /**
- * One title in a creator's catalogue, with the user's state and what the
+ * One title in a creator's catalog, with the user's state and what the
  * creator did on it: a person's parts (`credits`, each a department and the
  * character or job), a company's or network's `roles` and the shelf the
  * title sits on.

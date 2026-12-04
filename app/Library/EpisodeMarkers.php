@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 /**
  * What an Up Next card marks its episode with: a premiere or a finale, and
  * whether settling it runs the show out. Facts about the episode in its show,
- * whoever watches it — read from the catalogue for the few episodes a shelf
+ * whoever watches it — read from the catalog for the few episodes a shelf
  * shows.
  */
 final readonly class EpisodeMarkers

@@ -34,7 +34,7 @@ beforeEach(function () {
 });
 
 /**
- * The books of the library fixture, in our catalogue already.
+ * The books of the library fixture, in our catalog already.
  *
  * @return array<int, MediaItem> Hardcover book id => item
  */

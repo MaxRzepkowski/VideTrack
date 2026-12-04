@@ -54,7 +54,7 @@ class CreatorCreditsRequest extends FormRequest
             type: $this->filled('type') ? $this->string('type')->toString() : null,
             department: $this->enum('department', Department::class),
             role: $this->enum('role', CompanyRole::class),
-            order: $this->enum('sort', CreditOrder::class) ?? CreditOrder::Catalogue,
+            order: $this->enum('sort', CreditOrder::class) ?? CreditOrder::Catalog,
         );
     }
 }

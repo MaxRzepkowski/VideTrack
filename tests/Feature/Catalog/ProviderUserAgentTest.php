@@ -11,7 +11,7 @@ use App\Catalog\Wikidata\WikidataClient;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-test('every request to a catalogue service names the instance', function (Closure $ask) {
+test('every request to a catalog service names the instance', function (Closure $ask) {
     $ask();
 
     $requests = Http::recorded()->map(fn (array $pair): Request => $pair[0]);

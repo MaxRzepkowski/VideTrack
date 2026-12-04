@@ -39,7 +39,7 @@ class GenericScrobbleSource implements ScrobbleSource
     public const VERSION = 1;
 
     /**
-     * Which catalogues can name which kind. For an episode they are the
+     * Which catalogs can name which kind. For an episode they are the
      * show's ids: scripts almost never know an episode's own, and the season
      * and number carry the rest of the way down.
      *

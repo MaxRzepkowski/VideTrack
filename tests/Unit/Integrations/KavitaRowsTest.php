@@ -56,13 +56,13 @@ test('a publication is over once completed, cancelled or ended', function () {
         ->and(KavitaPublicationStatus::overList())->toBe('2,3,4');
 });
 
-test('a series with its catalogue id is told from one placed by its title', function () {
+test('a series with its catalog id is told from one placed by its title', function () {
     $rows = new KavitaRows;
 
-    expect($rows->knowsCatalogueId(kavitaSeries(['malId' => 1]), MediaKind::Manga))->toBeTrue()
-        ->and($rows->knowsCatalogueId(kavitaSeries(['malId' => 1]), MediaKind::Book))->toBeFalse()
-        ->and($rows->knowsCatalogueId(kavitaSeries(['comicVineId' => '4050-45228']), MediaKind::Comic))->toBeTrue()
-        ->and($rows->knowsCatalogueId(kavitaSeries(), MediaKind::Manga))->toBeFalse();
+    expect($rows->knowsCatalogId(kavitaSeries(['malId' => 1]), MediaKind::Manga))->toBeTrue()
+        ->and($rows->knowsCatalogId(kavitaSeries(['malId' => 1]), MediaKind::Book))->toBeFalse()
+        ->and($rows->knowsCatalogId(kavitaSeries(['comicVineId' => '4050-45228']), MediaKind::Comic))->toBeTrue()
+        ->and($rows->knowsCatalogId(kavitaSeries(), MediaKind::Manga))->toBeFalse();
 });
 
 test('a book read through is finished whatever its publication; one not read through is not', function () {
@@ -83,7 +83,7 @@ test('a series begun is in progress with no counter; one never opened says nothi
         ->and((new KavitaRows)->row(kavitaSeries(['pagesRead' => 0]), MediaKind::Manga, false))->toBeNull();
 });
 
-test('a series is placed by its type\'s catalogue id, else by its exact title', function () {
+test('a series is placed by its type\'s catalog id, else by its exact title', function () {
     $manga = kavitaRow(kavitaSeries(['malId' => 1]), MediaKind::Manga);
     $comic = kavitaRow(kavitaSeries(['comicVineId' => '4050-45228']), MediaKind::Comic);
     $bareComic = kavitaRow(kavitaSeries(['comicVineId' => '45228']), MediaKind::Comic);

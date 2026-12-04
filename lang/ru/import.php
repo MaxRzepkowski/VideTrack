@@ -340,7 +340,7 @@ return [
     'beaten_completed_or_mastered' => 'Пройдено, завершено полностью или освоено',
     'retroachievements_did_not_accept_this_key' => 'RetroAchievements не принял этот ключ Web API.',
     'retroachievements_does_not_take_this_username' => 'RetroAchievements не принимает это имя пользователя.',
-    'skip_retroachievements_not_in_a_catalogue' => ':label: хак, homebrew-игра или набор достижений, которых нет ни в одном каталоге игр.',
+    'skip_retroachievements_not_in_a_catalog' => ':label: хак, homebrew-игра или набор достижений, которых нет ни в одном каталоге игр.',
     'skip_retroachievements_no_title' => 'Игра RetroAchievements без названия.',
     'the_connection_attempt_expired' => 'Попытка подключения истекла или уже использована. Подключись заново.',
     'your_tmdb_watchlist_favorites_ratings_and_lists' => 'Твой список к просмотру в TMDB, избранное, оценки фильмов, сериалов и эпизодов и публичные списки.',

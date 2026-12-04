@@ -132,7 +132,7 @@ final readonly class IgdbCompanies
 
     /**
      * The company's ludography (both roles, all category shelves), a chunk at a
-     * time: the top-rated back catalogue, and on the first chunk the upcoming
+     * time: the top-rated back catalog, and on the first chunk the upcoming
      * front in the same request, since an unreleased game has no rating and a
      * rating sort would bury it where the page never reaches it.
      *
@@ -155,7 +155,7 @@ final readonly class IgdbCompanies
 
         $id = (int) $ref;
 
-        // Past the first chunk the back catalogue alone, which changes slowly:
+        // Past the first chunk the back catalog alone, which changes slowly:
         // kept as long as a game's page.
         if ($page > 1) {
             [$endpoint, $body] = $this->ratedQuery($id, $page);
@@ -170,9 +170,9 @@ final readonly class IgdbCompanies
 
     /**
      * The first chunk's two queries, the upcoming front beside the rated back
-     * catalogue. Kept as long as a listing, for the front: a game announced
+     * catalog. Kept as long as a listing, for the front: a game announced
      * today belongs on the page within hours, and its record and back
-     * catalogue come along in the same answer. The front's own date rolls the
+     * catalog come along in the same answer. The front's own date rolls the
      * cache key over every day whatever the lifetime.
      *
      * @return array{upcoming: array{string, string}, rated: array{string, string}} result name => endpoint, body
@@ -187,7 +187,7 @@ final readonly class IgdbCompanies
     }
 
     /**
-     * The query for one chunk of the company's back catalogue, best rated first.
+     * The query for one chunk of the company's back catalog, best rated first.
      *
      * @return array{string, string} endpoint, body
      */

@@ -83,14 +83,14 @@ final class MediaTypeRegistry
     }
 
     /**
-     * The catalogues whose ids name titles here, as their refs: each root
+     * The catalogs whose ids name titles here, as their refs: each root
      * type's own, once.
      *
      * @return list<string>
      */
-    public function ownCatalogues(): array
+    public function ownCatalogs(): array
     {
-        return array_values(array_unique(array_filter(array_map(fn (MediaTypeDefinition $d): ?string => $d->ownCatalogue(), array_values($this->definitions)))));
+        return array_values(array_unique(array_filter(array_map(fn (MediaTypeDefinition $d): ?string => $d->ownCatalog(), array_values($this->definitions)))));
     }
 
     /**

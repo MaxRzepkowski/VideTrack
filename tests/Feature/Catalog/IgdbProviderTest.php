@@ -1,6 +1,6 @@
 <?php
 
-use App\Catalog\CatalogueShelf;
+use App\Catalog\CatalogShelf;
 use App\Catalog\CompanyRole;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Data\AgeRatingData;
@@ -223,7 +223,7 @@ test('the company page maps igdb fields and top games per role as credits, all i
     $bodies = [];
 
     // The record and the first chunk of the ludography — the released back
-    // catalogue (sort total_rating) and the upcoming front (first_release_date
+    // catalog (sort total_rating) and the upcoming front (first_release_date
     // >= today) — come in one multiquery; role (from involved_companies) and
     // category (from game_type) are bucketed in PHP.
     Http::fake([
@@ -273,9 +273,9 @@ test('the company page maps igdb fields and top games per role as credits, all i
         ->and($company->externalLinks['igdb'])->toBe('https://www.igdb.com/companies/nintendo')
         ->and($company->credits)->toHaveCount(6);
 
-    $devGame = collect($company->credits)->first(fn ($c) => $c->role === CompanyRole::Developer && $c->category === CatalogueShelf::Game);
-    $pubGame = collect($company->credits)->first(fn ($c) => $c->role === CompanyRole::Publisher && $c->category === CatalogueShelf::Game);
-    $devDlc = collect($company->credits)->first(fn ($c) => $c->category === CatalogueShelf::Dlc);
+    $devGame = collect($company->credits)->first(fn ($c) => $c->role === CompanyRole::Developer && $c->category === CatalogShelf::Game);
+    $pubGame = collect($company->credits)->first(fn ($c) => $c->role === CompanyRole::Publisher && $c->category === CatalogShelf::Game);
+    $devDlc = collect($company->credits)->first(fn ($c) => $c->category === CatalogShelf::Dlc);
     $coverlessGame = collect($company->credits)->first(fn ($c) => $c->media->ref === '6000');
 
     expect($devGame->media->title)->toBe('The Legend of Zelda: Breath of the Wild')
@@ -297,7 +297,7 @@ function companyGame(int $id): array
     return ['id' => $id, 'name' => "Game {$id}", 'first_release_date' => 1488499200, 'game_type' => 0, 'involved_companies' => [['company' => ['id' => 70], 'developer' => true]]];
 }
 
-test('a later chunk of the ludography is the back catalogue alone, one request past the chunks before', function () {
+test('a later chunk of the ludography is the back catalog alone, one request past the chunks before', function () {
     enableGamesModule();
     Http::fake(['*/games' => Http::response(array_map(companyGame(...), range(1, 500)))]);
 
@@ -311,7 +311,7 @@ test('a later chunk of the ludography is the back catalogue alone, one request p
         && ! str_contains($request->body(), 'first_release_date >='));
 });
 
-test('the first chunk of the ludography asks the upcoming front and the back catalogue together', function () {
+test('the first chunk of the ludography asks the upcoming front and the back catalog together', function () {
     enableGamesModule();
     Http::fake(['*/multiquery' => Http::response(igdbCompanyPage([], upcoming: [companyGame(1)], rated: [companyGame(1), companyGame(2)]))]);
 

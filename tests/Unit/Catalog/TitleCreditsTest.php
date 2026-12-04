@@ -9,7 +9,7 @@ function billed(string $ref, Department $department = Department::Acting, int $o
     return new CreditData(personRef: $ref, provider: 'tmdb', name: "Person {$ref}", profilePath: null, department: $department, role: null, order: $order);
 }
 
-test('the head of the cast is the top of the billing, however the catalogue listed it', function () {
+test('the head of the cast is the top of the billing, however the catalog listed it', function () {
     $head = TitleCredits::head([billed('c', order: 2), billed('a', order: 0), billed('b', order: 1)], [], castShown: 2);
 
     expect(array_map(fn (CreditData $credit): string => $credit->personRef, $head->cast))->toBe(['a', 'b']);

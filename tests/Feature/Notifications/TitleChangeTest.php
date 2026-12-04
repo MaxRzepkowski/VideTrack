@@ -51,7 +51,7 @@ test('a title is still to come with no date, or with a date known only to a year
         ->and(renameEvents($thisYear, ['title' => 'Skyline Drift']))->toHaveCount(1);
 });
 
-test('renaming something already out is the catalogue tidying up', function () {
+test('renaming something already out is the catalog tidying up', function () {
     $movie = MediaItem::factory()->movie()->create(['title' => 'Star Wars', 'release_date' => '1977-05-25']);
 
     expect(renameEvents($movie, ['title' => 'Star Wars: Episode IV – A New Hope']))->toBe([]);

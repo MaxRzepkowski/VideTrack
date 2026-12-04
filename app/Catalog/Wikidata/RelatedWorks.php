@@ -25,7 +25,7 @@ use App\Support\ExternalServiceException;
  *
  * Across media (any title, not only films and shows): what a title is based
  * on (P144, or the source's P4969), what is based on it, and what shares its
- * source, each a work any of our catalogues has, or a book known by none of
+ * source, each a work any of our catalogs has, or a book known by none of
  * their ids, to be looked up by its title.
  */
 final readonly class RelatedWorks
@@ -93,7 +93,7 @@ final readonly class RelatedWorks
 
         $subjects = implode(' ', array_map(fn (string $qid): string => "wd:{$qid}", $qids));
         $unwanted = self::UNWANTED;
-        [$screenVariables, $screenIds, $onScreen] = [CatalogueId::variables(CatalogueId::SCREEN), CatalogueId::patterns('o', CatalogueId::SCREEN), CatalogueId::anyBound(CatalogueId::SCREEN)];
+        [$screenVariables, $screenIds, $onScreen] = [CatalogId::variables(CatalogId::SCREEN), CatalogId::patterns('o', CatalogId::SCREEN), CatalogId::anyBound(CatalogId::SCREEN)];
         $franchise = self::FRANCHISE;
         $tieRows = self::MAX_TIE_ROWS;
         [$spinOff, $spinOffOf, $next, $previous] = [TitleRelation::SpinOff->value, TitleRelation::SpinOffOf->value, TitleRelation::Next->value, TitleRelation::Previous->value];
@@ -145,7 +145,7 @@ final readonly class RelatedWorks
                 continue;
             }
 
-            foreach (CatalogueId::works($row, CatalogueId::SCREEN) as $key => $work) {
+            foreach (CatalogId::works($row, CatalogId::SCREEN) as $key => $work) {
                 $ties[$subject]["{$relation->value}:{$key}"] = new RelatedWork($relation, $work);
             }
         }
@@ -171,7 +171,7 @@ final readonly class RelatedWorks
 
         $hubs = implode(' ', array_map(fn (string $qid): string => "wd:{$qid}", $franchises));
         $unwanted = self::UNWANTED;
-        [$screenVariables, $screenIds, $onScreen] = [CatalogueId::variables(CatalogueId::SCREEN), CatalogueId::patterns('o', CatalogueId::SCREEN), CatalogueId::anyBound(CatalogueId::SCREEN)];
+        [$screenVariables, $screenIds, $onScreen] = [CatalogId::variables(CatalogId::SCREEN), CatalogId::patterns('o', CatalogId::SCREEN), CatalogId::anyBound(CatalogId::SCREEN)];
         $memberRows = self::MAX_MEMBER_ROWS;
 
         $sparql = <<<SPARQL
@@ -197,7 +197,7 @@ final readonly class RelatedWorks
                 continue;
             }
 
-            foreach (CatalogueId::works($row, CatalogueId::SCREEN) as $key => $work) {
+            foreach (CatalogId::works($row, CatalogId::SCREEN) as $key => $work) {
                 $members[$hub][$key] = $work;
             }
         }
@@ -226,15 +226,15 @@ final readonly class RelatedWorks
             return [];
         }
 
-        $ids = array_values(array_filter(CatalogueId::cases(), fn (CatalogueId $id): bool => $id->kind() !== MediaKind::Book));
+        $ids = array_values(array_filter(CatalogId::cases(), fn (CatalogId $id): bool => $id->kind() !== MediaKind::Book));
         $subjects = implode(' ', array_map(fn (string $qid): string => "wd:{$qid}", $qids));
         $each = self::EACH;
-        [$sampled, $patterns, $anyId] = [CatalogueId::sampled($ids, $each), CatalogueId::patterns('o', $ids, $each), CatalogueId::anyBound($ids, $each)];
+        [$sampled, $patterns, $anyId] = [CatalogId::sampled($ids, $each), CatalogId::patterns('o', $ids, $each), CatalogId::anyBound($ids, $each)];
         [$unwanted, $notASource, $literary, $rows] = [self::UNWANTED, self::NOT_A_SOURCE, self::LITERARY, self::MAX_ACROSS_MEDIA_ROWS];
         [$basedOn, $adaptation, $sameSource] = [TitleRelation::BasedOn->value, TitleRelation::Adaptation->value, TitleRelation::SameSource->value];
 
         // A book is named by its English title and its authors: book
-        // catalogues are English-first, and the authors tell the right book
+        // catalogs are English-first, and the authors tell the right book
         // from others of its title when no edition of it is found.
         $sparql = <<<SPARQL
             SELECT ?s ?rel ?o {$sampled} (SAMPLE(?literary{$each}) AS ?literary) (SAMPLE(?label{$each}) AS ?label)
@@ -296,12 +296,12 @@ final readonly class RelatedWorks
     }
 
     /**
-     * The ids a book catalogue may know each book by, from the work and its
+     * The ids a book catalog may know each book by, from the work and its
      * editions (P747): one Goodreads edition and one ISBN-13, an English
-     * edition's where there is one, since book catalogues are English-first.
+     * edition's where there is one, since book catalogs are English-first.
      *
      * @param  list<string>  $books  the books' QIDs
-     * @return array<string, array<string, string>> by QID: catalogue => id
+     * @return array<string, array<string, string>> by QID: catalog => id
      *
      * @throws ExternalServiceException
      */
@@ -313,7 +313,7 @@ final readonly class RelatedWorks
 
         $works = implode(' ', array_map(fn (string $qid): string => "wd:{$qid}", $books));
         $rows = self::MAX_EDITION_ROWS;
-        [$goodreads, $isbn] = [CatalogueId::Goodreads->value, CatalogueId::Isbn->value];
+        [$goodreads, $isbn] = [CatalogId::Goodreads->value, CatalogId::Isbn->value];
 
         // A union, not two optionals: the ids add up instead of multiplying.
         $sparql = <<<SPARQL
@@ -334,12 +334,12 @@ final readonly class RelatedWorks
                 continue;
             }
 
-            foreach ([CatalogueId::Goodreads, CatalogueId::Isbn] as $id) {
+            foreach ([CatalogId::Goodreads, CatalogId::Isbn] as $id) {
                 $value = SparqlRow::value($row, $id->value);
                 $ours = $value === null ? null : $id->ourValue($value);
 
-                if ($ours !== null && (! isset($ids[$work][$id->catalogue()]) || ($id === CatalogueId::Isbn && Isbn::isEnglish($ours) && ! Isbn::isEnglish($ids[$work][$id->catalogue()])))) {
-                    $ids[$work][$id->catalogue()] = $ours;
+                if ($ours !== null && (! isset($ids[$work][$id->catalog()]) || ($id === CatalogId::Isbn && Isbn::isEnglish($ours) && ! Isbn::isEnglish($ids[$work][$id->catalog()])))) {
+                    $ids[$work][$id->catalog()] = $ours;
                 }
             }
         }
@@ -348,19 +348,19 @@ final readonly class RelatedWorks
     }
 
     /**
-     * What a row's other work is in our catalogues: a film, a show or both,
+     * What a row's other work is in our catalogs: a film, a show or both,
      * else the first other kind its ids name, else a book by its editions'
      * ids, title and authors.
      *
      * @param  array<array-key, mixed>  $row
-     * @param  list<CatalogueId>  $ids
+     * @param  list<CatalogId>  $ids
      * @param  array<string, array<string, string>>  $editions  each book's ids, by QID
      * @return array<string, CatalogWork> by kind and id
      */
     private function worksOf(array $row, array $ids, array $editions): array
     {
-        $works = CatalogueId::works($row, $ids);
-        $screen = array_filter($works, fn (CatalogWork $work): bool => CatalogueId::isScreen($work->kind));
+        $works = CatalogId::works($row, $ids);
+        $screen = array_filter($works, fn (CatalogWork $work): bool => CatalogId::isScreen($work->kind));
 
         if ($screen !== []) {
             return $screen;

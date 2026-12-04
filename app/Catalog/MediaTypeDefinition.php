@@ -60,11 +60,11 @@ final readonly class MediaTypeDefinition
     }
 
     /**
-     * The catalogue whose id a title of this type is named by, its ref: its
+     * The catalog whose id a title of this type is named by, its ref: its
      * provider's, for a type at the top of a hierarchy. A part below one (a
      * season, an episode) is numbered inside its root and is named by none.
      */
-    public function ownCatalogue(): ?string
+    public function ownCatalog(): ?string
     {
         return $this->isRoot() ? $this->provider : null;
     }

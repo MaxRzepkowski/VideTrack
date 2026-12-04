@@ -187,7 +187,7 @@ final readonly class TmdbEpisodes
                     (array) ($show->extra['screenedTheatrically'] ?? []),
                     true,
                 ),
-                // The episode's own ids, which the other catalogues number episodes by.
+                // The episode's own ids, which the other catalogs number episodes by.
                 'imdbId' => $externalIds['imdb'],
                 'tvdbId' => $externalIds['tvdb'],
                 'prev' => $this->episodeNeighbour($showRef, $seasonNumber, $siblings, $index, -1, $show, $locale),

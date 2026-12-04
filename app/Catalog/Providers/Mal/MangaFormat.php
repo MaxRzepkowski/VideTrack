@@ -5,7 +5,7 @@ namespace App\Catalog\Providers\Mal;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * The formats MAL mixes in one catalogue, as its `media_type` names them; the
+ * The formats MAL mixes in one catalog, as its `media_type` names them; the
  * format chip tells them apart. Prose (novels) is not among them.
  */
 #[TypeScript]

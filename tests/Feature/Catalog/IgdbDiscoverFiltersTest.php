@@ -116,7 +116,7 @@ test('platforms are fetched in one alphabetical page', function () {
 
     app(IgdbProvider::class)->discoverFilters('game', 'en', 'US');
 
-    // 500 is Apicalypse's ceiling and more than the whole catalogue, so the
+    // 500 is Apicalypse's ceiling and more than the whole catalog, so the
     // sidebar never shows a truncated platform list.
     expect(igdbSentBody('/platforms'))->toBe('fields name; sort name asc; limit 500;');
 });

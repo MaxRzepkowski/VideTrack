@@ -67,7 +67,7 @@ test('search answers a few compact cards: no pictures, nothing empty', function 
         ->and($card)->not->toHaveKey('state');
 });
 
-test('search finds people too, in their own catalogue', function () {
+test('search finds people too, in their own catalog', function () {
     Http::fake(['*/search/person*' => Http::response(['page' => 1, 'total_pages' => 1, 'results' => [
         ['id' => 6384, 'name' => 'Keanu Reeves', 'profile_path' => '/keanu.jpg', 'known_for_department' => 'Acting'],
     ]])]);
@@ -78,11 +78,11 @@ test('search finds people too, in their own catalogue', function () {
         ->assertJsonPath('result.structuredContent.data.0.ref', '6384');
 });
 
-test('search says the catalogue could not answer instead of finding nothing', function () {
+test('search says the catalog could not answer instead of finding nothing', function () {
     Http::fake(['*/search/multi*' => Http::response([], 503)]);
     apiUser(['read']);
 
-    expect(mcpRefusal(mcpTool('search', ['query' => 'matrix'])))->toBe(__('mcp.the_catalogue_could_not_answer'));
+    expect(mcpRefusal(mcpTool('search', ['query' => 'matrix'])))->toBe(__('mcp.the_catalog_could_not_answer'));
 });
 
 test('many titles are checked in one call, by name and year', function () {
@@ -104,7 +104,7 @@ test('many titles are checked in one call, by name and year', function () {
         ->and($checked[1])->not->toHaveKey('media');
 });
 
-test('titles are found by their ids at other catalogues, each with every id it goes by', function () {
+test('titles are found by their ids at other catalogs, each with every id it goes by', function () {
     Http::fake([
         '*/find/tt0133093?*' => Http::response(['movie_results' => [['id' => 603]]]),
         '*/find/tt0000001?*' => Http::response(['movie_results' => []]),

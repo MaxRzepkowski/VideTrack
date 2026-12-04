@@ -5,7 +5,7 @@ namespace App\Catalog;
 use App\Catalog\Data\MediaSummary;
 
 /**
- * When two catalogue records name the same title or the same author. One
+ * When two catalog records name the same title or the same author. One
  * rule for every caller that places something by name — the import's title
  * matcher, the "based on the book" section — so a fix to it fixes both.
  */

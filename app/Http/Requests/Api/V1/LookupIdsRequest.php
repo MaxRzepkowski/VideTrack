@@ -12,10 +12,10 @@ use App\Support\Payload;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Titles by their ids in a catalogue, each with its media type. */
+/** Titles by their ids in a catalog, each with its media type. */
 class LookupIdsRequest extends FormRequest
 {
-    /** Ids in one call: each may be a question to its catalogue. */
+    /** Ids in one call: each may be a question to its catalog. */
     public const MAX_IDS = 25;
 
     /**
@@ -34,7 +34,7 @@ class LookupIdsRequest extends FormRequest
     }
 
     /**
-     * The catalogues an id may come from: the other catalogues we translate
+     * The catalogs an id may come from: the other catalogs we translate
      * from, and our own, whose id is the title's ref.
      *
      * @return list<string>
@@ -43,7 +43,7 @@ class LookupIdsRequest extends FormRequest
     {
         return array_values(array_unique([
             ...array_map(fn (ExternalIdSource $source): string => $source->value, ExternalIdSource::cases()),
-            ...$types->ownCatalogues(),
+            ...$types->ownCatalogs(),
         ]));
     }
 

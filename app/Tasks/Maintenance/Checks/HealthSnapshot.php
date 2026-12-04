@@ -18,7 +18,7 @@ use App\Tasks\Maintenance\MaintenanceWindow;
 /**
  * The instance's size, read each night after the clean-ups: what its data and
  * its storage take up, the room left beside them and how many titles, people
- * and companies the catalogue holds. The weekly report compares each with a week before; the database
+ * and companies the catalog holds. The weekly report compares each with a week before; the database
  * file's own size is measured by its weekly upkeep, which reads it anyway.
  */
 final readonly class HealthSnapshot implements MaintenanceCheck

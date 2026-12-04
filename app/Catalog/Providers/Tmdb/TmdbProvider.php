@@ -151,7 +151,7 @@ class TmdbProvider implements MetadataProvider, SupportsChangeFeed, SupportsChar
     }
 
     /**
-     * `find/` is TMDB's index of the other catalogues' ids. It splits hits
+     * `find/` is TMDB's index of the other catalogs' ids. It splits hits
      * by kind, so the type picks the bucket to read — one id never lands in
      * two of them. An id TMDB does not carry answers 200 with every bucket
      * empty; only a real outage raises, so the caller can treat null as

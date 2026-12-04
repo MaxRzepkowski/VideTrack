@@ -162,7 +162,7 @@ trait ReadsPlaybackPayloads
 
     /**
      * Provider ids gathered from several places at once, first answer per
-     * catalogue winning.
+     * catalog winning.
      *
      * Not `field()`, which stops at the first place that holds anything: a
      * template renders absent ids as a dictionary of empty strings, and that
@@ -176,8 +176,8 @@ trait ReadsPlaybackPayloads
         $ids = [];
 
         foreach ($sources as $source) {
-            foreach ($this->providerIds($source) as $catalogue => $id) {
-                $ids[$catalogue] ??= $id;
+            foreach ($this->providerIds($source) as $catalog => $id) {
+                $ids[$catalog] ??= $id;
             }
         }
 

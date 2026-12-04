@@ -1,4 +1,4 @@
-import CompanyCatalogue from '@/components/creators/CompanyCatalogue.vue';
+import CompanyCatalog from '@/components/creators/CompanyCatalog.vue';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { nth } from '@/test/lists';
 import type { CompanyCredit, CompanyDetails } from '@/types/media';
@@ -27,8 +27,8 @@ function company(credits: CompanyCredit[]): CompanyDetails {
     };
 }
 
-function catalogue(kind: 'company' | 'network', credits: CompanyCredit[]) {
-    return mount(CompanyCatalogue, {
+function catalog(kind: 'company' | 'network', credits: CompanyCredit[]) {
+    return mount(CompanyCatalog, {
         props: { provider: 'tmdb', kind, company: company(credits) },
         global: { stubs: { MediaCard } },
     });
@@ -36,9 +36,9 @@ function catalogue(kind: 'company' | 'network', credits: CompanyCredit[]) {
 
 beforeEach(() => useMediaTypes());
 
-describe('CompanyCatalogue', () => {
+describe('CompanyCatalog', () => {
     it("shows a game company's titles one role and one type at a time, developed games first, best rated first", async () => {
-        const wrapper = catalogue('company', [
+        const wrapper = catalog('company', [
             credit('Good', 'developer', 'game', 6),
             credit('Best', 'developer', 'game', 9),
             credit('Sold', 'publisher', 'game'),
@@ -72,7 +72,7 @@ describe('CompanyCatalogue', () => {
     });
 
     it("gives a network's single shelf of shows no heading of its own and no type picker", () => {
-        const wrapper = catalogue('network', [credit('Show A', 'network', 'show'), credit('Show B', 'network', 'show', 9)]);
+        const wrapper = catalog('network', [credit('Show A', 'network', 'show'), credit('Show B', 'network', 'show', 9)]);
 
         expect(wrapper.find('h2').text()).toBe('Shows');
         // The sort control alone: one role and one type have nothing to pick between.
@@ -86,7 +86,7 @@ describe('CompanyCatalogue', () => {
             role: 'studio',
             category: 'movie',
         });
-        const wrapper = catalogue('company', [dated('Old', '1999-01-01', 9), dated('Later', '2030-01-01', null), dated('Soon', '2027-01-01', null)]);
+        const wrapper = catalog('company', [dated('Old', '1999-01-01', 9), dated('Later', '2030-01-01', null), dated('Soon', '2027-01-01', null)]);
         const cards = () => wrapper.findAll('.card').map((card) => card.text());
 
         expect(cards()).toEqual(['Soon', 'Later', 'Old']);
@@ -100,7 +100,7 @@ describe('CompanyCatalogue', () => {
 
     it('switches the type shelved and folds a long shelf behind its toggle', async () => {
         const many = Array.from({ length: 20 }, (_, n) => credit(`G${n}`, 'developer', 'game', n));
-        const wrapper = catalogue('company', [...many, credit('Add-on', 'developer', 'dlc')]);
+        const wrapper = catalog('company', [...many, credit('Add-on', 'developer', 'dlc')]);
 
         expect(wrapper.findAll('.card').length).toBeLessThan(20);
 

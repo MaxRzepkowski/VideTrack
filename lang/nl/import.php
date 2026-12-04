@@ -340,7 +340,7 @@ return [
     'beaten_completed_or_mastered' => 'Uitgespeeld, voltooid of gemasterd',
     'retroachievements_did_not_accept_this_key' => 'RetroAchievements accepteerde deze web-API-sleutel niet.',
     'retroachievements_does_not_take_this_username' => 'RetroAchievements accepteert deze gebruikersnaam niet.',
-    'skip_retroachievements_not_in_a_catalogue' => ':label: een hack, een homebrewgame of een achievementsubset, die geen enkele gamecatalogus vermeldt.',
+    'skip_retroachievements_not_in_a_catalog' => ':label: een hack, een homebrewgame of een achievementsubset, die geen enkele gamecatalogus vermeldt.',
     'skip_retroachievements_no_title' => 'Een game van RetroAchievements zonder titel.',
     'the_connection_attempt_expired' => 'De koppelpoging is verlopen of al gebruikt. Koppel opnieuw.',
     'your_tmdb_watchlist_favorites_ratings_and_lists' => 'Je TMDB-watchlist, favorieten, beoordelingen van films, series en afleveringen, en je openbare lijsten.',

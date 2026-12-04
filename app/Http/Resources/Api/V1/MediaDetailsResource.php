@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
  * beyond the poster, videos, recommendations), with the user's state on the
  * position. Type-specific fields stay in `extra`, exactly as the provider
  * layer delivers them — the core does not know what a game's or a book's
- * extras mean. `ids` names the title in every catalogue known for it, its
+ * extras mean. `ids` names the title in every catalog known for it, its
  * own first.
  *
  * @mixin MediaDetails
@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 class MediaDetailsResource extends ApiResource
 {
     /**
-     * @param  array<string, string>  $ids  catalogue => id
+     * @param  array<string, string>  $ids  catalog => id
      * @param  TitleCredits|null  $credits  the head of its credits, where the reader asked for them
      */
     public function __construct(MediaDetails $details, private readonly UserMediaState $state, private readonly array $ids, private readonly ?TitleCredits $credits = null)

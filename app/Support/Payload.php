@@ -324,7 +324,7 @@ final class Payload
     }
 
     /**
-     * A bag of identifiers by catalogue (`{"imdb": "tt…", "tmdb": 603}`), each
+     * A bag of identifiers by catalog (`{"imdb": "tt…", "tmdb": 603}`), each
      * as a string; entries of another shape dropped.
      *
      * @return array<string, string>

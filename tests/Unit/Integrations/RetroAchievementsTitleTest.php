@@ -2,7 +2,7 @@
 
 use App\Integrations\RetroAchievements\RetroAchievementsTitle;
 
-test('a title reads back into the name a catalogue knows', function (string $title, ?string $searchable) {
+test('a title reads back into the name a catalog knows', function (string $title, ?string $searchable) {
     expect(RetroAchievementsTitle::searchable($title))->toBe($searchable);
 })->with([
     'plain' => ['Super Mario Bros.', 'Super Mario Bros.'],

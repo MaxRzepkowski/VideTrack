@@ -135,7 +135,7 @@ test("a game company's follower gets the games of the role they chose", function
         }
 
         if (str_ends_with($url, '/multiquery') && str_contains($body, 'involved_companies.company = 70')) {
-            // The upcoming front lists both games; the rated back catalogue nothing.
+            // The upcoming front lists both games; the rated back catalog nothing.
             return Http::response(igdbCompanyPage(jsonFixture('igdb/company'), upcoming: array_map(fn (array $game): array => [
                 'id' => $game[0], 'name' => "Game {$game[0]}", 'first_release_date' => $soon, 'game_type' => 0,
                 'involved_companies' => [['company' => 70, 'developer' => $game['developer'], 'publisher' => $game['publisher']]],

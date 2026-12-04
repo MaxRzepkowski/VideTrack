@@ -34,7 +34,7 @@ use App\Support\Payload;
  *    by-name `genre` parameter is redirected into it, so such links land on
  *    the canonical address;
  *  - people: `type=person` is a paginated grid of the people-capable
- *    provider's popular catalogue, with no sections, genres or filters.
+ *    provider's popular catalog, with no sections, genres or filters.
  *
  * Each type is served by exactly one provider, so a page only ever calls
  * that provider — a rate-limited module is never touched while browsing
@@ -93,7 +93,7 @@ final readonly class BuildDiscoverPage
 
             if ($active !== []) {
                 // A URL naming a service whose dictionary is down must not
-                // quietly answer with the wider catalogue — say it failed.
+                // quietly answer with the wider catalog — say it failed.
                 if ($this->dictionaryMissing($filters, $active)) {
                     $calls->markFailed();
                 } else {
@@ -294,7 +294,7 @@ final readonly class BuildDiscoverPage
     /**
      * Is any active filter one whose dictionary failed to load? Such a value
      * cannot be honoured, and honouring the rest would answer a request for
-     * "on Netflix" with the whole catalogue.
+     * "on Netflix" with the whole catalog.
      *
      * @param  list<DiscoverFilter>  $filters
      * @param  array<string, mixed>  $active

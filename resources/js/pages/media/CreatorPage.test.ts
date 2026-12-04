@@ -1,5 +1,5 @@
 import ClampedText from '@/components/ClampedText.vue';
-import CompanyCatalogue from '@/components/creators/CompanyCatalogue.vue';
+import CompanyCatalog from '@/components/creators/CompanyCatalog.vue';
 import CreatorActions from '@/components/creators/CreatorActions.vue';
 import PersonWork from '@/components/creators/PersonWork.vue';
 import DetailsModal from '@/components/media/DetailsModal.vue';
@@ -117,7 +117,7 @@ describe('CreatorPage', () => {
         expect(wrapper.text()).toContain('Keanu Reeves');
         expect(wrapper.text()).toContain('(62)');
         expect(wrapper.findComponent(PersonWork).exists()).toBe(true);
-        expect(wrapper.findComponent(CompanyCatalogue).exists()).toBe(false);
+        expect(wrapper.findComponent(CompanyCatalog).exists()).toBe(false);
         expect(wrapper.findComponent(DetailsModal).props('rows')).toEqual([
             { label: 'Also known as', value: 'K. Reeves' },
             { label: 'Place of birth', value: 'Beirut, Lebanon' },
@@ -125,10 +125,10 @@ describe('CreatorPage', () => {
         ]);
     });
 
-    it("shows a network's country and its catalogue, its actions placed for each width of the layout", () => {
+    it("shows a network's country and its catalog, its actions placed for each width of the layout", () => {
         const wrapper = render({ kind: 'network', creator: hbo });
 
-        expect(wrapper.findComponent(CompanyCatalogue).props()).toMatchObject({ provider: 'tmdb', kind: 'network', company: hbo });
+        expect(wrapper.findComponent(CompanyCatalog).props()).toMatchObject({ provider: 'tmdb', kind: 'network', company: hbo });
         expect(wrapper.findComponent(PersonWork).exists()).toBe(false);
         expect(wrapper.findComponent(DetailsModal).props('refresh')).toEqual({ url: '/network.refresh/tmdb/49' });
 

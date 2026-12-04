@@ -181,7 +181,7 @@ test('a filter whose dictionary is down empties the grid instead of widening it'
             ->where('filteredItems', [])
             ->where('failed', true));
 
-    // A URL that names one service must never be answered with the catalogue.
+    // A URL that names one service must never be answered with the catalog.
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/discover/'));
 });
 

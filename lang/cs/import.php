@@ -340,7 +340,7 @@ return [
     'beaten_completed_or_mastered' => 'Dohrané, dokončené nebo zvládnuté na 100 %',
     'retroachievements_did_not_accept_this_key' => 'RetroAchievements tento klíč Web API nepřijal.',
     'retroachievements_does_not_take_this_username' => 'RetroAchievements toto uživatelské jméno nepřijímá.',
-    'skip_retroachievements_not_in_a_catalogue' => ':label: hack, homebrew hra nebo sada achievementů, kterou žádný herní katalog nevede.',
+    'skip_retroachievements_not_in_a_catalog' => ':label: hack, homebrew hra nebo sada achievementů, kterou žádný herní katalog nevede.',
     'skip_retroachievements_no_title' => 'Hra z RetroAchievements bez názvu.',
     'the_connection_attempt_expired' => 'Pokus o propojení vypršel nebo už byl použit. Propoj znovu.',
     'your_tmdb_watchlist_favorites_ratings_and_lists' => 'Tvůj watchlist na TMDB, oblíbené, hodnocení filmů, seriálů a epizod a tvoje veřejné seznamy.',

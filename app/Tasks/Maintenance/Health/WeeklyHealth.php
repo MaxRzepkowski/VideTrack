@@ -15,7 +15,7 @@ use LogicException;
 
 /**
  * What changed on the instance since a week before, for its admin: the
- * database and the disk, the catalogue, the tasks and the clean-ups. A level
+ * database and the disk, the catalog, the tasks and the clean-ups. A level
  * is compared with its reading a week earlier, a flow is added up over the
  * week and compared with the week before ({@see MetricReading}). A part with
  * nothing measured yet is left out. The page writes the numbers.
@@ -115,7 +115,7 @@ final readonly class WeeklyHealth
 
     /**
      * The runs that failed this week against the week before, and how long
-     * the latest nightly refresh of the catalogue took against one a week
+     * the latest nightly refresh of the catalog took against one a week
      * earlier: read from the task history, which keeps longer than that.
      *
      * @return list<HealthRow>
@@ -154,7 +154,7 @@ final readonly class WeeklyHealth
             ->count();
     }
 
-    /** The latest finished nightly refresh of the catalogue queued by `$by`. */
+    /** The latest finished nightly refresh of the catalog queued by `$by`. */
     private function refreshRun(CarbonInterface $by): ?TaskRun
     {
         return TaskRun::query()

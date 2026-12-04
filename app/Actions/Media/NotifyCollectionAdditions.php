@@ -25,7 +25,7 @@ use App\Tracking\UpcomingTitleWindow;
  * the release itself is covered for anyone whose countdowns the part enters.
  * Only a part still to come is news, by the window a followed creator's
  * titles answer to: one filed under the saga long after it came out is the
- * provider tidying its catalogue, and one without a date yet is news once
+ * provider tidying its catalog, and one without a date yet is news once
  * it gets one, as the new date of a part the saga's bell follows.
  */
 final readonly class NotifyCollectionAdditions

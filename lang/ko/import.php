@@ -340,7 +340,7 @@ return [
     'beaten_completed_or_mastered' => '클리어, 완료 또는 마스터',
     'retroachievements_did_not_accept_this_key' => 'RetroAchievements가 이 웹 API 키를 받아들이지 않았어요.',
     'retroachievements_does_not_take_this_username' => 'RetroAchievements에서 이 사용자 이름을 받아들이지 않아요.',
-    'skip_retroachievements_not_in_a_catalogue' => ':label: 어느 게임 카탈로그에도 없는 핵, 홈브루 게임 또는 업적 서브셋이에요.',
+    'skip_retroachievements_not_in_a_catalog' => ':label: 어느 게임 카탈로그에도 없는 핵, 홈브루 게임 또는 업적 서브셋이에요.',
     'skip_retroachievements_no_title' => '제목이 없는 RetroAchievements 게임이에요.',
     'the_connection_attempt_expired' => '연결 시도가 만료됐거나 이미 사용됐어요. 다시 연결하세요.',
     'your_tmdb_watchlist_favorites_ratings_and_lists' => 'TMDB 워치리스트, 즐겨찾기, 영화와 시리즈와 에피소드 평점, 공개 목록을 가져와요.',

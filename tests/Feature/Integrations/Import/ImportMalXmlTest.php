@@ -41,7 +41,7 @@ test('an anime list export ticks watched seasons and places films through the an
     seedAnimeIdMap();
     Http::fake(tmdbAnimeFakes());
 
-    ['show' => $show, 'film' => $film] = animeCatalogue();
+    ['show' => $show, 'film' => $film] = animeCatalog();
     $user = User::factory()->create();
 
     $taskRun = runImportFile($user, MalXmlSource::CODE, putMalExport(malFixture('animelist.xml')));
@@ -128,7 +128,7 @@ test('a day known only in part lands on its first day', function () {
     seedAnimeIdMap();
     Http::fake(tmdbAnimeFakes());
 
-    ['film' => $film] = animeCatalogue();
+    ['film' => $film] = animeCatalog();
     $user = User::factory()->create();
     $entry = fn (int $id, string $status, int $watched, string $start, string $finish) => "<anime><series_animedb_id>{$id}</series_animedb_id>"
         ."<my_watched_episodes>{$watched}</my_watched_episodes><my_start_date>{$start}</my_start_date>"

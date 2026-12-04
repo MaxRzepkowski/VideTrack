@@ -7,8 +7,8 @@ use App\Support\ExternalServiceException;
 
 /**
  * The other way round from TitleItems: what Wikidata items are called in a
- * catalogue we read. A client may name a game, a manga or a book by its
- * Wikidata item, and the catalogue serving it is not asked about Wikidata.
+ * catalog we read. A client may name a game, a manga or a book by its
+ * Wikidata item, and the catalog serving it is not asked about Wikidata.
  */
 final readonly class ItemIds
 {
@@ -18,16 +18,16 @@ final readonly class ItemIds
     public function __construct(private WikidataClient $wikidata) {}
 
     /**
-     * The first of the catalogues in which Wikidata keeps the ids of works of
+     * The first of the catalogs in which Wikidata keeps the ids of works of
      * this kind; null when it keeps none of them.
      *
-     * @param  list<string>  $catalogues
+     * @param  list<string>  $catalogs
      */
-    public function catalogueFor(MediaKind $kind, array $catalogues): ?string
+    public function catalogFor(MediaKind $kind, array $catalogs): ?string
     {
-        foreach ($catalogues as $catalogue) {
-            if (CatalogueId::finding($kind, $catalogue) !== null) {
-                return $catalogue;
+        foreach ($catalogs as $catalog) {
+            if (CatalogId::finding($kind, $catalog) !== null) {
+                return $catalog;
             }
         }
 
@@ -35,17 +35,17 @@ final readonly class ItemIds
     }
 
     /**
-     * Each item's id in the catalogue, all items in one question. An item
+     * Each item's id in the catalog, all items in one question. An item
      * Wikidata keeps no such id of, or that is no item, is left out.
      *
      * @param  list<string>  $items  Wikidata item ids (Q…)
-     * @return array<string, string> item => id in the catalogue
+     * @return array<string, string> item => id in the catalog
      *
      * @throws ExternalServiceException
      */
-    public function in(MediaKind $kind, string $catalogue, array $items): array
+    public function in(MediaKind $kind, string $catalog, array $items): array
     {
-        $id = CatalogueId::finding($kind, $catalogue);
+        $id = CatalogId::finding($kind, $catalog);
         $items = array_values(array_unique(array_filter($items, WikidataClient::isItem(...))));
 
         if ($id === null || $items === []) {
@@ -53,7 +53,7 @@ final readonly class ItemIds
         }
 
         $subjects = implode(' ', array_map(fn (string $item): string => "wd:{$item}", $items));
-        $patterns = CatalogueId::patterns('item', [$id]);
+        $patterns = CatalogId::patterns('item', [$id]);
         $rows = self::MAX_ROWS;
         $sparql = <<<SPARQL
             SELECT ?item ?{$id->value} WHERE {

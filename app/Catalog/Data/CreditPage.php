@@ -6,7 +6,7 @@ use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * One chunk of a creator's catalogue, plus whether the provider still holds
+ * One chunk of a creator's catalog, plus whether the provider still holds
  * more behind it.
  *
  * Company and network pages stream: a studio like Warner Bros has thousands of

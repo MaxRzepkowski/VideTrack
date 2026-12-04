@@ -12,7 +12,7 @@ use App\Integrations\Import\TitleMatcher;
 /**
  * Many titles by name at once, placed by the rule the imports place titles
  * by: the very title (or one of its other names), a year either way. One
- * catalogue that cannot answer leaves its titles unknown, not the others.
+ * catalog that cannot answer leaves its titles unknown, not the others.
  */
 final readonly class ResolveTitlesByName
 {

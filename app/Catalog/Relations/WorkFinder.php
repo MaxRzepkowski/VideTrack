@@ -17,7 +17,7 @@ use App\Models\MediaItem;
 use App\Support\ExternalServiceException;
 
 /**
- * Finds a work an outside source names in our catalogue, as a card.
+ * Finds a work an outside source names in our catalog, as a card.
  */
 final readonly class WorkFinder
 {
@@ -32,9 +32,9 @@ final readonly class WorkFinder
     ) {}
 
     /**
-     * Each work in our catalogue: from the library when it is stored, else
+     * Each work in our catalog: from the library when it is stored, else
      * from its provider; a book known by no id, by its title and authors.
-     * Nothing for a work the catalogue lacks, one gone from its provider,
+     * Nothing for a work the catalog lacks, one gone from its provider,
      * and adult material. The stored ones are looked up together, a query per
      * media type, however many works are asked about. So are the foreign ids
      * and the cards of works not stored, where their provider answers about

@@ -22,10 +22,10 @@ test("a comic is named by its Comic Vine volume, not by another of the site's nu
     expect(app(ItemIds::class)->in(MediaKind::Comic, 'comicvine', ['Q1', 'Q2']))->toBe(['Q2' => '18166']);
 });
 
-test('a kind Wikidata keeps no id of in the catalogue asks nothing', function () {
+test('a kind Wikidata keeps no id of in the catalog asks nothing', function () {
     Http::fake();
 
     expect(app(ItemIds::class)->in(MediaKind::Episode, 'tmdb', ['Q1']))->toBe([])
-        ->and(app(ItemIds::class)->catalogueFor(MediaKind::Book, ['hardcover', 'goodreads']))->toBe('goodreads');
+        ->and(app(ItemIds::class)->catalogFor(MediaKind::Book, ['hardcover', 'goodreads']))->toBe('goodreads');
     Http::assertNothingSent();
 });

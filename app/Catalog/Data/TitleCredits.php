@@ -5,7 +5,7 @@ namespace App\Catalog\Data;
 use App\Catalog\Department;
 
 /**
- * Who is in a title and who made it, as its catalogue credits them: the
+ * Who is in a title and who made it, as its catalog credits them: the
  * whole of both, or its head — the top of the billing and the crew that made
  * it — which is what the library keeps of a title and a reader asks first.
  */

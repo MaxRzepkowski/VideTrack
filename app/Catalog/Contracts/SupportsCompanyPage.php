@@ -15,9 +15,9 @@ interface SupportsCompanyPage
     public function company(string $ref, string $locale, MatureContent $mature): CompanyDetails;
 
     /**
-     * One chunk of the company's catalogue, 1-based. Page 1 is what
+     * One chunk of the company's catalog, 1-based. Page 1 is what
      * {@see self::company()} already carries, so the page only asks for 2 and
-     * up — a studio's catalogue runs to thousands of titles and no provider
+     * up — a studio's catalog runs to thousands of titles and no provider
      * hands them over in one answer.
      */
     public function companyCredits(string $ref, string $locale, MatureContent $mature, int $page): CreditPage;

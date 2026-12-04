@@ -9,12 +9,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 
 /*
- * Titles named by their ids in other catalogues: each found here with its
+ * Titles named by their ids in other catalogs: each found here with its
  * card, the caller's state and every id it goes by.
  */
 
 /**
- * The book catalogue maps the Goodreads id to The Hobbit, whose own edition's Goodreads id is the
+ * The book catalog maps the Goodreads id to The Hobbit, whose own edition's Goodreads id is the
  * fixture's; Wikidata, where asked, names items by Goodreads ids.
  *
  * @param  array<string, string>  $wikidata  item => Goodreads id
@@ -55,7 +55,7 @@ test('an IMDb id finds the film, with its state and all its ids', function () {
         ->assertJsonPath('data.0.unavailable', false);
 });
 
-test("a film's Wikidata item is asked about at the film catalogue, not at Wikidata", function () {
+test("a film's Wikidata item is asked about at the film catalog, not at Wikidata", function () {
     Http::fake([
         '*/find/Q83495?*external_source=wikidata_id*' => Http::response(['movie_results' => [['id' => 603]]]),
         '*/movie/603*' => Http::response(jsonFixture('tmdb/movie')),
@@ -68,7 +68,7 @@ test("a film's Wikidata item is asked about at the film catalogue, not at Wikida
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'wikidata.org'));
 });
 
-test("a catalogue's own id is the ref: nothing is translated", function () {
+test("a catalog's own id is the ref: nothing is translated", function () {
     Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie')), ...providerDictionaryFakes()]);
     apiUser(['read']);
 
@@ -116,7 +116,7 @@ test("games' Wikidata items are asked about together, once, and remembered", fun
     ])
         ->assertOk()
         ->assertJsonPath('data.0.media.ref', '7346')
-        // The game's catalogue keeps no Wikidata item; the one asked for names it all the same.
+        // The game's catalog keeps no Wikidata item; the one asked for names it all the same.
         ->assertJsonPath('data.0.ids', ['igdb' => '7346', 'wikidata' => 'Q20077375'])
         ->assertJsonPath('data.1.media', null)
         ->assertJsonPath('data.1.ids', []);
@@ -125,7 +125,7 @@ test("games' Wikidata items are asked about together, once, and remembered", fun
         ->and(ExternalIdMapping::query()->where('external_ref', 'Q20077375')->value('provider_ref'))->toBe('7346');
 });
 
-test("a book's Wikidata item leads through its Goodreads id to the book catalogue", function () {
+test("a book's Wikidata item leads through its Goodreads id to the book catalog", function () {
     enableBooksModule();
     fakeBookByGoodreads('3686567', wikidata: ['Q74287' => '3686567']);
     apiUser(['read']);
@@ -137,7 +137,7 @@ test("a book's Wikidata item leads through its Goodreads id to the book catalogu
         ->assertJsonPath('data.0.ids.wikidata', 'Q74287');
 });
 
-test("an id of a source the title's catalogue keeps its own of leaves the catalogue's in place", function () {
+test("an id of a source the title's catalog keeps its own of leaves the catalog's in place", function () {
     enableBooksModule();
     fakeBookByGoodreads('5907');
     apiUser(['read']);
@@ -149,7 +149,7 @@ test("an id of a source the title's catalogue keeps its own of leaves the catalo
         ->assertJsonPath('data.0.ids.goodreads', '3686567');
 });
 
-test('an id nobody knows is found nowhere; a catalogue that cannot be asked says so', function () {
+test('an id nobody knows is found nowhere; a catalog that cannot be asked says so', function () {
     Http::fake([
         '*/find/tt0000001?*' => Http::response(['movie_results' => []]),
         '*/find/tt0000002?*' => Http::response([], 500),
@@ -174,7 +174,7 @@ test('what cannot be looked up by an id is refused before anything is asked', fu
 
     Http::assertNothingSent();
 })->with([
-    'a catalogue nobody reads' => [[['source' => 'letterboxd', 'id' => 'the-matrix', 'type' => 'movie']], 'ids.0.source'],
+    'a catalog nobody reads' => [[['source' => 'letterboxd', 'id' => 'the-matrix', 'type' => 'movie']], 'ids.0.source'],
     'a season, numbered inside its show' => [[['source' => 'imdb', 'id' => 'tt0944947', 'type' => 'season']], 'ids.0.type'],
     'more than one call takes' => [array_fill(0, LookupIdsRequest::MAX_IDS + 1, ['source' => 'imdb', 'id' => 'tt0133093', 'type' => 'movie']), 'ids'],
 ]);

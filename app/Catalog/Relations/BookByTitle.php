@@ -13,7 +13,7 @@ use App\Support\ExternalServiceException;
 
 /**
  * Finds a book an outside source names by its title and authors alone, for a
- * work it knows by no id our book catalogue reads. The authors are the
+ * work it knows by no id our book catalog reads. The authors are the
  * check: a book of the same title by someone else is no match, a work whose
  * authors are not known needs the very title, and a title too common to
  * confirm is dropped rather than shown wrong.
@@ -28,7 +28,7 @@ final readonly class BookByTitle
     /**
      * @param  list<string>  $authors  as the source names them; may be none
      *
-     * @throws ExternalServiceException the book catalogue did not answer
+     * @throws ExternalServiceException the book catalog did not answer
      */
     public function find(string $title, array $authors, string $locale): ?MediaSummary
     {

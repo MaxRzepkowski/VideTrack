@@ -20,9 +20,9 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /**
- * GET /api/v1/search, asked by what is wanted rather than by catalogue: the
+ * GET /api/v1/search, asked by what is wanted rather than by catalog: the
  * assistant names a media type (or person, company, collection) and the
- * scope that serves it is found here. A catalogue answers several types at
+ * scope that serves it is found here. A catalog answers several types at
  * once, so the results are cut to the type and to a few.
  */
 #[Name('search')]

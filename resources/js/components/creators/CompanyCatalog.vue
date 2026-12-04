@@ -10,7 +10,7 @@ import { todayDateKey } from '@/lib/format';
 import { kindPlural } from '@/lib/mediaTypes';
 import { byRating, byRelease, byTitle } from '@/lib/titleSort';
 import { SELECT_CLASS } from '@/lib/ui';
-import type { CatalogueShelf, CreatorKind } from '@/types/generated';
+import type { CatalogShelf, CreatorKind } from '@/types/generated';
 import type { CompanyCredit, CompanyDetails, CompanyRole } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
@@ -24,7 +24,7 @@ const props = defineProps<{
 
 type Media = CompanyCredit['media'];
 
-// The provider hands out its catalogue in chunks (Netflix alone carries
+// The provider hands out its catalog in chunks (Netflix alone carries
 // thousands of shows): the page opens on the first one and pulls the rest on
 // demand, so every shelf below reads `credits`, not the prop.
 const {
@@ -58,9 +58,9 @@ const roles = computed(() => ROLE_ORDER.filter((r) => credits.value.some((cr) =>
 const selectedRole = ref<CompanyRole | null>(null);
 const currentRole = computed(() => roles.value.find((role) => role === selectedRole.value) ?? roles.value[0] ?? null);
 
-const CATEGORY_ORDER: CatalogueShelf[] = ['game', 'dlc', 'other', 'movie', 'show'];
+const CATEGORY_ORDER: CatalogShelf[] = ['game', 'dlc', 'other', 'movie', 'show'];
 // A shelf named after a media type reads as that type does everywhere else.
-function shelfLabel(shelf: CatalogueShelf): string {
+function shelfLabel(shelf: CatalogShelf): string {
     switch (shelf) {
         case 'dlc':
             return trans('media.dlcs');
@@ -74,7 +74,7 @@ function shelfLabel(shelf: CatalogueShelf): string {
 // The types the active role has: the choice holds while the role has that
 // type, else the first type does.
 const categories = computed(() => CATEGORY_ORDER.filter((c) => credits.value.some((cr) => cr.role === currentRole.value && cr.category === c)));
-const selectedCategory = ref<CatalogueShelf | null>(null);
+const selectedCategory = ref<CatalogShelf | null>(null);
 const currentCategory = computed(() => categories.value.find((category) => category === selectedCategory.value) ?? categories.value[0] ?? 'game');
 
 const shelf = computed(() => credits.value.filter((c) => c.role === currentRole.value && c.category === currentCategory.value).map((c) => c.media));
@@ -109,7 +109,7 @@ function sortGames(games: Media[]): Media[] {
             default:
                 // Unreleased games carry no rating; rather than sink them below
                 // the fold they lead as the company's "coming next", soonest
-                // first — then the released catalogue by rating (the person
+                // first — then the released catalog by rating (the person
                 // page surfaces anticipated upcoming credits the same way).
                 if (isUpcoming(a) !== isUpcoming(b)) {
                     return isUpcoming(a) ? -1 : 1;
@@ -152,7 +152,7 @@ const hidden = computed(() => Math.max(0, shelf.value.length - GAMES_LIMIT.value
 </script>
 
 <template>
-    <!-- The catalogue: a role and a type filter where there is a choice, one sort, one shelf. -->
+    <!-- The catalog: a role and a type filter where there is a choice, one sort, one shelf. -->
     <section v-if="credits.length">
         <SectionHeading :title="shelfLabel(currentCategory)">
             <div class="flex flex-wrap items-center gap-3">
@@ -170,7 +170,7 @@ const hidden = computed(() => Math.max(0, shelf.value.length - GAMES_LIMIT.value
                     :aria-label="trans('app.filter_by_type')"
                     :value="currentCategory"
                     :class="SELECT_CLASS"
-                    @change="selectedCategory = ($event.target as HTMLSelectElement).value as CatalogueShelf"
+                    @change="selectedCategory = ($event.target as HTMLSelectElement).value as CatalogShelf"
                 >
                     <option v-for="category in categories" :key="category" :value="category">{{ shelfLabel(category) }}</option>
                 </select>

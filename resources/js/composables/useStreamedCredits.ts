@@ -12,7 +12,7 @@ type Chunk = CreditPage & { userStates: UserStatesMap };
 const keyOf = (credit: CompanyCredit): string => `${credit.role}:${credit.category}:${credit.media.type}:${credit.media.ref}`;
 
 /**
- * A creator's catalogue, streamed. Providers pay out their catalogue in pages —
+ * A creator's catalog, streamed. Providers pay out their catalog in pages —
  * TMDB twenty titles at a time, and Warner Bros has over three thousand — so a
  * company or network page opens on the first chunk and pulls the next ones on
  * demand, appending instead of replacing.
@@ -20,7 +20,7 @@ const keyOf = (credit: CompanyCredit): string => `${credit.role}:${credit.catego
  * A plain fetch, never an Inertia visit: a visit would repaint the whole page
  * and throw away what is shown.
  *
- * @param identity  who the catalogue belongs to; changing it starts a new stream
+ * @param identity  who the catalog belongs to; changing it starts a new stream
  * @param first  the chunk that came with the page render
  * @param initialHasMore  whether the provider holds more behind it
  * @param url  the endpoint for chunk `page` (2 and up)
@@ -42,7 +42,7 @@ export function useStreamedCredits(
     const loading = ref(false);
 
     // Navigating from one company to another reuses the component; the new
-    // catalogue must not inherit the old one's chunks. Keyed on who the page
+    // catalog must not inherit the old one's chunks. Keyed on who the page
     // is about, not on the first chunk itself: every write on the page (a bell,
     // a rating) brings fresh props, and a fresh array would drop the stream.
     watch(identity, () => {
@@ -62,7 +62,7 @@ export function useStreamedCredits(
         loading.value = true;
 
         // A chunk that lands after the page moved on to another creator
-        // belongs to the catalogue that is gone.
+        // belongs to the catalog that is gone.
         const owner = identity();
 
         try {
@@ -88,7 +88,7 @@ export function useStreamedCredits(
             exhausted.value = !chunk.hasMore;
             nextPage.value += 1;
         } catch {
-            // The catalogue stops here rather than offering a button that fails
+            // The catalog stops here rather than offering a button that fails
             // again on every press.
             if (identity() === owner) {
                 exhausted.value = true;

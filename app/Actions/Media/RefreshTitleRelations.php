@@ -6,7 +6,7 @@ use App\Catalog\MediaKind;
 use App\Catalog\Relations\RelatedWork;
 use App\Catalog\Relations\RelationStore;
 use App\Catalog\Relations\WorkFinder;
-use App\Catalog\Wikidata\CatalogueId;
+use App\Catalog\Wikidata\CatalogId;
 use App\Catalog\Wikidata\RelatedWorks;
 use App\Catalog\Wikidata\TitleItems;
 use App\Models\MediaItem;
@@ -17,10 +17,10 @@ use Illuminate\Database\Eloquent\Collection;
  * Asks the outside source what a batch of stored titles is tied to: a film's
  * or a show's spin-offs, continuations and franchises, and any title's works
  * in other media (what it is based on, what was made of it, what shares its
- * source). Finds each tied work in our catalogue and keeps the ties as the
+ * source). Finds each tied work in our catalog and keeps the ties as the
  * source gave them: what of them a page shows is TieRules' to say, so the
  * rules can change without asking again. A work is left out when our
- * catalogue does not have it, its provider files it as adult material, or it
+ * catalog does not have it, its provider files it as adult material, or it
  * is of the title's own type across media (a remake, a port), which is no
  * other medium and would cost a lookup for every one. The franchises found
  * are listed by ListFranchiseTitles.
@@ -50,7 +50,7 @@ final readonly class RefreshTitleRelations
             foreach ($itemsOf[$title->id] ?? [] as $item) {
                 $titleOf[$item] = $title;
 
-                if (CatalogueId::isScreen(MediaKind::from($title->type))) {
+                if (CatalogId::isScreen(MediaKind::from($title->type))) {
                     $onScreen[] = $item;
                 }
             }

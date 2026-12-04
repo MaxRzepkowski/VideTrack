@@ -17,7 +17,7 @@ use Generator;
 
 /**
  * The films of a TV Time package. They live in the older tracking table
- * only, with no id of any catalogue: each is searched by the English title
+ * only, with no id of any catalog: each is searched by the English title
  * TV Time sorts it by and the year it was released. Their ratings name
  * them by TV Time's uuid alone, which that table spells out.
  */

@@ -125,7 +125,7 @@ function nuvioFakes(array $changes = [], array $history = [], int $cursor = 40, 
 }
 
 /** @return array{matrix: MediaItem, got: MediaItem} */
-function nuvioCatalogue(): array
+function nuvioCatalog(): array
 {
     return [
         'matrix' => MediaItem::factory()->movie()->create(['provider_ref' => '603']),
@@ -208,7 +208,7 @@ test('connecting keeps a session of its own, never the password, and starts from
 ]);
 
 test('a run from now reads the changes since connecting and keeps where it stopped', function () {
-    ['matrix' => $matrix, 'got' => $got] = nuvioCatalogue();
+    ['matrix' => $matrix, 'got' => $got] = nuvioCatalog();
     Http::fake(nuvioFakes(changes: [40 => [
         nuvioItem('tmdb:603', 'movie', title: 'The Matrix', event: 41),
         nuvioItem('tmdb:1399', 'series', 1, 1, 'Game of Thrones', event: 42),
@@ -263,7 +263,7 @@ test('a full page of changes asks for the next one', function () {
 });
 
 test('the whole history comes in page by page, then what changed while it was read', function () {
-    ['matrix' => $matrix, 'got' => $got] = nuvioCatalogue();
+    ['matrix' => $matrix, 'got' => $got] = nuvioCatalog();
     $fullPage = array_map(fn (int $n) => nuvioItem('tmdb:603', 'movie', at: '2026-01-01 20:00:00'), range(1, NuvioClient::HISTORY_PAGE));
     Http::fake(nuvioFakes(
         changes: [40 => [nuvioItem('tmdb:1399', 'series', 1, 2, event: 41)]],
@@ -287,7 +287,7 @@ test('the whole history comes in page by page, then what changed while it was re
 
 test('an anime add-on\'s title is placed through Kitsu and the anime id map, Kitsu asked once a title', function () {
     seedAnimeIdMap();
-    ['show' => $show] = animeCatalogue();
+    ['show' => $show] = animeCatalog();
     Http::fake([
         ...nuvioFakes(changes: [0 => [
             nuvioItem('kitsu:7442', 'series', 1, 1, 'Attack on Titan', event: 1),
@@ -407,7 +407,7 @@ test('an address that is not a Nuvio server is turned down', function (mixed $an
 ]);
 
 test('seeking past the end again and again is one viewing', function () {
-    ['matrix' => $matrix] = nuvioCatalogue();
+    ['matrix' => $matrix] = nuvioCatalog();
     // Nuvio records the viewing anew each time playback passes 90%.
     Http::fake(nuvioFakes(changes: [0 => [
         nuvioItem('tmdb:603', 'movie', at: '2026-11-28 15:56:12', event: 1),
@@ -422,7 +422,7 @@ test('seeking past the end again and again is one viewing', function () {
 });
 
 test('a film and an episode named by their IMDb ids are found through TMDB', function () {
-    ['matrix' => $matrix, 'got' => $got] = nuvioCatalogue();
+    ['matrix' => $matrix, 'got' => $got] = nuvioCatalog();
     Http::fake([
         ...nuvioFakes(changes: [0 => [
             nuvioItem('tt0133093', 'movie', title: 'The Matrix', event: 1),
@@ -442,7 +442,7 @@ test('a film and an episode named by their IMDb ids are found through TMDB', fun
 
 test('an anime film is placed by its own IMDb id; a Kitsu id with no title is reported', function () {
     seedAnimeIdMap();
-    ['film' => $film] = animeCatalogue();
+    ['film' => $film] = animeCatalog();
     $kitsu = config()->string('tracker.imports.kitsu_url');
     Http::fake([
         ...nuvioFakes(changes: [0 => [
@@ -523,7 +523,7 @@ test('a session on an own server is refreshed at the address it was approved at'
 
 test('a title Kitsu will not show is reported, and the rest of the feed still comes in', function () {
     seedAnimeIdMap();
-    ['matrix' => $matrix] = nuvioCatalogue();
+    ['matrix' => $matrix] = nuvioCatalog();
     Http::fake([
         ...nuvioFakes(changes: [0 => [
             nuvioItem('kitsu:13', 'series', 1, 1, 'Hidden', event: 1),
@@ -566,7 +566,7 @@ test('an entry of a kind the add-on made up is reported by its kind', function (
 });
 
 test('a playback stopped past this instance\'s threshold is a viewing even short of Nuvio\'s 90%, and one before it is not', function () {
-    ['matrix' => $matrix, 'got' => $got] = nuvioCatalogue();
+    ['matrix' => $matrix, 'got' => $got] = nuvioCatalog();
     Http::fake(nuvioFakes(progressChanges: [72 => [
         // Stopped in the credits: Nuvio never writes it to its history.
         nuvioProgress('tmdb:1399', 'series', 1, 1, completionPoint(), event: 73),
@@ -588,7 +588,7 @@ test('a playback stopped past this instance\'s threshold is a viewing even short
 });
 
 test('an episode stopped in its closing minutes is a viewing short of the threshold', function () {
-    ['got' => $got] = nuvioCatalogue();
+    ['got' => $got] = nuvioCatalog();
     $length = 1_798_176;
     $credits = config()->integer('tracker.scrobble.credits_minutes') * 60_000;
     Http::fake(nuvioFakes(progressChanges: [72 => [
@@ -605,7 +605,7 @@ test('an episode stopped in its closing minutes is a viewing short of the thresh
 });
 
 test('an episode stopped in its credits counts once the next one starts, the next one read in a later run', function () {
-    ['got' => $got] = nuvioCatalogue();
+    ['got' => $got] = nuvioCatalog();
     Http::fake(nuvioFakes(progressChanges: [
         72 => [
             // Short of the floor halfway in: no stop to count yet.
@@ -632,7 +632,7 @@ test('an episode stopped in its credits counts once the next one starts, the nex
 });
 
 test('a viewing Nuvio writes to its history and its progress alike is one viewing', function () {
-    ['got' => $got] = nuvioCatalogue();
+    ['got' => $got] = nuvioCatalog();
     Http::fake(nuvioFakes(
         changes: [45 => [nuvioItem('tmdb:1399', 'series', 1, 1, at: '2026-10-01 20:00:00', event: 46)]],
         progressChanges: [72 => [
@@ -648,7 +648,7 @@ test('a viewing Nuvio writes to its history and its progress alike is one viewin
 });
 
 test('a connection made before the progress was followed reads it first from the moment it was made, or all of it with the whole history, then its changes', function (array $settings, string $since) {
-    ['matrix' => $matrix, 'got' => $got] = nuvioCatalogue();
+    ['matrix' => $matrix, 'got' => $got] = nuvioCatalog();
     Http::fake(nuvioFakes(
         progress: [
             nuvioProgress('tmdb:603', 'movie', null, null, completionPoint(), at: '2026-10-05 20:00:00'),
@@ -688,7 +688,7 @@ test('a full page of progress asks for the next from its latest moment, a millis
 });
 
 test('a playback of exactly a minute is long enough to count', function () {
-    ['matrix' => $matrix] = nuvioCatalogue();
+    ['matrix' => $matrix] = nuvioCatalog();
     $minute = NuvioRows::SHORTEST_VIEWING_MS;
     Http::fake(nuvioFakes(progressChanges: [72 => [nuvioProgress('tmdb:603', 'movie', null, null, completionPoint($minute), duration: $minute, event: 73)]]));
     $user = User::factory()->create();
@@ -699,7 +699,7 @@ test('a playback of exactly a minute is long enough to count', function () {
 });
 
 test('a connection made from now reads the progress from where it stood then, not from when the connection was first made', function () {
-    ['matrix' => $matrix] = nuvioCatalogue();
+    ['matrix' => $matrix] = nuvioCatalog();
     Http::fake(nuvioFakes(
         // Played between the first connect and a reconnect that started from now.
         progress: [nuvioProgress('tmdb:603', 'movie', null, null, completionPoint(), at: '2026-10-05 20:00:00')],

@@ -2,7 +2,7 @@
 
 namespace App\Catalog\Providers\Tmdb;
 
-use App\Catalog\CatalogueShelf;
+use App\Catalog\CatalogShelf;
 use App\Catalog\CompanyRole;
 use App\Catalog\Data\CompanyCredit;
 use App\Catalog\Data\CompanyDetails;
@@ -17,16 +17,16 @@ use App\Support\Payload;
 
 /**
  * People, studios and networks as TMDB serves them: their pages, their
- * catalogues in chunks, and the popular people.
+ * catalogs in chunks, and the popular people.
  */
 final readonly class TmdbCreators
 {
     /**
-     * Discover pages fetched per chunk of a company's or network's catalogue —
+     * Discover pages fetched per chunk of a company's or network's catalog —
      * twenty titles each, so a chunk is a hundred per endpoint. Not a cap: the
      * page keeps asking for chunks until the provider runs out.
      */
-    public const CATALOGUE_PAGES_PER_CHUNK = 5;
+    public const CATALOG_PAGES_PER_CHUNK = 5;
 
     /** A person's photos kept, best rated first: a gallery, not the whole archive. */
     public const PHOTOS_KEPT = 30;
@@ -110,7 +110,7 @@ final readonly class TmdbCreators
 
     /**
      * A network's showography — upcoming shows first (soonest premiere), then
-     * the popular back catalogue, deduped. The show analogue of a company's
+     * the popular back catalog, deduped. The show analogue of a company's
      * ludography, and the same source the follow sync reads to auto-follow a
      * network's upcoming premieres.
      *
@@ -125,19 +125,19 @@ final readonly class TmdbCreators
 
         // The upcoming slice rides with the first chunk only: it is short, it
         // is what the follow sweep reads, and sorted by premiere it would
-        // never surface from under the popular back catalogue.
+        // never surface from under the popular back catalog.
         $upcoming = $page === 1 ? $this->discoverRows('tv', $locale, [
             'with_networks' => $ref,
             'sort_by' => 'first_air_date.asc',
             'first_air_date.gte' => now()->format('Y-m-d'),
         ], $mature, 1, 1) : ['rows' => [], 'hasMore' => false];
 
-        $catalogue = $this->discoverRows('tv', $locale, [
+        $catalog = $this->discoverRows('tv', $locale, [
             'with_networks' => $ref,
             'sort_by' => 'popularity.desc',
-        ], $mature, $page, self::CATALOGUE_PAGES_PER_CHUNK);
+        ], $mature, $page, self::CATALOG_PAGES_PER_CHUNK);
 
-        foreach ([...$upcoming['rows'], ...$catalogue['rows']] as $show) {
+        foreach ([...$upcoming['rows'], ...$catalog['rows']] as $show) {
             $id = Payload::id($show['id'] ?? null);
 
             if ($id === null || isset($seen[$id])) {
@@ -145,15 +145,15 @@ final readonly class TmdbCreators
             }
 
             $seen[$id] = true;
-            $credits[] = new CompanyCredit(media: $this->payload->showSummary($show), role: CompanyRole::Network, category: CatalogueShelf::Show);
+            $credits[] = new CompanyCredit(media: $this->payload->showSummary($show), role: CompanyRole::Network, category: CatalogShelf::Show);
         }
 
-        return new CreditPage($credits, $catalogue['hasMore']);
+        return new CreditPage($credits, $catalog['hasMore']);
     }
 
     /**
-     * CATALOGUE_PAGES_PER_CHUNK discover pages in a row, starting where chunk
-     * `$chunk` begins — the unit every creator catalogue streams in.
+     * CATALOG_PAGES_PER_CHUNK discover pages in a row, starting where chunk
+     * `$chunk` begins — the unit every creator catalog streams in.
      *
      * @param  array<string, bool|int|string>  $params
      * @return array{rows: list<array<array-key, mixed>>, hasMore: bool}
@@ -174,7 +174,7 @@ final readonly class TmdbCreators
 
             $rows = [...$rows, ...Payload::list($data['results'] ?? null)];
 
-            // TMDB refuses pages past its own ceiling, so a catalogue deeper
+            // TMDB refuses pages past its own ceiling, so a catalog deeper
             // than that ends where the ceiling does.
             $hasMore = $page < min(Payload::int($data, 'total_pages') ?? 1, TmdbPayload::MAX_PAGES);
 
@@ -215,7 +215,7 @@ final readonly class TmdbCreators
 
     /**
      * A studio's filmography — upcoming titles first, then the popular back
-     * catalogue — across both movies and shows, deduped. The film/TV analogue
+     * catalog — across both movies and shows, deduped. The film/TV analogue
      * of an IGDB company's ludography and the source the follow sync reads to
      * auto-follow a studio's upcoming releases (role `Studio`, category
      * `movie` / `show`).
@@ -230,7 +230,7 @@ final readonly class TmdbCreators
         $hasMore = false;
 
         foreach (['movie', 'tv'] as $endpoint) {
-            $shelf = $endpoint === 'movie' ? CatalogueShelf::Movie : CatalogueShelf::Show;
+            $shelf = $endpoint === 'movie' ? CatalogShelf::Movie : CatalogShelf::Show;
             $dateField = $endpoint === 'movie' ? 'primary_release_date' : 'first_air_date';
 
             $upcoming = $page === 1 ? $this->discoverRows($endpoint, $locale, [
@@ -239,15 +239,15 @@ final readonly class TmdbCreators
                 "{$dateField}.gte" => now()->format('Y-m-d'),
             ], $mature, 1, 1) : ['rows' => [], 'hasMore' => false];
 
-            $catalogue = $this->discoverRows($endpoint, $locale, [
+            $catalog = $this->discoverRows($endpoint, $locale, [
                 'with_companies' => $ref,
                 'sort_by' => 'popularity.desc',
-            ], $mature, $page, self::CATALOGUE_PAGES_PER_CHUNK);
+            ], $mature, $page, self::CATALOG_PAGES_PER_CHUNK);
 
-            $hasMore = $hasMore || $catalogue['hasMore'];
+            $hasMore = $hasMore || $catalog['hasMore'];
             $seen = [];
 
-            foreach ([...$upcoming['rows'], ...$catalogue['rows']] as $item) {
+            foreach ([...$upcoming['rows'], ...$catalog['rows']] as $item) {
                 $id = Payload::id($item['id'] ?? null);
 
                 if ($id === null || isset($seen[$id])) {
@@ -264,7 +264,7 @@ final readonly class TmdbCreators
     }
 
     /**
-     * The `person/popular` catalogue, paginated exactly like the filtered
+     * The `person/popular` catalog, paginated exactly like the filtered
      * discovery listings so the page renders it with the machinery it has.
      *
      * Deliberately not `trending/person` — the surface is named "popular", and

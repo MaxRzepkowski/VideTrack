@@ -24,7 +24,7 @@ test('a studio filmography streams chunk after chunk until the provider runs out
     expect($first->credits)->toHaveCount(10)
         ->and($first->hasMore)->toBeTrue();
 
-    // The second chunk picks up at page 6 and the catalogue ends at 7.
+    // The second chunk picks up at page 6 and the catalog ends at 7.
     $second = tmdbProvider()->companyCredits('41077', 'en', MatureContent::Suggestive, 2);
 
     expect($second->credits)->toHaveCount(4)
@@ -37,7 +37,7 @@ test('a studio filmography streams chunk after chunk until the provider runs out
         ->and($company->hasMoreCredits)->toBeTrue();
 });
 
-test('a network showography reports the end of the catalogue', function () {
+test('a network showography reports the end of the catalog', function () {
     Http::fake([
         '*/network/49*' => Http::response(['id' => 49, 'name' => 'HBO']),
         '*/discover/tv*' => fakeDiscover(3),

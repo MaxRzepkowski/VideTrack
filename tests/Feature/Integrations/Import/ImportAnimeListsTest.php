@@ -63,7 +63,7 @@ test('a MyAnimeList profile ticks watched seasons and places films through the a
         ...tmdbAnimeFakes(),
     ]);
 
-    ['show' => $show, 'film' => $film] = animeCatalogue();
+    ['show' => $show, 'film' => $film] = animeCatalog();
     $manga = MediaItem::factory()->manga()->create(['provider_ref' => '44347']);
     $user = User::factory()->create();
 
@@ -104,7 +104,7 @@ test('an episode another source logged on the day the season was finished stays 
         ...tmdbAnimeFakes(),
     ]);
 
-    ['show' => $show] = animeCatalogue();
+    ['show' => $show] = animeCatalog();
     $user = User::factory()->create();
     $first = episodeOf($show, 1, 1);
     $finished = CarbonImmutable::parse('2021-05-01 12:00', 'UTC');
@@ -131,7 +131,7 @@ test('an entry the map starts part-way into a TVDB season ticks the episodes aft
         ...tmdbAnimeFakes(),
     ]);
 
-    ['show' => $show] = animeCatalogue();
+    ['show' => $show] = animeCatalog();
     $user = User::factory()->create();
 
     runListImport($user, 'mal', 'tester');
@@ -152,7 +152,7 @@ test('a dropped season keeps its drop after the watched episodes', function () {
         ...tmdbAnimeFakes(),
     ]);
 
-    ['show' => $show] = animeCatalogue();
+    ['show' => $show] = animeCatalog();
     $user = User::factory()->create();
 
     runListImport($user, 'mal', 'tester');
@@ -209,7 +209,7 @@ test('an AniList profile reads its status lists and leaves custom lists out', fu
         ...tmdbAnimeFakes(),
     ]);
 
-    ['film' => $film] = animeCatalogue();
+    ['film' => $film] = animeCatalog();
     $user = User::factory()->create();
 
     $taskRun = runListImport($user, 'anilist', 'tester');
@@ -277,7 +277,7 @@ test('a Kitsu library is read page by page and placed by its MyAnimeList mapping
         ...tmdbAnimeFakes(),
     ]);
 
-    ['film' => $film] = animeCatalogue();
+    ['film' => $film] = animeCatalog();
     $user = User::factory()->create();
 
     $taskRun = runListImport($user, 'kitsu', 'someone');
@@ -308,7 +308,7 @@ test('a day Kitsu sends as its midnight UTC stays that day west of Greenwich', f
         ...tmdbAnimeFakes(),
     ]);
 
-    ['film' => $film] = animeCatalogue();
+    ['film' => $film] = animeCatalog();
     $user = User::factory()->create();
 
     runListImport($user, 'kitsu', 'someone');

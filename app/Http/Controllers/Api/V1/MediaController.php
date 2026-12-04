@@ -49,7 +49,7 @@ class MediaController extends Controller
         ]);
     }
 
-    /** The whole cast and crew of a position, as its catalogue credits them. */
+    /** The whole cast and crew of a position, as its catalog credits them. */
     public function credits(#[CurrentUser] User $viewer, MediaRequest $request, ResolveTitleDetails $resolve): JsonResponse
     {
         $title = $resolve->execute($viewer, $request->mediaType(), $request->mediaRef(), App::getLocale());

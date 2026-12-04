@@ -7,13 +7,13 @@ use App\Catalog\Contracts\SupportsExternalIdLookup;
 use App\Catalog\Wikidata\ItemIds;
 
 /**
- * Translates a foreign catalogue's id (imdb, tvdb…) into the ref used by
+ * Translates a foreign catalog's id (imdb, tvdb…) into the ref used by
  * the provider serving a media type. Sources that key their items by a
- * different catalogue than ours — a Trakt export, an incoming webhook —
+ * different catalog than ours — a Trakt export, an incoming webhook —
  * would otherwise lose every entry whose bag of ids happens to miss ours.
  *
  * A Wikidata item is translated by the provider where it speaks Wikidata,
- * else through Wikidata itself: the item's id in a catalogue the type's
+ * else through Wikidata itself: the item's id in a catalog the type's
  * provider is named by or translates (a game's IGDB number, a book's
  * Goodreads id).
  *
@@ -126,29 +126,29 @@ final class ExternalRefLookup
     {
         return $source === ExternalIdSource::Wikidata
             && ! in_array($source, $this->providerSources($type), true)
-            && $this->wikidataCatalogue($type) !== null;
+            && $this->wikidataCatalog($type) !== null;
     }
 
     /**
-     * The catalogue Wikidata names the type's titles in: the one the type's
+     * The catalog Wikidata names the type's titles in: the one the type's
      * refs belong to, else one its provider translates from. Null where
      * Wikidata cannot be the way between the type's titles and its items.
      */
-    public function wikidataCatalogue(string $type): ?string
+    public function wikidataCatalog(string $type): ?string
     {
         $kind = MediaKind::tryFrom($type);
-        $own = $this->types->has($type) ? $this->types->get($type)->ownCatalogue() : null;
+        $own = $this->types->has($type) ? $this->types->get($type)->ownCatalog() : null;
 
         if ($kind === null || $own === null) {
             return null;
         }
 
-        return $this->wikidata->catalogueFor($kind, [$own, ...array_map(fn (ExternalIdSource $source): string => $source->value, $this->providerSources($type))]);
+        return $this->wikidata->catalogFor($kind, [$own, ...array_map(fn (ExternalIdSource $source): string => $source->value, $this->providerSources($type))]);
     }
 
     /**
      * Wikidata items translated to the type's refs: the item's id in the
-     * type's own catalogue is the ref; an id in a catalogue the provider
+     * type's own catalog is the ref; an id in a catalog the provider
      * translates (a book's Goodreads id) takes the provider one more step.
      *
      * @param  list<string>  $items
@@ -156,21 +156,21 @@ final class ExternalRefLookup
      */
     private function viaWikidata(string $type, array $items): array
     {
-        $catalogue = $this->wikidataCatalogue($type);
+        $catalog = $this->wikidataCatalog($type);
 
-        if ($catalogue === null) {
+        if ($catalog === null) {
             return [];
         }
 
-        $ids = $this->wikidata->in(MediaKind::from($type), $catalogue, $items);
+        $ids = $this->wikidata->in(MediaKind::from($type), $catalog, $items);
 
-        if ($catalogue === $this->types->get($type)->ownCatalogue()) {
+        if ($catalog === $this->types->get($type)->ownCatalog()) {
             return $ids;
         }
 
-        // The provider's catalogues worth a second step are those it answers about many at once;
+        // The provider's catalogs worth a second step are those it answers about many at once;
         // one asked an id at a time is not asked here.
-        $refs = $this->refsFor($type, ExternalIdSource::from($catalogue), array_values(array_unique($ids))) ?? [];
+        $refs = $this->refsFor($type, ExternalIdSource::from($catalog), array_values(array_unique($ids))) ?? [];
 
         return array_filter(array_map(fn (string $id): ?string => $refs[$id] ?? null, $ids), fn (?string $ref): bool => $ref !== null);
     }

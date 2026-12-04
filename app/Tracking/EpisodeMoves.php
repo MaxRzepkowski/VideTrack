@@ -84,7 +84,7 @@ final readonly class EpisodeMoves
     /**
      * What moved since `$before` was taken, as one event for the show: an
      * episode moved to another date still ahead (a date moved into the past
-     * is the catalogue catching up, as with a title's own), one noted undated
+     * is the catalog catching up, as with a title's own), one noted undated
      * earlier and still without a date, one noted earlier that came back on
      * another day. Null when nothing did.
      */
