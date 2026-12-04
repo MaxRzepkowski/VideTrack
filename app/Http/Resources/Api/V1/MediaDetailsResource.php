@@ -12,13 +12,17 @@ use Illuminate\Http\Request;
  * beyond the poster, videos, recommendations), with the user's state on the
  * position. Type-specific fields stay in `extra`, exactly as the provider
  * layer delivers them — the core does not know what a game's or a book's
- * extras mean.
+ * extras mean. `ids` names the title in every catalogue known for it, its
+ * own first.
  *
  * @mixin MediaDetails
  */
 class MediaDetailsResource extends ApiResource
 {
-    public function __construct(MediaDetails $details, private readonly UserMediaState $state)
+    /**
+     * @param  array<string, string>  $ids  catalogue => id
+     */
+    public function __construct(MediaDetails $details, private readonly UserMediaState $state, private readonly array $ids)
     {
         parent::__construct($details);
     }
@@ -38,6 +42,7 @@ class MediaDetailsResource extends ApiResource
             'originalLanguage' => $this->originalLanguage,
             'certification' => $this->certification,
             'keywords' => array_map(fn (KeywordData $keyword): string => $keyword->name, $this->keywords),
+            'ids' => $this->ids,
             'externalLinks' => $this->externalLinks,
             'extra' => $this->wireExtra(),
             'children' => MediaSummaryResource::collection($this->children),

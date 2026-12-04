@@ -5,35 +5,8 @@ use App\Catalog\TitleStore;
 use App\Models\Company;
 use App\Models\MediaItem;
 use App\Models\User;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
-
-/**
- * Flips a faked provider from healthy to dead mid-test. Http::fake() merges
- * its stubs instead of replacing them, so a second call could never take the
- * provider down — the switch has to live in the stub itself.
- */
-function providerOutage(callable $healthy, int $status = 500): Closure
-{
-    $down = false;
-
-    Http::fake(function ($request) use (&$down, $healthy, $status) {
-        if ($down) {
-            return Http::response([], $status);
-        }
-
-        return $healthy($request);
-    });
-
-    return function () use (&$down): void {
-        $down = true;
-
-        // The provider caches its own responses; a cached page would never
-        // reach the failing transport.
-        Cache::flush();
-    };
-}
 
 test('a movie in the library survives the provider going down', function () {
     $outage = providerOutage(fn ($request) => str_contains($request->url(), '/movie/603')

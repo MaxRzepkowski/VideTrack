@@ -52,6 +52,8 @@
         "seasonTitle": "Season 1",
         "showBackdrop": "/got-backdrop.jpg",
         "screenedTheatrically": false,
+        "imdbId": "tt1480055",
+        "tvdbId": null,
         "prev": null,
         "next": {
             "ref": "1399:1:2",

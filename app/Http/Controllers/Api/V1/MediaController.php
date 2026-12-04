@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Media\ResolveTitleDetails;
+use App\Catalog\ItemMetadata;
+use App\Catalog\TitleIds;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MediaRequest;
 use App\Http\Resources\Api\V1\MediaDetailsResource;
@@ -24,6 +26,7 @@ class MediaController extends Controller
         MediaRequest $request,
         ResolveTitleDetails $resolve,
         LibraryStates $states,
+        TitleIds $ids,
     ): JsonResponse {
         // Same rule as the pages: a position already in the library survives
         // its provider going dark, and says so.
@@ -33,7 +36,7 @@ class MediaController extends Controller
         $state = $states->resolve($viewer, [$details->summary])[$details->summary->key()];
 
         return response()->json([
-            'data' => (new MediaDetailsResource($details, $state))->resolve($request),
+            'data' => (new MediaDetailsResource($details, $state, $ids->of($details->summary->type, $details->summary->ref, ItemMetadata::fromDetails($details))))->resolve($request),
             'meta' => ['fromLibrary' => $title->fromLibrary],
         ]);
     }

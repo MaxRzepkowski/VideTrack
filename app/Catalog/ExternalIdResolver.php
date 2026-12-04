@@ -290,9 +290,7 @@ final readonly class ExternalIdResolver
             return null;
         }
 
-        $type = $this->types->get($mediaKind->value);
-
-        return $type->isRoot() ? $type->provider : null;
+        return $this->types->get($mediaKind->value)->ownCatalogue();
     }
 
     /**
