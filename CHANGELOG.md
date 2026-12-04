@@ -2,6 +2,54 @@
 
 Written by release-please from the pull request titles on `main`. The first release is summarized by hand.
 
+## [0.7.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.6.0...v0.7.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* page list positions on the server
+
+### Features
+
+* count plays skipped as duplicates separately in the import summary ([561ce41](https://github.com/MaxRzepkowski/VideTrack/commit/561ce411d9102eff52bc33ac67f109a29bb26ad2))
+* find titles by their IMDb, TVDB, Wikidata or other ids in the API and for AI assistants ([5a88b7a](https://github.com/MaxRzepkowski/VideTrack/commit/5a88b7a3908e4303818d1a7abd7921cd651c224e))
+* give every title its ids at other services in the API and to AI assistants ([1b0f6f7](https://github.com/MaxRzepkowski/VideTrack/commit/1b0f6f72ccdbdee181abb94e49b99dc0d2c88415))
+* keep the id a title was found by among its ids ([dcbbc1c](https://github.com/MaxRzepkowski/VideTrack/commit/dcbbc1c90fffadef3e6e95e91da44261adb7ef9d))
+* list a collection's parts in the API and to AI assistants ([2979e2b](https://github.com/MaxRzepkowski/VideTrack/commit/2979e2bf3aa0d27951e55c99a7d51de47ca9c6ea))
+* list a person's, company's or network's titles in the API and to AI assistants ([eb5c853](https://github.com/MaxRzepkowski/VideTrack/commit/eb5c853e0474d9f8233566f23da9c2830624fe50))
+* list each title once in the API history ([e4dbe12](https://github.com/MaxRzepkowski/VideTrack/commit/e4dbe12b3c123b8d40ce1d81df5e6eab9a393f13))
+* move About into Settings and say whether the instance runs the newest version ([2062a83](https://github.com/MaxRzepkowski/VideTrack/commit/2062a830ee4833835c6040651ff6ce4ca023a97c))
+* notify when a show's coming episodes move or leave the schedule ([06709be](https://github.com/MaxRzepkowski/VideTrack/commit/06709be78e3280e574c7944bf35b707cf8c5ce54))
+* notify when an upcoming title takes a new name ([46c0dac](https://github.com/MaxRzepkowski/VideTrack/commit/46c0dac427222541aef447ccb675025d7cca47d8))
+* offer a rating for books and games finished on the dashboard ([1595b00](https://github.com/MaxRzepkowski/VideTrack/commit/1595b00e76f5acf4bb75090181328e55da3d46e2))
+* page list positions on the server ([575377f](https://github.com/MaxRzepkowski/VideTrack/commit/575377fcec699ad90fc923b59d5335148391b957))
+* read the whole history of a show or season through the API ([3f9b0f0](https://github.com/MaxRzepkowski/VideTrack/commit/3f9b0f00768547949b5d44a06e6055bc21339ba2))
+* show a title's cast and crew in the API and to AI assistants ([f969c14](https://github.com/MaxRzepkowski/VideTrack/commit/f969c140b782d7362dda48a6965f0ab9cb10ef3c))
+* show AI assistants a title's poster and backdrop ([31719d1](https://github.com/MaxRzepkowski/VideTrack/commit/31719d1e1fcd5d3a6d04fa3b3450f3d600b02a04))
+* show AI assistants the poster and backdrop of titles they look up ([cd46507](https://github.com/MaxRzepkowski/VideTrack/commit/cd465078731c1bd07185ddf5e0d713bacd96d2cf))
+* show what changed on the instance since last week and when a new version is out ([#168](https://github.com/MaxRzepkowski/VideTrack/issues/168)) ([b601e16](https://github.com/MaxRzepkowski/VideTrack/commit/b601e16f6874eb1376db23101b0e60570f0123d3))
+* tell followers when a collection disappears from its data source ([246fe66](https://github.com/MaxRzepkowski/VideTrack/commit/246fe662dce121c61ba4fe08e445485bf12328ba))
+
+
+### Bug Fixes
+
+* bring translations up to date ([607d9db](https://github.com/MaxRzepkowski/VideTrack/commit/607d9dbbc5cc6ce297714ee77e6097386a2a95b8))
+* clear files left behind by imports that never finished ([bc5f3f1](https://github.com/MaxRzepkowski/VideTrack/commit/bc5f3f14988d6c779eee4a80bd3dfbc9a5e2b998))
+* describe the on-hold and dropped tracking rows for every kind of title ([138a341](https://github.com/MaxRzepkowski/VideTrack/commit/138a341e98cb9662c1fffb129bacb5832ef01c2c))
+* import GOG Galaxy games with play time as played once, as Steam does ([b386fe0](https://github.com/MaxRzepkowski/VideTrack/commit/b386fe0332d1cc9b921b42b0e8c5caf42b6b83b4))
+* keep a Wikidata outage from clearing a title's relations ([2017fce](https://github.com/MaxRzepkowski/VideTrack/commit/2017fce1508618d4076001942fa8ebd7520f218e))
+* keep the events you hid from the calendar in the account backup ([0c59f8a](https://github.com/MaxRzepkowski/VideTrack/commit/0c59f8abce31ca1418053989cac290c3a234fbe4))
+* lead /lists to your lists on your profile instead of a second copy of the page ([dfcc8ce](https://github.com/MaxRzepkowski/VideTrack/commit/dfcc8ce0c5f60174fd4081846a68a1dcb971fd2d))
+* list watched shows and seasons in the API library history ([528d5aa](https://github.com/MaxRzepkowski/VideTrack/commit/528d5aa5997fbe758301c836b0e6fcacf395b5c0))
+* point the import page to Integrations, where service accounts are connected ([e1a493c](https://github.com/MaxRzepkowski/VideTrack/commit/e1a493c91a0655ca6a49c90b91b9631c083b6a09))
+* reach each card with a single Tab stop ([c750105](https://github.com/MaxRzepkowski/VideTrack/commit/c7501056936f11bbbe958343e378d66ac99ce726))
+* send the instance's User-Agent to TMDB, IGDB, MyAnimeList, Hardcover and TVmaze ([e2b92e8](https://github.com/MaxRzepkowski/VideTrack/commit/e2b92e8a75ba63a538f6eddecc6ecd045735cbc3))
+
+
+### Dependencies
+
+* update web-token/jwt-library to 4.2.10 for JWT advisories ([#176](https://github.com/MaxRzepkowski/VideTrack/issues/176)) ([e8eacd4](https://github.com/MaxRzepkowski/VideTrack/commit/e8eacd40b82ff849c0ef0b112e3ec9a5f97957d6))
+
 ## [0.6.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.5.0...v0.6.0) (2026-12-01)
 
 
