@@ -1,30 +1,6 @@
 <?php
 
-use App\Support\LangCheck;
 use App\Support\LangFiles;
-
-/**
- * A throwaway lang directory and source tree.
- *
- * @param  array<string, string>  $files  relative path => contents
- */
-function langFixture(array $files): string
-{
-    $root = scratchDirectory('lang-check-');
-
-    foreach ($files as $path => $contents) {
-        $dir = dirname("{$root}/{$path}");
-        is_dir($dir) || mkdir($dir, 0777, true);
-        file_put_contents("{$root}/{$path}", $contents);
-    }
-
-    return $root;
-}
-
-function langCheck(string $root): LangCheck
-{
-    return new LangCheck(new LangFiles("{$root}/lang"), 'en', ["{$root}/src"]);
-}
 
 test('group keys present in every locale and named in the code pass', function () {
     $root = langFixture([
@@ -107,10 +83,14 @@ function completeLanguages(): array
 }
 
 test('another language may lag behind, and says how far it is translated', function () {
-    $root = langFixture([...completeLanguages(), 'lang/de/media.php' => "<?php return ['apple' => 'Apfel'];"]);
+    $root = langFixture([
+        ...completeLanguages(),
+        'lang/de/media.php' => "<?php return ['apple' => 'Apfel'];",
+        'lang/de/translated-from.json' => json_encode(['media.apple' => LangFiles::fingerprintOf('Apple')]),
+    ]);
 
     expect(langCheck($root)->problems())->toBe([])
-        ->and(langCheck($root)->coverage())->toBe(['de' => ['translated' => 1, 'total' => 2]]);
+        ->and(translationProgress($root)->coverage())->toBe(['de' => ['translated' => 1, 'total' => 2, 'outdated' => 0]]);
 });
 
 test('a text another language keeps after the source dropped it is reported', function () {

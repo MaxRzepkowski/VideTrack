@@ -7,8 +7,11 @@ use App\Catalog\ProviderHealth;
 use App\Library\LibraryProjector;
 use App\Library\MutationContext;
 use App\Policies\PersonalAccessTokenPolicy;
+use App\Support\LangCheck;
 use App\Support\LangFiles;
+use App\Support\Locales;
 use App\Support\PublicUrl;
+use App\Support\TranslationProgress;
 use App\Tasks\AbandonedRuns;
 use App\Tasks\Liveness\BeatingProcess;
 use App\Tasks\Liveness\Heartbeat;
@@ -64,6 +67,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(LibraryProjector::class);
 
         $this->app->bind(LangFiles::class, fn (): LangFiles => new LangFiles(lang_path()));
+        $this->app->bind(LangCheck::class, fn (): LangCheck => new LangCheck(
+            $this->app->make(LangFiles::class),
+            Locales::fallback(),
+            [app_path(), resource_path('js'), resource_path('views')],
+        ));
+        $this->app->bind(TranslationProgress::class, fn (): TranslationProgress => new TranslationProgress($this->app->make(LangFiles::class), Locales::fallback()));
     }
 
     /**

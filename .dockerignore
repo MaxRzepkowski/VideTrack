@@ -29,3 +29,5 @@ vitest.config.ts
 components.json
 # Local notes kept beside the code (anything in the root starting with _).
 _*
+# Each language's record of what its texts were translated from: for `lang:check`, not the app.
+lang/*/translated-from.json

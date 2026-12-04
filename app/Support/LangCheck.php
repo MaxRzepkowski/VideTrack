@@ -16,7 +16,8 @@ use SplFileInfo;
  * a key built at runtime cannot be checked, which is why the code spells them
  * out. Any other locale may lag behind (a missing text reads in the source
  * language), but what it has must fit: no key the source lacks, the same
- * parameters, and as many plural forms as the language counts.
+ * parameters, and as many plural forms as the language counts. How far
+ * those locales are translated is {@see TranslationProgress}.
  */
 final class LangCheck
 {
@@ -38,7 +39,7 @@ final class LangCheck
     private const SOURCE_EXTENSIONS = ['php', 'ts', 'vue'];
 
     /** The languages a change to a text is written in at once. */
-    private const COMPLETE_LOCALES = ['en', 'pl'];
+    public const COMPLETE_LOCALES = ['en', 'pl'];
 
     /** A parameter a text fills in (`:count`, `:name`). */
     private const PARAMETER = '/:([A-Za-z_]+)/';
@@ -80,26 +81,6 @@ final class LangCheck
             ...$this->unknownProblems(array_diff_key($keysByLocale, $complete)),
             ...$this->fitProblems(),
         ];
-    }
-
-    /**
-     * How far each locale that may lag behind is translated.
-     *
-     * @return array<string, array{translated: int, total: int}>
-     */
-    public function coverage(): array
-    {
-        $source = $this->files->texts($this->sourceLocale);
-        $coverage = [];
-
-        foreach (array_diff($this->files->locales(), self::COMPLETE_LOCALES) as $locale) {
-            $coverage[$locale] = [
-                'translated' => count(array_intersect_key($this->files->texts($locale), $source)),
-                'total' => count($source),
-            ];
-        }
-
-        return $coverage;
     }
 
     /**

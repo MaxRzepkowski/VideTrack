@@ -3,8 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\LangCheck;
-use App\Support\LangFiles;
-use App\Support\Locales;
+use App\Support\TranslationProgress;
 use Illuminate\Console\Command;
 
 final class LangCheckCommand extends Command
@@ -13,9 +12,8 @@ final class LangCheckCommand extends Command
 
     protected $description = 'Check the translations: the same keys in the complete locales, every key the code names exists, no key of ours goes unused, and what the other locales translate fits its source';
 
-    public function handle(): int
+    public function handle(LangCheck $check, TranslationProgress $progress): int
     {
-        $check = new LangCheck(new LangFiles(lang_path()), Locales::fallback(), [app_path(), resource_path('js'), resource_path('views')]);
         $problems = $check->problems();
 
         foreach ($problems as $problem) {
@@ -23,8 +21,10 @@ final class LangCheckCommand extends Command
         }
 
         // A language that may lag behind says how far it is, without failing.
-        foreach ($check->coverage() as $locale => ['translated' => $translated, 'total' => $total]) {
-            $this->line("{$locale}: {$translated} of {$total} texts translated");
+        foreach ($progress->coverage() as $locale => ['translated' => $translated, 'total' => $total, 'outdated' => $outdated]) {
+            $this->line($outdated === 0
+                ? "{$locale}: {$translated} of {$total} texts translated"
+                : "{$locale}: {$translated} of {$total} texts translated, {$outdated} from an older source (lang:pending {$locale})");
         }
 
         if ($problems !== []) {
