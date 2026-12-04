@@ -2,14 +2,12 @@
 
 namespace App\Integrations\Export;
 
-use App\Integrations\Import\CsvStream;
 use App\Models\User;
+use App\Support\CsvWriter;
 
 /**
  * A download that is one CSV table: a header and a row per entry, written as
- * the rows are read. A cell a spreadsheet would run as a formula (starting
- * with = + - @, a tab or a carriage return) gets a leading apostrophe, so a
- * title or a list name from a user or a provider cannot execute on open.
+ * the rows are read, through {@see CsvWriter}.
  */
 abstract class CsvExport implements ExportFormat
 {
@@ -40,19 +38,10 @@ abstract class CsvExport implements ExportFormat
 
     public function write(User $user, $out): void
     {
-        fputcsv($out, $this->header(), escape: CsvStream::NO_ESCAPE);
+        CsvWriter::row($out, $this->header());
 
         foreach ($this->rows($user) as $row) {
-            fputcsv($out, array_map($this->neutralizeFormula(...), $row), escape: CsvStream::NO_ESCAPE);
+            CsvWriter::row($out, $row);
         }
-    }
-
-    private function neutralizeFormula(string|int|null $value): string|int|null
-    {
-        if (is_string($value) && $value !== '' && str_contains("=+-@\t\r", $value[0])) {
-            return "'".$value;
-        }
-
-        return $value;
     }
 }

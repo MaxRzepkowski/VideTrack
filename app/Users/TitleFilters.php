@@ -34,28 +34,15 @@ final readonly class TitleFilters
         }
 
         if ($filters->q !== null) {
-            // An episode is found by its show's name as well as its own.
-            $like = LikePattern::containing($filters->q);
-
-            $query->where(function (Builder $sub) use ($like): void {
-                foreach (AncestorSql::levels('title') as $title) {
-                    $sub->orWhereRaw("{$title} like ? escape ?", [$like, LikePattern::ESCAPE]);
-                }
-            });
+            $query->where(fn (Builder $sub) => $this->orTitleContains($sub, $filters->q));
         }
 
         if ($filters->genre !== null) {
-            // Genres live in the ROOT item's metadata (episode → season → show).
-            $root = AncestorSql::rootColumn('metadata');
-
-            $query->whereRaw('exists (select 1 from '.StoredGenres::entries($root).' as genre_entry where genre_entry.value = ?)', [$filters->genre]);
+            $this->withGenre($query, $filters->genre);
         }
 
         if ($filters->hideRated) {
-            $query->whereNotExists(fn (QueryBuilder $sub) => $sub
-                ->from('ratings as hidden_ratings')
-                ->whereRaw("hidden_ratings.media_item_id = {$subject}", $subjectBindings)
-                ->where('hidden_ratings.user_id', $user->id));
+            $this->withoutRated($query, $user, $subject, $subjectBindings);
         }
 
         if ($filters->hideListed) {
@@ -66,5 +53,50 @@ final readonly class TitleFilters
                 ->where('lists.user_id', $user->id)
                 ->whereNull('lists.system_key'));
         }
+    }
+
+    /**
+     * ORs into the query: the row's title, or an ancestor's, holds the term —
+     * an episode is found by its show's name as well as its own. Needs
+     * {@see AncestorSql::join()}.
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    public function orTitleContains(Builder $query, string $term): void
+    {
+        $like = LikePattern::containing($term);
+
+        foreach (AncestorSql::levels('title') as $title) {
+            $query->orWhereRaw("{$title} like ? escape ?", [$like, LikePattern::ESCAPE]);
+        }
+    }
+
+    /**
+     * Leaves out what the user rated; `$subject` names the item the rating
+     * would be on.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @param  literal-string  $subject
+     * @param  list<string>  $subjectBindings
+     */
+    public function withoutRated(Builder $query, User $user, string $subject, array $subjectBindings = []): void
+    {
+        $query->whereNotExists(fn (QueryBuilder $sub) => $sub
+            ->from('ratings as hidden_ratings')
+            ->whereRaw("hidden_ratings.media_item_id = {$subject}", $subjectBindings)
+            ->where('hidden_ratings.user_id', $user->id));
+    }
+
+    /**
+     * Only rows whose title carries the genre. Genres live in the ROOT item's
+     * metadata (episode → season → show). Needs {@see AncestorSql::join()}.
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    public function withGenre(Builder $query, string $genre): void
+    {
+        $root = AncestorSql::rootColumn('metadata');
+
+        $query->whereRaw('exists (select 1 from '.StoredGenres::entries($root).' as genre_entry where genre_entry.value = ?)', [$genre]);
     }
 }
