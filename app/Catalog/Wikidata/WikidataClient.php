@@ -2,11 +2,13 @@
 
 namespace App\Catalog\Wikidata;
 
+use App\Catalog\ProviderBusy;
 use App\Catalog\ProviderCacheContext;
 use App\Catalog\ProviderException;
 use App\Catalog\ProviderRejected;
 use App\Catalog\Providers\Concerns\MakesCachedRequests;
 use App\Catalog\Providers\Concerns\SendsHttpRequests;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Thin, cached client for the public Wikidata SPARQL endpoint. Wikidata needs
@@ -41,16 +43,28 @@ class WikidataClient
     public function select(string $sparql, int $timeoutSeconds = self::TIMEOUT_SECONDS): array
     {
         $key = $this->cacheKey(self::CODE, $sparql);
+        $failed = "{$key}:failed";
 
         try {
             /** @var list<array<array-key, mixed>> */
-            return $this->cached($key, config()->integer('tracker.wikidata.cache.query'), fn (): array => $this->fetch($sparql, $timeoutSeconds));
+            return $this->cached($key, config()->integer('tracker.wikidata.cache.query'), function () use ($failed, $sparql, $timeoutSeconds): array {
+                // A question failed a moment ago stays failed for a short while,
+                // read only where no answer is kept: a slow or unreachable
+                // Wikidata costs one timeout per window, not one per question,
+                // and no caller reads it as an empty answer worth keeping (a
+                // title's relations replaced by none).
+                if (Cache::has($failed)) {
+                    throw new ProviderException('tasks.provider_is_not_answering', ['provider' => 'Wikidata']);
+                }
+
+                return $this->fetch($sparql, $timeoutSeconds);
+            });
+        } catch (ProviderBusy $e) {
+            // A limit is no failure: the caller waits it out and asks again, and is answered.
+            throw $e;
         } catch (ProviderException|ProviderRejected $e) {
-            // Remember the failure as "no answer" for a short while: otherwise
-            // a slow or unreachable Wikidata re-runs the full timeout on every
-            // render and, on the deferred path, exhausts the server's workers
-            // under refresh-spam. This way it blocks at most once per window.
-            $this->storeCached($key, [], config()->integer('tracker.wikidata.cache.failure'));
+            // Kept, not renewed: asked again within the window, the question fails without extending it.
+            Cache::add($failed, true, config()->integer('tracker.wikidata.cache.failure'));
 
             throw $e;
         }
