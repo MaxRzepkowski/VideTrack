@@ -70,3 +70,22 @@ test('an answer that is not one card with its state keeps its states', function 
 test('a card with a state but no ref is a broken answer', function () {
     Compact::withoutRepeatedState(['data' => ['type' => 'movie', 'state' => []], 'states' => []]);
 })->throws(UnexpectedValueException::class);
+
+test("an answer keeps an empty data, which says none, and drops a page's links and what is empty", function () {
+    expect(Compact::answer(['data' => [], 'links' => ['next' => 'https://example.com/?page=2'], 'meta' => ['found' => 0, 'more' => false], 'states' => []]))
+        ->toBe(['data' => [], 'meta' => ['found' => 0]]);
+});
+
+test('one title in full keeps the addresses of its own pictures, and only those', function () {
+    expect(Compact::title([
+        'title' => 'Dune',
+        'posterPath' => '/dune.jpg',
+        'posterUrl' => 'https://images.example.com/dune.jpg',
+        'backdropUrl' => null,
+        'children' => [['title' => 'Part One', 'posterUrl' => 'https://images.example.com/one.jpg']],
+    ]))->toBe([
+        'title' => 'Dune',
+        'children' => [['title' => 'Part One']],
+        'posterUrl' => 'https://images.example.com/dune.jpg',
+    ]);
+});

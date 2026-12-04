@@ -8,8 +8,9 @@ use UnexpectedValueException;
 
 /**
  * An API v1 answer cut down for a language model, whose context is the cost
- * of every field: no pictures (an assistant cannot look at them), nothing a
- * page only draws with, nothing that is null, false, empty or at the value
+ * of every field: no pictures, but for one title asked for in full (a list
+ * of cards would carry an address per card that an assistant rarely shows),
+ * nothing a page only draws with, nothing that is null, false, empty or at the value
  * of an untouched position, and no state said twice. The server's
  * instructions say so, so an absent flag reads as false and an absent value
  * as none.
@@ -21,6 +22,9 @@ final class Compact
         'posterPath', 'posterUrl', 'backdropPath', 'backdropUrl', 'profilePath', 'profileUrl',
         'logoPath', 'logoUrl', 'imagePath', 'imageUrl', 'photoPath', 'photoUrl', 'showPoster', 'showBackdrop',
     ];
+
+    /** A title's own pictures, kept when it is asked for in full: addresses an assistant can show. */
+    private const OWN_PICTURES = ['posterUrl', 'backdropUrl'];
 
     /** What a page draws a card's bar and badges from, and an assistant has no use for. */
     private const DRAWING = [
@@ -57,6 +61,40 @@ final class Compact
         }
 
         return array_is_list($value) ? array_values($kept) : $kept;
+    }
+
+    /**
+     * A whole answer cut down: each part compact, the written title's state
+     * not repeated in `states`, less what means nothing outside HTTP (a page's
+     * links). An empty `data` stays: it says "none", which a missing one would not.
+     *
+     * @param  array<string, mixed>  $answer
+     * @return array<string, mixed>
+     */
+    public static function answer(array $answer): array
+    {
+        $compact = self::withoutRepeatedState(array_map(self::of(...), array_diff_key($answer, ['links' => true])));
+
+        return array_filter(
+            $compact,
+            fn (mixed $value, string $key): bool => $key === 'data' || ($value !== null && $value !== []),
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
+    /**
+     * One title asked for in full, where an assistant may want to show it:
+     * compact, with its own pictures kept; every card under it goes without,
+     * as in a list.
+     *
+     * @param  array<array-key, mixed>  $title
+     * @return array<array-key, mixed>
+     */
+    public static function title(array $title): array
+    {
+        $pictures = array_filter(array_intersect_key($title, array_flip(self::OWN_PICTURES)), fn (mixed $address): bool => $address !== null);
+
+        return [...Payload::map(self::of($title)), ...$pictures];
     }
 
     /**
