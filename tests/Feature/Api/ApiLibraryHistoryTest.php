@@ -11,15 +11,6 @@ use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Laravel\Sanctum\Sanctum;
-
-function historyReader(): User
-{
-    $user = User::factory()->create();
-    Sanctum::actingAs($user, ['read']);
-
-    return $user;
-}
 
 function watchOn(User $user, MediaItem $item, string $day): void
 {
@@ -35,7 +26,7 @@ function historyTitles(array $query): array
 }
 
 test('the history of shows lists every show watched in, the latest first', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $older = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     $older->update(['title' => 'Older']);
     $newer = makeShowTree([1 => ['2020-01-01']]);
@@ -50,7 +41,7 @@ test('the history of shows lists every show watched in, the latest first', funct
 });
 
 test('the history of shows pages and counts shows, not episodes', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
 
     foreach (range(1, 3) as $index) {
         $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
@@ -68,7 +59,7 @@ test('the history of shows pages and counts shows, not episodes', function () {
 });
 
 test('the history of seasons lists the seasons watched in, each with its show', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01'], 2 => ['2021-01-01'], 3 => ['2022-01-01']]);
     $show->update(['title' => 'Severance']);
 
@@ -85,7 +76,7 @@ test('the history of seasons lists the seasons watched in, each with its show', 
 });
 
 test('a show only dropped stays out of the history of shows', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01']]);
 
     app(DropAttempt::class)->execute($user, $show, WatchedAt::at(CarbonImmutable::parse('2026-03-01')));
@@ -94,7 +85,7 @@ test('a show only dropped stays out of the history of shows', function () {
 });
 
 test('a show dropped after an episode is in the history of shows once', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     $show->update(['title' => 'Dropped']);
 
@@ -105,7 +96,7 @@ test('a show dropped after an episode is in the history of shows once', function
 });
 
 test('the lowest rating of a history of shows reads the rating of the show', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $rated = makeShowTree([1 => ['2020-01-01']]);
     $rated->update(['title' => 'Rated']);
     $unrated = makeShowTree([1 => ['2020-01-01']]);
@@ -123,13 +114,13 @@ test('someone else watching a show leaves it out of the history of shows', funct
     $show = makeShowTree([1 => ['2020-01-01']]);
     watchOn(User::factory()->create(), episodeOf($show, 1, 1), '2026-03-01');
 
-    historyReader();
+    apiUser(['read']);
 
     expect(historyTitles(['type' => 'show']))->toBe([]);
 });
 
 test('the history of a playable type still lists the positions themselves', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
 
     watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
@@ -151,7 +142,7 @@ function historyUnder(MediaItem $item, array $query = []): array
 }
 
 test('the history of a show lists its episodes, the latest first, each named', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01'], 2 => ['2021-01-01']]);
     seasonOf($show, 2)->children()->firstOrFail()->update(['title' => 'Pilot of the second']);
 
@@ -169,7 +160,7 @@ test('the history of a show lists its episodes, the latest first, each named', f
 });
 
 test('the history of a show carries a drop of the show itself', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
 
     watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
@@ -182,7 +173,7 @@ test('the history of a show carries a drop of the show itself', function () {
 });
 
 test('the history of a season keeps to its own episodes', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01'], 2 => ['2021-01-01']]);
 
     watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
@@ -193,7 +184,7 @@ test('the history of a season keeps to its own episodes', function () {
 });
 
 test('the history of a show pages its entries', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08', '2020-01-15']]);
 
     foreach ([1, 2, 3] as $episode) {
@@ -212,13 +203,13 @@ test('the history of a show leaves out what someone else watched', function () {
     $show = makeShowTree([1 => ['2020-01-01']]);
     watchOn(User::factory()->create(), episodeOf($show, 1, 1), '2026-03-01');
 
-    historyReader();
+    apiUser(['read']);
 
     expect(historyUnder($show)['data'])->toBe([]);
 });
 
 test('the history of a position nobody stored is empty, not missing', function () {
-    historyReader();
+    apiUser(['read']);
 
     $answer = $this->getJson(route('api.v1.media.history.index', ['type' => 'movie', 'ref' => '999999']))
         ->assertOk()
@@ -230,7 +221,7 @@ test('the history of a position nobody stored is empty, not missing', function (
 });
 
 test('the history of a film holds the same entries as its plays', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $movie = MediaItem::factory()->movie()->create();
 
     watchOn($user, $movie, '2026-01-01');
@@ -243,7 +234,7 @@ test('the history of a film holds the same entries as its plays', function () {
 });
 
 test('the plays of a show stay the entries on the show alone', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
 
     watchOn($user, episodeOf($show, 1, 1), '2026-03-01');
@@ -255,7 +246,7 @@ test('the plays of a show stay the entries on the show alone', function () {
 });
 
 test('a page of the history of a show above the cap is refused', function () {
-    historyReader();
+    apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01']]);
 
     $this->getJson(route('api.v1.media.history.index', ['type' => 'show', 'ref' => $show->provider_ref, 'per_page' => PageRequest::MAX_PER_PAGE + 1]))
@@ -264,7 +255,7 @@ test('a page of the history of a show above the cap is refused', function () {
 });
 
 test('the history by title gives one row per title, the latest first', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08'], 2 => ['2021-01-01']]);
     $show->update(['title' => 'Show']);
     $movie = MediaItem::factory()->movie()->create(['title' => 'Film']);
@@ -282,7 +273,7 @@ test('the history by title gives one row per title, the latest first', function 
 });
 
 test('the history by title keeps to one type when asked', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01']]);
     $show->update(['title' => 'Show']);
 
@@ -293,7 +284,7 @@ test('the history by title keeps to one type when asked', function () {
 });
 
 test('the history by title leaves out a title only dropped', function () {
-    $user = historyReader();
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01']]);
 
     app(DropAttempt::class)->execute($user, $show, WatchedAt::at(CarbonImmutable::parse('2026-03-01')));
@@ -302,7 +293,7 @@ test('the history by title leaves out a title only dropped', function () {
 });
 
 test('grouping by title is refused outside the history and for a type below a title', function () {
-    historyReader();
+    apiUser(['read']);
 
     $this->getJson(route('api.v1.library', ['tab' => 'ratings', 'by' => HistoryGrouping::Title->value]))
         ->assertUnprocessable()

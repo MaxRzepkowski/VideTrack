@@ -28,19 +28,11 @@ function fakeApiMovie(): void
     Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie'))]);
 }
 
-function writer(): User
-{
-    $user = User::factory()->create();
-    Sanctum::actingAs($user, ['read', 'write']);
-
-    return $user;
-}
-
 test('logging a play answers with the created count and the new state', function () {
     Http::fake(providerDictionaryFakes());
 
     fakeApiMovie();
-    $user = writer();
+    $user = apiUser();
 
     $response = $this->postJson('/api/v1/media/movie/603/plays', ['watched_at' => 'now'])
         ->assertCreated()
@@ -60,7 +52,7 @@ test('an episode write answers with the states of the episode, its season and it
         '*/tv/1399*' => tmdbShowAnswer(seasons: [1 => jsonFixture('tmdb/season')]),
         ...providerDictionaryFakes(),
     ]);
-    writer();
+    apiUser();
 
     $response = $this->postJson('/api/v1/media/episode/1399:1:1/plays', ['watched_at' => 'now'])->assertCreated();
 
@@ -81,7 +73,7 @@ test('a play logged through the api is announced as coming from the api', functi
 
     fakeApiMovie();
     Event::fake([PlayRecorded::class]);
-    writer();
+    apiUser();
 
     $this->postJson('/api/v1/media/movie/603/plays', ['watched_at' => 'now'])->assertCreated();
 
@@ -95,7 +87,7 @@ test('the full plays cycle: create, list, delete one, unmark', function () {
     Http::fake(providerDictionaryFakes());
 
     fakeApiMovie();
-    $user = writer();
+    $user = apiUser();
 
     $this->postJson('/api/v1/media/movie/603/plays', ['watched_at' => '2026-01-01'])->assertCreated();
     $this->postJson('/api/v1/media/movie/603/plays', ['watched_at' => '2026-07-01'])->assertCreated();
@@ -118,7 +110,7 @@ test('the full plays cycle: create, list, delete one, unmark', function () {
 
 test('a play amount can be corrected by its own id', function () {
     enableGamesModule();
-    $user = writer();
+    $user = apiUser();
     $game = MediaItem::factory()->game()->create();
 
     $play = Play::factory()->create([
@@ -141,7 +133,7 @@ test('somebody else play cannot be touched', function () {
     $play = Play::factory()->create();
     projectEveryLibrary();
 
-    writer();
+    apiUser();
 
     $this->deleteJson("/api/v1/plays/{$play->id}")->assertNotFound();
     $this->patchJson("/api/v1/plays/{$play->id}", ['amount' => 5])->assertNotFound();
@@ -153,7 +145,7 @@ test('rating a title, then clearing it', function () {
     Http::fake(providerDictionaryFakes());
 
     fakeApiMovie();
-    $user = writer();
+    $user = apiUser();
 
     $this->putJson('/api/v1/media/movie/603/rating', ['rating' => 9])
         ->assertOk()
@@ -170,7 +162,7 @@ test('rating a title, then clearing it', function () {
 
 test('a rating out of range is a 422 in json', function () {
     fakeApiMovie();
-    writer();
+    apiUser();
 
     $this->putJson('/api/v1/media/movie/603/rating', ['rating' => 11])
         ->assertStatus(422)
@@ -183,7 +175,7 @@ test('a mutation through the api carries the api as its source', function () {
 
     fakeApiMovie();
     Event::fake([RatingChanged::class]);
-    writer();
+    apiUser();
 
     $this->putJson('/api/v1/media/movie/603/rating', ['rating' => 8])->assertOk();
 
@@ -194,7 +186,7 @@ test('a status can be set, and dropping closes the attempt', function () {
     Http::fake(providerDictionaryFakes());
 
     fakeApiMovie();
-    $user = writer();
+    $user = apiUser();
 
     $this->putJson('/api/v1/media/movie/603/status', ['status' => 'on_hold'])
         ->assertOk()
@@ -211,7 +203,7 @@ test('a status can be set, and dropping closes the attempt', function () {
 test('progress can be logged on a type that counts it', function () {
     enableBooksModule();
     fakeHardcover(['Details' => 'book']);
-    $user = writer();
+    $user = apiUser();
 
     $this->putJson('/api/v1/media/book/2459845/progress', ['add' => 40])
         ->assertOk()
@@ -222,7 +214,7 @@ test('progress can be logged on a type that counts it', function () {
 
 test('progress is refused on a type without a counter', function () {
     fakeApiMovie();
-    writer();
+    apiUser();
 
     $this->putJson('/api/v1/media/movie/603/progress', ['add' => 40])
         ->assertStatus(422)
@@ -233,7 +225,7 @@ test('favorite is idempotent and reversible', function () {
     Http::fake(providerDictionaryFakes());
 
     fakeApiMovie();
-    $user = writer();
+    $user = apiUser();
 
     $this->putJson('/api/v1/media/movie/603/favorite', ['favorite' => true])
         ->assertOk()
@@ -252,7 +244,7 @@ test('list membership is set as a whole set', function () {
     Http::fake(providerDictionaryFakes());
 
     fakeApiMovie();
-    $user = writer();
+    $user = apiUser();
     $list = $user->lists()->create(['title' => 'Best of', 'description' => null, 'is_public' => false]);
 
     $this->putJson('/api/v1/media/movie/603/lists', ['list_ids' => [$list->id]])
@@ -265,7 +257,7 @@ test('list membership is set as a whole set', function () {
 });
 
 test('lists can be created, renamed and deleted', function () {
-    $user = writer();
+    $user = apiUser();
 
     $created = $this->postJson('/api/v1/lists', ['title' => 'Watch with dad'])
         ->assertCreated()
@@ -290,7 +282,7 @@ test('lists can be created, renamed and deleted', function () {
 test('a stranger editing a list learns nothing of it, not even that it is a watchlist', function () {
     $stranger = User::factory()->create();
 
-    writer();
+    apiUser();
 
     // Without a title the rules would answer 422 for a custom list and pass
     // for the watchlist; the policy answers first.
@@ -301,7 +293,7 @@ test('somebody else list cannot be edited or deleted', function () {
     $stranger = User::factory()->create();
     $list = $stranger->lists()->create(['title' => 'Theirs', 'description' => null, 'is_public' => true]);
 
-    writer();
+    apiUser();
 
     $this->patchJson("/api/v1/lists/{$list->id}", ['title' => 'Mine now', 'description' => null, 'is_public' => true])
         ->assertNotFound();
@@ -309,7 +301,7 @@ test('somebody else list cannot be edited or deleted', function () {
 });
 
 test('a list entry can be removed by id', function () {
-    $user = writer();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
     $list = $user->lists()->create(['title' => 'Best of', 'description' => null, 'is_public' => false]);
     $entry = $list->items()->create(['media_item_id' => $movie->id, 'position' => 1]);
@@ -320,7 +312,7 @@ test('a list entry can be removed by id', function () {
 });
 
 test('notifications can be marked read', function () {
-    $user = writer();
+    $user = apiUser();
     $user->notify(new MediaEvent(premiereEvent('The Matrix', '603')));
 
     $id = $user->notifications()->firstOrFail()->id;
@@ -346,7 +338,7 @@ test('a read-only token is refused every write', function () {
 });
 
 test('writing to a type this instance does not serve is a 404', function () {
-    writer();
+    apiUser();
 
     $this->putJson('/api/v1/media/game/1020/rating', ['rating' => 9])->assertNotFound();
 });
@@ -355,7 +347,7 @@ test('the api and the web endpoint leave the same state behind', function () {
     Http::fake(providerDictionaryFakes());
 
     fakeApiMovie();
-    $viaApi = writer();
+    $viaApi = apiUser();
 
     $this->putJson('/api/v1/media/movie/603/rating', ['rating' => 7])->assertOk();
 
@@ -371,7 +363,7 @@ test('the api and the web endpoint leave the same state behind', function () {
 });
 
 test('a title goes onto one list and off it, its other lists untouched', function () {
-    $user = writer();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
     $kept = app(CreateList::class)->execute($user, 'Kept');
     $list = app(CreateList::class)->execute($user, 'Light');
@@ -392,7 +384,7 @@ test('a title goes onto one list and off it, its other lists untouched', functio
 });
 
 test("someone else's list cannot be written to", function () {
-    writer();
+    apiUser();
     $movie = MediaItem::factory()->movie()->create();
     $theirs = app(CreateList::class)->execute(User::factory()->create(), 'Theirs', isPublic: false);
     $at = ['type' => 'movie', 'ref' => $movie->provider_ref, 'list' => $theirs->id];
@@ -403,7 +395,7 @@ test("someone else's list cannot be written to", function () {
 });
 
 test('a title nobody stored is on no list to take it off', function () {
-    $list = app(CreateList::class)->execute(writer(), 'Light');
+    $list = app(CreateList::class)->execute(apiUser(), 'Light');
 
     $this->deleteJson(route('api.v1.media.lists.detach', ['type' => 'movie', 'ref' => '999999', 'list' => $list->id]))->assertNotFound();
 });

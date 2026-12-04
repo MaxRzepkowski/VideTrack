@@ -158,3 +158,30 @@ function fakeShowWithSeason1(array &$season1): void
         };
     });
 }
+
+/** A discover fake whose catalogue is `$totalPages` pages of one title each. */
+function fakeDiscover(int $totalPages): Closure
+{
+    return function ($request) use ($totalPages) {
+        preg_match('/[?&]page=(\d+)/', $request->url(), $matches);
+
+        $page = (int) ($matches[1] ?? 1);
+        $movie = str_contains($request->url(), 'discover/movie');
+
+        // The upcoming slice (a date floor) is not what is being counted here.
+        if (str_contains($request->url(), 'gte')) {
+            return Http::response(['page' => 1, 'total_pages' => 1, 'results' => []]);
+        }
+
+        return Http::response([
+            'page' => $page,
+            'total_pages' => $totalPages,
+            'results' => [[
+                'id' => ($movie ? 1000 : 2000) + $page,
+                $movie ? 'title' : 'name' => 'Title '.$page,
+                $movie ? 'release_date' : 'first_air_date' => '2020-01-01',
+                'poster_path' => '/p.jpg',
+            ]],
+        ]);
+    };
+}

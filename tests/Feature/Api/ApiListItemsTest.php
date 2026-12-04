@@ -19,14 +19,6 @@ use Laravel\Sanctum\Sanctum;
  * and the answer says what became of each.
  */
 
-function listWriter(): User
-{
-    $user = User::factory()->create();
-    Sanctum::actingAs($user, ['read', 'write']);
-
-    return $user;
-}
-
 /** @return array{type: string, ref: string} */
 function itemOf(MediaItem $item): array
 {
@@ -40,7 +32,7 @@ function listOrder(MediaList $list): array
 }
 
 test('titles go on in the order asked, after what the list holds already', function () {
-    $user = listWriter();
+    $user = apiUser();
     $list = app(CreateList::class)->execute($user, 'Marvel');
     [$first, $second, $third, $fourth] = MediaItem::factory()->movie()->count(4)->create()->all();
     app(AddToList::class)->execute($user, $list, ListTarget::item($first->id));
@@ -60,7 +52,7 @@ test('titles go on in the order asked, after what the list holds already', funct
 });
 
 test('a title on the list already stays where it is, and one asked twice goes on once', function () {
-    $user = listWriter();
+    $user = apiUser();
     $list = app(CreateList::class)->execute($user, 'Marvel');
     [$there, $new] = MediaItem::factory()->movie()->count(2)->create()->all();
     app(AddToList::class)->execute($user, $list, ListTarget::item($there->id));
@@ -86,7 +78,7 @@ test('a title nobody stored is fetched from its provider, one it does not know i
         '*/movie/603*' => Http::response(jsonFixture('tmdb/movie')),
         '*/movie/999999*' => Http::response(['status_code' => 34, 'status_message' => 'The resource you requested could not be found.'], 404),
     ]);
-    $list = app(CreateList::class)->execute(listWriter(), 'Marvel');
+    $list = app(CreateList::class)->execute(apiUser(), 'Marvel');
 
     $this->postJson(route('api.v1.lists.items.store', $list), ['items' => [['type' => 'movie', 'ref' => '999999'], ['type' => 'movie', 'ref' => '603']]])
         ->assertOk()
@@ -100,7 +92,7 @@ test('a title nobody stored is fetched from its provider, one it does not know i
 
 test('once the provider does not answer, the titles it would have to fetch are not asked about', function () {
     Http::fake([...providerDictionaryFakes(), '*/movie/*' => Http::response([], 500)]);
-    $list = app(CreateList::class)->execute(listWriter(), 'Marvel');
+    $list = app(CreateList::class)->execute(apiUser(), 'Marvel');
     $stored = MediaItem::factory()->movie()->create();
 
     $this->postJson(route('api.v1.lists.items.store', $list), ['items' => [
@@ -125,7 +117,7 @@ test("one provider's outage keeps no other provider's titles off the list", func
         '*/movie/*' => Http::response([], 500),
         '*/multiquery' => Http::response(igdbGamePage(jsonFixture('igdb/game'))),
     ]);
-    $list = app(CreateList::class)->execute(listWriter(), 'Played and watched');
+    $list = app(CreateList::class)->execute(apiUser(), 'Played and watched');
 
     $this->postJson(route('api.v1.lists.items.store', $list), ['items' => [['type' => 'movie', 'ref' => '603'], ['type' => 'game', 'ref' => '7346']]])
         ->assertOk()
@@ -134,7 +126,7 @@ test("one provider's outage keeps no other provider's titles off the list", func
 });
 
 test('a season and an episode go on a list as themselves', function () {
-    $list = app(CreateList::class)->execute(listWriter(), 'Rewatch');
+    $list = app(CreateList::class)->execute(apiUser(), 'Rewatch');
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     $season = seasonOf($show, 1);
     $episode = episodeOf($show, 1, 2);
@@ -148,7 +140,7 @@ test('a season and an episode go on a list as themselves', function () {
 
 test("someone else's list cannot be added to, nor with a read token", function () {
     $movie = MediaItem::factory()->movie()->create();
-    listWriter();
+    apiUser();
     $theirs = app(CreateList::class)->execute(User::factory()->create(), 'Theirs', isPublic: false);
 
     $this->postJson(route('api.v1.lists.items.store', $theirs), ['items' => [itemOf($movie)]])->assertNotFound();
@@ -162,7 +154,7 @@ test("someone else's list cannot be added to, nor with a read token", function (
 });
 
 test('a call names between one and the most titles, each by a type and a ref', function (array $items, string $field) {
-    $list = app(CreateList::class)->execute(listWriter(), 'Marvel');
+    $list = app(CreateList::class)->execute(apiUser(), 'Marvel');
 
     $this->postJson(route('api.v1.lists.items.store', $list), ['items' => $items])
         ->assertUnprocessable()
@@ -177,7 +169,7 @@ test('a call names between one and the most titles, each by a type and a ref', f
 
 test('adding is charged per title, apart from looking titles up', function () {
     Http::fake(['*/search/multi*' => Http::response(jsonFixture('tmdb/search'))]);
-    $list = app(CreateList::class)->execute(listWriter(), 'Marvel');
+    $list = app(CreateList::class)->execute(apiUser(), 'Marvel');
     $items = array_map(itemOf(...), MediaItem::factory()->movie()->count(AddListItemsRequest::MAX_ITEMS)->create()->all());
     $allowed = intdiv(config()->integer('tracker.rate_limits.provider_pages'), AddListItemsRequest::MAX_ITEMS);
 

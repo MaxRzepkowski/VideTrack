@@ -11,34 +11,6 @@ use Illuminate\Support\Facades\Http;
  * twenty at a time, so company and network pages stream: the render carries the
  * first chunk and the page asks this endpoint for the ones behind it.
  */
-
-/** A discover fake whose catalogue is `$totalPages` pages of one title each. */
-function fakeDiscover(int $totalPages): Closure
-{
-    return function ($request) use ($totalPages) {
-        preg_match('/[?&]page=(\d+)/', $request->url(), $matches);
-
-        $page = (int) ($matches[1] ?? 1);
-        $movie = str_contains($request->url(), 'discover/movie');
-
-        // The upcoming slice (a date floor) is not what is being counted here.
-        if (str_contains($request->url(), 'gte')) {
-            return Http::response(['page' => 1, 'total_pages' => 1, 'results' => []]);
-        }
-
-        return Http::response([
-            'page' => $page,
-            'total_pages' => $totalPages,
-            'results' => [[
-                'id' => ($movie ? 1000 : 2000) + $page,
-                $movie ? 'title' : 'name' => 'Title '.$page,
-                $movie ? 'release_date' : 'first_air_date' => '2020-01-01',
-                'poster_path' => '/p.jpg',
-            ]],
-        ]);
-    };
-}
-
 test('a studio filmography streams chunk after chunk until the provider runs out', function () {
     Http::fake([
         '*/company/41077*' => Http::response(['id' => 41077, 'name' => 'A24']),
