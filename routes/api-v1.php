@@ -4,6 +4,7 @@ use App\Accounts\TokenAbility;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\MediaRef;
 use App\Http\Controllers\Api\V1\CalendarController;
+use App\Http\Controllers\Api\V1\CollectionController;
 use App\Http\Controllers\Api\V1\CountdownController;
 use App\Http\Controllers\Api\V1\CreatorCreditsController;
 use App\Http\Controllers\Api\V1\CreatorFollowController;
@@ -90,6 +91,9 @@ Route::middleware('abilities:'.TokenAbility::Read->value)->group(function () {
         Route::get('media/{type}/{ref}/history', MediaHistoryController::class)->name('media.history.index');
         Route::get('media/{type}/{ref}/cycles', [WatchCycleController::class, 'index'])->name('media.cycles.index');
     });
+
+    Route::get('collections/{provider}/{ref}', CollectionController::class)->middleware('throttle:providers')
+        ->whereAlphaNumeric('provider')->where('ref', CreatorRef::COLLECTION_REF)->name('collections.show');
 
     Route::where(['provider' => '[a-zA-Z0-9]+', 'ref' => '[0-9]+'])->group(function () {
         Route::get('people/{provider}/{ref}/lists', [CreatorListsController::class, 'show'])

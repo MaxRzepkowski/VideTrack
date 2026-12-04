@@ -124,6 +124,19 @@ test('titles are found by their ids at other catalogues, each with every id it g
         ->and($found[1])->toBe(['source' => 'imdb', 'id' => 'tt0000001', 'type' => 'movie']);
 });
 
+test("a collection's parts come compact, in its order, with the caller state", function () {
+    Http::fake(['*/collection/2344*' => Http::response(tmdbCollection())]);
+    $user = apiUser(['read']);
+    app(RateItem::class)->execute($user, MediaItem::factory()->movie()->create(['provider_ref' => '603']), 9);
+
+    $collection = mcpTool('get_collection', ['provider' => 'tmdb', 'ref' => '2344'])->json('result.structuredContent.data');
+
+    expect($collection['name'])->toBe('The Matrix Collection')
+        ->and(array_column($collection['parts'], 'ref'))->toBe(['603', '604', '605'])
+        ->and($collection['parts'][0]['state']['rating'])->toBe(9)
+        ->and($collection)->not->toHaveKey('posterUrl');
+});
+
 test('a title comes in full with the caller state', function () {
     Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie')), ...providerDictionaryFakes()]);
     apiUser(['read']);

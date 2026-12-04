@@ -55,3 +55,29 @@ function runRefresh(): void
     Cache::flush();
     RefreshCollections::queueTask();
 }
+
+/**
+ * @param  list<array{id: int, title: string, release_date: string}>  $parts
+ * @return array<string, mixed>
+ */
+function tmdbCollection(array $parts = []): array
+{
+    return [
+        'id' => 2344,
+        'name' => 'The Matrix Collection',
+        'overview' => 'The saga of Neo.',
+        'poster_path' => '/collection-poster.jpg',
+        'backdrop_path' => '/collection-backdrop.jpg',
+        // A saga carries a gallery like a title does, on the same sub-request.
+        'images' => [
+            'backdrops' => [['file_path' => '/gallery-backdrop-1.jpg'], ['file_path' => '/gallery-backdrop-2.jpg']],
+            'posters' => [['file_path' => '/gallery-poster-1.jpg']],
+        ],
+        'parts' => $parts !== [] ? $parts : [
+            // Deliberately out of release order — the list must sort them.
+            ['id' => 604, 'title' => 'The Matrix Reloaded', 'poster_path' => '/m2.jpg', 'release_date' => '2003-05-15'],
+            ['id' => 603, 'title' => 'The Matrix', 'poster_path' => '/m1.jpg', 'release_date' => '1999-03-30'],
+            ['id' => 605, 'title' => 'The Matrix Revolutions', 'poster_path' => '/m3.jpg', 'release_date' => '2003-11-05'],
+        ],
+    ];
+}
