@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Catalog\Data\KeywordData;
 use App\Catalog\Data\MediaDetails;
+use App\Catalog\Data\TitleCredits;
 use App\Library\Data\UserMediaState;
 use Illuminate\Http\Request;
 
@@ -21,8 +22,9 @@ class MediaDetailsResource extends ApiResource
 {
     /**
      * @param  array<string, string>  $ids  catalogue => id
+     * @param  TitleCredits|null  $credits  the head of its credits, where the reader asked for them
      */
-    public function __construct(MediaDetails $details, private readonly UserMediaState $state, private readonly array $ids)
+    public function __construct(MediaDetails $details, private readonly UserMediaState $state, private readonly array $ids, private readonly ?TitleCredits $credits = null)
     {
         parent::__construct($details);
     }
@@ -47,6 +49,7 @@ class MediaDetailsResource extends ApiResource
             'extra' => $this->wireExtra(),
             'children' => MediaSummaryResource::collection($this->children),
             'state' => $this->state,
+            ...($this->credits === null ? [] : ['credits' => (new TitleCreditsResource($this->credits))->resolve($request)]),
         ];
     }
 }

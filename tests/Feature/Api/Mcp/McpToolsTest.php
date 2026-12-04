@@ -152,6 +152,20 @@ test('a title comes in full with the caller state', function () {
         ->and($title)->not->toHaveKey('posterPath');
 });
 
+test('a title comes with the head of its credits on request, and its whole cast apart', function () {
+    Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie')), ...providerDictionaryFakes()]);
+    apiUser(['read']);
+
+    $title = mcpTool('get_title', ['type' => 'movie', 'ref' => '603', 'with_credits' => true])->json('result.structuredContent.data');
+
+    expect($title['credits']['cast'][0])->toBe(['provider' => 'tmdb', 'ref' => '6384', 'name' => 'Keanu Reeves', 'department' => 'acting', 'role' => 'Neo'])
+        ->and(mcpTool('get_title', ['type' => 'movie', 'ref' => '603'])->json('result.structuredContent.data'))->not->toHaveKey('credits');
+
+    mcpTool('get_cast', ['type' => 'movie', 'ref' => '603'])
+        ->assertJsonCount(2, 'result.structuredContent.data.cast')
+        ->assertJsonPath('result.structuredContent.data.crew.0.department', 'directing');
+});
+
 test('a title without a backdrop simply has none', function () {
     Http::fake(['*/movie/603*' => Http::response([...jsonFixture('tmdb/movie'), 'backdrop_path' => null]), ...providerDictionaryFakes()]);
     apiUser(['read']);

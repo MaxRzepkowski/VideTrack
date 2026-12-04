@@ -14,6 +14,7 @@ use App\Http\Mcp\Tools\FindByIds;
 use App\Http\Mcp\Tools\FollowCreator;
 use App\Http\Mcp\Tools\FollowReleases;
 use App\Http\Mcp\Tools\GetCalendar;
+use App\Http\Mcp\Tools\GetCast;
 use App\Http\Mcp\Tools\GetCollection;
 use App\Http\Mcp\Tools\GetCountdowns;
 use App\Http\Mcp\Tools\GetCredits;
@@ -63,6 +64,7 @@ final class LibraryServer extends Server
         CheckTitles::class,
         FindByIds::class,
         GetTitle::class,
+        GetCast::class,
         GetCredits::class,
         GetCollection::class,
         GetHistory::class,

@@ -3,7 +3,9 @@
 namespace App\Http\Mcp\Tools;
 
 use App\Accounts\TokenAbility;
+use App\Catalog\Data\TitleCredits;
 use App\Http\Mcp\Compact;
+use App\Http\Requests\Api\V1\ShowMediaRequest;
 use App\Support\Payload;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
@@ -34,12 +36,13 @@ final class GetTitle extends LibraryTool
     {
         return [
             ...$this->position($schema),
+            'with_credits' => $schema->boolean()->description('With the head of the cast (the first '.TitleCredits::CAST_SHOWN.') and the crew that made it ('.implode(', ', array_column(TitleCredits::CREW_DEPARTMENTS, 'value')).'), each with the `provider` and `ref` `get_credits` takes. The whole cast and crew: `get_cast`.'),
         ];
     }
 
     protected function answer(Request $request, HttpRequest $http): ResponseFactory|Response
     {
-        $answer = $this->api->call($http, 'GET', 'media.show', self::at($request));
+        $answer = $this->api->call($http, 'GET', 'media.show', self::at($request), $request->boolean('with_credits') ? ['include' => ShowMediaRequest::INCLUDE_CREDITS] : []);
 
         if (! $answer->succeeded()) {
             return $this->refusal($answer);
