@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => '내 시리즈와 백로그에 다가오는 출시가 없어요.',
     'nothing_here_yet_mark_an_episode' => '아직 아무것도 없어요. 에피소드를 시청 완료로 표시하면 여기에 시리즈가 나타나요.',
     'nothing_left_to_watch' => '더 볼 것이 없어요',
-    'rate_this_series' => '이 시리즈 평가하기',
     'up_next_to_watch' => '이어 보기',
     'your_books_manga_and_comics_in' => '읽고 있는 책, 만화, 코믹스',
     'your_games_in_progress' => '플레이 중인 게임',

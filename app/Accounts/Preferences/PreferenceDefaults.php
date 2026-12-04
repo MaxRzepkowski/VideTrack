@@ -29,7 +29,9 @@ final class PreferenceDefaults
         // null = automatic: the country of the UI language.
         'region' => null,
         'up_next_target' => UpNextTarget::Season,
-        // A finished show's card lingers until the user leaves the page.
+        // The card of a title finished on the dashboard lingers until the user
+        // leaves the page. Named for Up Next, where it began; renaming the key
+        // would mean rewriting every saved preference.
         'up_next_keep_finished' => true,
         'up_next_sort' => UpNextSort::Remaining,
         UserPreferences::WATCH_APP => null,

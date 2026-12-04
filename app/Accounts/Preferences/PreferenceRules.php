@@ -81,7 +81,7 @@ final readonly class PreferenceRules
             'region' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
             // Where an "Up Next" card navigates when clicked.
             'up_next_target' => ['sometimes', 'string', Rule::enum(UpNextTarget::class)],
-            // Whether a finished show's card lingers until you leave the page.
+            // Whether the card of a title finished on the dashboard lingers until you leave the page.
             'up_next_keep_finished' => ['sometimes', 'boolean'],
             // How the dashboard's in-progress sections are ordered.
             'up_next_sort' => ['sometimes', 'string', Rule::enum(UpNextSort::class)],

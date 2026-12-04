@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CALENDAR, groupOf } from '@/lib/navigation';
 import CalendarSection from '@/components/dashboard/CalendarSection.vue';
+import CompletedPlayingCard from '@/components/dashboard/CompletedPlayingCard.vue';
 import CompletedShowCard from '@/components/dashboard/CompletedShowCard.vue';
 import PlayingCard from '@/components/dashboard/PlayingCard.vue';
 import StatTile from '@/components/dashboard/StatTile.vue';
@@ -14,6 +15,7 @@ import SectionHeading from '@/components/SectionHeading.vue';
 import SectionMoreLink from '@/components/SectionMoreLink.vue';
 import ShowMoreToggle from '@/components/ShowMoreToggle.vue';
 import { useCompletedShows } from '@/composables/useCompletedShows';
+import { useFinishedPlaying } from '@/composables/useFinishedPlaying';
 import { usePreferences } from '@/composables/usePreferences';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import { useShelfLimit } from '@/composables/useShelfLimit';
@@ -69,8 +71,24 @@ const hiddenUpNextCount = computed(() => upNextRows.value.length - UP_NEXT_LIMIT
 // Games and reading types are all "in progress" flat types, but they are
 // different activities — playing and reading each get their own section
 // (books, manga and comics share the reading shelf).
-const playingGames = computed(() => props.playing.filter((entry) => !isPositionCounter(entry.media)));
-const readingTitles = computed(() => props.playing.filter((entry) => isPositionCounter(entry.media)));
+// A title finished there stays as a completion card, like a finished show in
+// Up Next, and leads its shelf the same way.
+const finishedPlaying = useFinishedPlaying(
+    () => props.playing,
+    () => preferences.value.up_next_keep_finished,
+);
+
+const shelfRows = (reading: boolean) => [
+    ...finishedPlaying.value
+        .filter((finished) => isPositionCounter(finished.media) === reading)
+        .map((finished) => ({ key: `finished-${finished.media.type}-${finished.media.ref}`, finished, entry: null })),
+    ...props.playing
+        .filter((entry) => isPositionCounter(entry.media) === reading)
+        .map((entry) => ({ key: `${entry.media.type}-${entry.media.ref}`, finished: null, entry })),
+];
+
+const playingRows = computed(() => shelfRows(false));
+const readingRows = computed(() => shelfRows(true));
 
 // Every configured root type has a zeroed bucket from the backend, so a new
 // account sees the same set of tiles as an active one.
@@ -157,24 +175,30 @@ const statKinds = computed(() => inRegistryOrder(Object.keys(props.stats)));
                  "up next", they are being played / read right now. Every band
                  that holds media shares one tone; the calendar below is not a
                  shelf of titles and keeps the page background. -->
-            <PageSection v-if="playingGames.length > 0" tone="subtle">
+            <PageSection v-if="playingRows.length > 0" tone="subtle">
                 <SectionHeading :title="trans('dashboard.currently_playing')" :subtitle="trans('dashboard.your_games_in_progress')">
                     <template #icon><Gamepad2 class="size-6" /></template>
                     <SectionMoreLink :href="route('users.progress', { user: user.username })" :label="trans('common.progress')" placement="heading" />
                 </SectionHeading>
                 <MediaGrid>
-                    <PlayingCard v-for="entry in playingGames" :key="`playing-${entry.media.type}-${entry.media.ref}`" :entry="entry" />
+                    <template v-for="row in playingRows" :key="row.key">
+                        <CompletedPlayingCard v-if="row.finished" :entry="row.finished" />
+                        <PlayingCard v-else-if="row.entry" :entry="row.entry" />
+                    </template>
                 </MediaGrid>
                 <SectionMoreLink :href="route('users.progress', { user: user.username })" :label="trans('common.progress')" placement="below" />
             </PageSection>
 
-            <PageSection v-if="readingTitles.length > 0" tone="subtle">
+            <PageSection v-if="readingRows.length > 0" tone="subtle">
                 <SectionHeading :title="trans('dashboard.currently_reading')" :subtitle="trans('dashboard.your_books_manga_and_comics_in')">
                     <template #icon><BookOpenText class="size-6" /></template>
                     <SectionMoreLink :href="route('users.progress', { user: user.username })" :label="trans('common.progress')" placement="heading" />
                 </SectionHeading>
                 <MediaGrid>
-                    <PlayingCard v-for="entry in readingTitles" :key="`reading-${entry.media.type}-${entry.media.ref}`" :entry="entry" />
+                    <template v-for="row in readingRows" :key="row.key">
+                        <CompletedPlayingCard v-if="row.finished" :entry="row.finished" />
+                        <PlayingCard v-else-if="row.entry" :entry="row.entry" />
+                    </template>
                 </MediaGrid>
                 <SectionMoreLink :href="route('users.progress', { user: user.username })" :label="trans('common.progress')" placement="below" />
             </PageSection>

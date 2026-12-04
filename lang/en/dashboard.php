@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => 'No upcoming releases for your shows and backlog.',
     'nothing_here_yet_mark_an_episode' => 'Nothing here yet. Mark an episode as watched and your shows will appear here.',
     'nothing_left_to_watch' => 'Nothing left to watch',
-    'rate_this_series' => 'Rate this series',
     'up_next_to_watch' => 'Up next to watch',
     'your_books_manga_and_comics_in' => 'Your books, manga and comics in progress',
     'your_games_in_progress' => 'Your games in progress',

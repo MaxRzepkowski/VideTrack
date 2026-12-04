@@ -4,16 +4,16 @@ import type { MediaSummary } from '@/types/media';
 import { computed, onScopeDispose, ref, watch, watchEffect, type ComputedRef, type Ref } from 'vue';
 
 /** How long a rated card stays up as confirmation before it retires. */
-const RETIRE_DELAY = 1200;
+export const RETIRE_DELAY = 1200;
 
 /** What a shelf says about its entries: which title each one is, and what card a finished one leaves behind. */
 export type FinishRule<E, C> = {
     /** The title the entry stands for, and the one the card asks to rate. */
     title: (entry: E) => MediaSummary;
-    /** Whether an entry gone from the shelf left it finished. */
-    finished: (entry: E) => boolean;
+    /** Whether an entry gone from the shelf left it finished; `before` is its title's state at the last sighting. */
+    finished: (entry: E, before: UserMediaState) => boolean;
     /** The card offered in the entry's place. */
-    card: (entry: E) => C;
+    card: (entry: E, before: UserMediaState) => C;
 };
 
 /**
@@ -64,8 +64,8 @@ export function useFinishedOnVisit<E, C>(source: () => E[], rule: FinishRule<E, 
                 return;
             }
 
-            if (rule.finished(entry)) {
-                completed.value.set(key, rule.card(entry));
+            if (rule.finished(entry, before)) {
+                completed.value.set(key, rule.card(entry, before));
             }
         });
 

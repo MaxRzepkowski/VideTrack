@@ -241,11 +241,11 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
                             <p class="text-ink-muted mt-2 text-sm">{{ trans('settings.least_left_to_finish_counts_the') }}</p>
                         </SettingsRow>
                         <SettingsRow
-                            :title="trans('settings.keep_finished_shows_on_screen')"
-                            :description="trans('settings.after_a_finale_the_show_gets')"
+                            :title="trans('settings.keep_finished_titles_on_screen')"
+                            :description="trans('settings.a_title_finished_on_the_dashboard')"
                             layout="inline"
                         >
-                            <ToggleSwitch v-model="form.up_next_keep_finished" :label="trans('settings.keep_finished_shows_on_screen')" />
+                            <ToggleSwitch v-model="form.up_next_keep_finished" :label="trans('settings.keep_finished_titles_on_screen')" />
                         </SettingsRow>
                     </SettingsCard>
 

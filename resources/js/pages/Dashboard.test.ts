@@ -1,7 +1,8 @@
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import Dashboard from '@/pages/Dashboard.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
-import { mediaSummary, upNextEntry, useMediaTypes } from '@/test/factories';
+import { mediaSummary, upNextEntry, useMediaTypes, userState } from '@/test/factories';
+import { setPageProps } from '@/test/page';
 import { appLayoutStub } from '@/test/stubs';
 import { mount, shallowMount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -65,5 +66,29 @@ describe('Dashboard', () => {
         });
 
         await expectAccessible(wrapper);
+    });
+
+    it('keeps the reading shelf up for its last book finished there, as a card to rate it', async () => {
+        useMediaTypes();
+        const dune = mediaSummary({ type: 'book', ref: 'b1', title: 'Dune', progressTotal: 400 });
+        setPageProps({ userStates: { 'book:b1': userState({ status: 'in_progress', progress: 390 }) } });
+        const wrapper = mount(Dashboard, {
+            props: {
+                stats: {},
+                upNext: [],
+                playing: [{ media: dune, progress: 390, remainingShare: 0.025, at: null }],
+                calendar: [],
+                calendarSlots: 5,
+                attention: 0,
+            },
+            global: { stubs: { AppLayout: appLayoutStub, Head: true, MediaActionBar: true, CardBusyOverlay: true } },
+        });
+
+        setPageProps({ userStates: { 'book:b1': userState({ watched: true, plays: 1 }) } });
+        await wrapper.setProps({ playing: [] });
+
+        expect(wrapper.text()).toContain('Currently reading');
+        expect(wrapper.text()).toContain('Rate this title');
+        expect(wrapper.text()).toContain('Page 400 of 400');
     });
 });
