@@ -1272,6 +1272,74 @@
                 }
             }
         },
+        "/collections/{provider}/{ref}": {
+            "get": {
+                "operationId": "v1.collections.show",
+                "tags": [
+                    "Collection"
+                ],
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CollectionResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CollectionResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/collections/{provider}/{ref}/follow": {
             "put": {
                 "operationId": "v1.collections.follow.update",
@@ -5847,6 +5915,54 @@
                     "events"
                 ],
                 "title": "CalendarDayResource"
+            },
+            "CollectionResource": {
+                "type": "object",
+                "properties": {
+                    "provider": {
+                        "type": "string"
+                    },
+                    "ref": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "overview": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "posterUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "backdropUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MediaSummaryResource"
+                        }
+                    }
+                },
+                "required": [
+                    "provider",
+                    "ref",
+                    "name",
+                    "overview",
+                    "posterUrl",
+                    "backdropUrl",
+                    "parts"
+                ],
+                "title": "CollectionResource"
             },
             "CompanyRole": {
                 "type": "string",
