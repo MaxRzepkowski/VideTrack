@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => '제안, 추천, 놓친 작품, 빠진 작품, suggestions, catch up, missing, recommendations',
     'keywords_search' => '검색, 찾기, search, find',
     'keywords_notifications' => '알림, 받은 편지함, notifications, inbox',
-    'keywords_settings_about' => '정보, 버전, 라이선스, about, version, license',
+    'keywords_settings_about' => '정보, 버전, 업데이트, 라이선스, 소스 코드, about, version, update, license, source code',
     'keywords_profile' => '프로필, 나, 계정, profile, me, account',
     'keywords_history' => '기록, 시청 기록, 본 작품, history, watched',
     'keywords_ratings' => '평점, 평가, 별점, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => '연결된 계정, 로그인, 설정, connected accounts, sso, oidc, google, github, gitlab, login, settings',
     'keywords_settings_preferences' => '환경설정, 설정, preferences, settings',
     'keywords_settings_tracking' => '추적, 설정, tracking, settings',
-    'keywords_settings_integrations' => '연동, 설정, integrations, plex, jellyfin, emby, webhook, settings',
+    'keywords_settings_integrations' => '연동, 설정, 계정, 웹훅, integrations, plex, jellyfin, emby, webhook, accounts, settings',
     'keywords_settings_import' => '가져오기, 설정, import, trakt, settings',
     'keywords_settings_calendar' => '캘린더, 구독, 피드, 설정, calendar, subscription, ical, rss, feed, settings',
     'keywords_settings_export' => '내보내기, 백업, 설정, export, backup, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => '웹훅, 자동화, 설정, webhook, webhooks, n8n, home assistant, automation, settings',
     'keywords_trending' => '인기 급상승, 인기, 트렌드, trending, popular, hot',
     'keywords_backlog' => '백로그, 워치리스트, 나중에, 볼 것, backlog, watchlist, later, to watch',
+    'keywords_settings_instance' => '인스턴스, 서버, 작업, 대기열, 유지 관리, 상태, 설정, instance, server, tasks, queue, maintenance, health, settings',
 ];

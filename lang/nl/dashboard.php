@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => 'Games waar je mee bezig bent',
     'your_stats' => 'Je statistieken',
     'your_viewing_gaming_and_reading_activity' => 'Wat je kijkt, speelt en leest in één oogopslag.',
+    'count_issues_need_your_attention' => ':count punt vraagt je aandacht.|:count punten vragen je aandacht.',
+    'see_what_needs_attention' => 'Details tonen',
 ];

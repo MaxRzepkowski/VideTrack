@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'förslag, ikapp, saknas, rekommendationer, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'sök, hitta, search, find',
     'keywords_notifications' => 'notiser, aviseringar, inkorg, notifications, inbox',
-    'keywords_settings_about' => 'om, version, licens, about, license',
+    'keywords_settings_about' => 'om, version, uppdatering, licens, källkod, about, update, license, source code',
     'keywords_profile' => 'profil, jag, konto, profile, me, account',
     'keywords_history' => 'historik, sett, history, watched',
     'keywords_ratings' => 'betyg, betygsatt, stjärnor, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => 'anslutna konton, sso, oidc, google, github, gitlab, inloggning, inställningar, connected accounts, login, settings',
     'keywords_settings_preferences' => 'preferenser, inställningar, preferences, settings',
     'keywords_settings_tracking' => 'bevakning, inställningar, tracking, settings',
-    'keywords_settings_integrations' => 'integrationer, plex, jellyfin, emby, webhook, inställningar, integrations, settings',
+    'keywords_settings_integrations' => 'integrationer, plex, jellyfin, emby, webhook, konton, inställningar, integrations, accounts, settings',
     'keywords_settings_import' => 'import, importera, trakt, inställningar, settings',
     'keywords_settings_calendar' => 'kalender, prenumeration, ical, rss, flöde, inställningar, calendar, subscription, feed, settings',
     'keywords_settings_export' => 'export, exportera, säkerhetskopia, backup, inställningar, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'webhook, webhooks, n8n, home assistant, automatisering, inställningar, automation, settings',
     'keywords_trending' => 'trendande, trendar, populärt, hett, trending, popular, hot',
     'keywords_backlog' => 'backlog, watchlist, senare, att se, later, to watch',
+    'keywords_settings_instance' => 'instans, server, uppgifter, kö, underhåll, hälsa, inställningar, instance, tasks, queue, maintenance, health, settings',
 ];

@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => 'Tes jeux en cours',
     'your_stats' => 'Tes statistiques',
     'your_viewing_gaming_and_reading_activity' => 'Ton activité de visionnage, de jeu et de lecture en un coup d’œil.',
+    'count_issues_need_your_attention' => ':count point demande ton attention.|:count points demandent ton attention.',
+    'see_what_needs_attention' => 'Afficher les détails',
 ];

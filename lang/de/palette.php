@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'vorschläge, nachholen, fehlend, empfehlungen, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'suchen, suche, finden, search, find',
     'keywords_notifications' => 'benachrichtigungen, posteingang, notifications, inbox',
-    'keywords_settings_about' => 'über, version, lizenz, about, license',
+    'keywords_settings_about' => 'über, version, aktualisierung, update, lizenz, quellcode, about, license, source code',
     'keywords_profile' => 'profil, ich, konto, profile, me, account',
     'keywords_history' => 'verlauf, historie, gesehen, history, watched',
     'keywords_ratings' => 'bewertungen, bewertet, sterne, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => 'verbundene konten, anmeldung, sso, oidc, google, github, gitlab, login, einstellungen, connected accounts, settings',
     'keywords_settings_preferences' => 'präferenzen, einstellungen, preferences, settings',
     'keywords_settings_tracking' => 'tracking, verfolgen, einstellungen, settings',
-    'keywords_settings_integrations' => 'integrationen, plex, jellyfin, emby, webhook, einstellungen, integrations, settings',
+    'keywords_settings_integrations' => 'integrationen, plex, jellyfin, emby, webhook, konten, einstellungen, integrations, accounts, settings',
     'keywords_settings_import' => 'import, importieren, trakt, einstellungen, settings',
     'keywords_settings_calendar' => 'kalender, abo, abonnement, ical, rss, feed, einstellungen, calendar, subscription, settings',
     'keywords_settings_export' => 'export, exportieren, sicherung, backup, einstellungen, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'webhook, webhooks, n8n, home assistant, automatisierung, einstellungen, automation, settings',
     'keywords_trending' => 'im trend, trends, beliebt, angesagt, trending, popular, hot',
     'keywords_backlog' => 'backlog, merkliste, später, ansehen, watchlist, later, to watch',
+    'keywords_settings_instance' => 'instanz, server, aufgaben, warteschlange, wartung, zustand, einstellungen, instance, tasks, queue, maintenance, health, settings',
 ];

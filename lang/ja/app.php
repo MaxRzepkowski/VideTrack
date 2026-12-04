@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'skip_to_content' => '本文へスキップ',
     'account' => 'アカウント',
     'adaptation_data_based_on_comes_from' => '原作・メディア化のデータ（「原作」）はWikidata（:license）から提供されています。',
     'all_metadata_and_images_are_provided' => 'すべてのメタデータと画像はThe Movie Database（TMDB）から提供されています。',

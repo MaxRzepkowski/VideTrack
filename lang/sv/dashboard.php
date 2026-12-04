@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => 'Dina pågående spel',
     'your_stats' => 'Din statistik',
     'your_viewing_gaming_and_reading_activity' => 'Ditt tittande, spelande och läsande i korthet.',
+    'count_issues_need_your_attention' => ':count ärende behöver din uppmärksamhet.|:count ärenden behöver din uppmärksamhet.',
+    'see_what_needs_attention' => 'Visa detaljer',
 ];

@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => '你正在玩的游戏',
     'your_stats' => '你的统计',
     'your_viewing_gaming_and_reading_activity' => '一眼看清你的观看、游戏和阅读记录。',
+    'count_issues_need_your_attention' => '有 :count 个问题需要你注意。',
+    'see_what_needs_attention' => '查看详情',
 ];

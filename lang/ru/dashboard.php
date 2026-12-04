@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => 'Твои игры в процессе',
     'your_stats' => 'Твоя статистика',
     'your_viewing_gaming_and_reading_activity' => 'Коротко о твоих просмотрах, играх и чтении.',
+    'count_issues_need_your_attention' => ':count проблема требует твоего внимания.|:count проблемы требуют твоего внимания.|:count проблем требуют твоего внимания.',
+    'see_what_needs_attention' => 'Подробнее',
 ];

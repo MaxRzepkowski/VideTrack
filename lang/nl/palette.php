@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'suggesties, inhalen, ontbrekend, aanbevelingen, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'zoeken, vinden, search, find',
     'keywords_notifications' => 'meldingen, notificaties, inbox, notifications',
-    'keywords_settings_about' => 'over, versie, licentie, about, version, license',
+    'keywords_settings_about' => 'over, versie, update, licentie, broncode, about, version, update, license, source code',
     'keywords_profile' => 'profiel, ik, account, profile, me',
     'keywords_history' => 'geschiedenis, gezien, gekeken, history, watched',
     'keywords_ratings' => 'beoordelingen, beoordeeld, cijfers, sterren, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => 'gekoppelde accounts, sso, oidc, google, github, gitlab, inloggen, login, instellingen, connected accounts, settings',
     'keywords_settings_preferences' => 'voorkeuren, instellingen, preferences, settings',
     'keywords_settings_tracking' => 'bijhouden, volgen, instellingen, tracking, settings',
-    'keywords_settings_integrations' => 'integraties, plex, jellyfin, emby, webhook, instellingen, integrations, settings',
+    'keywords_settings_integrations' => 'integraties, plex, jellyfin, emby, webhook, accounts, instellingen, integrations, settings',
     'keywords_settings_import' => 'importeren, import, trakt, instellingen, settings',
     'keywords_settings_calendar' => 'kalender, agenda, abonnement, ical, rss, feed, instellingen, calendar, subscription, settings',
     'keywords_settings_export' => 'exporteren, export, back-up, backup, instellingen, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'webhook, webhooks, n8n, home assistant, automatisering, instellingen, automation, settings',
     'keywords_trending' => 'trending, populair, hot, popular',
     'keywords_backlog' => 'backlog, watchlist, later, kijklijst, nog kijken, to watch',
+    'keywords_settings_instance' => 'instantie, server, taken, wachtrij, onderhoud, status, gezondheid, instellingen, instance, tasks, queue, maintenance, health, settings',
 ];

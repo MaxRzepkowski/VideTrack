@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'skip_to_content' => 'Naar de inhoud',
     'account' => 'Account',
     'adaptation_data_based_on_comes_from' => 'Gegevens over bewerkingen (“gebaseerd op”) komen van Wikidata (:license).',
     'all_metadata_and_images_are_provided' => 'Alle metadata en afbeeldingen komen van The Movie Database (TMDB).',

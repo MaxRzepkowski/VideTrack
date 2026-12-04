@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => '提案, おすすめ, 見逃し, 未視聴, ていあん, suggestions, catch up, missing, recommendations',
     'keywords_search' => '検索, 探す, けんさく, search, find',
     'keywords_notifications' => '通知, 受信箱, つうち, notifications, inbox',
-    'keywords_settings_about' => 'このアプリについて, バージョン, ライセンス, ばーじょん, about, version, license',
+    'keywords_settings_about' => 'このアプリについて, バージョン, アップデート, 更新, ライセンス, ソースコード, ばーじょん, about, version, update, license, source code',
     'keywords_profile' => 'プロフィール, 自分, アカウント, ぷろふぃーる, profile, me, account',
     'keywords_history' => '履歴, 視聴済み, りれき, history, watched',
     'keywords_ratings' => '評価, 評価済み, 星, ひょうか, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => '連携アカウント, ログイン, 設定, れんけい, connected accounts, sso, oidc, google, github, gitlab, login, settings',
     'keywords_settings_preferences' => '環境設定, 設定, かんきょうせってい, preferences, settings',
     'keywords_settings_tracking' => 'トラッキング, 設定, とらっきんぐ, tracking, settings',
-    'keywords_settings_integrations' => '連携, 設定, れんけい, integrations, plex, jellyfin, emby, webhook, settings',
+    'keywords_settings_integrations' => '連携, 設定, アカウント, れんけい, integrations, plex, jellyfin, emby, webhook, accounts, settings',
     'keywords_settings_import' => 'インポート, 取り込み, 設定, いんぽーと, import, trakt, settings',
     'keywords_settings_calendar' => 'カレンダー, 購読, フィード, 設定, かれんだー, calendar, subscription, ical, rss, feed, settings',
     'keywords_settings_export' => 'エクスポート, バックアップ, 設定, えくすぽーと, export, backup, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'Webhook, 自動化, 設定, じどうか, webhook, webhooks, n8n, home assistant, automation, settings',
     'keywords_trending' => 'トレンド, 人気, 話題, とれんど, trending, popular, hot',
     'keywords_backlog' => 'バックログ, ウォッチリスト, あとで, 積み, 見たい, ばっくろぐ, backlog, watchlist, later, to watch',
+    'keywords_settings_instance' => 'インスタンス, サーバー, タスク, キュー, メンテナンス, 状態, 設定, いんすたんす, instance, server, tasks, queue, maintenance, health, settings',
 ];
