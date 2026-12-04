@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\DiscoverController;
 use App\Http\Controllers\Api\V1\EventVisibilityController;
 use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\ListController;
+use App\Http\Controllers\Api\V1\ListItemController;
 use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\LookupIdsController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -166,11 +167,11 @@ Route::middleware('abilities:'.TokenAbility::Write->value)->group(function () {
     Route::put('lists/order', [ListController::class, 'reorder'])->name('lists.reorder');
     Route::patch('lists/{list}', [ListController::class, 'update'])->name('lists.update');
     Route::post('lists/{list}/duplicate', [ListController::class, 'duplicate'])->name('lists.duplicate');
-    Route::post('lists/{list}/items', [ListController::class, 'storeItems'])
+    Route::post('lists/{list}/items', [ListItemController::class, 'store'])
         ->middleware(ThrottlePerTitle::using('items', AddListItemsRequest::MAX_ITEMS, 'list-additions'))->name('lists.items.store');
-    Route::put('lists/{list}/items/order', [ListController::class, 'reorderItems'])->name('lists.items.reorder');
+    Route::put('lists/{list}/items/order', [ListItemController::class, 'reorder'])->name('lists.items.reorder');
     Route::delete('lists/{list}', [ListController::class, 'destroy'])->name('lists.destroy');
-    Route::delete('lists/{list}/items/{item}', [ListController::class, 'removeItem'])
+    Route::delete('lists/{list}/items/{item}', [ListItemController::class, 'destroy'])
         ->scopeBindings()->name('lists.items.destroy');
 
     Route::patch('notifications/{notification}', [NotificationController::class, 'read'])
