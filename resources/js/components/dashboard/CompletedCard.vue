@@ -15,7 +15,7 @@ import { computed } from 'vue';
 
 // A title finished on this visit, left on its shelf for the one thing still
 // to do with it: rating it. The strip under the card is the shelf's own.
-const props = defineProps<{ media: MediaSummary; rateLabel: string; subtitle: string }>();
+const props = defineProps<{ media: MediaSummary; subtitle: string }>();
 
 const { openRate } = useMediaModals();
 const { stateOf } = useMediaActions();
@@ -43,7 +43,7 @@ const href = computed(() => mediaUrl(props.media));
                     loading="lazy"
                     class="h-full w-full object-cover"
                 />
-                <div v-else class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
+                <div v-else role="img" :aria-label="media.title" class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
                 <!-- Where an Up Next card points at its next episode: there is
                      nothing left to point at, the title is done. -->
                 <div
@@ -71,7 +71,7 @@ const href = computed(() => mediaUrl(props.media));
                     @click="openRate(media)"
                 >
                     <Star class="fill-action-rating text-action-rating size-6 shrink-0" :stroke-width="1" />
-                    <span class="truncate">{{ rateLabel }}</span>
+                    <span class="truncate">{{ trans('media.rate_this_title') }}</span>
                 </button>
             </div>
             <CardCaption :title="media.title" :subtitle="subtitle" :href="href" />

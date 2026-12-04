@@ -1,3 +1,4 @@
+import CompletedPlayingCard from '@/components/dashboard/CompletedPlayingCard.vue';
 import CompletedShowCard from '@/components/dashboard/CompletedShowCard.vue';
 import PlayingCard from '@/components/dashboard/PlayingCard.vue';
 import UpNextCard from '@/components/dashboard/UpNextCard.vue';
@@ -57,6 +58,15 @@ const CARDS: [string, () => VueWrapper, string][] = [
                 global,
             }),
         '/show.details/95396',
+    ],
+    [
+        'a book done',
+        () =>
+            mount(CompletedPlayingCard, {
+                props: { entry: { media: mediaSummary({ type: 'book', ref: 'b1', title: 'Dune', progressTotal: 400 }), amount: 400 } },
+                global,
+            }),
+        '/title.details/book/b1',
     ],
     [
         'a suggestion',

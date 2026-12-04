@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => 'Для твоих сериалов и бэклога нет предстоящих премьер.',
     'nothing_here_yet_mark_an_episode' => 'Здесь пока пусто. Отметь эпизод как просмотренный, и твои сериалы появятся здесь.',
     'nothing_left_to_watch' => 'Смотреть больше нечего',
-    'rate_this_series' => 'Оценить сериал',
     'up_next_to_watch' => 'Что смотреть дальше',
     'your_books_manga_and_comics_in' => 'Твои книги, манга и комиксы в процессе',
     'your_games_in_progress' => 'Твои игры в процессе',

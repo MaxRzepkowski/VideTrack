@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => 'Inga kommande premiärer för dina serier och din backlog.',
     'nothing_here_yet_mark_an_episode' => 'Här finns inget än. Markera ett avsnitt som sett så dyker dina serier upp här.',
     'nothing_left_to_watch' => 'Inget kvar att se',
-    'rate_this_series' => 'Betygsätt serien',
     'up_next_to_watch' => 'Att se härnäst',
     'your_books_manga_and_comics_in' => 'Dina pågående böcker, manga och serietidningar',
     'your_games_in_progress' => 'Dina pågående spel',

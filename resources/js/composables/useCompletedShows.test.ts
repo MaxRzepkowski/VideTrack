@@ -1,4 +1,5 @@
 import { useCompletedShows } from '@/composables/useCompletedShows';
+import { RETIRE_DELAY } from '@/composables/useFinishedOnVisit';
 import { writeState } from '@/stores/library';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { nth } from '@/test/lists';
@@ -139,7 +140,7 @@ describe('useCompletedShows', () => {
 
         states({ 'show:a': userState({ rating: 9 }) });
         await nextTick();
-        vi.advanceTimersByTime(1199);
+        vi.advanceTimersByTime(RETIRE_DELAY - 1);
         expect(completed.value).toHaveLength(1);
 
         vi.advanceTimersByTime(1);

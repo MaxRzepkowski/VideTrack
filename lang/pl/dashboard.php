@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => 'Brak nadchodzących premier dla Twoich seriali i backlogu.',
     'nothing_here_yet_mark_an_episode' => 'Jeszcze tu pusto. Oznacz odcinek jako obejrzany, a Twoje seriale pojawią się tutaj.',
     'nothing_left_to_watch' => 'Nic nie zostało do obejrzenia',
-    'rate_this_series' => 'Oceń serial',
     'up_next_to_watch' => 'Co oglądać dalej',
     'your_books_manga_and_comics_in' => 'Twoje książki, mangi i komiksy w toku',
     'your_games_in_progress' => 'Twoje gry w toku',

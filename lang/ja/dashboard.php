@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => 'TV番組やバックログに今後のリリースはありません。',
     'nothing_here_yet_mark_an_episode' => 'まだ何もありません。エピソードを視聴済みにすると、TV番組がここに表示されます。',
     'nothing_left_to_watch' => '見るものはもうありません',
-    'rate_this_series' => 'この番組を評価',
     'up_next_to_watch' => '次に見る',
     'your_books_manga_and_comics_in' => '読書中の本、マンガ、海外コミック',
     'your_games_in_progress' => 'プレイ中のゲーム',

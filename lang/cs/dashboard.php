@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => 'Pro tvoje seriály a backlog nejsou žádné nadcházející premiéry.',
     'nothing_here_yet_mark_an_episode' => 'Zatím tu nic není. Označ epizodu jako zhlédnutou a tvoje seriály se tu objeví.',
     'nothing_left_to_watch' => 'Už není co sledovat',
-    'rate_this_series' => 'Ohodnotit seriál',
     'up_next_to_watch' => 'Rozkoukané',
     'your_books_manga_and_comics_in' => 'Tvoje rozečtené knihy, mangy a komiksy',
     'your_games_in_progress' => 'Tvoje rozehrané hry',

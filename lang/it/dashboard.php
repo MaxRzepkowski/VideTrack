@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => 'Nessuna uscita in arrivo per le tue serie e il tuo backlog.',
     'nothing_here_yet_mark_an_episode' => 'Ancora niente qui. Segna un episodio come visto e le tue serie compariranno qui.',
     'nothing_left_to_watch' => 'Nient’altro da guardare',
-    'rate_this_series' => 'Vota questa serie',
     'up_next_to_watch' => 'Prossimi episodi',
     'your_books_manga_and_comics_in' => 'I tuoi libri, manga e fumetti in corso',
     'your_games_in_progress' => 'I tuoi giochi in corso',

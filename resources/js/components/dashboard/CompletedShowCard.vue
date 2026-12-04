@@ -14,7 +14,6 @@ defineProps<{ entry: CompletedShow }>();
          along the way): the show is done, "all watched" it is not. -->
     <CompletedCard
         :media="entry.show"
-        :rate-label="trans('dashboard.rate_this_series')"
         :subtitle="entry.watchedEpisodes < entry.airedEpisodes ? trans('dashboard.nothing_left_to_watch') : trans('dashboard.all_episodes_watched')"
     >
         <ProgressHint :progress="entry">

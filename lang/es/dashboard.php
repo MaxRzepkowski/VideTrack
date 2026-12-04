@@ -13,7 +13,6 @@ return [
     'no_upcoming_releases_for_your_shows' => 'No hay próximos estrenos de tus series ni de lo que tienes en Pendientes.',
     'nothing_here_yet_mark_an_episode' => 'Todavía no hay nada aquí. Marca un episodio como visto y tus series aparecerán aquí.',
     'nothing_left_to_watch' => 'No queda nada por ver',
-    'rate_this_series' => 'Puntuar esta serie',
     'up_next_to_watch' => 'Seguir viendo',
     'your_books_manga_and_comics_in' => 'Tus libros, manga y cómics en curso',
     'your_games_in_progress' => 'Tus juegos en curso',
