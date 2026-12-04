@@ -64,6 +64,7 @@ pest()->afterEach(fn () => removeScratch())->in('Unit');
 */
 
 require_once __DIR__.'/Support/accounts.php';
+require_once __DIR__.'/Support/api.php';
 require_once __DIR__.'/Support/anime.php';
 require_once __DIR__.'/Support/channels.php';
 require_once __DIR__.'/Support/collections.php';

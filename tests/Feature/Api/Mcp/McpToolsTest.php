@@ -24,17 +24,10 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 
-/**
+/*
  * Each tool over HTTP, the way an assistant calls it: through the token's
  * middleware, into API v1, answering compact.
  */
-function assistant(array $abilities = ['read', 'write']): User
-{
-    $user = User::factory()->create();
-    Sanctum::actingAs($user, $abilities);
-
-    return $user;
-}
 
 /** The tool's result: `structuredContent` on success, `isError` and the sentence in `content` on a refusal. */
 function mcpTool(string $name, array $arguments = []): TestResponse
@@ -58,7 +51,7 @@ function mcpRefusal(TestResponse $response): string
 
 test('search answers a few compact cards: no pictures, nothing empty', function () {
     Http::fake(['*/search/multi*' => Http::response(jsonFixture('tmdb/search'))]);
-    assistant(['read']);
+    apiUser(['read']);
 
     $response = mcpTool('search', ['query' => 'matrix', 'type' => 'movie', 'limit' => 1])
         ->assertJsonPath('result.isError', false)
@@ -78,7 +71,7 @@ test('search finds people too, in their own catalogue', function () {
     Http::fake(['*/search/person*' => Http::response(['page' => 1, 'total_pages' => 1, 'results' => [
         ['id' => 6384, 'name' => 'Keanu Reeves', 'profile_path' => '/keanu.jpg', 'known_for_department' => 'Acting'],
     ]])]);
-    assistant(['read']);
+    apiUser(['read']);
 
     mcpTool('search', ['query' => 'keanu', 'type' => 'person'])
         ->assertJsonPath('result.structuredContent.data.0.title', 'Keanu Reeves')
@@ -87,14 +80,14 @@ test('search finds people too, in their own catalogue', function () {
 
 test('search says the catalogue could not answer instead of finding nothing', function () {
     Http::fake(['*/search/multi*' => Http::response([], 503)]);
-    assistant(['read']);
+    apiUser(['read']);
 
     expect(mcpRefusal(mcpTool('search', ['query' => 'matrix'])))->toBe(__('mcp.the_catalogue_could_not_answer'));
 });
 
 test('many titles are checked in one call, by name and year', function () {
     Http::fake(['*/search/multi*' => Http::response(jsonFixture('tmdb/search'))]);
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
     $matrix = MediaItem::factory()->movie()->create(['provider_ref' => '603', 'title' => 'The Matrix']);
     app(RateItem::class)->execute($user, $matrix, 9);
 
@@ -112,7 +105,7 @@ test('many titles are checked in one call, by name and year', function () {
 
 test('a title comes in full with the caller state', function () {
     Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie')), ...providerDictionaryFakes()]);
-    assistant(['read']);
+    apiUser(['read']);
 
     $title = mcpTool('get_title', ['type' => 'movie', 'ref' => '603'])->json('result.structuredContent.data');
 
@@ -121,7 +114,7 @@ test('a title comes in full with the caller state', function () {
 });
 
 test('the library comes a page at a time, without links to follow', function () {
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
 
     foreach (range(1, 3) as $index) {
         $movie = MediaItem::factory()->movie()->create(['title' => "Film {$index}"]);
@@ -138,7 +131,7 @@ test('the library comes a page at a time, without links to follow', function () 
 });
 
 test('the history of shows names the shows watched in, not their episodes', function () {
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::now());
     app(MarkWatched::class)->execute($user, episodeOf($show, 1, 2), WatchedAt::now());
@@ -150,7 +143,7 @@ test('the history of shows names the shows watched in, not their episodes', func
 });
 
 test("the user's tens come without paging through every rating", function () {
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
     app(RateItem::class)->execute($user, MediaItem::factory()->show()->create(['title' => 'Best']), RatingScale::MAX);
     app(RateItem::class)->execute($user, MediaItem::factory()->show()->create(['title' => 'Fine']), 7);
 
@@ -160,7 +153,7 @@ test("the user's tens come without paging through every rating", function () {
 });
 
 test('up next names the first unwatched episode of each show', function () {
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08', '2020-01-15']]);
     app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::now());
 
@@ -172,7 +165,7 @@ test('up next names the first unwatched episode of each show', function () {
 });
 
 test('an empty answer still says "none"', function () {
-    assistant(['read']);
+    apiUser(['read']);
 
     mcpTool('get_up_next')->assertJsonPath('result.structuredContent.data', []);
 });
@@ -188,7 +181,7 @@ test("the calendar starts on the caller's today and spans a week by default", fu
 
 test('the calendar answers each day as the api does, compact', function () {
     enableGamesModule();
-    assistant(['read']);
+    apiUser(['read']);
     CatalogEvent::factory()->create(['name' => 'Showcase', 'starts_at' => CarbonImmutable::parse('2026-10-14 18:00', 'UTC'), 'ends_at' => null]);
 
     $api = $this->getJson(route('api.v1.calendar', ['from' => '2026-10-10', 'to' => '2026-10-20']))->json();
@@ -206,7 +199,7 @@ test('the calendar answers each day as the api does, compact', function () {
 });
 
 test('the countdowns come soonest first, searched by name', function () {
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
 
     foreach (['Dune' => '2026-10-12', 'Far Away' => '2030-05-01'] as $title => $date) {
         $movie = MediaItem::factory()->movie()->create(['title' => $title, 'release_date' => $date]);
@@ -224,7 +217,7 @@ test('the countdowns come soonest first, searched by name', function () {
 });
 
 test('statistics come for a year, and a section on its own', function () {
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
     $movie = MediaItem::factory()->movie()->create(['runtime' => 100]);
     Play::factory()->for($user)->for($movie, 'mediaItem')->create(['watched_at' => '2025-03-01 20:00:00']);
     projectLibrary($user);
@@ -247,7 +240,7 @@ test('trending titles come in their three sections, compact', function () {
         '*/tv/on_the_air*' => Http::response(['results' => []]),
         ...providerDictionaryFakes(),
     ]);
-    assistant(['read']);
+    apiUser(['read']);
 
     $response = mcpTool('get_trending', ['type' => 'show'])
         ->assertJsonPath('result.structuredContent.data.trending.0.title', 'Game of Thrones')
@@ -260,7 +253,7 @@ test('trending titles come in their three sections, compact', function () {
 });
 
 test('the history lists each viewing with the id that deletes it', function () {
-    $user = assistant();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
     app(MarkWatched::class)->execute($user, $movie, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
     app(MarkWatched::class)->execute($user, $movie, WatchedAt::at(CarbonImmutable::parse('2026-02-01')));
@@ -274,7 +267,7 @@ test('the history lists each viewing with the id that deletes it', function () {
 });
 
 test('the history by title names each title once', function () {
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::now());
     app(MarkWatched::class)->execute($user, episodeOf($show, 1, 2), WatchedAt::now());
@@ -285,7 +278,7 @@ test('the history by title names each title once', function () {
 });
 
 test('the history of a show names each episode watched under it', function () {
-    $user = assistant(['read']);
+    $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
     app(MarkWatched::class)->execute($user, episodeOf($show, 1, 2), WatchedAt::at(CarbonImmutable::parse('2026-02-01')));
@@ -296,13 +289,13 @@ test('the history of a show names each episode watched under it', function () {
 });
 
 test('suggestions list their kinds, and none here is none', function () {
-    assistant(['read']);
+    apiUser(['read']);
 
     mcpTool('get_suggestions')->assertJsonPath('result.structuredContent.data', []);
 });
 
 test('notifications are read and marked as read', function () {
-    $user = assistant();
+    $user = apiUser();
     $user->notify(new MediaEvent(premiereEvent('The Matrix', '603')));
 
     mcpTool('get_notifications')->assertJsonPath('result.structuredContent.meta.total', 1);
@@ -314,7 +307,7 @@ test('notifications are read and marked as read', function () {
 // Writing
 
 test('marking a title watched writes a play from the api and answers with its new state', function () {
-    $user = assistant();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
 
     mcpTool('mark_watched', ['type' => 'movie', 'ref' => $movie->provider_ref])
@@ -327,7 +320,7 @@ test('marking a title watched writes a play from the api and answers with its ne
 });
 
 test("an episode marked watched answers its own state once and its season's and show's beside it", function () {
-    assistant();
+    apiUser();
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     $episode = episodeOf($show, 1, 1);
 
@@ -340,7 +333,7 @@ test("an episode marked watched answers its own state once and its season's and 
 
 test('a play marked by an assistant is announced as coming from the api', function () {
     Event::fake([PlayRecorded::class]);
-    assistant();
+    apiUser();
     $movie = MediaItem::factory()->movie()->create();
 
     mcpTool('mark_watched', ['type' => 'movie', 'ref' => $movie->provider_ref]);
@@ -349,7 +342,7 @@ test('a play marked by an assistant is announced as coming from the api', functi
 });
 
 test('a play can be dated, but not in the future: the api says why', function () {
-    $user = assistant();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
 
     expect(mcpRefusal(mcpTool('mark_watched', ['type' => 'movie', 'ref' => $movie->provider_ref, 'watched_at' => today()->addDay()->toDateString()])))
@@ -372,7 +365,7 @@ test('a time the assistant gives without a zone is the user\'s own clock', funct
 });
 
 test('the next episode of a show is marked alone', function () {
-    $user = assistant();
+    $user = apiUser();
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
 
     mcpTool('mark_watched', ['type' => 'show', 'ref' => $show->provider_ref, 'next_episode' => true])
@@ -383,7 +376,7 @@ test('the next episode of a show is marked alone', function () {
 });
 
 test('unmarking takes the viewing back', function () {
-    $user = assistant();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
     app(MarkWatched::class)->execute($user, $movie, WatchedAt::now());
 
@@ -395,14 +388,14 @@ test('unmarking takes the viewing back', function () {
 
 test('a ref nobody serves comes back as a sentence, not a failure', function () {
     Http::fake(['*/movie/999999*' => Http::response(['status_code' => 34], 404), ...providerDictionaryFakes()]);
-    $user = assistant();
+    $user = apiUser();
 
     expect(mcpRefusal(mcpTool('mark_watched', ['type' => 'movie', 'ref' => '999999'])))->toBe(__('mcp.nothing_at_this_address'));
     expect(Play::query()->where('user_id', $user->id)->exists())->toBeFalse();
 });
 
 test('a type the instance does not serve is refused before anything is asked', function () {
-    assistant();
+    apiUser();
 
     mcpRefusal(mcpTool('mark_watched', ['type' => 'podcast', 'ref' => '1']));
 
@@ -410,7 +403,7 @@ test('a type the instance does not serve is refused before anything is asked', f
 });
 
 test('a rating replaces the earlier one, and is taken away on its own', function () {
-    $user = assistant();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
     app(RateItem::class)->execute($user, $movie, 4);
 
@@ -423,7 +416,7 @@ test('a rating replaces the earlier one, and is taken away on its own', function
 });
 
 test('a rating off the scale is refused', function () {
-    $user = assistant();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
 
     mcpRefusal(mcpTool('rate', ['type' => 'movie', 'ref' => $movie->provider_ref, 'rating' => RatingScale::MAX + 1]));
@@ -432,7 +425,7 @@ test('a rating off the scale is refused', function () {
 });
 
 test('a title is put on hold and taken off it', function () {
-    assistant();
+    apiUser();
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
 
     mcpTool('set_status', ['type' => 'show', 'ref' => $show->provider_ref, 'status' => 'on_hold'])
@@ -445,7 +438,7 @@ test('a title is put on hold and taken off it', function () {
 });
 
 test('a favorite and a bell are set on a title', function () {
-    assistant();
+    apiUser();
     $movie = MediaItem::factory()->movie()->create();
 
     mcpTool('set_favorite', ['type' => 'movie', 'ref' => $movie->provider_ref, 'favorite' => true])
@@ -456,7 +449,7 @@ test('a favorite and a bell are set on a title', function () {
 });
 
 test('a creator is addressed where the api keeps its bell', function () {
-    assistant();
+    apiUser();
 
     // Only a collection can be muted: the api's rule, reached at the person's address.
     expect(mcpRefusal(mcpTool('follow_creator', ['kind' => 'person', 'provider' => 'tmdb', 'ref' => '6384', 'mode' => 'mute'])))
@@ -466,7 +459,7 @@ test('a creator is addressed where the api keeps its bell', function () {
 });
 
 test('a finished show is started again and the rewatch cancelled', function () {
-    $user = assistant();
+    $user = apiUser();
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
     app(MarkWatched::class)->execute($user, $show, WatchedAt::now());
 
@@ -481,7 +474,7 @@ test('a finished show is started again and the rewatch cancelled', function () {
 // Lists
 
 test('a list is made, filled, emptied, renamed and deleted', function () {
-    $user = assistant();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
 
     $id = mcpTool('create_list', ['title' => 'Light films'])->json('result.structuredContent.data.id');
@@ -508,7 +501,7 @@ test('a list is made, filled, emptied, renamed and deleted', function () {
 });
 
 test('adding to a list keeps the title on its other lists', function () {
-    $user = assistant();
+    $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
     $first = app(CreateList::class)->execute($user, 'First');
     $second = app(CreateList::class)->execute($user, 'Second');
@@ -520,7 +513,7 @@ test('adding to a list keeps the title on its other lists', function () {
 });
 
 test('many titles go on a list in one call, in the order given, each saying how it went', function () {
-    $user = assistant();
+    $user = apiUser();
     $list = app(CreateList::class)->execute($user, 'Marvel');
     [$there, $first, $second] = MediaItem::factory()->movie()->count(3)->create()->all();
     app(AddToList::class)->execute($user, $list, ListTarget::item($there->id));
@@ -538,7 +531,7 @@ test('many titles go on a list in one call, in the order given, each saying how 
 });
 
 test("a list that is not the user's is refused by the library, as a sentence", function () {
-    assistant();
+    apiUser();
     $movie = MediaItem::factory()->movie()->create();
     $theirs = app(CreateList::class)->execute(User::factory()->create(), 'Theirs', isPublic: false);
 
@@ -548,7 +541,7 @@ test("a list that is not the user's is refused by the library, as a sentence", f
 });
 
 test("a list's items are put in a new order by the ids get_list gives", function () {
-    $user = assistant();
+    $user = apiUser();
     $list = app(CreateList::class)->execute($user, 'Marvel');
 
     foreach (MediaItem::factory()->movie()->count(3)->create() as $movie) {
@@ -565,7 +558,7 @@ test("a list's items are put in a new order by the ids get_list gives", function
 });
 
 test("the user's lists are put in a new order, the Backlog first whatever is given", function () {
-    $user = assistant();
+    $user = apiUser();
     $first = app(CreateList::class)->execute($user, 'First');
     $second = app(CreateList::class)->execute($user, 'Second');
 
@@ -575,7 +568,7 @@ test("the user's lists are put in a new order, the Backlog first whatever is giv
 });
 
 test('a list is copied with what is on it, and the copy is a list of its own', function () {
-    $user = assistant();
+    $user = apiUser();
     $list = app(CreateList::class)->execute($user, 'Marvel');
     $movie = MediaItem::factory()->movie()->create();
     app(AddToList::class)->execute($user, $list, ListTarget::item($movie->id));
@@ -587,7 +580,7 @@ test('a list is copied with what is on it, and the copy is a list of its own', f
 });
 
 test("someone else's private list is neither reordered nor copied by the assistant, a public one may be copied", function () {
-    $user = assistant();
+    $user = apiUser();
     $owner = User::factory()->create();
     $private = app(CreateList::class)->execute($owner, 'Private', isPublic: false);
     $public = app(CreateList::class)->execute($owner, 'Public', isPublic: true);
@@ -602,7 +595,7 @@ test("someone else's private list is neither reordered nor copied by the assista
 });
 
 test("someone else's history entry is not the assistant's to delete", function () {
-    assistant();
+    apiUser();
     $theirs = Play::factory()->create();
     projectEveryLibrary();
 
@@ -612,7 +605,7 @@ test("someone else's history entry is not the assistant's to delete", function (
 });
 
 test("someone else's list is not there", function () {
-    assistant();
+    apiUser();
     $list = app(CreateList::class)->execute(User::factory()->create(), 'Theirs', isPublic: false);
 
     expect(mcpRefusal(mcpTool('get_list', ['list_id' => $list->id])))->toBe(__('mcp.nothing_at_this_address'));
@@ -621,7 +614,7 @@ test("someone else's list is not there", function () {
 test('progress is logged in the type\'s own unit', function () {
     enableBooksModule();
     fakeHardcover(['Details' => 'book']);
-    assistant();
+    apiUser();
 
     mcpTool('log_progress', ['type' => 'book', 'ref' => '2459845', 'add' => 40])
         ->assertJsonPath('result.structuredContent.data.state.progress', 40);

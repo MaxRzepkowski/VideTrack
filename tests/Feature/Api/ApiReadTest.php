@@ -20,14 +20,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 
-function apiUser(array $abilities = ['read', 'write']): User
-{
-    $user = User::factory()->create();
-    Sanctum::actingAs($user, $abilities);
-
-    return $user;
-}
-
 test('a movie comes back with its details and the caller state', function () {
     Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie')), ...providerDictionaryFakes()]);
 
