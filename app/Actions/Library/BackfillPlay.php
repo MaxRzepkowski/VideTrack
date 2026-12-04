@@ -27,15 +27,15 @@ use Illuminate\Support\Facades\Event;
  * A viewing (or an abandoned attempt) from the user's history elsewhere — an
  * import, a restored backup. It is added as a dated fact, never as a click:
  *
- * - the same entry again (item, moment, run) is not added twice, so a file
+ * - the same entry again (item, moment, cycle) is not added twice, so a file
  *   imports any number of times; a counter the first import lacked fills in;
  *   an entry without a date stands on the release date, and on a title
- *   never released — no day to tell entries apart — once per run, as does an
+ *   never released — no day to tell entries apart — once per cycle, as does an
  *   entry dated only by the source's last activity ({@see PlayDating});
- * - it lands in the run under way on its date, or in the run its source
- *   numbers explicitly (a backup: 1 is the first run, whatever began after
- *   it; a later run is made — and announced — by its first viewing when the
- *   file did not bring the run itself);
+ * - it lands in the cycle under way on its date, or in the cycle its source
+ *   numbers explicitly (a backup: 1 is the first cycle, whatever began after
+ *   it; a later cycle is made — and announced — by its first viewing when the
+ *   file did not bring the cycle itself);
  * - it settles only what the library learned of before the viewing
  *   happened: an earlier pause closes, an earlier drop of the show (or of a
  *   season, once the season is fully watched, as a click lifts it) lifts,
@@ -57,7 +57,7 @@ final readonly class BackfillPlay
 
     /**
      * @param  CarbonImmutable|null  $at  null when the source gives no date
-     * @param  int|null  $cycle  the run's number as the source gives it; null places the entry by its date
+     * @param  int|null  $cycle  the cycle's number as the source gives it; null places the entry by its date
      * @param  PlayDating  $dating  whether $at tells this entry from another
      * @param  MutationSource|null  $source  where the entry first came in, when the history being restored still knows (a backup); null stamps the traffic writing it now
      */
@@ -78,7 +78,7 @@ final readonly class BackfillPlay
         $cycleId = match (true) {
             $cycle === null => $this->rules->cycleAt($user, $root, $at),
             $cycle >= 2 => $this->numberedCycle($user, $root, $cycle, $at),
-            // The first run is the implicit one, whatever began after it.
+            // The first cycle is the implicit one, whatever began after it.
             default => null,
         };
         $kept = $this->rules->amount($item, $amount);
@@ -187,8 +187,8 @@ final readonly class BackfillPlay
     }
 
     /**
-     * A later run the source numbers, made by its first viewing when the file
-     * did not bring the run itself — announced as a run the file did bring.
+     * A later cycle the source numbers, made by its first viewing when the file
+     * did not bring the cycle itself — announced as a cycle the file did bring.
      */
     private function numberedCycle(User $user, MediaItem $root, int $number, CarbonImmutable $startedAt): ?int
     {

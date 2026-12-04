@@ -250,7 +250,7 @@ test('a backup restores into an empty account as the very library it was taken f
         ->and(librarySnapshot($restored, $items))->toBe($taken);
 });
 
-test('a run begun but not watched yet comes back, and a restore twice writes nothing new', function () {
+test('a cycle begun but not watched yet comes back, and a restore twice writes nothing new', function () {
     $owner = User::factory()->create();
     $show = makeShowTree([1 => ['2020-01-01']]);
     app(MarkWatched::class)->execute($owner, $show, WatchedAt::at(CarbonImmutable::parse('2026-05-01 20:00')));
@@ -516,7 +516,7 @@ test('a game put on hold, then finished: the later viewing closes the hold eithe
         ->and($imported)->toBe($clicked);
 });
 
-test('a drop of a show the user is watching again lands in the run under way on its date, clicked or imported', function () {
+test('a drop of a show the user is watching again lands in the cycle under way on its date, clicked or imported', function () {
     $show = makeShowTree([1 => ['2020-01-01']]);
     $episode = episodeOf($show, 1, 1);
     $dropped = CarbonImmutable::parse('2026-07-01 20:00');

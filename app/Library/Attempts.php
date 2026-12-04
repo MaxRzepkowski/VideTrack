@@ -15,14 +15,14 @@ use stdClass;
 
 /**
  * The attempt model's questions, asked by every way of writing the library:
- * which entry closed the latest attempt at a position in a run, and when a
+ * which entry closed the latest attempt at a position in a cycle, and when a
  * container counts as fully watched.
  */
 final readonly class Attempts
 {
     public function __construct(private Hierarchy $hierarchy) {}
 
-    /** The newest entry of the position in the run; a tie of moments goes to the later write. */
+    /** The newest entry of the position in the cycle; a tie of moments goes to the later write. */
     public function latest(User $user, MediaItem $item, ?int $cycleId): ?Play
     {
         return Play::query()
@@ -35,7 +35,7 @@ final readonly class Attempts
     }
 
     /**
-     * What one run settled of these leaves, read from the history: their own
+     * What one cycle settled of these leaves, read from the history: their own
      * entries, and their seasons' drops.
      *
      * @param  array<int, int|null>  $parents  leaf id => its parent's id ({@see parents()})

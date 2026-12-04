@@ -5,7 +5,7 @@ import { transChoice } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 /**
- * How far a show, a season or one run of a show got: episodes watched of those
+ * How far a show, a season or one cycle of a show got: episodes watched of those
  * out, as a count and a bar in the colour of where it stands.
  */
 const props = withDefaults(defineProps<{ watched: number; aired: number; color?: string }>(), { color: STATUS_VISUALS.inProgress.color });

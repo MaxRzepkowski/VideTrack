@@ -72,7 +72,7 @@ async function remove(play: PlayEntry): Promise<void> {
         <div v-for="play in plays" :key="play.id" class="border-line-subtle group flex items-center gap-3 border-b py-2.5">
             <span class="text-ink-secondary text-sm tabular-nums">{{ formatDateTime(play.watchedAt) }}</span>
             <span v-if="play.outcome === 'dropped'" class="text-status-dropped shrink-0 text-sm font-semibold">{{ trans('common.dropped') }}</span>
-            <!-- Which run the attempt belongs to. The first one is the norm
+            <!-- Which cycle the attempt belongs to. The first one is the norm
                  and goes unsaid. -->
             <span v-if="play.cycle > 1" class="text-ink-faint shrink-0 text-sm font-semibold">{{
                 trans('media.cycle_number', { number: String(play.cycle) })

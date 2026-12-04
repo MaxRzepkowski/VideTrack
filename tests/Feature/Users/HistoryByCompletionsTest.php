@@ -154,7 +154,7 @@ test('the range follows the viewer’s days', function () {
         ->assertInertia(fn (Assert $page) => $page->has('entries', 0));
 });
 
-test('a show counts its full runs, and an episode finished in the range brings it in', function () {
+test('a show counts its full cycles, and an episode finished in the range brings it in', function () {
     $user = User::factory()->create();
     $show = makeShowTree([1 => ['2025-01-01', '2025-01-08']]);
 
@@ -178,7 +178,7 @@ test('a show counts its full runs, and an episode finished in the range brings i
             ->where('entries.0.completions', 2));
 });
 
-test('a show watched again is dated by its last watched episode, before the new run has any', function () {
+test('a show watched again is dated by its last watched episode, before the new cycle has any', function () {
     $user = User::factory()->create();
     $show = makeShowTree([1 => ['2025-01-01', '2025-01-08']]);
 

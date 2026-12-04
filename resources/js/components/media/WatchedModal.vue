@@ -75,7 +75,7 @@ const correcting = ref(false);
 const mergeDropped = ref(true);
 
 const historyOpen = ref(false);
-// The runs behind a show, a step of their own: each one, and the newest reset to undo.
+// The cycles behind a show, a step of their own: each one, and the newest reset to undo.
 const cyclesOpen = ref(false);
 
 const { plays, cycles, loadPlays, loadCycles, clear: clearHistory } = usePlayHistory(() => media.value);
@@ -206,7 +206,7 @@ const canMark = computed(() => media.value !== null && state.value !== null && (
 
 // Starting over belongs where the modal runs out of things to offer: a
 // finished show has nothing left to mark. Only a show carries cycles of its
-// own — a season or an episode is watched inside the run its show is in.
+// own — a season or an episode is watched inside the cycle its show is in.
 const canWatchAgain = computed(
     () => media.value?.type === 'show' && state.value !== null && state.value.plays > 0 && state.value.watched && intent.value === 'complete',
 );
@@ -444,7 +444,7 @@ function act(as: WatchedIntent = intent.value): void {
     close();
 }
 
-/** The first episode alone — the rest of the run stays untouched. */
+/** The first episode alone — the other episodes stay untouched. */
 function startNextEpisode(): void {
     const when = watchedAtChoice(mode.value, customDate.value);
 

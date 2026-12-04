@@ -30,7 +30,7 @@ export function playActionLabels(media: MediaSummary): { done: string; mark: str
 
 /**
  * How many times a title was finished: a playable title counts its completed
- * plays, a container (a season, a show) its finished runs, not the episodes
+ * plays, a container (a season, a show) its finished cycles, not the episodes
  * inside them.
  */
 export function timesFinished(media: MediaSummary, state: Pick<UserMediaState, 'plays' | 'completedCycles'>): number {
@@ -370,7 +370,7 @@ export type EpisodeProgress = {
 };
 
 /**
- * What the bar itself cannot say: how long the rest takes, how much of the run
+ * What the bar itself cannot say: how long the rest takes, how much of the cycle
  * is really behind you, and how many episodes were settled without watching —
  * the only explanation the grey holes ever get. Null where there is nothing to
  * report (no aired episodes), which is also how a caller drops the hint.

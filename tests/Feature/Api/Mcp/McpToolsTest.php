@@ -578,7 +578,7 @@ test('a finished show is started again and the rewatch cancelled', function () {
     mcpTool('start_rewatch', ['type' => 'show', 'ref' => $show->provider_ref])
         ->assertJsonPath('result.structuredContent.data.state.cycle', 2);
 
-    // Back in the first run: the cycle a title starts in goes without saying.
+    // Back in the first cycle, which goes without saying.
     expect(mcpTool('cancel_rewatch', ['type' => 'show', 'ref' => $show->provider_ref])->json('result.structuredContent.data.state'))
         ->not->toHaveKey('cycle');
 });

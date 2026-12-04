@@ -4,7 +4,7 @@ namespace App\Integrations\VideTrack\Backup;
 
 /**
  * The sections of a backup, in the order the file holds them and a restore
- * reads them: the account before its library, a run's start before the
+ * reads them: the account before its library, a cycle's start before the
  * viewings in it.
  */
 enum BackupSection: string

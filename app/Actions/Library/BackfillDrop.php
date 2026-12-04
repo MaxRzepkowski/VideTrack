@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\Event;
 
 /**
  * An attempt the user's history elsewhere says was abandoned — added as a
- * dated fact, in the run under way on its date. It does not stand when the
- * position already carries a drop in that run, or when a completed viewing
+ * dated fact, in the cycle under way on its date. It does not stand when the
+ * position already carries a drop in that cycle, or when a completed viewing
  * dated after it says the user went on since ({@see BackfillRules::completedAfter()}:
  * for a show, only the viewings the library held before the batch). A pause
  * set before it closes with it, as dropping does.

@@ -226,7 +226,7 @@ describe('a finished show', () => {
         expect(writes()).toEqual([{ url: '/ui.media.cycles.store/show/s1', method: 'POST', body: undefined }]);
     });
 
-    it("reads the show's runs only once it has been started over", async () => {
+    it("reads the show's cycles only once it has been started over", async () => {
         await open(show, finished);
         expect(reads('cycles.index')).toEqual([]);
 
@@ -391,7 +391,7 @@ describe('a status already on', () => {
 
 describe('what axe reads', () => {
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
-        // A show in its second run, halfway through, with the runs behind it: progress, the action and every row under it.
+        // A show in its second cycle, halfway through, with the cycles behind it: progress, the action and every row under it.
         history.cycles = [
             {
                 number: 2,

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Event;
 
 /**
  * Takes back the newest reset: the plays collected since it are deleted and
- * the run before it stands with its history as it was. A pause it carried is
+ * the cycle before it stands with its history as it was. A pause it carried is
  * not brought back: the reset cleared it ({@see StartRewatch}), and a status
  * is the user's to set again. Deliberately destructive: the alternative,
  * folding those plays into the preceding cycle, would merge two viewings into

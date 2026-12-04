@@ -34,13 +34,13 @@ test('every kind of entry reads back as it was written', function (object $entry
 
     expect($copy)->toEqual($entry);
 })->with([
-    'a play in a later run' => fn () => new BackupPlay(backupShow(), CarbonImmutable::parse('2026-03-01T20:00:00+00:00'), PlayOutcome::Dropped, null, 2),
+    'a play in a later cycle' => fn () => new BackupPlay(backupShow(), CarbonImmutable::parse('2026-03-01T20:00:00+00:00'), PlayOutcome::Dropped, null, 2),
     'a play with hours' => fn () => new BackupPlay(new BackupPosition('game', 'igdb', '1942', 'The Witcher 3'), CarbonImmutable::parse('2026-03-01T20:00:00+00:00'), PlayOutcome::Completed, 3120, 1),
     'a rating' => fn () => new BackupRating(backupShow(), 9, CarbonImmutable::parse('2026-02-03T12:00:00+00:00')),
     'a rating without a date' => fn () => new BackupRating(backupShow(), 9, null),
     'a favorite' => fn () => new BackupFavorite(backupShow(), CarbonImmutable::parse('2026-02-04T08:30:00+00:00')),
     'an open attempt' => fn () => new BackupStatus(backupShow(), MediaUserStatus::OnHold, null, 12),
-    'a later run' => fn () => new BackupCycle(backupShow(), 2, CarbonImmutable::parse('2026-06-01T12:00:00+00:00')),
+    'a later cycle' => fn () => new BackupCycle(backupShow(), 2, CarbonImmutable::parse('2026-06-01T12:00:00+00:00')),
     'a setting' => fn () => new BackupSetting('calendar_dropped', false),
     'a setting made of parts' => fn () => new BackupSetting('type_sources', ['movie' => ['notifications' => ['backlog']]]),
     'a muted title' => fn () => new BackupFollow(backupShow(), FollowMode::Mute),
@@ -54,7 +54,7 @@ test('every kind of entry reads back as it was written', function (object $entry
     ]),
 ]);
 
-test('a play of the first run leaves the run out of the file, and a file without it reads as the first run', function () {
+test('a play of the first cycle leaves the cycle out of the file, and a file without it reads as the first cycle', function () {
     $play = new BackupPlay(backupShow(), CarbonImmutable::parse('2026-03-01T20:00:00+00:00'), PlayOutcome::Completed, null, 1);
 
     expect($play->toArray())->not->toHaveKey('cycle')
@@ -74,7 +74,7 @@ test('a broken entry says what is missing', function (Closure $read, string $rea
     'no outcome' => [fn () => BackupPlay::fromArray(['type' => 'movie', 'provider' => 'tmdb', 'ref' => '603', 'watched_at' => '2026-01-05T20:00:00+00:00']), 'import.skip_backup_no_outcome'],
     'no rating' => [fn () => BackupRating::fromArray(['type' => 'movie', 'provider' => 'tmdb', 'ref' => '603']), 'import.skip_backup_no_rating'],
     'a creator without a name' => [fn () => BackupListItem::fromArray(['type' => 'person', 'provider' => 'tmdb', 'ref' => '1']), 'import.skip_backup_creator_incomplete'],
-    'a first run' => [fn () => BackupCycle::fromArray(['type' => 'show', 'provider' => 'tmdb', 'ref' => '1396', 'number' => 1, 'started_at' => '2026-06-01T12:00:00+00:00']), 'import.skip_backup_cycle_incomplete'],
+    'a first cycle' => [fn () => BackupCycle::fromArray(['type' => 'show', 'provider' => 'tmdb', 'ref' => '1396', 'number' => 1, 'started_at' => '2026-06-01T12:00:00+00:00']), 'import.skip_backup_cycle_incomplete'],
     'a follow without a mode' => [fn () => BackupFollow::fromArray(['type' => 'show', 'provider' => 'tmdb', 'ref' => '1396', 'mode' => 'loud']), 'import.skip_backup_follow_no_mode'],
     'a setting without a name' => [fn () => BackupSetting::fromArray(['value' => true]), 'import.skip_backup_setting_incomplete'],
     'a setting without a value' => [fn () => BackupSetting::fromArray(['key' => 'timezone']), 'import.skip_backup_setting_incomplete'],

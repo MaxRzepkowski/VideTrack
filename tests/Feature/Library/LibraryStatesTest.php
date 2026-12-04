@@ -199,7 +199,7 @@ test('dropping a show closes only the season the user stood in', function () {
         ->and($states["season:{$season2->provider_ref}"]->watched)->toBeTrue()
         ->and($states["season:{$season2->provider_ref}"]->status)->toBeNull();
 
-    // The season the run stopped in reads as dropped, on the show's date, and
+    // The season the cycle stopped in reads as dropped, on the show's date, and
     // keeps the episode it did watch.
     expect($states["season:{$season3->provider_ref}"]->status)->toBe(PositionStatus::Dropped)
         ->and($states["season:{$season3->provider_ref}"]->droppedAt)->toBe($droppedAt->toIso8601String())
@@ -645,7 +645,7 @@ test('a skipped season settles the show without counting as watched', function (
         ->and($skipped->status)->toBe(PositionStatus::Dropped);
 });
 
-test('a season is finished by what aired: an episode watched ahead of its air date does not finish a skipped run', function () {
+test('a season is finished by what aired: an episode watched ahead of its air date does not finish a skipped cycle', function () {
     $user = User::factory()->create();
     $show = makeShowTree([1 => ['2020-01-01', '2030-01-01'], 2 => ['2021-01-01']]);
     [$season1, $season2] = $show->children()->get()->all();
@@ -656,7 +656,7 @@ test('a season is finished by what aired: an episode watched ahead of its air da
     app(DropAttempt::class)->execute($user, $season2, WatchedAt::releaseDateOrNow());
 
     // Every aired episode is settled, none of them watched: the card, the
-    // drop and the history of runs all read it as not finished.
+    // drop and the history of cycles all read it as not finished.
     expect(resolveStates($user, $show)["show:{$show->provider_ref}"]->watched)->toBeFalse();
 });
 

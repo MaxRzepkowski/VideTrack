@@ -12,8 +12,8 @@ use Carbon\CarbonImmutable;
 /**
  * One closed attempt. Without a date the play lands on the title's release
  * date, else now — MarkWatched's "release date" mode. $amount is the cost
- * in the type's progress unit. $cycle is the run as the source numbers it
- * (1 the first, 2 and up a rewatch); null places the play in the run under
+ * in the type's progress unit. $cycle is the cycle as the source numbers it
+ * (1 the first, 2 and up a rewatch); null places the play in the cycle under
  * way on its date.
  *
  * $record says what the entry comes from, and so what a completed viewing

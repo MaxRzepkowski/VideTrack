@@ -239,7 +239,7 @@ test('cancels the latest rewatch by deleting the plays it collected', function (
     $cycleThree = app(StartRewatch::class)->execute($user, $show);
     app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-03-01')));
 
-    // One layer at a time: the run before the cancelled one keeps every play
+    // One layer at a time: the cycle before the cancelled one keeps every play
     // it had, down to the dates.
     expect(app(CancelRewatch::class)->execute($user, $show))->toBe(1);
 
@@ -392,7 +392,7 @@ test('folds a season that airs mid-rewatch into the active cycle', function () {
 
     $state = rewatchState($user, $show);
 
-    // The new episode belongs to the run under way: the gap still points at the
+    // The new episode belongs to the cycle under way: the gap still points at the
     // beginning, the counters grew, and cycle one keeps its two plays. Its
     // "completed" badge goes though — no past cycle covers an episode that had
     // not aired yet.
@@ -419,7 +419,7 @@ test('summarises every cycle by what it holds, not only by what was watched', fu
     $show = makeShowTree([1 => ['2025-01-01', '2025-01-08']]);
     $episodes = $show->children()->firstOrFail()->children()->orderBy('number')->get();
 
-    // Cycle one: one episode watched, one skipped. A skip settles, so the run
+    // Cycle one: one episode watched, one skipped. A skip settles, so the cycle
     // reads as done even though only half of it was seen.
     app(MarkWatched::class)->execute($user, $episodes[0], WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
     app(DropAttempt::class)->execute($user, $episodes[1], WatchedAt::at(CarbonImmutable::parse('2026-01-02')));
@@ -601,11 +601,11 @@ test('cancels only the latest rewatch over http and keeps the earlier ones', fun
         ->assertJsonValidationErrors('cycle');
 });
 
-test('the run the watched modal offers to cancel is the one cancelling removes, whatever order the runs were made in', function () {
+test('the cycle the watched modal offers to cancel is the one cancelling removes, whatever order the cycles were made in', function () {
     $user = User::factory()->create();
     $show = makeShowTree([1 => ['2020-01-01']]);
 
-    // An import met run 3 before run 2.
+    // An import met cycle 3 before cycle 2.
     WatchCycle::factory()->create(['user_id' => $user->id, 'media_item_id' => $show->id, 'number' => 3, 'started_at' => CarbonImmutable::parse('2026-03-01')]);
     WatchCycle::factory()->create(['user_id' => $user->id, 'media_item_id' => $show->id, 'number' => 2, 'started_at' => CarbonImmutable::parse('2026-02-01')]);
     projectLibrary($user);
