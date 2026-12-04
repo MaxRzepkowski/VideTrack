@@ -13,6 +13,25 @@ use Illuminate\Testing\TestResponse;
  * card, the caller's state and every id it goes by.
  */
 
+/**
+ * The book catalogue maps the Goodreads id to The Hobbit, whose own edition's Goodreads id is the
+ * fixture's; Wikidata, where asked, names items by Goodreads ids.
+ *
+ * @param  array<string, string>  $wikidata  item => Goodreads id
+ */
+function fakeBookByGoodreads(string $goodreadsId, array $wikidata = []): void
+{
+    Http::fake(function (Request $request) use ($goodreadsId, $wikidata) {
+        if (str_contains($request->url(), 'wikidata.org')) {
+            return Http::response(wikidataIdsAnswer('goodreads', $wikidata));
+        }
+
+        return Http::response(str_contains((string) data_get($request->data(), 'query'), 'query ByGoodreads')
+            ? ['data' => ['book_mappings' => [['external_id' => $goodreadsId, 'book_id' => 2459845]]]]
+            : jsonFixture('hardcover/book'));
+    });
+}
+
 function lookupIds(array $ids): TestResponse
 {
     return test()->postJson('/api/v1/lookup/ids', ['ids' => $ids]);
@@ -97,7 +116,8 @@ test("games' Wikidata items are asked about together, once, and remembered", fun
     ])
         ->assertOk()
         ->assertJsonPath('data.0.media.ref', '7346')
-        ->assertJsonPath('data.0.ids.igdb', '7346')
+        // The game's catalogue keeps no Wikidata item; the one asked for names it all the same.
+        ->assertJsonPath('data.0.ids', ['igdb' => '7346', 'wikidata' => 'Q20077375'])
         ->assertJsonPath('data.1.media', null)
         ->assertJsonPath('data.1.ids', []);
 
@@ -107,20 +127,23 @@ test("games' Wikidata items are asked about together, once, and remembered", fun
 
 test("a book's Wikidata item leads through its Goodreads id to the book catalogue", function () {
     enableBooksModule();
-    Http::fake(function (Request $request) {
-        if (str_contains($request->url(), 'wikidata.org')) {
-            return Http::response(wikidataIdsAnswer('goodreads', ['Q74287' => '3686567']));
-        }
-
-        $query = (string) data_get($request->data(), 'query');
-
-        return Http::response(str_contains($query, 'query ByGoodreads')
-            ? ['data' => ['book_mappings' => [['external_id' => '3686567', 'book_id' => 2459845]]]]
-            : jsonFixture('hardcover/book'));
-    });
+    fakeBookByGoodreads('3686567', wikidata: ['Q74287' => '3686567']);
     apiUser(['read']);
 
     lookupIds([['source' => 'wikidata', 'id' => 'Q74287', 'type' => 'book']])
+        ->assertOk()
+        ->assertJsonPath('data.0.media.ref', '2459845')
+        ->assertJsonPath('data.0.ids.goodreads', '3686567')
+        ->assertJsonPath('data.0.ids.wikidata', 'Q74287');
+});
+
+test("an id of a source the title's catalogue keeps its own of leaves the catalogue's in place", function () {
+    enableBooksModule();
+    fakeBookByGoodreads('5907');
+    apiUser(['read']);
+
+    // Another edition's Goodreads id finds the book, whose own edition is the one it names.
+    lookupIds([['source' => 'goodreads', 'id' => '5907', 'type' => 'book']])
         ->assertOk()
         ->assertJsonPath('data.0.media.ref', '2459845')
         ->assertJsonPath('data.0.ids.goodreads', '3686567');

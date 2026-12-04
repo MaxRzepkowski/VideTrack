@@ -68,6 +68,9 @@ final readonly class FindTitlesByIds
             return new IdLookup($query, unavailable: true);
         }
 
-        return new IdLookup($query, $details->summary, $this->titleIds->of($found->type, $found->ref, ItemMetadata::fromDetails($details)));
+        // The id asked for names the title too, though its catalogue may not keep it (a game's Wikidata item).
+        $ids = $this->titleIds->of($found->type, $found->ref, ItemMetadata::fromDetails($details), [$query->source => $query->id]);
+
+        return new IdLookup($query, $details->summary, $ids);
     }
 }

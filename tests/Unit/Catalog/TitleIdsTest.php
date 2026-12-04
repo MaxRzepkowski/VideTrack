@@ -27,3 +27,11 @@ test('a part below a root has no id of its own catalogue, only the others', func
     expect(titleIds()->of('episode', '1399:1:1', ItemMetadata::fromStored(['imdbId' => 'tt1480055'])))->toBe(['imdb' => 'tt1480055'])
         ->and(titleIds()->of('episode', '1399:1:2', ItemMetadata::fromStored(null)))->toBe([]);
 });
+
+test('an id found to name the title joins its ids where the catalogue keeps none of that source, an ISBN in its one spelling', function () {
+    $book = ItemMetadata::fromStored(['goodreadsId' => '3686567']);
+
+    expect(titleIds()->of('book', '2459845', $book, ['goodreads' => '5907']))->toBe(['hardcover' => '2459845', 'goodreads' => '3686567'])
+        ->and(titleIds()->of('book', '2459845', $book, ['isbn' => '0-306-40615-2']))->toBe(['hardcover' => '2459845', 'goodreads' => '3686567', 'isbn' => '9780306406157'])
+        ->and(titleIds()->of('book', '2459845', $book, ['isbn' => 'not-an-isbn']))->toBe(['hardcover' => '2459845', 'goodreads' => '3686567']);
+});
