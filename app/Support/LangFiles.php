@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Support\Arr;
+use UnexpectedValueException;
 
 /**
  * The translation files as the repo writes them: a directory per locale, its
@@ -59,6 +60,48 @@ final readonly class LangFiles
         return hash_final($context);
     }
 
+    /**
+     * What each text of a locale was translated from: the key and a
+     * fingerprint of the source text at the time, so a source changed since
+     * shows. Kept beside the locale's groups, outside what the app loads.
+     *
+     * @return array<string, string>
+     */
+    public function translatedFrom(string $locale): array
+    {
+        $file = $this->translatedFromFile($locale);
+
+        if (! is_file($file)) {
+            return [];
+        }
+
+        // A broken record must not read as an empty one: the next stamp would
+        // write that emptiness back over every text the language recorded.
+        $record = Payload::named(json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR));
+
+        foreach ($record as $key => $fingerprint) {
+            if (! is_string($fingerprint)) {
+                throw new UnexpectedValueException("{$file}: \"{$key}\" holds no fingerprint");
+            }
+        }
+
+        return array_filter($record, is_string(...));
+    }
+
+    /** @param  array<string, string>  $fingerprints */
+    public function recordTranslatedFrom(string $locale, array $fingerprints): void
+    {
+        ksort($fingerprints);
+
+        file_put_contents($this->translatedFromFile($locale), json_encode($fingerprints, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n");
+    }
+
+    /** The fingerprint of a source text a translation is checked against. */
+    public static function fingerprintOf(string $text): string
+    {
+        return hash('xxh32', $text);
+    }
+
     /** @return array<string, mixed> "group.path" for the group files, the bare string for the framework's JSON */
     private function entries(string $locale): array
     {
@@ -89,6 +132,11 @@ final readonly class LangFiles
         }
 
         return $files;
+    }
+
+    private function translatedFromFile(string $locale): string
+    {
+        return "{$this->langDir}/{$locale}/translated-from.json";
     }
 
     private function jsonFile(string $locale): string
