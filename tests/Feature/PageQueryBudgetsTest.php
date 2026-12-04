@@ -117,7 +117,7 @@ test('a page reads a library within its query budget, whatever its size', functi
     'the calendar' => [15, fn (User $user): string => route('calendar')],
     'the countdowns' => [15, fn (User $user): string => route('countdowns')],
     'the history' => [24, fn (User $user): string => route('users.history', ['user' => $user->username])],
-    'the Backlog' => [18, fn (User $user): string => listPage($user->watchlist())],
+    'the Backlog' => [22, fn (User $user): string => listPage($user->watchlist())],
     'the notifications' => [5, fn (User $user): string => route('notifications.index')],
     'the suggestions' => [24, fn (User $user): string => route('suggestions.index')],
     'a shelf of subjects' => [7, fn (User $user): string => route('suggestions.show', ['shelf' => 'missing-from-collections'])],

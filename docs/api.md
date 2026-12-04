@@ -34,7 +34,8 @@ title's details and history (`plays`: the entries on that title, season or episo
 edit; `history`: those and every entry under it, a show's episodes with it, a page at a time), your library (`history`, `ratings`, `favorites`, `progress`, each also
 only what you rated at least so high; `history` of shows or seasons lists the shows and seasons you
 watched episodes of, and `by=title` lists each title once, a show for all its episodes), the next
-episode of every show you watch (`up-next`), your lists, the release calendar (from a day, to a day or
+episode of every show you watch (`up-next`), your lists (one list's positions a page at a time, searched,
+filtered and sorted as on its page), the release calendar (from a day, to a day or
 for a number of `days`), every premiere you count down to, years ahead (`countdowns`), your statistics for a year, a range of
 days or the whole history (`statistics`, each section of the statistics page on its own), what is
 trending, popular and coming up in a type (`discover`), suggestions and notifications, and the titles of a
@@ -125,7 +126,7 @@ without `write` sees only the reading tools.
 | `get_countdowns` | every premiere you count down to, soonest first, years ahead |
 | `get_statistics` | your statistics for a year, a range or the whole history, a section at a time; two calls compare two periods |
 | `get_trending` | what is trending, popular and coming up in a type, with your state for each |
-| `get_lists`, `get_list` | your lists (the Backlog among them) and what is on one |
+| `get_lists`, `get_list` | your lists (the Backlog among them) and what is on one, a page at a time |
 | `get_suggestions`, `get_notifications` | your suggestions; your notifications |
 
 | Writing (`write`) | |
@@ -136,7 +137,7 @@ without `write` sees only the reading tools.
 | `start_rewatch`, `cancel_rewatch` | watch a show again from the start |
 | `create_list`, `update_list`, `delete_list`, `remove_from_list` | your lists |
 | `add_to_list` | up to 25 titles onto a list in one call, in the order given |
-| `reorder_list_items`, `reorder_lists`, `duplicate_list` | the order of what is on a list, the order of your lists, a copy of a list |
+| `reorder_list_items`, `move_list_item`, `reorder_lists`, `duplicate_list` | the order of what is on a list (all of it, or one item to a place), the order of your lists, a copy of a list |
 | `mark_notifications_read` | one notification, or all |
 
 A tool counts against the API's rate limit as the calls it makes (most make one; `update_list` makes

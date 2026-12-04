@@ -3,17 +3,19 @@ import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, nthLabelled, openFilters } from '@/test/dom';
 import { listDetails, listItemEntry, mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { answerWith, refusal, reloadAtOnce, sent } from '@/test/http';
-import { setPageProps } from '@/test/page';
+import { setPageProps, testPage } from '@/test/page';
 import { appLayoutStub } from '@/test/stubs';
+import type { ListBrowse } from '@/types/generated';
 import type { ListDetailsData, ListItemEntry, ListStatisticsData } from '@/types/media';
+import { router } from '@inertiajs/vue3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { toast } from 'vue-sonner';
 
 vi.mock('@/lib/http', () => import('@/test/http'));
 
 const position = (id: number, title: string, addedAt: string): ListItemEntry =>
-    listItemEntry({ id, addedAt, mediaItemId: id, media: mediaSummary({ ref: String(id), title }) });
+    listItemEntry({ id, addedAt, media: mediaSummary({ ref: String(id), title }) });
 
 const DUNE = position(1, 'Dune', '2026-03-02T10:00:00+00:00');
 const ALIEN = position(2, 'Alien', '2026-05-20T10:00:00+00:00');
@@ -30,14 +32,53 @@ const STATS: ListStatisticsData = {
     totals: [],
 };
 
+const BROWSED: ListBrowse = {
+    sort: 'order',
+    dir: 'asc',
+    q: null,
+    type: null,
+    genre: null,
+    from: null,
+    to: null,
+    hideRated: false,
+    hideCompleted: false,
+    editing: false,
+};
+
+let visits: MockInstance;
+
 beforeEach(() => {
     useMediaTypes();
     reloadAtOnce();
+    testPage.url = '/users.lists.show/alex/12?sort=order';
+    visits = vi.spyOn(router, 'get').mockImplementation(() => undefined);
 });
 
-function page(items: ListItemEntry[] = [DUNE, ALIEN, HEAT], list: ListDetailsData = listDetails()): VueWrapper {
+interface Shown {
+    filters?: Partial<ListBrowse>;
+    /** Where the page stands: the second page of a longer list, say. */
+    offset?: number;
+    total?: number;
+    itemCount?: number;
+}
+
+function page(items: ListItemEntry[] = [DUNE, ALIEN, HEAT], list: ListDetailsData = listDetails(), shown: Shown = {}): VueWrapper {
+    const total = shown.total ?? items.length;
+
     return mount(ListDetails, {
-        props: { list, items, stats: STATS, collectionOverview: null },
+        props: {
+            list,
+            items,
+            pagination: { currentPage: 1 + Math.floor((shown.offset ?? 0) / 50), totalPages: Math.max(1, Math.ceil(total / 50)), total },
+            offset: shown.offset ?? 0,
+            itemCount: shown.itemCount ?? total,
+            filters: { ...BROWSED, ...shown.filters },
+            typeOptions: ['movie'],
+            genreOptions: [],
+            stats: STATS,
+            collectionOverview: null,
+            collectionParts: null,
+        },
         global: {
             stubs: {
                 AppLayout: appLayoutStub,
@@ -58,18 +99,10 @@ const editedCards = (list: VueWrapper) => list.findAll('[draggable]').map((card)
 /** Cards being arranged, by the title under each poster (the poster above may carry its own placeholder words). */
 const titled = (...titles: string[]) => titles.map((title) => expect.stringMatching(new RegExp(`${title}$`)));
 
-async function hideRated(list: VueWrapper): Promise<void> {
-    await openFilters(list);
-    const box = list.findAll('label').find((label) => label.text() === 'Hide rated');
-
-    if (box === undefined) {
-        throw new Error('No "Hide rated" box in the filter panel.');
-    }
-
-    await box.find('input').setValue(true);
-}
-
 const startEditing = (list: VueWrapper) => buttonNamed(list, 'Edit list').trigger('click');
+
+/** The address the page last visited, and what it asked of it. */
+const lastVisit = () => visits.mock.lastCall?.slice(0, 2);
 
 describe('the list header', () => {
     it("names the list's author and links to them, and says who can see it", () => {
@@ -89,60 +122,66 @@ describe('the list header', () => {
 });
 
 describe('browsing the positions', () => {
-    it('tells an empty list from one the filters emptied', async () => {
+    it('tells an empty list from one the filters emptied', () => {
         expect(page([]).text()).toContain('This list is empty.');
 
-        setPageProps({ userStates: { 'movie:1': userState({ rating: 8 }) } });
-        const list = page([DUNE]);
-        await hideRated(list);
+        const emptied = page([], listDetails(), { itemCount: 3, total: 0, filters: { hideRated: true } });
 
-        expect(cards(list)).toEqual([]);
-        expect(list.text()).toContain('Nothing here yet.');
+        expect(cards(emptied)).toEqual([]);
+        expect(emptied.text()).toContain('Nothing here yet.');
     });
 
-    it('hides what the user has rated when asked', async () => {
-        setPageProps({ userStates: { 'movie:2': userState({ rating: 7 }) } });
+    it('asks the server for what the filter panel leaves, from the first page', async () => {
         const list = page();
+        await openFilters(list);
+        const box = list.findAll('label').find((label) => label.text() === 'Hide rated');
 
-        await hideRated(list);
+        await box?.find('input').setValue(true);
 
-        expect(cards(list)).toEqual(['Dune', 'Heat']);
+        expect(lastVisit()).toEqual(['/users.lists.show/alex/12', { sort: 'order', dir: 'asc', hide_rated: '1' }]);
     });
 
-    it('spells out under each card the date it was sorted by', async () => {
-        const list = page();
+    it('starts a new sort in its own direction', async () => {
+        const list = page(undefined, undefined, { filters: { sort: 'az', dir: 'desc', q: 'alien' } });
 
         await list.find('select[aria-label="Sort"]').setValue('added');
+
+        expect(lastVisit()).toEqual(['/users.lists.show/alex/12', { sort: 'added', q: 'alien' }]);
+    });
+
+    it('spells out under each card the date it was sorted by', () => {
+        const list = page([ALIEN, DUNE, HEAT], undefined, { filters: { sort: 'added', dir: 'desc' } });
 
         expect(cards(list)).toEqual(['Alien', 'Dune', 'Heat']);
         expect(list.text()).toContain('May 20, 2026');
         expect(list.text()).toContain('January 15, 2026');
     });
 
-    it('adds no line under the cards for a sort the card already shows', async () => {
-        const list = page();
+    it('adds no line under the cards for a sort the card already shows', () => {
+        const list = page([ALIEN, DUNE, HEAT], undefined, { filters: { sort: 'az' } });
 
-        await list.find('select[aria-label="Sort"]').setValue('az');
-
-        expect(cards(list)).toEqual(['Alien', 'Dune', 'Heat']);
         expect(list.text()).not.toContain('May 20, 2026');
     });
 });
 
 describe('editing the list', () => {
-    it('shows the whole list in its own order, whatever it was sorted by', async () => {
-        const list = page();
-        await list.find('select[aria-label="Sort"]').setValue('az');
+    it('asks for the whole list in its own order, keeping the controls for when it ends', async () => {
+        const list = page(undefined, undefined, { filters: { sort: 'az', q: 'alien' } });
 
         await startEditing(list);
+
+        expect(lastVisit()).toEqual(['/users.lists.show/alex/12', { sort: 'az', dir: 'asc', q: 'alien', edit: '1' }]);
+    });
+
+    it('steps the sort and the search aside while it lasts', () => {
+        const list = page(undefined, undefined, { filters: { editing: true } });
 
         expect(editedCards(list)).toEqual(titled('Dune', 'Alien', 'Heat'));
         expect(list.find('select[aria-label="Sort"]').exists()).toBe(false);
     });
 
     it('removes a position', async () => {
-        const list = page();
-        await startEditing(list);
+        const list = page(undefined, undefined, { filters: { editing: true } });
 
         await nthLabelled(list, 'Remove from list', 1).trigger('click');
         await flushPromises();
@@ -150,27 +189,29 @@ describe('editing the list', () => {
         expect(sent).toEqual([{ url: '/ui.lists.items.destroy/12/2', method: 'DELETE', body: undefined }]);
     });
 
-    it('saves a move as the whole new order', async () => {
-        const list = page();
-        await startEditing(list);
+    it('moves a card to its place in the whole list, past the edge of the page too', async () => {
+        // The second page of a list of 103.
+        const list = page(undefined, undefined, { filters: { editing: true }, offset: 50, total: 103 });
 
         await nthLabelled(list, 'Move to bottom', 0).trigger('click');
+        await nthLabelled(list, 'Move up', 0).trigger('click');
         await flushPromises();
 
-        expect(editedCards(list)).toEqual(titled('Alien', 'Heat', 'Dune'));
-        expect(sent).toEqual([{ url: '/ui.lists.items.reorder/12', method: 'PUT', body: { item_ids: [2, 3, 1] } }]);
+        expect(sent).toEqual([
+            { url: '/ui.lists.items.move/12/1', method: 'PUT', body: { position: 103 } },
+            { url: '/ui.lists.items.move/12/1', method: 'PUT', body: { position: 50 } },
+        ]);
     });
 
-    it('puts the order back when the server does not take the move, and says why', async () => {
+    it('keeps the grid as the server has it when the move does not stick, and says why', async () => {
         const error = vi.spyOn(toast, 'error').mockImplementation(() => 1);
         answerWith(() => refusal('This list changed elsewhere.'));
-        const list = page();
-        await startEditing(list);
+        const list = page(undefined, undefined, { filters: { editing: true } });
 
         await nthLabelled(list, 'Move up', 2).trigger('click');
         await flushPromises();
 
-        expect(sent).toEqual([{ url: '/ui.lists.items.reorder/12', method: 'PUT', body: { item_ids: [1, 3, 2] } }]);
+        expect(sent).toEqual([{ url: '/ui.lists.items.move/12/3', method: 'PUT', body: { position: 2 } }]);
         expect(editedCards(list)).toEqual(titled('Dune', 'Alien', 'Heat'));
         expect(error).toHaveBeenCalledWith('This list changed elsewhere.');
     });
@@ -179,10 +220,9 @@ describe('editing the list', () => {
 describe('a list page', () => {
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const items = [
-            listItemEntry({ id: 1, mediaItemId: 1, media: mediaSummary({ ref: '1', title: 'Dune', posterPath: '/dune.jpg', year: 2021 }) }),
+            listItemEntry({ id: 1, media: mediaSummary({ ref: '1', title: 'Dune', posterPath: '/dune.jpg', year: 2021 }) }),
             listItemEntry({
                 id: 2,
-                mediaItemId: 2,
                 media: mediaSummary({ type: 'show', ref: '2', title: 'Severance', posterPath: '/severance.jpg' }),
             }),
             ALIEN,
@@ -197,6 +237,13 @@ describe('a list page', () => {
                     posters: ['/dune.jpg', '/severance.jpg'],
                 }),
                 items,
+                pagination: { currentPage: 1, totalPages: 1, total: items.length },
+                offset: 0,
+                itemCount: items.length,
+                filters: BROWSED,
+                typeOptions: ['movie', 'show'],
+                genreOptions: ['Drama'],
+                collectionParts: null,
                 stats: {
                     ...STATS,
                     types: [

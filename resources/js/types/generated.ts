@@ -491,6 +491,18 @@ export type LinkedIdentity = {
     readonly provider: string;
     readonly email: string | null;
 };
+export type ListBrowse = {
+    readonly sort: ListSort;
+    readonly dir: SortDirection;
+    readonly q: string | null;
+    readonly type: string | null;
+    readonly genre: string | null;
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly hideRated: boolean;
+    readonly hideCompleted: boolean;
+    readonly editing: boolean;
+};
 export type ListDetailsData = {
     readonly id: number;
     readonly title: string | null;
@@ -516,12 +528,10 @@ export type ListDetailsData = {
     readonly followMode: FollowMode | null;
     readonly collectionRelations: CollectionRelations | null;
 };
+export type ListFileFormat = 'txt' | 'csv';
 export type ListItemEntry = {
     readonly id: number;
     readonly addedAt: string | null;
-    readonly genres: string[];
-    readonly mediaItemId: number | null;
-    readonly imdbId: string | null;
     readonly media: MediaSummary;
 };
 export type ListOverview = {
@@ -537,6 +547,7 @@ export type ListOverview = {
         logo: boolean;
     }[];
 };
+export type ListSort = 'order' | 'added' | 'rating' | 'community' | 'release' | 'total_runtime' | 'az';
 export type ListStatisticsData = {
     readonly itemCount: number;
     readonly types: TypeCount[];

@@ -32,6 +32,11 @@ describe('useListActions', () => {
         expect(visits).toEqual(['/users.lists.show/ana/12']);
     });
 
+    it('moves one position to a place in the manual order', async () => {
+        expect(await useListActions().moveItem(3, 40, 7)).toBe(true);
+        expect(sent).toEqual([{ url: '/ui.lists.items.move/3/40', method: 'PUT', body: { position: 7 } }]);
+    });
+
     it('reads the list again after its details change', async () => {
         await useListActions().update(3, { title: 'Renamed', description: null, is_public: true });
         await flushPromises();

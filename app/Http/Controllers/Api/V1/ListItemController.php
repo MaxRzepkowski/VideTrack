@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Library\AddTitlesToList;
+use App\Actions\Library\MoveListItem;
 use App\Actions\Library\RemoveListItem;
 use App\Actions\Library\ReorderListItems;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\AddListItemsRequest;
+use App\Http\Requests\Api\V1\MoveListItemRequest;
 use App\Http\Requests\Api\V1\ReorderListItemsRequest;
 use App\Http\Responses\ListAdditionsWritten;
 use App\Http\Responses\ListAdditionWrites;
@@ -49,6 +51,16 @@ class ListItemController extends Controller
         Gate::authorize('update', $list);
 
         $reorder->execute($list, $request->itemIds());
+
+        return response()->noContent();
+    }
+
+    /** One position to a place in the manual order, 1 being the first: how a page of a long list is rearranged. */
+    public function move(MoveListItemRequest $request, MediaList $list, ListItem $item, MoveListItem $move): Response
+    {
+        Gate::authorize('update', $list);
+
+        $move->execute($list, $item, $request->position());
 
         return response()->noContent();
     }

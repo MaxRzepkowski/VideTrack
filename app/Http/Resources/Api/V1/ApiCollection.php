@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -17,6 +18,41 @@ class ApiCollection extends AnonymousResourceCollection
      * @return array{meta: array<string, int|null>, links: array<string, string|null>}
      */
     public function paginationInformation(Request $request, array $paginated, array $default): array
+    {
+        return self::described($paginated);
+    }
+
+    /**
+     * A page as v1 describes it, for an answer that carries a page of
+     * something inside a resource of its own (a list and its positions).
+     *
+     * @template TKey of array-key
+     * @template TValue
+     *
+     * @param  LengthAwarePaginator<TKey, TValue>  $page
+     * @return array{meta: array<string, int|null>, links: array<string, string|null>}
+     */
+    public static function describePage(LengthAwarePaginator $page): array
+    {
+        return self::described([
+            'current_page' => $page->currentPage(),
+            'last_page' => $page->lastPage(),
+            'per_page' => $page->perPage(),
+            'total' => $page->total(),
+            'from' => $page->firstItem(),
+            'to' => $page->lastItem(),
+            'first_page_url' => $page->url(1),
+            'last_page_url' => $page->url($page->lastPage()),
+            'prev_page_url' => $page->previousPageUrl(),
+            'next_page_url' => $page->nextPageUrl(),
+        ]);
+    }
+
+    /**
+     * @param  array{current_page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null, first_page_url: string, last_page_url: string, prev_page_url: string|null, next_page_url: string|null}  $paginated
+     * @return array{meta: array<string, int|null>, links: array<string, string|null>}
+     */
+    private static function described(array $paginated): array
     {
         return [
             'meta' => [

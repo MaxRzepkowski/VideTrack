@@ -3,6 +3,7 @@
 namespace App\Catalog;
 
 use App\Support\Payload;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,12 +21,13 @@ final class StoredGenres
     private const INDEX = 'media_items_id_genres_index';
 
     /**
-     * The distinct genres of these titles.
+     * The distinct genres of these titles, given as ids or as a query
+     * selecting them.
      *
-     * @param  list<int>  $ids
+     * @param  list<int>|QueryBuilder  $ids
      * @return list<string>
      */
-    public static function ofTitles(array $ids): array
+    public static function ofTitles(array|QueryBuilder $ids): array
     {
         // Named, not left to the planner: nothing gathers statistics on this
         // database, and without them SQLite reads each row by its key instead.

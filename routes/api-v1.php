@@ -170,6 +170,8 @@ Route::middleware('abilities:'.TokenAbility::Write->value)->group(function () {
     Route::post('lists/{list}/items', [ListItemController::class, 'store'])
         ->middleware(ThrottlePerTitle::using('items', AddListItemsRequest::MAX_ITEMS, 'list-additions'))->name('lists.items.store');
     Route::put('lists/{list}/items/order', [ListItemController::class, 'reorder'])->name('lists.items.reorder');
+    Route::put('lists/{list}/items/{item}/position', [ListItemController::class, 'move'])
+        ->scopeBindings()->name('lists.items.move');
     Route::delete('lists/{list}', [ListController::class, 'destroy'])->name('lists.destroy');
     Route::delete('lists/{list}/items/{item}', [ListItemController::class, 'destroy'])
         ->scopeBindings()->name('lists.items.destroy');

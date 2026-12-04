@@ -6,6 +6,7 @@ use App\Actions\Library\SetFavorite;
 use App\Catalog\DatePrecision;
 use App\Http\Requests\Api\V1\CalendarRequest;
 use App\Http\Requests\Api\V1\LookupTitlesRequest;
+use App\Http\Requests\Api\V1\PageRequest;
 use App\Library\RatingScale;
 use App\Library\WatchedAt;
 use App\Models\CatalogEvent;
@@ -176,6 +177,42 @@ test('the lists endpoint serves the user own lists and their items', function ()
         ->assertJsonPath('data.title', 'Best of')
         ->assertJsonPath('data.itemsCount', 1)
         ->assertJsonPath('data.items.0.media.title', 'On the list');
+});
+
+test('a list serves its positions a page at a time, searched and sorted as its page does', function () {
+    $user = apiUser();
+    $list = MediaList::factory()->for($user)->create();
+
+    foreach (['Contact', 'Alien', 'Aliens'] as $title) {
+        placeOnList($list, ['media_item_id' => MediaItem::factory()->movie()->create(['title' => $title])->id]);
+    }
+
+    $this->getJson("/api/v1/lists/{$list->id}?per_page=2")
+        ->assertOk()
+        ->assertJsonPath('data.itemsCount', 3)
+        ->assertJsonCount(2, 'data.items')
+        ->assertJsonPath('data.items.0.media.title', 'Contact')
+        ->assertJsonPath('meta.currentPage', 1)
+        ->assertJsonPath('meta.lastPage', 2)
+        ->assertJsonPath('meta.perPage', 2)
+        ->assertJsonPath('meta.total', 3);
+
+    $this->getJson("/api/v1/lists/{$list->id}?per_page=2&page=2")
+        ->assertJsonCount(1, 'data.items')
+        ->assertJsonPath('data.items.0.media.title', 'Aliens');
+
+    $this->getJson("/api/v1/lists/{$list->id}?q=alien&sort=az&dir=desc")
+        ->assertJsonPath('data.items.0.media.title', 'Aliens')
+        ->assertJsonPath('data.items.1.media.title', 'Alien')
+        ->assertJsonPath('meta.total', 2);
+});
+
+test('a list refuses a browse it does not know, and a page bigger than a page may be', function () {
+    $list = MediaList::factory()->for(apiUser())->create();
+
+    $this->getJson("/api/v1/lists/{$list->id}?sort=nonsense&type=nonsense&from=yesterday&page=0&per_page=".(PageRequest::MAX_PER_PAGE + 1))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['sort', 'type', 'from', 'page', 'per_page']);
 });
 
 test('somebody else private list is not readable', function () {

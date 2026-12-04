@@ -6,6 +6,7 @@ use App\Http\Controllers\CountdownController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FollowingController;
 use App\Http\Controllers\Lists\ListController;
+use App\Http\Controllers\Lists\ListDownloadController;
 use App\Http\Controllers\Media\ArchivedTitlesController;
 use App\Http\Controllers\Media\CollectionController;
 use App\Http\Controllers\Media\CreatorCreditsController;
@@ -109,6 +110,7 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::get('lists', [ListController::class, 'index'])->name('lists.index');
     // The menu's shortcut to the signed-in user's Backlog, a list with an id of its own.
     Route::get('backlog', [ListController::class, 'backlog'])->name('lists.backlog');
+    Route::get('lists/{list}/download/{format}', ListDownloadController::class)->whereNumber('list')->name('lists.download');
 
     // One user view, one URL and one controller per panel: the profile is the
     // root, everything else hangs off it. Nothing here switches on a tab —

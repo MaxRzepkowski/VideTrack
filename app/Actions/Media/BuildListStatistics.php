@@ -11,7 +11,12 @@ use App\Enums\PositionStatus;
 use App\Library\Data\ListStatisticsData;
 use App\Library\Data\ListUnitTotal;
 use App\Library\Data\UserMediaState;
+use App\Library\LibraryStates;
+use App\Library\ListPositionCards;
+use App\Models\ListItem;
 use App\Models\MediaItem;
+use App\Models\MediaList;
+use App\Models\User;
 
 /**
  * The fixed overview of a list, independent of its current filters/page.
@@ -26,13 +31,29 @@ use App\Models\MediaItem;
  */
 final readonly class BuildListStatistics
 {
-    public function __construct(private MediaTypeRegistry $types) {}
+    public function __construct(
+        private MediaTypeRegistry $types,
+        private ListPositionCards $positionCards,
+        private LibraryStates $states,
+    ) {}
+
+    /** Over every position on the list, in the viewer's eyes. */
+    public function execute(User $viewer, MediaList $list): ListStatisticsData
+    {
+        $summaries = $list->items()->with(ListPositionCards::RELATIONS)->get()
+            ->map(fn (ListItem $item): ?MediaSummary => $this->positionCards->of($item))
+            ->filter()
+            ->values();
+
+        // People and companies sit outside the media type registry — no state.
+        return $this->count($summaries, $this->states->resolve($viewer, $summaries->filter(fn (MediaSummary $media): bool => $this->types->has($media->type))));
+    }
 
     /**
      * @param  iterable<MediaSummary>  $summaries
      * @param  array<string, UserMediaState>  $userStates
      */
-    public function execute(iterable $summaries, array $userStates): ListStatisticsData
+    private function count(iterable $summaries, array $userStates): ListStatisticsData
     {
         $itemCount = 0;
         $typeCounts = [];

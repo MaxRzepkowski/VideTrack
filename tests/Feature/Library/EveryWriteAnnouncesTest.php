@@ -20,6 +20,7 @@ use App\Actions\Library\DropAttempt;
 use App\Actions\Library\DuplicateList;
 use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
+use App\Actions\Library\MoveListItem;
 use App\Actions\Library\RateItem;
 use App\Actions\Library\RemoveListItem;
 use App\Actions\Library\RemoveRating;
@@ -134,6 +135,7 @@ function libraryWrites(): array
         DuplicateList::class => [ListItemAdded::class, $listed, fn (User $user, MediaList $list) => app(DuplicateList::class)->execute($user, $list)],
         LogProgress::class => [ProgressLogged::class, fn (User $user) => app(LogProgress::class)->execute($user, MediaItem::factory()->book()->create(), 20, null)],
         MarkWatched::class => [PlayRecorded::class, fn (User $user) => $watched($user)],
+        MoveListItem::class => [ListItemsReordered::class, $listed, fn (User $user, MediaList $list) => app(MoveListItem::class)->execute($list, $list->items()->firstOrFail(), 1)],
         RateItem::class => [RatingChanged::class, fn (User $user) => app(RateItem::class)->execute($user, MediaItem::factory()->movie()->create(), 8)],
         RemoveListItem::class => [ListItemRemoved::class, $listed, fn (User $user, MediaList $list) => app(RemoveListItem::class)->execute($list, $list->items()->firstOrFail())],
         RemoveRating::class => [RatingRemoved::class, function (User $user): MediaItem {

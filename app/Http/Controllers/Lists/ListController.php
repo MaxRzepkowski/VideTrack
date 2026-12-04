@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Lists;
 
 use App\Actions\Media\BuildListPage;
+use App\Actions\Media\BuildListStatistics;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Lists\ListPageRequest;
+use App\Library\Data\ListStatisticsData;
 use App\Models\MediaList;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -31,10 +34,14 @@ class ListController extends Controller
     }
 
     /** A user's list under its owner; the route binds only the owner's own. */
-    public function show(#[CurrentUser] User $viewer, User $user, MediaList $list, BuildListPage $page): Response
+    public function show(#[CurrentUser] User $viewer, ListPageRequest $request, User $user, MediaList $list, BuildListPage $page, BuildListStatistics $statistics): Response
     {
         Gate::authorize('view', $list);
 
-        return Inertia::render('lists/ListDetails', $page->execute($viewer, $list));
+        return Inertia::render('lists/ListDetails', [
+            ...$page->execute($viewer, $list, $request->listBrowse(), $request->page()),
+            // Over every position, so it costs what the list is long: after the page.
+            'stats' => Inertia::defer(fn (): ListStatisticsData => $statistics->execute($viewer, $list)),
+        ]);
     }
 }

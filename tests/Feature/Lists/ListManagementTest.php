@@ -105,9 +105,10 @@ test('what is not out yet stays off the progress until it is, and is counted apa
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stats.trackableCount', 4)
-            ->where('stats.completedCount', 1)
-            ->where('stats.upcomingCount', 2));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('stats.trackableCount', 4)
+                ->where('stats.completedCount', 1)
+                ->where('stats.upcomingCount', 2)));
 });
 
 test('list statistics total every position but only media contributes to size and progress', function () {
@@ -126,23 +127,24 @@ test('list statistics total every position but only media contributes to size an
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stats.itemCount', 3)
-            ->where('stats.trackableCount', 2)
-            ->where('stats.completedCount', 1)
-            ->where('stats.inProgressCount', 0)
-            ->where('stats.types', [
-                ['type' => 'movie', 'count' => 1],
-                ['type' => 'person', 'count' => 1],
-                ['type' => 'show', 'count' => 1],
-            ])
-            ->count('stats.totals', 1)
-            ->where('stats.totals.0.unit', 'minutes')
-            ->where('stats.totals.0.estimated', false)
-            ->where('stats.totals.0.amount', 420)
-            ->where('stats.totals.0.behindAmount', 120)
-            ->where('stats.totals.0.remainingAmount', 300)
-            ->where('stats.totals.0.itemsCounted', 2)
-            ->where('stats.totals.0.itemsTotal', 2));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('stats.itemCount', 3)
+                ->where('stats.trackableCount', 2)
+                ->where('stats.completedCount', 1)
+                ->where('stats.inProgressCount', 0)
+                ->where('stats.types', [
+                    ['type' => 'movie', 'count' => 1],
+                    ['type' => 'person', 'count' => 1],
+                    ['type' => 'show', 'count' => 1],
+                ])
+                ->count('stats.totals', 1)
+                ->where('stats.totals.0.unit', 'minutes')
+                ->where('stats.totals.0.estimated', false)
+                ->where('stats.totals.0.amount', 420)
+                ->where('stats.totals.0.behindAmount', 120)
+                ->where('stats.totals.0.remainingAmount', 300)
+                ->where('stats.totals.0.itemsCounted', 2)
+                ->where('stats.totals.0.itemsTotal', 2)));
 });
 
 test('a list of people has no size or completion denominator', function () {
@@ -155,11 +157,12 @@ test('a list of people has no size or completion denominator', function () {
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stats.itemCount', 1)
-            ->where('stats.trackableCount', 0)
-            ->where('stats.completedCount', 0)
-            ->where('stats.inProgressCount', 0)
-            ->count('stats.totals', 0));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('stats.itemCount', 1)
+                ->where('stats.trackableCount', 0)
+                ->where('stats.completedCount', 0)
+                ->where('stats.inProgressCount', 0)
+                ->count('stats.totals', 0)));
 });
 
 test('reading positions total in their own units, counting the page they are left on', function () {
@@ -184,18 +187,19 @@ test('reading positions total in their own units, counting the page they are lef
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stats.trackableCount', 2)
-            ->where('stats.completedCount', 0)
-            ->where('stats.inProgressCount', 1)
-            ->count('stats.totals', 2)
-            ->where('stats.totals.0.unit', 'pages')
-            ->where('stats.totals.0.amount', 320)
-            ->where('stats.totals.0.behindAmount', 80)
-            ->where('stats.totals.0.remainingAmount', 240)
-            ->where('stats.totals.1.unit', 'chapters')
-            ->where('stats.totals.1.amount', 162)
-            ->where('stats.totals.1.behindAmount', 0)
-            ->where('stats.totals.1.remainingAmount', 162));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('stats.trackableCount', 2)
+                ->where('stats.completedCount', 0)
+                ->where('stats.inProgressCount', 1)
+                ->count('stats.totals', 2)
+                ->where('stats.totals.0.unit', 'pages')
+                ->where('stats.totals.0.amount', 320)
+                ->where('stats.totals.0.behindAmount', 80)
+                ->where('stats.totals.0.remainingAmount', 240)
+                ->where('stats.totals.1.unit', 'chapters')
+                ->where('stats.totals.1.amount', 162)
+                ->where('stats.totals.1.behindAmount', 0)
+                ->where('stats.totals.1.remainingAmount', 162)));
 });
 
 test('a read started or paused before its first page counts as in progress', function () {
@@ -216,8 +220,9 @@ test('a read started or paused before its first page counts as in progress', fun
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stats.trackableCount', 2)
-            ->where('stats.inProgressCount', 2));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('stats.trackableCount', 2)
+                ->where('stats.inProgressCount', 2)));
 });
 
 test('a game is sized by its estimated completion time, never mixed into real runtimes', function () {
@@ -241,15 +246,16 @@ test('a game is sized by its estimated completion time, never mixed into real ru
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->count('stats.totals', 2)
-            ->where('stats.totals.0.unit', 'minutes')
-            ->where('stats.totals.0.estimated', false)
-            ->where('stats.totals.0.amount', 120)
-            ->where('stats.totals.1.unit', 'minutes')
-            ->where('stats.totals.1.estimated', true)
-            ->where('stats.totals.1.amount', 1800)
-            ->where('stats.totals.1.behindAmount', 600)
-            ->where('stats.totals.1.remainingAmount', 1200));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->count('stats.totals', 2)
+                ->where('stats.totals.0.unit', 'minutes')
+                ->where('stats.totals.0.estimated', false)
+                ->where('stats.totals.0.amount', 120)
+                ->where('stats.totals.1.unit', 'minutes')
+                ->where('stats.totals.1.estimated', true)
+                ->where('stats.totals.1.amount', 1800)
+                ->where('stats.totals.1.behindAmount', 600)
+                ->where('stats.totals.1.remainingAmount', 1200)));
 });
 
 test('a dropped read keeps its pages behind it without counting as open or finished', function () {
@@ -272,12 +278,13 @@ test('a dropped read keeps its pages behind it without counting as open or finis
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stats.trackableCount', 1)
-            ->where('stats.completedCount', 0)
-            ->where('stats.inProgressCount', 0)
-            ->where('stats.droppedCount', 1)
-            ->where('stats.totals.0.behindAmount', 300)
-            ->where('stats.totals.0.remainingAmount', 20));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('stats.trackableCount', 1)
+                ->where('stats.completedCount', 0)
+                ->where('stats.inProgressCount', 0)
+                ->where('stats.droppedCount', 1)
+                ->where('stats.totals.0.behindAmount', 300)
+                ->where('stats.totals.0.remainingAmount', 20)));
 });
 
 test('a show abandoned part way keeps the hours watched behind it', function () {
@@ -302,12 +309,13 @@ test('a show abandoned part way keeps the hours watched behind it', function () 
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stats.completedCount', 0)
-            ->where('stats.inProgressCount', 0)
-            ->where('stats.droppedCount', 1)
-            ->where('stats.totals.0.amount', 100)
-            ->where('stats.totals.0.behindAmount', 50)
-            ->where('stats.totals.0.remainingAmount', 50));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('stats.completedCount', 0)
+                ->where('stats.inProgressCount', 0)
+                ->where('stats.droppedCount', 1)
+                ->where('stats.totals.0.amount', 100)
+                ->where('stats.totals.0.behindAmount', 50)
+                ->where('stats.totals.0.remainingAmount', 50)));
 });
 
 test('a size the provider never gave is owned up to rather than counted as zero', function () {
@@ -324,10 +332,11 @@ test('a size the provider never gave is owned up to rather than counted as zero'
     $this->actingAs($user)
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
-            ->count('stats.totals', 1)
-            ->where('stats.totals.0.amount', 162)
-            ->where('stats.totals.0.itemsCounted', 1)
-            ->where('stats.totals.0.itemsTotal', 2));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->count('stats.totals', 1)
+                ->where('stats.totals.0.amount', 162)
+                ->where('stats.totals.0.itemsCounted', 1)
+                ->where('stats.totals.0.itemsTotal', 2)));
 });
 
 test('season and episode positions carry show context', function () {
