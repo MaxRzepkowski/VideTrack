@@ -2,9 +2,9 @@
 
 namespace App\Actions\Media;
 
-use App\Catalog\Creators\CreditRecords;
 use App\Catalog\Data\CreatorLink;
 use App\Catalog\Data\KeywordData;
+use App\Catalog\Data\TitleCredits;
 use App\Catalog\Department;
 use App\Catalog\ItemMetadata;
 use App\Http\Data\CollectionCredit;
@@ -128,7 +128,7 @@ final readonly class BuildCollectionOverview
         // and their characters come in the order they are best known by.
         $credits = Credit::query()
             ->whereIn('media_item_id', $partIds)
-            ->whereIn('department', [Department::Acting, ...CreditRecords::CREW_DEPARTMENTS])
+            ->whereIn('department', [Department::Acting, ...TitleCredits::CREW_DEPARTMENTS])
             ->with('person')
             ->orderBy('order')
             ->orderBy('id')

@@ -3,7 +3,7 @@
 namespace App\Catalog\Creators;
 
 use App\Catalog\Data\CreditData;
-use App\Catalog\Department;
+use App\Catalog\Data\TitleCredits;
 use App\Catalog\TitleStore;
 use App\Models\Credit;
 use App\Models\MediaItem;
@@ -34,9 +34,6 @@ final readonly class CreditRecords
      */
     public const MAX_CREW = 40;
 
-    /** Crew worth a row: who made it, not who catered it. */
-    public const CREW_DEPARTMENTS = [Department::Directing, Department::Writing];
-
     public function __construct(private PersonRecords $people) {}
 
     /**
@@ -45,7 +42,8 @@ final readonly class CreditRecords
      */
     public function store(MediaItem $item, array $cast, array $crew): void
     {
-        $wanted = [...$this->topCast($cast), ...$this->coreCrew($crew)];
+        $head = TitleCredits::head($cast, $crew, self::MAX_CAST, self::MAX_CREW);
+        $wanted = [...$head->cast, ...$head->crew];
 
         // An empty payload is far more often a provider that serves no credits
         // for this type (books, comics) or a thinned-out response than a title
@@ -90,28 +88,5 @@ final readonly class CreditRecords
         }
 
         return $row;
-    }
-
-    /**
-     * @param  list<CreditData>  $cast
-     * @return list<CreditData>
-     */
-    private function topCast(array $cast): array
-    {
-        usort($cast, fn (CreditData $a, CreditData $b): int => $a->order <=> $b->order);
-
-        return array_slice($cast, 0, self::MAX_CAST);
-    }
-
-    /**
-     * @param  list<CreditData>  $crew
-     * @return list<CreditData>
-     */
-    private function coreCrew(array $crew): array
-    {
-        return array_slice(array_values(array_filter(
-            $crew,
-            fn (CreditData $credit): bool => in_array($credit->department, self::CREW_DEPARTMENTS, true),
-        )), 0, self::MAX_CREW);
     }
 }
