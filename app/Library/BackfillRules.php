@@ -15,7 +15,7 @@ use Carbon\CarbonInterface;
 
 /**
  * What a dated fact from elsewhere (an import, a restored backup) needs to
- * find its place in the library: the run it belongs to, whether something
+ * find its place in the library: the cycle it belongs to, whether something
  * newer already stands against it, the counter it may keep. The Backfill*
  * actions share it; a click asks none of this, it happens now.
  */
@@ -27,9 +27,9 @@ final readonly class BackfillRules
     ) {}
 
     /**
-     * The run of the item's root that was under way on that day: the latest
+     * The cycle of the item's root that was under way on that day: the latest
      * one started by then, else the implicit first. Only shows and other
-     * container roots are watched again; anything else has one run.
+     * container roots are watched again; anything else has one cycle.
      */
     public function cycleAt(User $user, MediaItem $root, CarbonImmutable $at): ?int
     {
@@ -48,11 +48,11 @@ final readonly class BackfillRules
     }
 
     /**
-     * The run of the root the source numbers explicitly (2 and up), made the
+     * The cycle of the root the source numbers explicitly (2 and up), made the
      * first time it is met: by its own entry, which knows when it began, or
-     * else by its first viewing. A run the library holds already keeps its
-     * start — a backup writes the runs before the viewings, so a viewing
-     * from before the run's start (one logged with an earlier date) does not
+     * else by its first viewing. A cycle the library holds already keeps its
+     * start — a backup writes the cycles before the viewings, so a viewing
+     * from before the cycle's start (one logged with an earlier date) does not
      * move it. Null for a title that is watched only once.
      */
     public function numberedCycle(User $user, MediaItem $root, int $number, CarbonImmutable $startedAt): ?WatchCycle
@@ -70,7 +70,7 @@ final readonly class BackfillRules
     }
 
     /**
-     * A completed viewing dated after the moment, in the run: of the item
+     * A completed viewing dated after the moment, in the cycle: of the item
      * itself, or — for a container — of a part under it the library held
      * before the batch. A file telling a film finished after it was dropped
      * means the user went on; one telling a show's episodes and that the show

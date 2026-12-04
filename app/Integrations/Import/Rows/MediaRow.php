@@ -14,7 +14,7 @@ use App\Integrations\Import\Data\MediaSubject;
 
 /**
  * Everything the input says about one title. The runner resolves the
- * subject once, then applies what is present in a fixed order: the runs
+ * subject once, then applies what is present in a fixed order: the cycles
  * before the plays in them, the plays before the drop, because a drop older
  * than a finished play no longer holds.
  *

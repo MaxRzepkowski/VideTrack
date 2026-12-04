@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * by the library projection. Without a type the positions are the ones a
  * play is logged on — films, episodes, games — so an episode watched again
  * shows as itself; picking a show or a season lists those, counted by their
- * full runs.
+ * full cycles.
  *
  * The date range picks the positions, it does not cut the count: one is
  * listed when it was finished, or had something below it finished, inside
@@ -39,7 +39,7 @@ final readonly class CompletionsFeed
 
     /**
      * Each position comes with when it was last finished — for a show or a
-     * season, when one of its parts last was: no run's own finish is kept.
+     * season, when one of its parts last was: no cycle's own finish is kept.
      *
      * @return array{entries: list<array{entry: LibraryEntry, at: CarbonImmutable|null}>, pagination: PageInfo}
      */

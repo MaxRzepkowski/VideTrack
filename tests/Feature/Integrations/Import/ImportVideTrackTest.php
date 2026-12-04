@@ -256,7 +256,7 @@ test('rewatch cycles round-trip idempotently while a file without cycles stays i
         ->and($target->plays()->count())->toBe(4)
         ->and(WatchCycle::query()->where('user_id', $target->id)->count())->toBe(1);
 
-    // A file without a cycles section or run numbers.
+    // A file without a cycles section or cycle numbers.
     $oldExport = $export;
     unset($oldExport['cycles']);
     $oldExport['plays'] = array_values(array_filter(
@@ -272,8 +272,8 @@ test('rewatch cycles round-trip idempotently while a file without cycles stays i
         ->and($legacyTarget->plays()->whereNotNull('watch_cycle_id')->exists())->toBeFalse()
         ->and(WatchCycle::query()->where('user_id', $legacyTarget->id)->exists())->toBeFalse();
 
-    // A file whose plays carry their run's number but which has no cycles
-    // section: the run is made by its first viewing, started on its day.
+    // A file whose plays carry their cycle's number but which has no cycles
+    // section: the cycle is made by its first viewing, started on its day.
     $numberedOnly = $export;
     unset($numberedOnly['cycles']);
     $numberedTarget = User::factory()->create();

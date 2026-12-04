@@ -26,7 +26,7 @@ function history(plays: PlayEntry[], media: MediaSummary = game, withProgress = 
 }
 
 describe('WatchedHistory', () => {
-    it('says what each attempt was: dropped ones, a later run, the hours it took', () => {
+    it('says what each attempt was: dropped ones, a later cycle, the hours it took', () => {
         const list = history([play(), play({ id: 8, outcome: 'dropped', amount: null, cycle: 2 })]);
 
         expect(list.text()).toContain('10h');

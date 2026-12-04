@@ -53,7 +53,7 @@ export function openingIntent(media: MediaSummary, state: UserMediaState, tab: W
 }
 
 /**
- * One episode, or the whole run: on a show or a season the single action marks
+ * One episode, or all of them: on a show or a season the single action marks
  * everything watched, which is rarely what the tap meant. So the episode the
  * container is at gets a button of its own, and that button leads — its first
  * one when nothing is watched yet, the next gap once it is under way. Dropped
@@ -317,7 +317,7 @@ export function statusRows(
         offer('addSession', hasProgress(media) && state.watched);
         offer('hold', canHold);
         offer('drop', !(playable && state.watched && state.status === null));
-        // Unmarking empties the current run, so it needs something watched in it; a
+        // Unmarking empties the current cycle, so it needs something watched in it; a
         // container without episode counters (a specials season) counts its plays.
         offer('unmark', container && unmarkCount(state) > 0);
     }
@@ -377,7 +377,7 @@ export function statusRowText(
         case 'unmark': {
             const count = unmarkCount(state);
 
-            // Past the first run, only the current one is emptied: the line says so.
+            // Past the first cycle, only the current one is emptied: the line says so.
             return {
                 label: trans('media.mark_as_unwatched'),
                 description: transChoice(
@@ -432,7 +432,7 @@ export function nextEpisodeLabel(state: UserMediaState): string {
 
 /**
  * How many episodes marking a show or a season unwatched empties: those
- * watched in the current run; a container without episode counters (a
+ * watched in the current cycle; a container without episode counters (a
  * specials season) counts its plays.
  */
 export function unmarkCount(state: UserMediaState): number {

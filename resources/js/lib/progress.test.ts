@@ -249,7 +249,7 @@ describe('finishedOn', () => {
         expect(finishedOn(book(), userState({ watched: true, watchedAt: at, plays: 1 }))).toBe('Read March 12, 2026');
     });
 
-    it('counts a show by its finished runs, not by the episodes in them', () => {
+    it('counts a show by its finished cycles, not by the episodes in them', () => {
         expect(finishedOn(show(), userState({ watched: true, watchedAt: at, plays: 10, completedCycles: 1 }))).toBe('Watched March 12, 2026');
         expect(finishedOn(show(), userState({ watched: true, watchedAt: at, plays: 20, completedCycles: 2 }))).toBe('Watched March 12, 2026 – 2×');
     });

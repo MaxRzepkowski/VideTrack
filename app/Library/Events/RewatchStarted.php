@@ -5,7 +5,7 @@ namespace App\Library\Events;
 use App\Library\MutationSource;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 
-/** A container root is being watched again: a new run, numbered, has begun. */
+/** A container root is being watched again: a new cycle, numbered, has begun. */
 final readonly class RewatchStarted implements ShouldDispatchAfterCommit
 {
     public function __construct(

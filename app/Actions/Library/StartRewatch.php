@@ -62,7 +62,7 @@ final readonly class StartRewatch
                 'started_at' => now(),
             ]);
 
-            // A new run starts with nothing open: a pause of the last one does
+            // A new cycle starts with nothing open: a pause of the last one does
             // not carry over.
             $state = MediaUserState::query()
                 ->where('user_id', $user->id)

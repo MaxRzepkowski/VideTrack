@@ -27,7 +27,7 @@ final readonly class WatchCycleSummaryResolver
     ) {}
 
     /**
-     * @return list<WatchCycleSummary> the newest run first, the implicit first one last
+     * @return list<WatchCycleSummary> the newest cycle first, the implicit first one last
      */
     public function resolve(User $user, MediaItem $root): array
     {
@@ -35,7 +35,7 @@ final readonly class WatchCycleSummaryResolver
             ->where('user_id', $user->id)
             ->where('media_item_id', $root->id)
             // By number, like every other reader of cycles: an import can create
-            // run 3 before run 2, and the active one is the highest.
+            // cycle 3 before cycle 2, and the active one is the highest.
             ->orderBy('number')
             ->get();
 
@@ -117,8 +117,8 @@ final readonly class WatchCycleSummaryResolver
             }
         }
 
-        $run = new Settlement($completions, $drops);
-        $watchedEpisodes = count(array_filter(array_keys($airedParents), fn (int $id): bool => $run->watched($id)));
+        $settlement = new Settlement($completions, $drops);
+        $watchedEpisodes = count(array_filter(array_keys($airedParents), fn (int $id): bool => $settlement->watched($id)));
 
         $airedEpisodes = count($airedParents);
 
@@ -128,7 +128,7 @@ final readonly class WatchCycleSummaryResolver
             watchedEpisodes: $watchedEpisodes,
             airedEpisodes: $airedEpisodes,
             plays: $plays,
-            completed: $run->completes($airedParents),
+            completed: $settlement->completes($airedParents),
             firstPlayAt: $this->iso($firstPlayAt),
             lastPlayAt: $this->iso($lastPlayAt),
             isActive: $active,

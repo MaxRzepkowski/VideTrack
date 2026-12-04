@@ -12,7 +12,7 @@ import { trans, transChoice } from 'laravel-vue-i18n';
 import { Undo2 } from '@lucide/vue';
 import { computed } from 'vue';
 
-// The runs of a show that was started over: one row each, newest first, with
+// The cycles of a show that was started over: one row each, newest first, with
 // the way back from the newest reset on its own row.
 const props = defineProps<{
     media: MediaSummary;
@@ -23,7 +23,7 @@ const emit = defineEmits<{ undone: [] }>();
 
 const { cancelRewatch } = useMediaActions();
 
-/** Where a run stands, in the colour of that state: finished, the one under way, or left unfinished. */
+/** Where a cycle stands, in the colour of that state: finished, the one under way, or left unfinished. */
 function stage(row: WatchCycleSummary): { text: string; color: string } {
     if (row.completed) {
         return { text: trans('common.completed'), color: STATUS_VISUALS.watched.color };
@@ -34,7 +34,7 @@ function stage(row: WatchCycleSummary): { text: string; color: string } {
         : { text: trans('media.unfinished'), color: 'var(--color-ink-muted)' };
 }
 
-/** When a run happened: since its start for the one under way, its first to its last play for the rest. */
+/** When a cycle happened: since its start for the one under way, its first to its last play for the rest. */
 function when(row: WatchCycleSummary): string | null {
     const started = formatTimestampDate(row.startedAt ?? row.firstPlayAt);
 
@@ -47,12 +47,12 @@ function when(row: WatchCycleSummary): string | null {
     return from !== null && row.lastPlayAt !== null ? formatTimestampRange(from, row.lastPlayAt) : formatTimestampDate(row.lastPlayAt);
 }
 
-// The newest reset, the one run that can be taken back.
+// The newest reset, the one cycle that can be taken back.
 const cancellable = computed(() => props.cycles.find((row) => row.canCancel) ?? null);
 
 /**
  * Take the newest reset back: the viewings it collected are deleted and the
- * run before it stands as it did. The one row in the modal that destroys more
+ * cycle before it stands as it did. The one row in the modal that destroys more
  * than a single entry, so the question says how many plays go.
  */
 async function undo(row: WatchCycleSummary): Promise<void> {
@@ -72,7 +72,7 @@ async function undo(row: WatchCycleSummary): Promise<void> {
 </script>
 
 <template>
-    <!-- One block per run, newest first: what it is, how far it got, when. -->
+    <!-- One block per cycle, newest first: what it is, how far it got, when. -->
     <ul class="flex flex-col gap-2 px-5 pb-4">
         <li v-for="row in cycles" :key="row.number" class="bg-surface-raised flex flex-col gap-2.5 rounded-[10px] px-4 py-3.5">
             <div class="flex items-baseline justify-between gap-3">

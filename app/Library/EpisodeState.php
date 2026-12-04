@@ -4,7 +4,7 @@ namespace App\Library;
 
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** Where an aired episode stands in a run, as the Up Next card's bar draws it. */
+/** Where an aired episode stands in a cycle, as the Up Next card's bar draws it. */
 #[TypeScript]
 enum EpisodeState: string
 {

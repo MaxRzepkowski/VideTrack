@@ -134,8 +134,8 @@ const statusValue = computed<(string | null)[]>(() => {
     const playable = isPlayable(props.media);
     const times = timesFinished(props.media, state.value);
 
-    // A container counts finished runs: "2×" is the fact a show watched twice
-    // carries, and the dates of each run live in the modal.
+    // A container counts finished cycles: "2×" is the fact a show watched twice
+    // carries, and the dates of each cycle live in the modal.
     const count = playable
         ? times > 0 && (times > 1 || state.value.status !== null)
             ? transChoice('media.count_play', times, { count: String(times) })

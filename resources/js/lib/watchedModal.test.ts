@@ -216,7 +216,7 @@ describe('the rows under the one action', () => {
         expect(statusRows(media(), userState(overrides), intent, has)).toEqual(rows);
     });
 
-    it('offers nothing to unmark in a run just started over, though plays of the one before stand', () => {
+    it('offers nothing to unmark in a cycle just started over, though plays of the one before stand', () => {
         const rows = statusRows(show(), userState({ watchedEpisodes: 0, airedEpisodes: 9, plays: 9, cycle: 2 }), 'complete', {
             history: false,
             cycles: true,
@@ -226,7 +226,7 @@ describe('the rows under the one action', () => {
         expect(rows).toContain('cycles');
     });
 
-    it('offers the runs of a show started over, before its history', () => {
+    it('offers the cycles of a show started over, before its history', () => {
         expect(
             statusRows(show(), userState({ watchedEpisodes: 3, airedEpisodes: 9, plays: 12, cycle: 2 }), 'complete', {
                 history: false,
@@ -273,7 +273,7 @@ describe('the one action', () => {
 });
 
 describe('the facts and the steps under the title', () => {
-    it('names the code, the show, the size of an untouched run and the day of a drop', () => {
+    it('names the code, the show, the size of an untouched cycle and the day of a drop', () => {
         expect(statusFacts(show(), userState({ airedEpisodes: 10 }), false)).toEqual(['10 episodes']);
         expect(statusFacts(show(), userState({ airedEpisodes: 10, watchedEpisodes: 3 }), true)).toEqual([]);
         expect(statusFacts(movie(), userState({ status: 'dropped', droppedAt: '2026-11-08T20:00:00Z' }), true)).toEqual(['November 8, 2026']);
@@ -285,12 +285,12 @@ describe('the facts and the steps under the title', () => {
         expect(stepName(show(), { intent: 'complete', correcting: false, cycles: true }).text).toBe('Watch cycles');
     });
 
-    it('counts what unmarking empties: the current run, or the plays where no episode is counted', () => {
+    it('counts what unmarking empties: the current cycle, or the plays where no episode is counted', () => {
         expect(unmarkCount(userState({ watchedEpisodes: 0, plays: 9 }))).toBe(0);
         expect(unmarkCount(userState({ watchedEpisodes: null, plays: 4 }))).toBe(4);
     });
 
-    it('says a run started over loses only its own plays', () => {
+    it('says a cycle started over loses only its own plays', () => {
         expect(statusRowText('unmark', show(), userState({ watchedEpisodes: 3, cycle: 2 }), { count: 0, last: null }).description).toBe(
             'Removes plays from 3 episodes of this cycle',
         );

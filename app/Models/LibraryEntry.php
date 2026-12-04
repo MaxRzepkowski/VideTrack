@@ -100,9 +100,9 @@ class LibraryEntry extends Model
     }
 
     /**
-     * Positions finished at least once, in any run — unlike
+     * Positions finished at least once, in any cycle — unlike
      * {@see scopeFinishedTitlesOf()}, a show watched again counts while the
-     * new run is under way.
+     * new cycle is under way.
      *
      * @param  Builder<LibraryEntry>  $query
      */

@@ -129,7 +129,7 @@ const badge = computed(() => (entry.value.badge === null ? null : episodeBadgeVi
                 <EpisodeProgressBar :segments="entry.segments" />
                 <!-- Which episode of the show this is says something the S06E02
                      code above cannot, so it leads; what is left to watch
-                     follows behind the hairline, because with skips in the run
+                     follows behind the hairline, because with skips in the cycle
                      the two are different numbers. -->
                 <ProgressCaption
                     :text="trans('common.episode_current_of_total', { current: String(entry.position), total: String(entry.airedEpisodes) })"

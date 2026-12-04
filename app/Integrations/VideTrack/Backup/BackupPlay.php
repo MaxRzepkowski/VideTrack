@@ -9,9 +9,9 @@ use Carbon\CarbonImmutable;
 
 /**
  * A closed attempt: when, how it ended, what it cost in the type's progress
- * unit (games: minutes, books: pages, manga: chapters), the run it belongs
+ * unit (games: minutes, books: pages, manga: chapters), the cycle it belongs
  * to and where it first came in from. Run 1 is the implicit first one and
- * leaves the key out, so a file without runs reads the same; an entry whose
+ * leaves the key out, so a file without cycles reads the same; an entry whose
  * origin was never kept leaves the source out, and so does any older file.
  */
 final readonly class BackupPlay implements BackupEntry

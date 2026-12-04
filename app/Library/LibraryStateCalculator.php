@@ -41,7 +41,7 @@ final readonly class LibraryStateCalculator
         }
 
         $facts = $this->facts->of($user, $byId);
-        $run = $facts->settlement();
+        $settlement = $facts->settlement();
 
         // Per container: its first gap. Per root besides: whether anything
         // was played at all (a fresh show must not mark its seasons in progress).
@@ -49,7 +49,7 @@ final readonly class LibraryStateCalculator
         $started = [];
 
         foreach ($facts->leaves as $containerId => $leaves) {
-            $gaps[$containerId] = $this->firstGap($leaves, $run);
+            $gaps[$containerId] = $this->firstGap($leaves, $settlement);
             $started[$containerId] = collect($leaves)->contains(fn (CascadeLeaf $leaf): bool => isset($facts->current[$leaf->id]));
         }
 
@@ -58,7 +58,7 @@ final readonly class LibraryStateCalculator
         foreach ($byId as $id => $item) {
             $states[$id] = $this->types->get($item->type)->playable
                 ? $this->playableState($item, $facts)
-                : $this->containerState($item, $facts, $run, $gaps, $started);
+                : $this->containerState($item, $facts, $settlement, $gaps, $started);
         }
 
         return $states;
@@ -105,23 +105,23 @@ final readonly class LibraryStateCalculator
      * @param  array<int, array{leaf: CascadeLeaf, position: int}|null>  $gaps
      * @param  array<int, bool>  $started
      */
-    private function containerState(MediaItem $item, HistoryFacts $facts, Settlement $run, array $gaps, array $started): HistoryState
+    private function containerState(MediaItem $item, HistoryFacts $facts, Settlement $settlement, array $gaps, array $started): HistoryState
     {
         $leaves = $facts->leaves[$item->id] ?? [];
         $aired = array_values(array_filter($leaves, fn (CascadeLeaf $leaf): bool => $leaf->aired));
-        $completed = fn (CascadeLeaf $leaf): bool => $run->watched($leaf->id);
+        $completed = fn (CascadeLeaf $leaf): bool => $settlement->watched($leaf->id);
 
         // Settled = any entry of its own, or inside a skipped season.
         // Settling moves the gap on and can finish a show, but it is not
         // watching: the "X of Y" counter reports episodes really watched, so
         // a show abandoned at 25 keeps reading 25 of 79 however its remaining
         // seasons were settled. The denominator stays the aired total.
-        $settled = fn (CascadeLeaf $leaf): bool => $run->settles($leaf->id, $leaf->parentId);
+        $settled = fn (CascadeLeaf $leaf): bool => $settlement->settles($leaf->id, $leaf->parentId);
         $unsettled = array_values(array_filter($aired, fn (CascadeLeaf $leaf): bool => ! $settled($leaf)));
         $watchedLeaves = array_values(array_filter($aired, $completed));
 
         $watchedEpisodes = count($watchedLeaves);
-        $watched = $run->completes(self::parents($aired));
+        $watched = $settlement->completes(self::parents($aired));
         $rootId = $facts->rootIdOf($item);
 
         // What the progress bar's hint reads, in the scope of THIS container:
@@ -152,7 +152,7 @@ final readonly class LibraryStateCalculator
 
         // Specials (season 0) stand outside the show's progression — so they
         // get none of their own either: no counters, no progress bar, never
-        // "in progress". Watching them is a deliberate side trip, not a run to
+        // "in progress". Watching them is a deliberate side trip, not a progression to
         // finish. Completing all of them still reads as watched, and the
         // pointer survives so the explicit "watch the next one" action knows
         // where it stands.
@@ -160,7 +160,7 @@ final readonly class LibraryStateCalculator
         $inProgress = $inProgress && $progression;
 
         // A season reads what its show reads: dropping or pausing the show
-        // closed the run, so the season the user stood in is not open any
+        // closed the cycle, so the season the user stood in is not open any
         // more — it would otherwise keep claiming "in progress" on every
         // shelf. Only what READ as in progress changes hands: a completed
         // season keeps its completion, an untouched one stays untouched. A
@@ -245,7 +245,7 @@ final readonly class LibraryStateCalculator
      * @param  list<CascadeLeaf>  $leaves  in hierarchy order
      * @return array{leaf: CascadeLeaf, position: int}|null
      */
-    private function firstGap(array $leaves, Settlement $run): ?array
+    private function firstGap(array $leaves, Settlement $settlement): ?array
     {
         $gap = null;
         $position = 0;
@@ -258,7 +258,7 @@ final readonly class LibraryStateCalculator
             if ($gap === null) {
                 $position++;
 
-                if (! $run->settles($leaf->id, $leaf->parentId)) {
+                if (! $settlement->settles($leaf->id, $leaf->parentId)) {
                     $gap = $leaf;
                 }
 

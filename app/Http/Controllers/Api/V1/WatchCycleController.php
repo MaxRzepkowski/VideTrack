@@ -17,10 +17,10 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Viewing cycles of a show: the runs through it, the current one last.
+ * Viewing cycles of a show, the current one last.
  * Starting one is a fact ("I began again today") — nothing is deleted, the
  * counters start from zero; cancelling the newest deletes the plays it
- * collected and the run before it stands as it did.
+ * collected and the cycle before it stands as it did.
  */
 class WatchCycleController extends Controller
 {

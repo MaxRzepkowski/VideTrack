@@ -28,7 +28,7 @@ class StorePlaysRequest extends MediaRequest
             // add its frozen hours to the sessions, or start fresh.
             'merge_hours' => ['sometimes', 'boolean'],
             // Containers only: mark the one episode the container stands at
-            // instead of the whole run. Which episode that is gets resolved
+            // instead of every episode under it. Which episode that is gets resolved
             // server-side — the client knows the show it clicked, not its tree.
             'next_episode' => ['sometimes', 'boolean'],
         ];

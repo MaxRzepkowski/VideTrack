@@ -6,8 +6,8 @@ use App\Support\Payload;
 use Carbon\CarbonImmutable;
 
 /**
- * A later run through a show — its number and when it began. It travels on
- * its own because a run can begin before its first viewing, or stay empty
+ * A later cycle of a show — its number and when it began. It travels on
+ * its own because a cycle can begin before its first viewing, or stay empty
  * when nothing of it has been watched yet. Run 1 is implicit and never
  * written.
  */

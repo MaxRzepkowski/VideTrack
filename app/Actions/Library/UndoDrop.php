@@ -13,7 +13,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Event;
 
 /**
- * Un-drop: deletes the latest entry of the position in its run when it is a
+ * Un-drop: deletes the latest entry of the position in its cycle when it is a
  * drop, which opens that attempt again. History is only ever rewritten here
  * and in the plays panel — never implicitly.
  */

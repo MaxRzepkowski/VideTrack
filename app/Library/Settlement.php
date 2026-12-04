@@ -3,21 +3,21 @@
 namespace App\Library;
 
 /**
- * How far one run has settled a container's leaves — the attempt model's one
+ * How far one cycle has settled a container's leaves — the attempt model's one
  * rule for "done", whoever asks it (the state on every card, dropping, marking
- * a container watched, the history of past runs).
+ * a container watched, the history of past cycles).
  *
- * A leaf is settled by any entry of its own in the run, or by its season's
+ * A leaf is settled by any entry of its own in the cycle, or by its season's
  * drop: the gap moves past it, though it was not watched. A container is
  * completed when every aired leaf is settled and at least one aired leaf was
- * really watched — a skipped season settles gaps, but cannot finish a run
+ * really watched — a skipped season settles gaps, but cannot finish a cycle
  * nobody watched.
  */
 final readonly class Settlement
 {
     /**
-     * @param  array<int, int>  $completions  leaf id => its completed entries in the run; a leaf with any entry is present
-     * @param  array<int, mixed>  $drops  container id => its drop in the run
+     * @param  array<int, int>  $completions  leaf id => its completed entries in the cycle; a leaf with any entry is present
+     * @param  array<int, mixed>  $drops  container id => its drop in the cycle
      */
     public function __construct(
         private array $completions,
@@ -56,7 +56,7 @@ final readonly class Settlement
         return $watched;
     }
 
-    /** The same run, but this container's own drop no longer settles its leaves. */
+    /** The same cycle, but this container's own drop no longer settles its leaves. */
     public function withoutDropOf(int $containerId): self
     {
         $drops = $this->drops;

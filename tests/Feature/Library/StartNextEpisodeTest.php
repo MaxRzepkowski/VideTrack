@@ -20,7 +20,7 @@ function startNextEpisode(User $user, MediaItem $container): TestResponse
     return test()->actingAs($user)->postJson(route('ui.media.plays.store', ['type' => $container->type, 'ref' => $container->provider_ref]), ['watched_at' => 'now', 'next_episode' => true]);
 }
 
-test('starting a show marks its first aired episode, not the whole run', function () {
+test('starting a show marks its first aired episode, not every episode', function () {
     $user = User::factory()->create();
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08'], 2 => ['2020-02-01']]);
 

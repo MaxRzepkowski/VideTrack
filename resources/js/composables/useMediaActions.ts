@@ -39,7 +39,7 @@ export function useMediaActions() {
 
     /**
      * @param options.amount the session's hours or the counter's position
-     * @param options.newAttempt the viewing opens another run instead of extending this one
+     * @param options.newAttempt the viewing opens another cycle instead of extending this one
      * @param options.mergeHours hours land on the open session rather than a new one
      */
     const markWatched = (
@@ -85,7 +85,7 @@ export function useMediaActions() {
 
     /**
      * Start a container, or carry on with it: the play lands on the episode
-     * next in line, not on the whole run. Which episode that is stays a server
+     * next in line, not on every episode of it. Which episode that is stays a server
      * question, asked when the request goes out — the client holds a show, a
      * title it has never touched carries no hierarchy at all, and two quick
      * clicks must log two episodes, not the same one twice.
@@ -112,7 +112,7 @@ export function useMediaActions() {
     };
 
     /**
-     * Undo the newest reset: the plays it collected are deleted and the run
+     * Undo the newest reset: the plays it collected are deleted and the cycle
      * before it stands as it did. Destructive by design:
      * the modal asks once, saying how many viewings go.
      */
