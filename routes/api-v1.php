@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\EventVisibilityController;
 use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\ListController;
 use App\Http\Controllers\Api\V1\LookupController;
+use App\Http\Controllers\Api\V1\LookupIdsController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\MediaFollowController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\V1\UpNextController;
 use App\Http\Controllers\Api\V1\WatchCycleController;
 use App\Http\Middleware\ThrottlePerTitle;
 use App\Http\Requests\Api\V1\AddListItemsRequest;
+use App\Http\Requests\Api\V1\LookupIdsRequest;
 use App\Http\Requests\Api\V1\LookupTitlesRequest;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +66,9 @@ Route::middleware('abilities:'.TokenAbility::Read->value)->group(function () {
     Route::get('search', SearchController::class)->middleware('throttle:providers')->name('search');
     // A read with a body: the titles do not fit a query string.
     Route::post('lookup', LookupController::class)->middleware(ThrottlePerTitle::using('titles', LookupTitlesRequest::MAX_TITLES, 'title-lookups'))->name('lookup');
+    // Ids in place of names: each may be a question to its catalogue, so charged per id, on a budget of its
+    // own. What an id was found to name is remembered for the next asking, so not a GET.
+    Route::post('lookup/ids', LookupIdsController::class)->middleware(ThrottlePerTitle::using('ids', LookupIdsRequest::MAX_IDS, 'id-lookups'))->name('lookup.ids');
     Route::get('discover/{type}', DiscoverController::class)->middleware('throttle:providers')->whereAlpha('type')->name('discover');
     Route::get('library', LibraryController::class)->name('library');
     Route::get('calendar', CalendarController::class)->name('calendar');

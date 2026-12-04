@@ -28,7 +28,8 @@ curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/jso
 
 ## What it covers
 
-Reading: your profile, search, many titles by name at once with your state for each (`lookup`), one
+Reading: your profile, search, many titles by name at once with your state for each (`lookup`) or by their
+ids in other catalogues (`lookup/ids`: IMDb, TheTVDB, Wikidata, Goodreads, ISBN, Steam, or a catalogue's own), one
 title's details and history (`plays`: the entries on that title, season or episode alone, the ones you
 edit; `history`: those and every entry under it, a show's episodes with it, a page at a time), your library (`history`, `ratings`, `favorites`, `progress`, each also
 only what you rated at least so high; `history` of shows or seasons lists the shows and seasons you
@@ -70,10 +71,14 @@ and list management.
 - Errors are always JSON: `{"message": …}`, plus `{"errors": {…}}` for a 422. A token without the
   needed ability gets a 403. A media type this instance does not serve (its keys are not
   configured) gets a 404.
-- The rate limit is 240 requests per minute per token. `lookup` and adding titles to a list
-  (`POST lists/{list}/items`) are also charged per title, since each title may be fetched from its
+- The rate limit is 240 requests per minute per token. `lookup`, `lookup/ids` and adding titles to a
+  list (`POST lists/{list}/items`) are also charged per title, since each title may be fetched from its
   catalogue: 120 titles a minute each, counted apart, so looking titles up and then adding them is not
   charged twice.
+- `lookup/ids` takes up to 25 ids, each with its `source` and the `type` it names (an IMDb id names a
+  film or a show alike), and answers each in the order given: `media` and `ids` (every id the title goes
+  by) when it was found, `unavailable` when its catalogue could not be asked. An id once looked up is
+  remembered, so asking again costs the catalogues nothing.
 - A creator's titles (`GET people|companies|networks/{provider}/{ref}/credits`) come in the catalogue's
   order (for films and books, the most popular first), a page at a time: ask for the next `page` while
   `meta.hasMore` is true. A person's pages hold 100 titles; filter them by `type` and `department`, and
@@ -103,6 +108,7 @@ without `write` sees only the reading tools.
 |---|---|
 | `search` | titles, people, companies or collections by name |
 | `check_titles` | up to 25 titles by name and year at once, each with your state |
+| `find_by_ids` | up to 25 titles by their ids in other catalogues (IMDb, TheTVDB, Wikidata…), each with your state and all its ids |
 | `get_title`, `get_history` | one title in full, with its ids in other catalogues; every time you watched it, on a show or season every episode too |
 | `get_credits` | the titles of a person, a company or a network, each with your state |
 | `get_library` | your history, ratings, favorites or titles in progress, a page at a time, also only what you rated at least so high |
@@ -126,7 +132,7 @@ without `write` sees only the reading tools.
 
 A tool counts against the API's rate limit as the calls it makes (most make one; `update_list` makes
 two). `search`, `get_title`, `get_credits` and `get_trending` also count against the 120 catalogue lookups a minute your
-account has; `check_titles` and `add_to_list` each have 120 titles a minute of their own.
+account has; `check_titles`, `find_by_ids` and `add_to_list` each have 120 titles a minute of their own.
 
 Claude Code:
 

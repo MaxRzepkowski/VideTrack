@@ -147,7 +147,7 @@ class TmdbProvider implements MetadataProvider, SupportsChangeFeed, SupportsChar
 
     public function externalIdSources(): array
     {
-        return [ExternalIdSource::Imdb, ExternalIdSource::Tvdb];
+        return [ExternalIdSource::Imdb, ExternalIdSource::Tvdb, ExternalIdSource::Wikidata];
     }
 
     /**
@@ -169,6 +169,7 @@ class TmdbProvider implements MetadataProvider, SupportsChangeFeed, SupportsChar
         $externalSource = match ($source) {
             ExternalIdSource::Imdb => 'imdb_id',
             ExternalIdSource::Tvdb => 'tvdb_id',
+            ExternalIdSource::Wikidata => 'wikidata_id',
             default => null,
         };
 

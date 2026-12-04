@@ -63,6 +63,16 @@ final readonly class ExternalIdResolver
     }
 
     /**
+     * Whether a title of the kind has ids of its own in any catalogue. A
+     * season has none anywhere: it is its show's, numbered, and is found
+     * through its show's ids.
+     */
+    public static function hasOwnIds(MediaKind $mediaKind): bool
+    {
+        return $mediaKind !== MediaKind::Season;
+    }
+
+    /**
      * Asks together about the foreign ids of many items of one kind that no
      * one has asked about yet, where the provider answers about many at once,
      * so resolving each item afterwards costs no request: what it knows is

@@ -10,6 +10,7 @@ use App\Http\Mcp\Tools\CreateList;
 use App\Http\Mcp\Tools\DeleteHistoryEntry;
 use App\Http\Mcp\Tools\DeleteList;
 use App\Http\Mcp\Tools\DuplicateList;
+use App\Http\Mcp\Tools\FindByIds;
 use App\Http\Mcp\Tools\FollowCreator;
 use App\Http\Mcp\Tools\FollowReleases;
 use App\Http\Mcp\Tools\GetCalendar;
@@ -59,6 +60,7 @@ final class LibraryServer extends Server
     protected array $tools = [
         Search::class,
         CheckTitles::class,
+        FindByIds::class,
         GetTitle::class,
         GetCredits::class,
         GetHistory::class,

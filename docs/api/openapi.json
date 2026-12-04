@@ -3147,6 +3147,72 @@
                 }
             }
         },
+        "/lookup/ids": {
+            "post": {
+                "operationId": "v1.lookup.ids",
+                "tags": [
+                    "LookupIds"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LookupIdsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Array of `IdLookupResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/IdLookupResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/me": {
             "get": {
                 "operationId": "v1.me",
@@ -6197,6 +6263,57 @@
                 ],
                 "title": "HistoryGrouping"
             },
+            "IdLookupResource": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "show",
+                            "movie",
+                            "episode",
+                            "game",
+                            "book",
+                            "manga",
+                            "comic"
+                        ]
+                    },
+                    "media": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/MediaSummaryResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "ids": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "unavailable": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "source",
+                    "id",
+                    "type",
+                    "media",
+                    "ids",
+                    "unavailable"
+                ],
+                "title": "IdLookupResource"
+            },
             "LibraryTab": {
                 "type": "string",
                 "description": "The four ways the API walks a user's library.\n",
@@ -6400,6 +6517,63 @@
                     "createdAt"
                 ],
                 "title": "ListResource"
+            },
+            "LookupIdsRequest": {
+                "type": "object",
+                "description": "Titles by their ids in a catalogue, each with its media type.",
+                "properties": {
+                    "ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "source": {
+                                    "type": "string",
+                                    "enum": [
+                                        "imdb",
+                                        "tvdb",
+                                        "steam",
+                                        "goodreads",
+                                        "isbn",
+                                        "wikidata",
+                                        "tmdb",
+                                        "igdb",
+                                        "hardcover",
+                                        "mal",
+                                        "comicvine"
+                                    ]
+                                },
+                                "id": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                },
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "show",
+                                        "movie",
+                                        "episode",
+                                        "game",
+                                        "book",
+                                        "manga",
+                                        "comic"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "source",
+                                "id",
+                                "type"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 25
+                    }
+                },
+                "required": [
+                    "ids"
+                ],
+                "title": "LookupIdsRequest"
             },
             "LookupTitlesRequest": {
                 "type": "object",

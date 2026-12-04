@@ -239,3 +239,30 @@ test('ids answered for already are not asked about together again', function () 
 
     Http::assertNothingSent();
 });
+
+test("a game's Wikidata item is translated through Wikidata to its IGDB number, and remembered", function () {
+    enableGamesModule();
+    Http::fake(['*query.wikidata.org*' => Http::response(wikidataIdsAnswer('game', ['Q20077375' => '7346']))]);
+
+    expect(resolver()->resolve(['wikidata' => 'Q20077375'], MediaKind::Game, 'en')?->ref)->toBe('7346')
+        ->and(ExternalIdMapping::query()->where('source', 'wikidata')->value('provider_ref'))->toBe('7346');
+});
+
+test("games' Wikidata items asked about together cost one question, then each resolves without one", function () {
+    enableGamesModule();
+    Http::fake(['*query.wikidata.org*' => Http::response(wikidataIdsAnswer('game', ['Q20077375' => '7346', 'Q1' => '1']))]);
+
+    resolver()->prefetch([['wikidata' => 'Q20077375'], ['wikidata' => 'Q1'], ['wikidata' => 'Q2']], MediaKind::Game);
+    Http::assertSentCount(1);
+
+    expect(resolver()->resolve(['wikidata' => 'Q20077375'], MediaKind::Game, 'en')?->ref)->toBe('7346')
+        ->and(resolver()->resolve(['wikidata' => 'Q2'], MediaKind::Game, 'en'))->toBeNull();
+    Http::assertSentCount(1);
+});
+
+test('a film asks the film catalogue about its Wikidata item, never Wikidata itself', function () {
+    Http::fake(['*/find/Q83495*' => Http::response(['movie_results' => [['id' => 603]]])]);
+
+    expect(resolver()->resolve(['wikidata' => 'Q83495'], MediaKind::Movie, 'en')?->ref)->toBe('603');
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'wikidata.org'));
+});

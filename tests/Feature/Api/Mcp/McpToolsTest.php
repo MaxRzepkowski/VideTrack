@@ -103,6 +103,27 @@ test('many titles are checked in one call, by name and year', function () {
         ->and($checked[1])->not->toHaveKey('media');
 });
 
+test('titles are found by their ids at other catalogues, each with every id it goes by', function () {
+    Http::fake([
+        '*/find/tt0133093?*' => Http::response(['movie_results' => [['id' => 603]]]),
+        '*/find/tt0000001?*' => Http::response(['movie_results' => []]),
+        '*/movie/603*' => Http::response(jsonFixture('tmdb/movie')),
+        ...providerDictionaryFakes(),
+    ]);
+    apiUser(['read']);
+
+    $found = mcpTool('find_by_ids', ['ids' => [
+        ['source' => 'imdb', 'id' => 'tt0133093', 'type' => 'movie'],
+        ['source' => 'imdb', 'id' => 'tt0000001', 'type' => 'movie'],
+    ]])->json('result.structuredContent.data');
+
+    expect($found[0]['media']['ref'])->toBe('603')
+        ->and($found[0]['media'])->not->toHaveKey('posterUrl')
+        ->and($found[0]['ids']['wikidata'])->toBe('Q83495')
+        // Found nowhere: nothing but what was asked.
+        ->and($found[1])->toBe(['source' => 'imdb', 'id' => 'tt0000001', 'type' => 'movie']);
+});
+
 test('a title comes in full with the caller state', function () {
     Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie')), ...providerDictionaryFakes()]);
     apiUser(['read']);
