@@ -89,3 +89,18 @@ test('one title in full keeps the addresses of its own pictures, and only those'
         'posterUrl' => 'https://images.example.com/dune.jpg',
     ]);
 });
+
+test('a title asked for by name or id keeps its card\'s own pictures, and one found nowhere stays what was asked', function () {
+    expect(Compact::lookup([
+        'source' => 'imdb',
+        'id' => 'tt0133093',
+        'media' => ['title' => 'The Matrix', 'posterPath' => '/m.jpg', 'posterUrl' => 'https://images.example.com/m.jpg', 'state' => ['plays' => 0]],
+        'unavailable' => false,
+    ]))->toBe([
+        'source' => 'imdb',
+        'id' => 'tt0133093',
+        'media' => ['title' => 'The Matrix', 'posterUrl' => 'https://images.example.com/m.jpg'],
+    ])->and(Compact::lookup(['source' => 'imdb', 'id' => 'tt0000001', 'media' => null, 'unavailable' => false]))
+        ->toBe(['source' => 'imdb', 'id' => 'tt0000001'])
+        ->and(Compact::lookups([['id' => 'tt0000001', 'media' => null]]))->toBe([['id' => 'tt0000001']]);
+});
