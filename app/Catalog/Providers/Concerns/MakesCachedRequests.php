@@ -68,7 +68,7 @@ trait MakesCachedRequests
 
     /**
      * Store an answer obtained some other way (a list that already carries
-     * the details, a failure remembered for a short while).
+     * the details).
      */
     protected function storeCached(string $key, mixed $answer, int $ttl): void
     {

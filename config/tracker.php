@@ -250,9 +250,9 @@ return [
         'user_agent' => env('WIKIDATA_USER_AGENT', env('VIDETRACK_USER_AGENT', $userAgent)),
         'cache' => [
             'query' => 60 * 60 * 24, // seconds
-            // A failed/timed-out lookup is negative-cached for this long so a
-            // slow or unreachable Wikidata blocks at most one render per window
-            // instead of a fresh multi-second timeout on every page load.
+            // A failed or timed-out question stays failed for this long, so a
+            // slow or unreachable Wikidata costs one timeout per window
+            // instead of a fresh multi-second one on every question.
             'failure' => 60 * 10, // seconds
         ],
     ],
