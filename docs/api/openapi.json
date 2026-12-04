@@ -318,6 +318,531 @@
                 }
             }
         },
+        "/people/{provider}/{ref}/credits": {
+            "get": {
+                "operationId": "v1.people.credits.index",
+                "tags": [
+                    "CreatorCredits"
+                ],
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "show",
+                                "movie",
+                                "season",
+                                "episode",
+                                "game",
+                                "book",
+                                "manga",
+                                "comic"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "department",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Department"
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CreditOrder"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CompanyRole"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `CreditedTitleResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CreditedTitleResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "creator": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "kind": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "person",
+                                                                "company",
+                                                                "network"
+                                                            ]
+                                                        },
+                                                        "provider": {
+                                                            "type": "string"
+                                                        },
+                                                        "ref": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "kind",
+                                                        "provider",
+                                                        "ref",
+                                                        "name"
+                                                    ]
+                                                },
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "hasMore": {
+                                                    "type": "boolean"
+                                                },
+                                                "fromLibrary": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "creator",
+                                                "page",
+                                                "hasMore",
+                                                "fromLibrary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/companies/{provider}/{ref}/credits": {
+            "get": {
+                "operationId": "v1.companies.credits.index",
+                "tags": [
+                    "CreatorCredits"
+                ],
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "show",
+                                "movie",
+                                "season",
+                                "episode",
+                                "game",
+                                "book",
+                                "manga",
+                                "comic"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "department",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Department"
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CreditOrder"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CompanyRole"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `CreditedTitleResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CreditedTitleResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "creator": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "kind": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "person",
+                                                                "company",
+                                                                "network"
+                                                            ]
+                                                        },
+                                                        "provider": {
+                                                            "type": "string"
+                                                        },
+                                                        "ref": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "kind",
+                                                        "provider",
+                                                        "ref",
+                                                        "name"
+                                                    ]
+                                                },
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "hasMore": {
+                                                    "type": "boolean"
+                                                },
+                                                "fromLibrary": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "creator",
+                                                "page",
+                                                "hasMore",
+                                                "fromLibrary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/networks/{provider}/{ref}/credits": {
+            "get": {
+                "operationId": "v1.networks.credits.index",
+                "tags": [
+                    "CreatorCredits"
+                ],
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "show",
+                                "movie",
+                                "season",
+                                "episode",
+                                "game",
+                                "book",
+                                "manga",
+                                "comic"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "department",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Department"
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CreditOrder"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CompanyRole"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `CreditedTitleResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CreditedTitleResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "creator": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "kind": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "person",
+                                                                "company",
+                                                                "network"
+                                                            ]
+                                                        },
+                                                        "provider": {
+                                                            "type": "string"
+                                                        },
+                                                        "ref": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "kind",
+                                                        "provider",
+                                                        "ref",
+                                                        "name"
+                                                    ]
+                                                },
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "hasMore": {
+                                                    "type": "boolean"
+                                                },
+                                                "fromLibrary": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "creator",
+                                                "page",
+                                                "hasMore",
+                                                "fromLibrary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/people/{provider}/{ref}/follow": {
             "put": {
                 "operationId": "v1.people.follow.update",
@@ -5257,6 +5782,19 @@
                 ],
                 "title": "CalendarDayResource"
             },
+            "CompanyRole": {
+                "type": "string",
+                "description": "What a company did on a title: a game's developer, publisher, porting or supporting studio, a film's studio, a show's network.\n",
+                "enum": [
+                    "developer",
+                    "publisher",
+                    "porting",
+                    "supporting",
+                    "studio",
+                    "network"
+                ],
+                "title": "CompanyRole"
+            },
             "CountdownResource": {
                 "anyOf": [
                     {
@@ -5300,6 +5838,98 @@
                     "title"
                 ],
                 "title": "CountdownSort"
+            },
+            "CreditOrder": {
+                "type": "string",
+                "description": "The order of a person's titles: the catalogue's own (the film and book catalogues list the most popular first), or by release, oldest first, for going through a filmography in order.\n",
+                "enum": [
+                    "catalogue",
+                    "release"
+                ],
+                "title": "CreditOrder"
+            },
+            "CreditedTitleResource": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "media": {
+                                "$ref": "#/components/schemas/MediaSummaryResource"
+                            },
+                            "credits": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "department": {
+                                            "$ref": "#/components/schemas/Department"
+                                        },
+                                        "role": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "department",
+                                        "role"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "media",
+                            "credits"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "media": {
+                                "$ref": "#/components/schemas/MediaSummaryResource"
+                            },
+                            "roles": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/CompanyRole"
+                                }
+                            },
+                            "category": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "media",
+                            "roles",
+                            "category"
+                        ]
+                    }
+                ],
+                "title": "CreditedTitleResource"
+            },
+            "Department": {
+                "type": "string",
+                "description": "The part a person had in a title. TMDB's crew departments, plus the credits other sources give: a guest star on one episode, a book's author, its translator and the narrator of its audiobook. Providers map their own names onto these codes.\n",
+                "enum": [
+                    "acting",
+                    "guest_star",
+                    "directing",
+                    "writing",
+                    "author",
+                    "translation",
+                    "narration",
+                    "production",
+                    "camera",
+                    "editing",
+                    "sound",
+                    "art",
+                    "costume_make_up",
+                    "visual_effects",
+                    "lighting",
+                    "crew"
+                ],
+                "title": "Department"
             },
             "DiscoverSectionsResource": {
                 "type": "object",

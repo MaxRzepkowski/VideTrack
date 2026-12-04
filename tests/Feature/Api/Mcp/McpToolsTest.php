@@ -113,6 +113,42 @@ test('a title comes in full with the caller state', function () {
         ->and($title['genres'])->not->toBeEmpty();
 });
 
+test("a person's titles come compact, cut to a part, with the caller state", function () {
+    Http::fake(['*/person/6384*' => Http::response(jsonFixture('tmdb/person'))]);
+    $user = apiUser(['read']);
+    app(RateItem::class)->execute($user, MediaItem::factory()->movie()->create(['provider_ref' => '603']), 9);
+
+    $all = mcpTool('get_credits', ['kind' => 'person', 'provider' => 'tmdb', 'ref' => '6384'])->json('result.structuredContent');
+
+    expect($all['data'])->toHaveCount(4)
+        ->and($all['data'][1]['media'])->not->toHaveKey('posterUrl')
+        ->and($all['data'][1]['media']['state']['rating'])->toBe(9)
+        ->and($all['meta']['creator']['name'])->toBe('Keanu Reeves');
+
+    mcpTool('get_credits', ['kind' => 'person', 'provider' => 'tmdb', 'ref' => '6384', 'department' => 'directing'])
+        ->assertJsonCount(1, 'result.structuredContent.data')
+        ->assertJsonPath('result.structuredContent.data.0.media.title', 'Man of Tai Chi');
+});
+
+test("a network's next page is asked for at the network's address", function () {
+    Http::fake(['*/discover/tv*' => fakeDiscover(12)]);
+    apiUser(['read']);
+
+    mcpTool('get_credits', ['kind' => 'network', 'provider' => 'tmdb', 'ref' => '49', 'page' => 2])
+        ->assertJsonPath('result.structuredContent.meta.hasMore', true)
+        ->assertJsonPath('result.structuredContent.data.0.media.type', 'show')
+        ->assertJsonPath('result.structuredContent.data.0.roles', ['network']);
+});
+
+test("a filter of the other kind of creator comes back as the api's reason", function () {
+    apiUser(['read']);
+
+    expect(mcpRefusal(mcpTool('get_credits', ['kind' => 'company', 'provider' => 'tmdb', 'ref' => '41077', 'department' => 'acting'])))
+        ->toBe(__('validation.prohibited', ['attribute' => 'department']));
+
+    Http::assertNothingSent();
+});
+
 test('the library comes a page at a time, without links to follow', function () {
     $user = apiUser(['read']);
 
