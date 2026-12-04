@@ -1,6 +1,7 @@
 <?php
 
 use App\Accounts\TokenAbility;
+use App\Catalog\Creators\CreatorRef;
 use App\Catalog\MediaRef;
 use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\CountdownController;
@@ -148,9 +149,8 @@ Route::middleware('abilities:'.TokenAbility::Write->value)->group(function () {
             ->defaults('kind', 'network')->name('networks.lists.update');
     });
 
-    // Collection refs are composite on some providers ("series:42").
     Route::put('collections/{provider}/{ref}/follow', [CreatorFollowController::class, 'collection'])
-        ->whereAlphaNumeric('provider')->where('ref', '[A-Za-z0-9:_-]+')->name('collections.follow.update');
+        ->whereAlphaNumeric('provider')->where('ref', CreatorRef::COLLECTION_REF)->name('collections.follow.update');
 
     Route::where(['provider' => '[a-zA-Z0-9]+', 'ref' => '[0-9]+'])->group(function () {
         Route::put('events/{provider}/{ref}/hidden', [EventVisibilityController::class, 'hide'])->name('events.hidden.update');

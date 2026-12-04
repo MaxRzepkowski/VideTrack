@@ -241,3 +241,13 @@ test('refreshing a collection of a provider this instance does not have is a 404
         ->post('/collection/nonsense/1/refresh')
         ->assertNotFound();
 });
+
+test('refreshing a collection nothing here serves is not found', function () {
+    Http::fake();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('collections.refresh', ['provider' => 'nope', 'ref' => '2344']))
+        ->assertNotFound();
+
+    Http::assertNothingSent();
+});

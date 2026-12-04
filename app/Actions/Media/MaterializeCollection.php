@@ -2,11 +2,6 @@
 
 namespace App\Actions\Media;
 
-use App\Catalog\Contracts\SupportsCollections;
-use App\Catalog\Creators\CreatorKind;
-use App\Catalog\Creators\CreatorRef;
-use App\Catalog\Creators\UnknownCreator;
-use App\Catalog\ProviderRegistry;
 use App\Models\MediaList;
 
 /**
@@ -17,7 +12,7 @@ use App\Models\MediaList;
 final readonly class MaterializeCollection
 {
     public function __construct(
-        private ProviderRegistry $providers,
+        private ResolveCollection $collections,
         private SyncCollectionList $sync,
     ) {}
 
@@ -32,12 +27,6 @@ final readonly class MaterializeCollection
             return $existing;
         }
 
-        $provider = $this->providers->find($providerCode);
-
-        if (! $provider instanceof SupportsCollections) {
-            throw UnknownCreator::of(new CreatorRef(CreatorKind::Collection, $providerCode, $ref));
-        }
-
-        return $this->sync->execute($providerCode, $provider->collection($ref, $locale), $locale)->list;
+        return $this->sync->execute($providerCode, $this->collections->execute($providerCode, $ref, $locale), $locale)->list;
     }
 }
