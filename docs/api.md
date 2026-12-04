@@ -76,10 +76,10 @@ and list management.
 - Errors are always JSON: `{"message": …}`, plus `{"errors": {…}}` for a 422. A token without the
   needed ability gets a 403. A media type this instance does not serve (its keys are not
   configured) gets a 404.
-- The rate limit is 240 requests per minute per token. `lookup`, `lookup/ids` and adding titles to a
-  list (`POST lists/{list}/items`) are also charged per title, since each title may be fetched from its
-  catalogue: 120 titles a minute each, counted apart, so looking titles up and then adding them is not
-  charged twice.
+- The rate limit is 240 requests per minute per user, all of their tokens together. `lookup`,
+  `lookup/ids` and adding titles to a list (`POST lists/{list}/items`) are also charged per title, since
+  each title may be fetched from its catalogue: 120 titles a minute each, counted apart, so looking titles
+  up and then adding them is not charged twice.
 - `lookup/ids` takes up to 25 ids, each with its `source` and the `type` it names (an IMDb id names a
   film or a show alike), and answers each in the order given: `media` and `ids` when it was found (every
   id the title goes by, the one asked for too where its catalogue keeps none of that source),
