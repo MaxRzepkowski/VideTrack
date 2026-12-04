@@ -111,7 +111,31 @@ test('a title comes in full with the caller state', function () {
 
     expect($title['overview'])->not->toBeEmpty()
         ->and($title['genres'])->not->toBeEmpty()
-        ->and($title['ids'])->toBe(['tmdb' => '603', 'imdb' => 'tt0133093', 'wikidata' => 'Q83495']);
+        ->and($title['ids'])->toBe(['tmdb' => '603', 'imdb' => 'tt0133093', 'wikidata' => 'Q83495'])
+        // One title in full keeps its own pictures, as addresses.
+        ->and($title['posterUrl'])->toStartWith('https://')
+        ->and($title['backdropUrl'])->toStartWith('https://')
+        ->and($title)->not->toHaveKey('posterPath');
+});
+
+test('a title without a backdrop simply has none', function () {
+    Http::fake(['*/movie/603*' => Http::response([...jsonFixture('tmdb/movie'), 'backdrop_path' => null]), ...providerDictionaryFakes()]);
+    apiUser(['read']);
+
+    $title = mcpTool('get_title', ['type' => 'movie', 'ref' => '603'])->json('result.structuredContent.data');
+
+    expect($title['posterUrl'])->toStartWith('https://')
+        ->and($title)->not->toHaveKey('backdropUrl');
+});
+
+test("a show's own pictures come with it, its seasons' cards go without", function () {
+    Http::fake(['*/tv/1399*' => Http::response(jsonFixture('tmdb/tv')), ...providerDictionaryFakes()]);
+    apiUser(['read']);
+
+    $show = mcpTool('get_title', ['type' => 'show', 'ref' => '1399'])->json('result.structuredContent.data');
+
+    expect($show['posterUrl'])->toStartWith('https://')
+        ->and($show['children'][0])->not->toHaveKey('posterUrl');
 });
 
 test("a person's titles come compact, cut to a part, with the caller state", function () {
