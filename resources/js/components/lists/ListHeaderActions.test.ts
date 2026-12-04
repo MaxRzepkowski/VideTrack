@@ -2,10 +2,10 @@ import ListHeaderActions from '@/components/lists/ListHeaderActions.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { buttonNamed, buttonTexts, screen } from '@/test/dom';
-import { listDetails, listItemEntry, mediaSummary } from '@/test/factories';
+import { listDetails } from '@/test/factories';
 import { setPageProps } from '@/test/page';
-import type { FollowMode } from '@/types/generated';
-import type { ListDetailsData, ListItemEntry } from '@/types/media';
+import type { FollowMode, ListBrowse } from '@/types/generated';
+import type { ListDetailsData } from '@/types/media';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -26,6 +26,19 @@ const listWrites = {
 vi.mock('@/composables/useListActions', () => ({ useListActions: () => listWrites }));
 
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
+
+const BROWSED: ListBrowse = {
+    sort: 'order',
+    dir: 'asc',
+    q: null,
+    type: null,
+    genre: null,
+    from: null,
+    to: null,
+    hideRated: false,
+    hideCompleted: false,
+    editing: false,
+};
 
 // The menu as plain markup: what is in it, not how reka-ui opens it.
 const menuStubs = {
@@ -50,7 +63,7 @@ const collectionList = (followMode: FollowMode | null): ListDetailsData =>
 
 function bell(followMode: FollowMode | null) {
     const wrapper = mount(ListHeaderActions, {
-        props: { list: collectionList(followMode), itemCount: 3, editing: false, positions: [] },
+        props: { list: collectionList(followMode), itemCount: 3, editing: false, filters: BROWSED, shown: 3 },
     });
 
     return wrapper.findAll('button').find((button) => button.attributes('aria-pressed') !== undefined);
@@ -81,14 +94,9 @@ describe('the collection bell', () => {
 });
 
 describe('the list menu', () => {
-    const position = (title: string, year: number, ref: string, imdbId: string, mediaItemId: number): ListItemEntry =>
-        listItemEntry({ id: mediaItemId, addedAt: null, mediaItemId, imdbId, media: mediaSummary({ title, year, ref }) });
-
-    function openMenu(
-        positions = [position('The Fellowship of the Ring', 2001, '120', 'tt0120737', 8), position('The Two Towers', 2002, '121', 'tt0167261', 9)],
-    ) {
+    function openMenu(shown = 2, filters: ListBrowse = BROWSED) {
         return mount(ListHeaderActions, {
-            props: { list: collectionList(null), itemCount: 3, editing: false, positions },
+            props: { list: collectionList(null), itemCount: 3, editing: false, filters, shown },
             global: { stubs: menuStubs },
         });
     }
@@ -97,55 +105,17 @@ describe('the list menu', () => {
         return wrapper.findAll('[role="menuitem"]').find((item) => item.text() === label);
     }
 
-    it('downloads what the list shows, a title per line, named after the list', async () => {
-        const blobs: Blob[] = [];
-        const names: string[] = [];
-        vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
-            blobs.push(blob as Blob);
+    it('downloads the file the server writes of what the list shows, every page of it', () => {
+        const wrapper = openMenu(2, { ...BROWSED, sort: 'az', q: 'ring', editing: true });
 
-            return 'blob:list';
-        });
-        vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-            names.push(this.download);
-        });
-
-        await menuItem(openMenu(), 'Download as .txt')?.trigger('click');
-
-        expect(names).toEqual(['The Lord of the Rings Collection.txt']);
-        expect(await blobs[0]?.text()).toBe('The Fellowship of the Ring (2001)\nThe Two Towers (2002)\n');
-        expect(blobs[0]?.type).toBe('text/plain;charset=utf-8');
-
-        vi.restoreAllMocks();
-    });
-
-    it('downloads the same positions as a spreadsheet, with their ids', async () => {
-        const blobs: Blob[] = [];
-        const names: string[] = [];
-        vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
-            blobs.push(blob as Blob);
-
-            return 'blob:list';
-        });
-        vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-            names.push(this.download);
-        });
-
-        await menuItem(openMenu(), 'Download as .csv')?.trigger('click');
-
-        expect(names).toEqual(['The Lord of the Rings Collection.csv']);
-        expect((await blobs[0]?.text())?.split('\r\n').slice(1, 3)).toEqual([
-            'The Fellowship of the Ring,2001,movie,tmdb,120,tt0120737,8',
-            'The Two Towers,2002,movie,tmdb,121,tt0167261,9',
-        ]);
-        expect(blobs[0]?.type).toBe('text/csv;charset=utf-8');
-
-        vi.restoreAllMocks();
+        // The route stub spells the parameters in order: the list, the format, then the address of the view,
+        // without the rearranging, whose order is not what the controls say.
+        expect(menuItem(wrapper, 'Download as .txt')?.find('a[download]').attributes('href')).toBe('/lists.download/12/txt/az/asc/ring');
+        expect(menuItem(wrapper, 'Download as .csv')?.find('a[download]').attributes('href')).toBe('/lists.download/12/csv/az/asc/ring');
     });
 
     it('is not offered when the list shows nothing', async () => {
-        const wrapper = openMenu([]);
+        const wrapper = openMenu(0);
 
         expect(menuItem(wrapper, 'Duplicate list')).toBeDefined();
         expect(menuItem(wrapper, 'Download as .txt')).toBeUndefined();
@@ -173,7 +143,7 @@ describe("the owner's menu", () => {
 
     function actions(list: ListDetailsData = ownList(), itemCount = 3) {
         mounted = mount(ListHeaderActions, {
-            props: { list, itemCount, editing: false, positions: [] },
+            props: { list, itemCount, editing: false, filters: BROWSED, shown: itemCount },
             global: { stubs: menuStubs },
             attachTo: document.body,
         });
@@ -185,7 +155,7 @@ describe("the owner's menu", () => {
 
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         mounted = mount(ListHeaderActions, {
-            props: { list: ownList(), itemCount: 3, editing: false, positions: [listItemEntry()] },
+            props: { list: ownList(), itemCount: 3, editing: false, filters: BROWSED, shown: 3 },
             attachTo: document.body,
         });
         await expectAccessible(mounted);

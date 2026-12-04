@@ -9,6 +9,7 @@ use App\Library\Events\PlayRecorded;
 use App\Library\Events\RatingChanged;
 use App\Models\Favorite;
 use App\Models\MediaItem;
+use App\Models\MediaList;
 use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\Rating;
@@ -309,6 +310,34 @@ test('a list entry can be removed by id', function () {
     $this->deleteJson("/api/v1/lists/{$list->id}/items/{$entry->id}")->assertNoContent();
 
     expect($list->items()->count())->toBe(0);
+});
+
+test('a list entry moves to a place in the manual order, the others closing up around it', function () {
+    $list = MediaList::factory()->for(apiUser())->create();
+    $entries = collect(range(1, 4))->map(fn () => placeOnList($list, ['media_item_id' => MediaItem::factory()->movie()->create()->id]));
+    $order = fn (): array => $list->items()->pluck('id')->all();
+
+    $this->putJson("/api/v1/lists/{$list->id}/items/{$entries[3]->id}/position", ['position' => 2])->assertNoContent();
+
+    expect($order())->toBe([$entries[0]->id, $entries[3]->id, $entries[1]->id, $entries[2]->id]);
+
+    // Past the end is the end.
+    $this->putJson("/api/v1/lists/{$list->id}/items/{$entries[0]->id}/position", ['position' => 99])->assertNoContent();
+
+    expect($order())->toBe([$entries[3]->id, $entries[1]->id, $entries[2]->id, $entries[0]->id]);
+
+    $this->putJson("/api/v1/lists/{$list->id}/items/{$entries[0]->id}/position", ['position' => 0])->assertUnprocessable();
+});
+
+test('an entry of another list, or of somebody else\'s, does not move', function () {
+    $user = apiUser();
+    $mine = MediaList::factory()->for($user)->create();
+    $entry = placeOnList(MediaList::factory()->for($user)->create(), ['media_item_id' => MediaItem::factory()->movie()->create()->id]);
+    $stranger = MediaList::factory()->for(User::factory()->create())->create(['is_public' => true]);
+    $theirs = placeOnList($stranger, ['media_item_id' => MediaItem::factory()->movie()->create()->id]);
+
+    $this->putJson("/api/v1/lists/{$mine->id}/items/{$entry->id}/position", ['position' => 1])->assertNotFound();
+    $this->putJson("/api/v1/lists/{$stranger->id}/items/{$theirs->id}/position", ['position' => 1])->assertNotFound();
 });
 
 test('notifications can be marked read', function () {

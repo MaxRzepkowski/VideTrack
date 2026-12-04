@@ -10,14 +10,17 @@ use App\Actions\Library\UpdateList;
 use App\Catalog\MediaItemSummaries;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ReorderListsRequest;
+use App\Http\Requests\Api\V1\ShowListRequest;
 use App\Http\Requests\Api\V1\StoreListRequest;
 use App\Http\Requests\Api\V1\UpdateListRequest;
 use App\Http\Resources\Api\V1\ListResource;
+use App\Library\ListBrowsing;
 use App\Models\MediaList;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -39,17 +42,14 @@ class ListController extends Controller
         return ListResource::collection($lists);
     }
 
-    public function show(MediaList $list, MediaItemSummaries $summaries): ListResource
+    /** The list with a page of its positions, searched, filtered and sorted as the list's page does. */
+    public function show(#[CurrentUser] User $viewer, ShowListRequest $request, MediaList $list, ListBrowsing $browsing, MediaItemSummaries $summaries): ListResource
     {
         Gate::authorize('view', $list);
 
-        $list->loadCount('items');
-        $list->load(['items' => fn ($query) => $query
-            ->with(['mediaItem.parent.parent', 'person', 'company'])
-            ->orderBy('position'),
-        ]);
+        $page = $browsing->page($viewer, $list, $request->listBrowse(), App::getLocale(), $request->perPage(), $request->page())->withQueryString();
 
-        return ListResource::withCards($list, $summaries);
+        return ListResource::withPage($list->loadCount('items'), $page, $summaries);
     }
 
     public function store(#[CurrentUser] User $viewer, StoreListRequest $request, CreateList $create): JsonResponse

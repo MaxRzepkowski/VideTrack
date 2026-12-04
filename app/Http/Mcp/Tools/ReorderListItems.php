@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 /** PUT /api/v1/lists/{list}/items/order. */
 #[Name('reorder_list_items')]
-#[Description('Put what is on one of the user\'s lists in a new order. `item_ids` are the `id`s of its items from `get_list`, first to last; items left out keep their order after those given, and ids from other lists are ignored.')]
+#[Description('Put what is on one of the user\'s lists in a new order. `item_ids` are the `id`s of its items from `get_list` (every page of it), first to last; items left out keep their order after those given, and ids from other lists are ignored.')]
 #[IsIdempotent]
 final class ReorderListItems extends LibraryTool
 {

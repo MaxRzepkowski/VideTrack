@@ -31,6 +31,7 @@ use App\Http\Mcp\Tools\GetUpNext;
 use App\Http\Mcp\Tools\LogProgress;
 use App\Http\Mcp\Tools\MarkNotificationsRead;
 use App\Http\Mcp\Tools\MarkWatched;
+use App\Http\Mcp\Tools\MoveListItem;
 use App\Http\Mcp\Tools\Rate;
 use App\Http\Mcp\Tools\RemoveFromList;
 use App\Http\Mcp\Tools\RemoveRating;
@@ -98,6 +99,7 @@ final class LibraryServer extends Server
         AddToList::class,
         RemoveFromList::class,
         ReorderListItems::class,
+        MoveListItem::class,
         MarkNotificationsRead::class,
     ];
 

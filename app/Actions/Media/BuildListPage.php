@@ -2,112 +2,62 @@
 
 namespace App\Actions\Media;
 
-use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Data\CollectionRelations;
 use App\Catalog\Data\MediaSummary;
-use App\Catalog\Hierarchy;
-use App\Catalog\ItemMetadata;
-use App\Catalog\MediaItemSummaries;
 use App\Catalog\MediaTypeRegistry;
+use App\Http\Data\CollectionOverview;
 use App\Library\CreatorStateQuery;
+use App\Library\Data\ListBrowse;
 use App\Library\Data\ListDetailsData;
 use App\Library\Data\ListItemEntry;
 use App\Library\LibraryStates;
+use App\Library\ListBrowsing;
+use App\Library\ListPositionCards;
 use App\Models\ListItem;
 use App\Models\MediaList;
 use App\Models\User;
+use App\Support\PageInfo;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
 
 /**
- * A list's page: its header, its positions as cards (titles, and people
- * and companies as person- and company-typed summaries), the statistics strip, and the viewer's state for
- * every card.
+ * A list's page: its header, one page of its positions as the viewer browses
+ * them (titles, and people and companies as person- and company-typed
+ * summaries) and the viewer's state for those cards. The statistics strip
+ * runs over the whole list, so the page sends it after itself
+ * ({@see BuildListStatistics}).
  */
 final readonly class BuildListPage
 {
+    public const PER_PAGE = 50;
+
     public function __construct(
         private LibraryStates $states,
         private CreatorStateQuery $creatorStates,
-        private BuildListStatistics $statistics,
-        private MediaItemSummaries $cards,
+        private ListBrowsing $browsing,
+        private ListPositionCards $positionCards,
         private MediaTypeRegistry $types,
-        private Hierarchy $hierarchy,
         private BuildCollectionOverview $collectionOverview,
     ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function execute(User $viewer, MediaList $list): array
+    public function execute(User $viewer, MediaList $list, ListBrowse $browse, int $page): array
     {
-        $list->load(['user', 'items.mediaItem.parent.parent', 'items.person', 'items.company']);
+        $list->load('user');
 
-        $items = $list->items->map(function (ListItem $item): ?ListItemEntry {
-            // Person positions ride as a person-typed summary — the list page
-            // renders them as portrait cards without an action bar.
-            if ($item->person !== null) {
-                return new ListItemEntry(
-                    id: $item->id,
-                    addedAt: $item->created_at?->toIso8601String(),
-                    genres: [],
-                    mediaItemId: null,
-                    imdbId: null,
-                    media: new MediaSummary(
-                        type: CreatorKind::PERSON_CARD,
-                        ref: $item->person->provider_ref,
-                        provider: $item->person->provider,
-                        title: $item->person->name,
-                        posterPath: $item->person->profile_path,
-                    ),
-                );
-            }
-
-            // Company positions (studio / publisher / network) ride the same way.
-            if ($item->company !== null) {
-                return new ListItemEntry(
-                    id: $item->id,
-                    addedAt: $item->created_at?->toIso8601String(),
-                    genres: [],
-                    mediaItemId: null,
-                    imdbId: null,
-                    media: new MediaSummary(
-                        type: CreatorKind::COMPANY_CARD,
-                        ref: $item->company->provider_ref,
-                        provider: $item->company->provider,
-                        title: $item->company->name,
-                        posterPath: $item->company->logo_path,
-                        creatorKind: CreatorKind::from($item->company->kind),
-                        makes: $this->types->rootServedBy($item->company->provider),
-                    ),
-                );
-            }
-
-            $media = $item->mediaItem;
-
-            if ($media === null) {
-                return null;
-            }
-
-            return new ListItemEntry(
-                id: $item->id,
-                addedAt: $item->created_at?->toIso8601String(),
-                // The genre filter reads the same genres the log panels filter
-                // by: a season or an episode is browsed under its show's, so
-                // the root carries them (grandparent → parent → self, the
-                // order TitleFilters' genre clause coalesces in).
-                genres: ItemMetadata::fromStored($this->hierarchy->loadedRootOf($media)->metadata)->genres,
-                mediaItemId: $media->id,
-                imdbId: ItemMetadata::fromStored($media->metadata)->imdbId(),
-                media: $this->cards->inContext($media),
-            );
-        })->filter()->values();
-
-        $summaries = $items->map(fn (ListItemEntry $item): MediaSummary => $item->media);
         $relations = $list->isCollection() && $list->collection_relations !== null ? CollectionRelations::fromStored($list->collection_relations) : null;
-        // People and companies sit outside the media type registry — no state.
-        $userStates = $this->states->resolve(
-            $viewer,
-            $summaries->filter(fn (MediaSummary $media) => $this->types->has($media->type)),
-        );
+
+        // Every prop that costs a query is a closure: a request for some of
+        // them (the deferred statistics, a reload after a write) reads only
+        // those. The page itself is read once, whichever of its props ask.
+        $read = null;
+        $current = function () use (&$read, $viewer, $list, $browse, $page): array {
+            return $read ??= $this->page($viewer, $list, $browse, $page);
+        };
+        $summaries = fn (): Collection => $current()['items']->map(fn (ListItemEntry $item): MediaSummary => $item->media);
 
         return [
             'list' => new ListDetailsData(
@@ -136,13 +86,57 @@ final readonly class BuildListPage
                     : null,
                 collectionRelations: $relations,
             ),
-            'items' => $items,
-            'stats' => $this->statistics->execute($summaries, $userStates),
+            'items' => fn (): Collection => $current()['items'],
+            'pagination' => fn (): PageInfo => PageInfo::of($current()['positions']),
+            // How many positions come before this page, in the order shown:
+            // where a card stands on the list when it is rearranged.
+            'offset' => fn (): int => ($current()['positions']->currentPage() - 1) * $current()['positions']->perPage(),
+            'itemCount' => fn (): int => $list->items()->count(),
+            'filters' => $browse,
+            'typeOptions' => fn (): array => $this->browsing->types($list),
+            'genreOptions' => fn (): array => $this->browsing->genres($list),
             // The saga as a whole; a list a user typed out has none.
-            'collectionOverview' => $this->collectionOverview->execute($list),
-            'userStates' => $userStates,
+            'collectionOverview' => fn (): ?CollectionOverview => $this->collectionOverview->execute($list),
+            // Every part of a collection, for its rating arc: a provider's
+            // collection is as long as the provider says, not as a library grows.
+            'collectionParts' => fn (): ?Collection => $list->isCollection() ? $this->entries($list->items()->with(ListPositionCards::RELATIONS)->get())->map(fn (ListItemEntry $item): MediaSummary => $item->media) : null,
+            // People and companies sit outside the media type registry — no state.
+            'userStates' => fn (): array => $this->states->resolve($viewer, $summaries()->filter(fn (MediaSummary $media) => $this->types->has($media->type))),
             // The person / company cards' counterpart: the bell and the lists.
-            'creatorStates' => $this->creatorStates->ofSummaries($viewer, $summaries),
+            'creatorStates' => fn (): array => $this->creatorStates->ofSummaries($viewer, $summaries()),
         ];
+    }
+
+    /**
+     * The page of positions as the viewer browses them; past the end (the last
+     * position of the last page removed, an old address), the last page there is.
+     *
+     * @return array{positions: LengthAwarePaginator<int, ListItem>, items: Collection<int, ListItemEntry>}
+     */
+    private function page(User $viewer, MediaList $list, ListBrowse $browse, int $page): array
+    {
+        $positions = $this->browsing->page($viewer, $list, $browse, App::getLocale(), self::PER_PAGE, $page);
+
+        if ($positions->isEmpty() && $positions->currentPage() > $positions->lastPage()) {
+            $positions = $this->browsing->page($viewer, $list, $browse, App::getLocale(), self::PER_PAGE, $positions->lastPage());
+        }
+
+        return ['positions' => $positions, 'items' => $this->entries(collect($positions->items()))];
+    }
+
+    /**
+     * @param  Collection<int, ListItem>  $positions
+     * @return Collection<int, ListItemEntry>
+     */
+    private function entries(Collection $positions): Collection
+    {
+        return $positions
+            ->map(function (ListItem $item): ?ListItemEntry {
+                $card = $this->positionCards->of($item);
+
+                return $card === null ? null : new ListItemEntry(id: $item->id, addedAt: $item->created_at?->toIso8601String(), media: $card);
+            })
+            ->filter()
+            ->values();
     }
 }

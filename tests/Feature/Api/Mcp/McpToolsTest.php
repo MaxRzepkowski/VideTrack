@@ -669,6 +669,26 @@ test("a list's items are put in a new order by the ids get_list gives", function
     expect($list->items()->pluck('id')->all())->toBe([$third, $first, $second]);
 });
 
+test('a list is read a page at a time, and one item moves without the rest of it', function () {
+    $user = apiUser();
+    $list = app(CreateList::class)->execute($user, 'Marvel');
+
+    foreach (range(1, 3) as $ignored) {
+        app(AddToList::class)->execute($user, $list, ListTarget::item(MediaItem::factory()->movie()->create()->id));
+    }
+
+    $page = mcpTool('get_list', ['list_id' => $list->id, 'per_page' => 2, 'page' => 2]);
+
+    expect($page->json('result.structuredContent.data.items'))->toHaveCount(1)
+        ->and($page->json('result.structuredContent.meta.lastPage'))->toBe(2);
+
+    $last = $page->json('result.structuredContent.data.items.0.id');
+
+    mcpTool('move_list_item', ['list_id' => $list->id, 'item_id' => $last, 'position' => 1])->assertJsonPath('result.isError', false);
+
+    expect($list->items()->pluck('id')->first())->toBe($last);
+});
+
 test("the user's lists are put in a new order, the Backlog first whatever is given", function () {
     $user = apiUser();
     $first = app(CreateList::class)->execute($user, 'First');

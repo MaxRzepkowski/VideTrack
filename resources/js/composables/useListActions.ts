@@ -66,7 +66,8 @@ export function useListActions() {
         reorder: (listIds: number[]): Promise<boolean> =>
             writeLibrary(() => jsonFetch(route('ui.lists.reorder'), { method: 'PUT', body: { list_ids: listIds } }), ['lists']),
 
-        reorderItems: (list: number, itemIds: number[]): Promise<boolean> =>
-            writeLibrary(() => jsonFetch(route('ui.lists.items.reorder', { list }), { method: 'PUT', body: { item_ids: itemIds } })),
+        /** One position to a place in the manual order, 1 being the first: a page of a long list never holds the whole order. */
+        moveItem: (list: number, item: number, position: number): Promise<boolean> =>
+            writeLibrary(() => jsonFetch(route('ui.lists.items.move', { list, item }), { method: 'PUT', body: { position } })),
     };
 }

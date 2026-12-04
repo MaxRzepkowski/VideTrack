@@ -8,6 +8,7 @@ use App\Events\Media\TitleRefreshed;
 use App\Library\LibraryProjector;
 use App\Listeners\ProjectLibraryWrites;
 use App\Models\LibraryEntry;
+use App\Models\ListItem;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
@@ -171,4 +172,15 @@ function listPage(MediaList $list): string
     $list->loadMissing('user');
 
     return route('users.lists.show', ['user' => $list->user?->username, 'list' => $list->id]);
+}
+
+/**
+ * A position at the end of a list, a person or a company when the attributes
+ * say so instead of a title.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function placeOnList(MediaList $list, array $attributes): ListItem
+{
+    return ListItem::factory()->create(['list_id' => $list->id, 'media_item_id' => null, 'position' => $list->items()->count() + 1, ...$attributes]);
 }

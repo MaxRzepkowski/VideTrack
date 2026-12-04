@@ -4,10 +4,8 @@ use App\Library\ListPositions;
 use App\Models\ListItem;
 use App\Models\MediaItem;
 use App\Models\MediaList;
-use App\Models\Person;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Inertia\Testing\AssertableInertia as Assert;
 
 test('a position is appended after the last one, with the time it was added', function () {
     $list = MediaList::factory()->create();
@@ -45,20 +43,4 @@ test('a new order is written in one statement, and only for the rows that move',
 
     expect($queries)->toHaveCount(1)
         ->and(MediaList::query()->whereNull('system_key')->orderBy('position')->pluck('id')->all())->toBe([$first->id, $third->id, $second->id, $fourth->id]);
-});
-
-test('a title on the list page carries the ids its spreadsheet export keys it by, a person none', function () {
-    $user = User::factory()->create();
-    $list = MediaList::factory()->create(['user_id' => $user->id]);
-    $film = MediaItem::factory()->movie()->create(['metadata' => ['imdbId' => 'tt0133093']]);
-    ListItem::factory()->create(['list_id' => $list->id, 'media_item_id' => $film->id, 'position' => 1]);
-    ListItem::factory()->create(['list_id' => $list->id, 'media_item_id' => null, 'person_id' => Person::factory()->create()->id, 'position' => 2]);
-
-    $this->actingAs($user)
-        ->get(listPage($list))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('items.0.mediaItemId', $film->id)
-            ->where('items.0.imdbId', 'tt0133093')
-            ->where('items.1.mediaItemId', null)
-            ->where('items.1.imdbId', null));
 });

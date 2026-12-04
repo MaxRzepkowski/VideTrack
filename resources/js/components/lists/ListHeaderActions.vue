@@ -9,9 +9,10 @@ import { confirm } from '@/composables/useConfirm';
 import { useCopyToClipboard } from '@/composables/useCopyToClipboard';
 import { useCreatorActions } from '@/composables/useCreatorActions';
 import { useListActions } from '@/composables/useListActions';
-import { listCsv, listFileName, listText } from '@/lib/listText';
+import { listBrowseParams } from '@/lib/lists';
 import { nextFollowMode } from '@/lib/tracking';
-import type { ListDetailsData, ListItemEntry } from '@/types/media';
+import type { ListBrowse, ListFileFormat } from '@/types/generated';
+import type { ListDetailsData } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
 import { Bell, BellOff, BellRing, Check, FileDown, FileSpreadsheet, MoreVertical, Pencil, Share2 } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
@@ -23,8 +24,10 @@ const props = defineProps<{
     list: ListDetailsData;
     /** How many positions the list holds; edit mode needs some, deleting names them. */
     itemCount: number;
-    /** What the list shows now, filtered and sorted, every page of it: what the downloads hold. */
-    positions: ListItemEntry[];
+    /** How the list is browsed now: the downloads hold what that shows, every page of it. */
+    filters: ListBrowse;
+    /** How many positions the controls leave in view; nothing to download without one. */
+    shown: number;
 }>();
 
 const editing = defineModel<boolean>('editing', { required: true });
@@ -77,24 +80,11 @@ async function toggleFollow(): Promise<void> {
 
 // ---- List actions ----
 
-// A file and not the clipboard: a browser refuses the clipboard to a page
-// served over plain http, which is how a home server often is.
-function download(content: string, type: string, extension: 'txt' | 'csv'): void {
-    const url = URL.createObjectURL(new Blob([content], { type }));
-    const link = document.createElement('a');
-
-    link.href = url;
-    link.download = listFileName(title.value, extension, trans('lists.file_name_fallback'));
-    link.click();
-    URL.revokeObjectURL(url);
-}
-
-function downloadText(): void {
-    download(listText(props.positions.map((position) => position.media)), 'text/plain;charset=utf-8', 'txt');
-}
-
-function downloadCsv(): void {
-    download(listCsv(props.positions), 'text/csv;charset=utf-8', 'csv');
+// The server writes the file, so a list of thousands never comes to the page
+// whole. Rearranging shows the list in its own order, which is not what the
+// controls say once it ends.
+function downloadUrl(format: ListFileFormat): string {
+    return route('lists.download', { list: props.list.id, format, ...listBrowseParams(props.filters, { edit: undefined }) });
 }
 
 const { copied, copy } = useCopyToClipboard(trans('common.could_not_copy_the_link'));
@@ -200,13 +190,17 @@ async function destroy(): Promise<void> {
                 <DropdownMenuItem v-if="list.isOwner && !list.systemKey" @click="openEdit">
                     {{ trans('lists.edit_details') }}
                 </DropdownMenuItem>
-                <DropdownMenuItem v-if="positions.length > 0" @click="downloadText">
-                    <FileDown class="size-4" />
-                    {{ trans('lists.download_as_txt') }}
+                <DropdownMenuItem v-if="shown > 0" as-child>
+                    <a :href="downloadUrl('txt')" download>
+                        <FileDown class="size-4" />
+                        {{ trans('lists.download_as_txt') }}
+                    </a>
                 </DropdownMenuItem>
-                <DropdownMenuItem v-if="positions.length > 0" @click="downloadCsv">
-                    <FileSpreadsheet class="size-4" />
-                    {{ trans('lists.download_as_csv') }}
+                <DropdownMenuItem v-if="shown > 0" as-child>
+                    <a :href="downloadUrl('csv')" download>
+                        <FileSpreadsheet class="size-4" />
+                        {{ trans('lists.download_as_csv') }}
+                    </a>
                 </DropdownMenuItem>
                 <DropdownMenuItem @click="duplicate">{{ trans('lists.duplicate_list') }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="list.isOwner" @click="toggleVisibility">

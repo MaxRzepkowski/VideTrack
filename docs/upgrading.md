@@ -66,6 +66,13 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
 
 ## API changes
 
+- **`GET /api/v1/lists/{list}` serves its positions a page at a time.** `data.items` holds one page (25
+  unless `per_page` says up to 100), `meta` and `links` describe it as on `GET /api/v1/library`, and `page`
+  walks it; `data.itemsCount` is still the whole list. A script that read the whole list from one answer
+  walks the pages until `meta.lastPage`. The same call now takes the list page's search, filters and sort
+  (`q`, `type`, `genre`, `from`, `to`, `hide_rated`, `hide_completed`, `sort`, `dir`), and
+  `PUT /api/v1/lists/{list}/items/{item}/position` moves one position without the rest. The MCP tool `get_list`
+  takes `page` and `per_page`, and `move_list_item` is new; an AI assistant sees them after its client reconnects.
 - **A statistics tile's `minutes` is now `amount`** in `data.tiles` of `GET /api/v1/statistics` and
   `GET /api/v1/statistics/summary`, and in the MCP tool `get_statistics`. For a type that is read it never held
   minutes but pages, chapters or issues; the minutes reading took are in `estimatedMinutes` beside it. A script

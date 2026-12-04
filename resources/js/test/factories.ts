@@ -229,9 +229,6 @@ export function listItemEntry(overrides: Partial<ListItemEntry> = {}): ListItemE
     return {
         id: 1,
         addedAt: '2026-01-01T10:00:00+00:00',
-        genres: [],
-        mediaItemId: 1,
-        imdbId: null,
         media: mediaSummary(),
         ...overrides,
     };
