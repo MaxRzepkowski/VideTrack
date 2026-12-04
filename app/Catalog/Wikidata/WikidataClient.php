@@ -19,7 +19,7 @@ class WikidataClient
 {
     use MakesCachedRequests, SendsHttpRequests;
 
-    /** Wikidata's name among the catalogues: the key its item ids go under. */
+    /** Wikidata's name among the catalogs: the key its item ids go under. */
     public const CODE = 'wikidata';
 
     // Fail fast: this runs on the deferred render path, so a slow endpoint

@@ -5,7 +5,7 @@ namespace App\Catalog\Contracts;
 use App\Catalog\ExternalIdSource;
 
 /**
- * Capability: the provider can translate a foreign catalogue's id into its
+ * Capability: the provider can translate a foreign catalog's id into its
  * own ref. Imports and incoming webhooks receive whatever id their source
  * happens to key items by (Trakt hands out imdb/tvdb next to tmdb), so an
  * entry the provider knows perfectly well can arrive under a name the

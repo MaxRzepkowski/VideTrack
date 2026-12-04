@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * Filtered discovery: what TMDB offers as discover filters, and what a filtered query
  * actually asks TMDB for. The outgoing parameters are the contract here — a
- * wrong one silently returns a plausible but different catalogue.
+ * wrong one silently returns a plausible but different catalog.
  */
 
 /** The dictionaries every definition call reaches for, all healthy. */
@@ -354,7 +354,7 @@ test('a streaming service means "in my subscription"', function () {
     app(TmdbProvider::class)->discoverFiltered('movie', ['watch_provider' => '8'], 'en', 'PL', MatureContent::Suggestive);
 
     // Without the monetization type, Prime Video answers with its whole
-    // rent-and-buy catalogue and the filter means nothing.
+    // rent-and-buy catalog and the filter means nothing.
     expect(tmdbSentQuery('discover/movie'))->toMatchArray([
         'with_watch_providers' => '8',
         'watch_region' => 'PL',

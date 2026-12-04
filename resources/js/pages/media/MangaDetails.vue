@@ -43,7 +43,7 @@ const chapters = computed(() => props.manga.extra.chapters ?? null);
 
 const volumes = computed(() => props.manga.extra.volumes ?? null);
 
-// Manga / Manhwa / Manhua / One-shot — MAL mixes formats in one catalogue.
+// Manga / Manhwa / Manhua / One-shot — MAL mixes formats in one catalog.
 const format = computed(() => mangaFormatLabel(props.manga.extra.mangaFormat));
 
 // Authors are the byline under the overview, not a chip.

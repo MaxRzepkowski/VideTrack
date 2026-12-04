@@ -158,7 +158,7 @@ class JellyfinScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
 
     /**
      * "Send All Properties" flattens the provider ids into top-level keys
-     * ("Provider_tmdb"), one per catalogue, instead of nesting them.
+     * ("Provider_tmdb"), one per catalog, instead of nesting them.
      *
      * @param  array<array-key, mixed>  $payload
      * @return array<string, mixed>

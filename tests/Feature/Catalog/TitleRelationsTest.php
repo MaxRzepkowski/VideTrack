@@ -123,7 +123,7 @@ test('a tied work becomes a card: from the library when stored, from the provide
         ]);
 });
 
-test('adult material and a work the catalogue lacks are left out; the rest is kept as the source gave it', function () {
+test('adult material and a work the catalog lacks are left out; the rest is kept as the source gave it', function () {
     $film = MediaItem::factory()->movie()->create(['release_date' => '1977-05-25', 'metadata' => ['wikidataId' => 'Q17738', 'collection' => ['ref' => '10', 'name' => 'Star Wars Collection']]]);
     $movie = jsonFixture('tmdb/movie');
     fakeRelations(
@@ -391,7 +391,7 @@ test('finding the tied works costs the same number of queries for one work as fo
     expectSameQueries($queriesFor(1), $queriesFor(8));
 });
 
-test('the titles someone holds are asked about before the rest of the catalogue; a collection\'s own list holds none', function () {
+test('the titles someone holds are asked about before the rest of the catalog; a collection\'s own list holds none', function () {
     foreach (range(1, RefreshDueRelations::BATCH) as $number) {
         titleKnownToWikidata("Q{$number}");
     }

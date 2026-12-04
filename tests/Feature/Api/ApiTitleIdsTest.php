@@ -4,8 +4,8 @@ use App\Catalog\TitleStore;
 use Illuminate\Support\Facades\Http;
 
 /*
- * A title read through the API names itself in every catalogue known for it:
- * its own catalogue's id, then the other catalogues' its provider gave.
+ * A title read through the API names itself in every catalog known for it:
+ * its own catalog's id, then the other catalogs' its provider gave.
  */
 
 test('a film carries its own id, its IMDb id and its Wikidata item', function () {
@@ -39,7 +39,7 @@ test("an episode carries its own ids, not its show's, and a season none", functi
     ]);
     apiUser(['read']);
 
-    // An episode is numbered inside its show: no id of the show's catalogue is its own.
+    // An episode is numbered inside its show: no id of the show's catalog is its own.
     $this->getJson('/api/v1/media/episode/1399:1:1')
         ->assertOk()
         ->assertJsonPath('data.ids', ['imdb' => 'tt1480055', 'tvdb' => '3254641', 'wikidata' => 'Q3743789']);
@@ -59,7 +59,7 @@ test('a book carries its ISBN and its Goodreads id beside its own', function () 
         ->assertJsonPath('data.ids.goodreads', '3686567');
 });
 
-test('a game carries the id of its own catalogue', function () {
+test('a game carries the id of its own catalog', function () {
     enableGamesModule();
     Http::fake(['*/multiquery' => Http::response(igdbGamePage(jsonFixture('igdb/game')))]);
     apiUser(['read']);
@@ -67,7 +67,7 @@ test('a game carries the id of its own catalogue', function () {
     $this->getJson('/api/v1/media/game/7346')->assertOk()->assertJsonPath('data.ids.igdb', '7346');
 });
 
-test('a title in the library keeps its ids while its catalogue is down', function () {
+test('a title in the library keeps its ids while its catalog is down', function () {
     $outage = providerOutage(fn () => Http::response(jsonFixture('tmdb/movie')));
     app(TitleStore::class)->persist('movie', '603', 'en');
     $outage();

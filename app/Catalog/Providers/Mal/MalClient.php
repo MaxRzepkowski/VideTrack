@@ -10,7 +10,7 @@ use App\Catalog\Providers\Concerns\ThrottlesRequests;
 use App\Support\Payload;
 
 /**
- * Thin HTTP client for the MyAnimeList API v2. Public catalogue data only
+ * Thin HTTP client for the MyAnimeList API v2. Public catalog data only
  * needs the client id in the X-MAL-CLIENT-ID header — no OAuth. All requests
  * go through the response cache and a conservative client-side rate limit
  * (MAL publishes no hard number; 55 req/min stays well clear of trouble).

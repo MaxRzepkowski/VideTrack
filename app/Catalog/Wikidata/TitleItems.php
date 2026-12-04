@@ -37,7 +37,7 @@ final readonly class TitleItems
     {
         return array_values(array_filter(
             array_keys($this->types->all()),
-            fn (string $code): bool => $this->externalRefs->wikidataCatalogue($code) !== null,
+            fn (string $code): bool => $this->externalRefs->wikidataCatalog($code) !== null,
         ));
     }
 
@@ -76,8 +76,8 @@ final readonly class TitleItems
                 continue;
             }
 
-            foreach ($this->titleIds->of($title->type, $title->provider_ref, $metadata) as $catalogue => $id) {
-                $finding = CatalogueId::finding($kind, $catalogue);
+            foreach ($this->titleIds->of($title->type, $title->provider_ref, $metadata) as $catalog => $id) {
+                $finding = CatalogId::finding($kind, $catalog);
 
                 if ($finding !== null && ctype_digit($id)) {
                     $asked[$finding->value][$finding->wikidataValue($id)][] = $title->id;
@@ -109,7 +109,7 @@ final readonly class TitleItems
         $branches = [];
 
         foreach ($asked as $case => $values) {
-            $id = CatalogueId::from($case);
+            $id = CatalogId::from($case);
             $literals = implode(' ', array_map(fn (string $value): string => "\"{$value}\"", array_map(strval(...), array_keys($values))));
             $branches[] = "{ VALUES ?value { {$literals} } {$id->itemPattern('item', 'value')} BIND(\"{$case}\" AS ?id) }";
         }

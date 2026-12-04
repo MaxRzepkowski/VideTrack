@@ -3,9 +3,9 @@
 namespace App\Catalog\Data;
 
 /**
- * One title in a creator's catalogue with everything the creator did on it:
+ * One title in a creator's catalog with everything the creator did on it:
  * a person who directed and wrote it, a studio that developed and published
- * it. The catalogue lists each part as its own entry; a reader wants the
+ * it. The catalog lists each part as its own entry; a reader wants the
  * title once.
  */
 final readonly class CreditedTitle

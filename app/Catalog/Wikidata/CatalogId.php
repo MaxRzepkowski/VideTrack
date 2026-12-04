@@ -8,12 +8,12 @@ use App\Catalog\MediaKind;
 use App\Catalog\Relations\CatalogWork;
 
 /**
- * An id Wikidata keeps of a work in one of the catalogues our providers read:
- * how a work Wikidata names is found in our catalogue, and how a title of
+ * An id Wikidata keeps of a work in one of the catalogs our providers read:
+ * how a work Wikidata names is found in our catalog, and how a title of
  * ours is found on Wikidata. Each case is also the query variable the id is
  * bound to.
  */
-enum CatalogueId: string
+enum CatalogId: string
 {
     case Movie = 'movie';
     case Show = 'show';
@@ -47,8 +47,8 @@ enum CatalogueId: string
         };
     }
 
-    /** The catalogue the id belongs to, as the id resolver reads it. */
-    public function catalogue(): string
+    /** The catalog the id belongs to, as the id resolver reads it. */
+    public function catalog(): string
     {
         return match ($this) {
             self::Movie, self::Show => 'tmdb',
@@ -61,14 +61,14 @@ enum CatalogueId: string
     }
 
     /**
-     * The id that finds a title of this kind in this catalogue on Wikidata;
+     * The id that finds a title of this kind in this catalog on Wikidata;
      * none for an ISBN, which Wikidata spells with hyphens a bare one cannot
      * be matched against.
      */
-    public static function finding(MediaKind $kind, string $catalogue): ?self
+    public static function finding(MediaKind $kind, string $catalog): ?self
     {
         foreach (self::cases() as $id) {
-            if ($id !== self::Isbn && $id->kind() === $kind && $id->catalogue() === $catalogue) {
+            if ($id !== self::Isbn && $id->kind() === $kind && $id->catalog() === $catalog) {
                 return $id;
             }
         }
@@ -199,7 +199,7 @@ enum CatalogueId: string
             $ours = $value === null ? null : $id->ourValue($value);
 
             if ($ours !== null) {
-                $byKind[$id->kind()->value][$id->catalogue()] = $ours;
+                $byKind[$id->kind()->value][$id->catalog()] = $ours;
             }
         }
 

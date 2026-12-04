@@ -63,7 +63,7 @@ final class TitleMatcher
     }
 
     /**
-     * The catalogue's card of a title by name (not an episode, which has no
+     * The catalog's card of a title by name (not an episode, which has no
      * search of its own): the same rule as match(), with what the search said
      * of it.
      */

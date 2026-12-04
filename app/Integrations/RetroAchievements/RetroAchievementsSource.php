@@ -37,8 +37,8 @@ use Generator;
  * On request every game also goes onto a list named after the service.
  *
  * RetroAchievements knows games by its own ids only, so a game is placed
- * by its title, read the way a catalogue writes it; hacks, homebrew games
- * and subsets of achievements are no catalogue's and stay out with a word.
+ * by its title, read the way a catalog writes it; hacks, homebrew games
+ * and subsets of achievements are no catalog's and stay out with a word.
  */
 class RetroAchievementsSource implements ExplainsSetup, ReadsCredentials
 {
@@ -160,7 +160,7 @@ class RetroAchievementsSource implements ExplainsSetup, ReadsCredentials
         $title = RetroAchievementsTitle::searchable($raw);
 
         if ($title === null) {
-            return SkipRow::unrecognized('import.skip_retroachievements_not_in_a_catalogue', ['label' => $label]);
+            return SkipRow::unrecognized('import.skip_retroachievements_not_in_a_catalog', ['label' => $label]);
         }
 
         return new MediaRow(
@@ -172,7 +172,7 @@ class RetroAchievementsSource implements ExplainsSetup, ReadsCredentials
     }
 
     /**
-     * The name a game is searched by; null for one no catalogue holds.
+     * The name a game is searched by; null for one no catalog holds.
      *
      * @param  array<array-key, mixed>  $game
      */

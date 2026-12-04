@@ -1,6 +1,6 @@
 <?php
 
-use App\Catalog\CatalogueShelf;
+use App\Catalog\CatalogShelf;
 use App\Catalog\CompanyRole;
 use App\Catalog\Creators\CreditFilters;
 use App\Catalog\Creators\CreditOrder;
@@ -21,7 +21,7 @@ function creditedRefs(array $titles): array
     return array_map(fn (CreditedTitle $title): string => $title->media->ref, $titles);
 }
 
-test('a title the person had several parts in comes once, with every part, where the catalogue first listed it', function () {
+test('a title the person had several parts in comes once, with every part, where the catalog first listed it', function () {
     $titles = (new CreditFilters)->titlesOf([
         new PersonCredit(creditedFilm('1'), Department::Acting, 'Neo'),
         new PersonCredit(creditedFilm('2'), Department::Directing, 'Director'),
@@ -45,17 +45,17 @@ test('a part picks the titles and keeps their other parts', function () {
 
 test("a company's role and a media type pick titles the same way", function () {
     $credits = [
-        new CompanyCredit(creditedFilm('1', type: 'game'), CompanyRole::Developer, CatalogueShelf::Game),
-        new CompanyCredit(creditedFilm('1', type: 'game'), CompanyRole::Publisher, CatalogueShelf::Game),
-        new CompanyCredit(creditedFilm('2', type: 'game'), CompanyRole::Publisher, CatalogueShelf::Game),
-        new CompanyCredit(creditedFilm('3'), CompanyRole::Studio, CatalogueShelf::Movie),
+        new CompanyCredit(creditedFilm('1', type: 'game'), CompanyRole::Developer, CatalogShelf::Game),
+        new CompanyCredit(creditedFilm('1', type: 'game'), CompanyRole::Publisher, CatalogShelf::Game),
+        new CompanyCredit(creditedFilm('2', type: 'game'), CompanyRole::Publisher, CatalogShelf::Game),
+        new CompanyCredit(creditedFilm('3'), CompanyRole::Studio, CatalogShelf::Movie),
     ];
 
     expect(creditedRefs((new CreditFilters(role: CompanyRole::Developer))->titlesOf($credits)))->toBe(['1'])
         ->and(creditedRefs((new CreditFilters(type: 'game'))->titlesOf($credits)))->toBe(['1', '2']);
 });
 
-test('release order is oldest first, undated last, ties in the catalogue order', function () {
+test('release order is oldest first, undated last, ties in the catalog order', function () {
     $titles = (new CreditFilters(order: CreditOrder::Release))->titlesOf([
         new PersonCredit(creditedFilm('undated'), Department::Acting, null),
         new PersonCredit(creditedFilm('2014', '2014-10-22'), Department::Acting, null),
@@ -66,7 +66,7 @@ test('release order is oldest first, undated last, ties in the catalogue order',
     expect(creditedRefs($titles))->toBe(['1999-b', '1999-a', '2014', 'undated']);
 });
 
-test('the catalogue order is kept as it came', function () {
+test('the catalog order is kept as it came', function () {
     $titles = (new CreditFilters)->titlesOf([
         new PersonCredit(creditedFilm('new', '2020-01-01'), Department::Acting, null),
         new PersonCredit(creditedFilm('old', '1990-01-01'), Department::Acting, null),

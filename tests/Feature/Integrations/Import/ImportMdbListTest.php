@@ -57,7 +57,7 @@ function fakeMdbListAccount(): void
  *
  * @return array<string, MediaItem>
  */
-function mdbListCatalogue(): array
+function mdbListCatalog(): array
 {
     return [
         'batman' => MediaItem::factory()->movie()->create(['provider_ref' => '272']),
@@ -116,7 +116,7 @@ test('a key is turned down once, with the reason; MDBList out of reach is said s
 ]);
 
 test('the account comes over: viewings, ratings, a dropped show, the watchlist and the lists', function () {
-    $items = mdbListCatalogue();
+    $items = mdbListCatalog();
     $user = User::factory()->create();
     fakeMdbListAccount();
 
@@ -146,7 +146,7 @@ test('the account comes over: viewings, ratings, a dropped show, the watchlist a
 });
 
 test('reading the same account again adds nothing', function () {
-    mdbListCatalogue();
+    mdbListCatalog();
     $connection = mdbListConnection(User::factory()->create());
     fakeMdbListAccount();
 

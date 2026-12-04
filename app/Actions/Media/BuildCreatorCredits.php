@@ -17,7 +17,7 @@ use App\Support\ExternalServiceException;
  * the creator did on it, cut to the filters. A person's are the creator
  * page's whole filmography, paged here; a company's or network's come a
  * chunk at a time, the first with the page (the library's copy when the
- * catalogue fails), the later ones from the catalogue alone, as the page's
+ * catalog fails), the later ones from the catalog alone, as the page's
  * do. Nothing is stored.
  */
 final readonly class BuildCreatorCredits

@@ -81,7 +81,7 @@ test('the import page asks for a username and a web API key', function () {
                 && collect($source['credentials'])->pluck('key')->all() === ['username', 'key'])));
 });
 
-test('a look at the games counts what was finished, what is being played and every game for the list, of those a catalogue can hold', function () {
+test('a look at the games counts what was finished, what is being played and every game for the list, of those a catalog can hold', function () {
     enableGamesModule();
     fakeRetroAchievements([]);
 

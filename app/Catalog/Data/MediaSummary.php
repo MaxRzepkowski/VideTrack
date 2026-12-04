@@ -91,7 +91,7 @@ final readonly class MediaSummary implements JsonSerializable
         public string $type,
         public string $ref,
         /**
-         * Where the item comes from. For a catalogue entry `ref` is valid
+         * Where the item comes from. For a catalog entry `ref` is valid
          * there, so the pair links the summary to its page; a list card
          * (ref = our list id) keeps its source ref in `extra`.
          */

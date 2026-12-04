@@ -5,10 +5,10 @@ namespace App\Catalog;
 use App\Catalog\Wikidata\WikidataClient;
 
 /**
- * A foreign catalogue whose ids reach us (an import, a media server, a
+ * A foreign catalog whose ids reach us (an import, a media server, a
  * client of the API) and that one of our providers can translate into its own
  * ref, or the ISBN a book carries everywhere, or Wikidata, which names a work
- * in every catalogue at once. Our own providers' ids are no source of this kind: an
+ * in every catalog at once. Our own providers' ids are no source of this kind: an
  * id we already speak is the ref itself.
  */
 enum ExternalIdSource: string

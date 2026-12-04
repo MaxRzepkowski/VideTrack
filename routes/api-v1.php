@@ -68,7 +68,7 @@ Route::middleware('abilities:'.TokenAbility::Read->value)->group(function () {
     Route::get('search', SearchController::class)->middleware('throttle:providers')->name('search');
     // A read with a body: the titles do not fit a query string.
     Route::post('lookup', LookupController::class)->middleware(ThrottlePerTitle::using('titles', LookupTitlesRequest::MAX_TITLES, 'title-lookups'))->name('lookup');
-    // Ids in place of names: each may be a question to its catalogue, so charged per id, on a budget of its
+    // Ids in place of names: each may be a question to its catalog, so charged per id, on a budget of its
     // own. What an id was found to name is remembered for the next asking, so not a GET.
     Route::post('lookup/ids', LookupIdsController::class)->middleware(ThrottlePerTitle::using('ids', LookupIdsRequest::MAX_IDS, 'id-lookups'))->name('lookup.ids');
     Route::get('discover/{type}', DiscoverController::class)->middleware('throttle:providers')->whereAlpha('type')->name('discover');

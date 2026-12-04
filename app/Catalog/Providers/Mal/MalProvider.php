@@ -158,7 +158,7 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
                 'chapters' => Payload::positiveInt($data, 'num_chapters'),
                 'volumes' => Payload::positiveInt($data, 'num_volumes'),
                 // Manga / Manhwa / Manhua / One-shot — MAL mixes formats in
-                // one catalogue; the format chip disambiguates.
+                // one catalog; the format chip disambiguates.
                 'mangaFormat' => $this->payload->format($data),
                 'magazine' => Payload::string(Payload::map(data_get($data, 'serialization.0.node')), 'name'),
                 'readersCount' => Payload::positiveInt($data, 'num_list_users'),

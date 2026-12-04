@@ -28,7 +28,7 @@ function seedAnimeIdMap(?array $entries = null): void
  *
  * @return array{show: MediaItem, film: MediaItem}
  */
-function animeCatalogue(): array
+function animeCatalog(): array
 {
     return [
         'show' => showWithRefs('1429', [1 => ['2013-04-07', '2013-04-14']]),

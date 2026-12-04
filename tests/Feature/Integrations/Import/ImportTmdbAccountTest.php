@@ -62,7 +62,7 @@ function fakeTmdbAccount(array $more = []): void
 /**
  * @return array<string, MediaItem>
  */
-function tmdbAccountCatalogue(): array
+function tmdbAccountCatalog(): array
 {
     return [
         'chronicle' => MediaItem::factory()->movie()->create(['provider_ref' => '76726']),
@@ -141,7 +141,7 @@ test('a token the user turned down makes no connection, and the page says why', 
 });
 
 test('the account comes over: the watchlist, favorites, ratings and public lists', function () {
-    $items = tmdbAccountCatalogue();
+    $items = tmdbAccountCatalog();
     $user = User::factory()->create();
     fakeTmdbAccount();
 
@@ -165,7 +165,7 @@ test('the account comes over: the watchlist, favorites, ratings and public lists
 });
 
 test('reading the same account again adds nothing', function () {
-    tmdbAccountCatalogue();
+    tmdbAccountCatalog();
     $connection = tmdbConnection(User::factory()->create());
     fakeTmdbAccount();
 
@@ -176,7 +176,7 @@ test('reading the same account again adds nothing', function () {
 });
 
 test('a listing longer than a page is read page by page', function () {
-    tmdbAccountCatalogue();
+    tmdbAccountCatalog();
     $connection = tmdbConnection(User::factory()->create());
     fakeTmdbAccount([
         'api.themoviedb.org/3/account/548/watchlist/movies*' => fn (Request $request) => Http::response(
@@ -224,7 +224,7 @@ test('an instance key TMDB refuses ends the run without expiring the connection'
 });
 
 test('a list gone from TMDB stays out with a word, the run goes on', function () {
-    tmdbAccountCatalogue();
+    tmdbAccountCatalog();
     $user = User::factory()->create();
     fakeTmdbAccount(['api.themoviedb.org/3/list/120174*' => Http::response(['success' => false, 'status_code' => 34, 'status_message' => 'The resource you requested could not be found.'], 404)]);
 

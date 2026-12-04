@@ -63,7 +63,7 @@ final readonly class ExternalIdResolver
     }
 
     /**
-     * Whether a title of the kind has ids of its own in any catalogue. A
+     * Whether a title of the kind has ids of its own in any catalog. A
      * season has none anywhere: it is its show's, numbered, and is found
      * through its show's ids.
      */
@@ -217,7 +217,7 @@ final readonly class ExternalIdResolver
     }
 
     /**
-     * The foreign catalogues asked about for this kind, most certain first:
+     * The foreign catalogs asked about for this kind, most certain first:
      * whatever its provider translates, in the provider's own order, and an
      * ISBN for a book.
      *
@@ -300,15 +300,15 @@ final readonly class ExternalIdResolver
             return null;
         }
 
-        return $this->types->get($mediaKind->value)->ownCatalogue();
+        return $this->types->get($mediaKind->value)->ownCatalog();
     }
 
     /**
-     * A foreign catalogue's id, translated by whichever of our providers
-     * speaks that catalogue for the type of the kind's name — one id can only
-     * be one thing. The foreign catalogues number episodes in their own
+     * A foreign catalog's id, translated by whichever of our providers
+     * speaks that catalog for the type of the kind's name — one id can only
+     * be one thing. The foreign catalogs number episodes in their own
      * right, and so does the index asked: an episode id answers as an
-     * episode. A type whose provider speaks no foreign catalogue is never
+     * episode. A type whose provider speaks no foreign catalog is never
      * asked.
      */
     private function viaProvider(ExternalIdSource $source, string $id, MediaKind $mediaKind): ?ResolvedMedia

@@ -22,7 +22,7 @@ use Generator;
  *
  * A run asks Kavita for the series the user has begun and, in one more
  * filtered list, for those of them whose publication is over. A series
- * Kavita knows the catalogue id of is read every run: placing it costs no
+ * Kavita knows the catalog id of is read every run: placing it costs no
  * search, and a rating or a publication that ended since comes over. One
  * placed by its title is read only when it was read since the last run, or
  * when its library is served for the first time, so it is not searched for
@@ -122,7 +122,7 @@ class KavitaSource extends ConnectionSource
                 $latest = $readAt !== null && ($latest === null || $readAt->greaterThan($latest)) ? $readAt : $latest;
                 $readSince = $since === null || $readAt === null || $readAt->greaterThan($since);
 
-                if (! $this->translate->knowsCatalogueId($series, $kind) && ! $readSince && in_array($library, $servedBefore, true)) {
+                if (! $this->translate->knowsCatalogId($series, $kind) && ! $readSince && in_array($library, $servedBefore, true)) {
                     continue;
                 }
 

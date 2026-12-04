@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 
 /*
- * A creator's titles through the API: the catalogue the creator's page shows,
+ * A creator's titles through the API: the catalog the creator's page shows,
  * each title once with the caller's state.
  */
 
@@ -41,7 +41,7 @@ test("a person's titles come once each, with every part they had and the caller'
         ->assertJsonPath('meta.hasMore', false)
         ->assertJsonPath('meta.fromLibrary', false);
 
-    // The catalogue's order, most popular first.
+    // The catalog's order, most popular first.
     expect(array_column(array_column($response->json('data'), 'media'), 'ref'))->toBe(['245', '603', '245891', '777'])
         ->and($response->json('data.1.credits'))->toBe([
             ['department' => 'acting', 'role' => 'Neo'],
@@ -70,7 +70,7 @@ test("a person's titles are cut to a part and a type, and go in release order on
     $this->getJson('/api/v1/people/tmdb/6384/credits?type=show')->assertOk()->assertJsonPath('data', []);
 });
 
-test("an author's books come from the book catalogue", function () {
+test("an author's books come from the book catalog", function () {
     enableBooksModule();
     fakeHardcover(['Author' => 'author']);
     apiUser(['read']);
@@ -110,9 +110,9 @@ test("a person's titles are paged after the order, the name on every page", func
         ->assertJsonPath('data.4.media.ref', '9001');
 });
 
-test("a studio's titles come a chunk at a time while the catalogue holds more", function () {
-    // A catalogue two discover pages longer than a chunk: one more chunk, holding those two pages of films and of shows.
-    $chunk = TmdbCreators::CATALOGUE_PAGES_PER_CHUNK;
+test("a studio's titles come a chunk at a time while the catalog holds more", function () {
+    // A catalog two discover pages longer than a chunk: one more chunk, holding those two pages of films and of shows.
+    $chunk = TmdbCreators::CATALOG_PAGES_PER_CHUNK;
     Http::fake([
         '*/company/41077*' => Http::response(['id' => 41077, 'name' => 'A24']),
         '*/discover/movie*' => fakeDiscover($chunk + 2),
@@ -205,7 +205,7 @@ test('a creator nothing here serves is not found', function () {
     $this->getJson('/api/v1/networks/nope/49/credits?page=2')->assertNotFound();
 });
 
-test('a studio in the library answers from it while the catalogue is down, and says so', function () {
+test('a studio in the library answers from it while the catalog is down, and says so', function () {
     Http::fake(['*' => Http::response([], 500)]);
     Company::factory()->create(['provider_ref' => '420', 'name' => 'Marvel Studios']);
     apiUser(['read']);
@@ -216,7 +216,7 @@ test('a studio in the library answers from it while the catalogue is down, and s
         ->assertJsonPath('meta.fromLibrary', true);
 });
 
-test('a creator the library does not hold fails with the catalogue', function () {
+test('a creator the library does not hold fails with the catalog', function () {
     Http::fake(['*' => Http::response([], 500)]);
     apiUser(['read']);
 
@@ -238,7 +238,7 @@ test("a person's adult films keep to the caller's setting, as on the page", func
     'everything' => ['adult', true],
 ]);
 
-test('reading a catalogue stores nothing', function () {
+test('reading a catalog stores nothing', function () {
     Http::fake(['*/person/6384*' => Http::response(jsonFixture('tmdb/person'))]);
     apiUser(['read']);
 
@@ -254,6 +254,6 @@ test('a token without read is refused', function () {
     $this->getJson('/api/v1/people/tmdb/6384/credits')->assertForbidden();
 });
 
-test('the catalogue reads share the pages\' provider budget', function (string $name) {
+test('the catalog reads share the pages\' provider budget', function (string $name) {
     expect(Route::getRoutes()->getByName("api.v1.{$name}")?->gatherMiddleware())->toContain('throttle:providers');
 })->with(['people.credits.index', 'companies.credits.index', 'networks.credits.index']);

@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 /** Titles by name, each with its media type and what else is known of it. */
 class LookupTitlesRequest extends FormRequest
 {
-    /** Titles in one call: each is a search at its catalogue. */
+    /** Titles in one call: each is a search at its catalog. */
     public const MAX_TITLES = 25;
 
     /**
@@ -31,7 +31,7 @@ class LookupTitlesRequest extends FormRequest
 
     /**
      * Each title asked for, named exactly: a lookup by name that settled for
-     * the catalogue's best guess would tell the user they saw a film they
+     * the catalog's best guess would tell the user they saw a film they
      * did not.
      *
      * @return list<array{kind: MediaKind, query: TitleQuery}>

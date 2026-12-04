@@ -30,8 +30,8 @@ function kavitaConnection(User $user): ServiceConnection
     return activeConnection($user, 'kavita', ['url' => 'http://kavita.lan:5000', 'key' => 'kavita-key-of-alex']);
 }
 
-/** The fixture's series Kavita knows the catalogue id of, in our catalogue already. */
-function kavitaCatalogue(): void
+/** The fixture's series Kavita knows the catalog id of, in our catalog already. */
+function kavitaCatalog(): void
 {
     foreach (['1', '13', '2'] as $ref) {
         MediaItem::factory()->manga()->create(['provider_ref' => $ref]);
@@ -151,7 +151,7 @@ test('a later run looks only at series read since the last one', function () {
     enableMangaModule();
     enableBooksModule();
     kavitaFakes();
-    kavitaCatalogue();
+    kavitaCatalog();
     $user = User::factory()->create();
     $connection = kavitaConnection($user);
     $connection->update(['state' => ['last_read' => '2026-10-01T18:00:00+00:00', 'libraries' => '1,3,4']]);
@@ -168,7 +168,7 @@ test('a series placed by its title comes again when its library is served for th
     enableMangaModule();
     enableBooksModule();
     kavitaFakes();
-    kavitaCatalogue();
+    kavitaCatalog();
     $connection = kavitaConnection(User::factory()->create());
     // The light novel library (4) was not served before.
     $connection->update(['state' => ['last_read' => '2026-10-05T20:00:00+00:00', 'libraries' => '1,3']]);

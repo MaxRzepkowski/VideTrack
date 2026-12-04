@@ -14,9 +14,9 @@ use App\Catalog\TitleIds;
 use App\Models\User;
 
 /**
- * Titles named by their ids in other catalogues (an IMDb list, Wikidata
+ * Titles named by their ids in other catalogs (an IMDb list, Wikidata
  * items), each found here with every id it goes by. Ids of a kind the
- * catalogue answers about many at once are asked about together first; what
+ * catalog answers about many at once are asked about together first; what
  * was learnt is remembered, so an id asked about again costs nothing.
  */
 final readonly class FindTitlesByIds
@@ -68,7 +68,7 @@ final readonly class FindTitlesByIds
             return new IdLookup($query, unavailable: true);
         }
 
-        // The id asked for names the title too, though its catalogue may not keep it (a game's Wikidata item).
+        // The id asked for names the title too, though its catalog may not keep it (a game's Wikidata item).
         $ids = $this->titleIds->of($found->type, $found->ref, ItemMetadata::fromDetails($details), [$query->source => $query->id]);
 
         return new IdLookup($query, $details->summary, $ids);

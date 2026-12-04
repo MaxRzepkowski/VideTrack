@@ -16,7 +16,7 @@ final readonly class CreatorCredits
         public ?string $name,
         public array $titles,
         public bool $hasMore = false,
-        /** The catalogue failed and these are the creator's titles the library holds, which may be far from all. */
+        /** The catalog failed and these are the creator's titles the library holds, which may be far from all. */
         public bool $fromLibrary = false,
     ) {}
 }

@@ -160,7 +160,7 @@ function fakeShowWithSeason1(array &$season1): void
     });
 }
 
-/** A discover fake whose catalogue is `$totalPages` pages of one title each. */
+/** A discover fake whose catalog is `$totalPages` pages of one title each. */
 function fakeDiscover(int $totalPages): Closure
 {
     return function ($request) use ($totalPages) {

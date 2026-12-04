@@ -49,7 +49,7 @@ class CreatorCreditsController extends Controller
         try {
             $chunk = $pages->credits($creator, App::getLocale(), $viewer->preferences->matureContent(), $page);
         } catch (ItemNotFoundException|ProviderException|ProviderRejected) {
-            // The catalogue simply stops growing — the page keeps what it has
+            // The catalog simply stops growing — the page keeps what it has
             // and says so once, rather than retrying into a dead provider.
             return response()->json(['credits' => [], 'hasMore' => false, 'userStates' => []], 503);
         }

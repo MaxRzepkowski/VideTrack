@@ -340,7 +340,7 @@ return [
     'beaten_completed_or_mastered' => '通关、完成或精通',
     'retroachievements_did_not_accept_this_key' => 'RetroAchievements 不接受这个 Web API 密钥。',
     'retroachievements_does_not_take_this_username' => 'RetroAchievements 不接受这个用户名。',
-    'skip_retroachievements_not_in_a_catalogue' => ':label：破解版、自制游戏或成就子集，任何游戏目录都没有收录。',
+    'skip_retroachievements_not_in_a_catalog' => ':label：破解版、自制游戏或成就子集，任何游戏目录都没有收录。',
     'skip_retroachievements_no_title' => 'RetroAchievements 中一款没有标题的游戏。',
     'the_connection_attempt_expired' => '这次连接尝试已过期或已被使用。请重新连接。',
     'your_tmdb_watchlist_favorites_ratings_and_lists' => '你在 TMDB 上的想看列表、收藏、对电影、剧集和单集的评分，以及你的公开列表。',

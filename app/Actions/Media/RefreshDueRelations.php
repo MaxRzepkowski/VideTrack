@@ -58,7 +58,7 @@ final readonly class RefreshDueRelations
         $size = self::BATCH;
         $failedInARow = 0;
         // The titles someone holds come first, a window of them at a time:
-        // the rest of the catalogue only has its turn once they are covered.
+        // the rest of the catalog only has its turn once they are covered.
         $held = array_values($this->holders->rootsHeldByAnyone()->all());
         $window = 0;
 

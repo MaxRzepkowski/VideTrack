@@ -266,7 +266,7 @@ final readonly class IgdbDiscovery
 
     /**
      * Every platform IGDB knows, alphabetically. 500 is Apicalypse's ceiling
-     * and comfortably more than the whole catalogue, so this is one page.
+     * and comfortably more than the whole catalog, so this is one page.
      */
     private function platformFilter(): DiscoverFilter
     {

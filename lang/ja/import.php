@@ -340,7 +340,7 @@ return [
     'beaten_completed_or_mastered' => 'クリア、コンプリート、マスターしたゲーム',
     'retroachievements_did_not_accept_this_key' => 'RetroAchievementsがこのWeb APIキーを受け付けませんでした。',
     'retroachievements_does_not_take_this_username' => 'RetroAchievementsはこのユーザー名を受け付けません。',
-    'skip_retroachievements_not_in_a_catalogue' => ':label：ハック、自作ゲーム、または実績のサブセットで、どのゲームカタログにも載っていません。',
+    'skip_retroachievements_not_in_a_catalog' => ':label：ハック、自作ゲーム、または実績のサブセットで、どのゲームカタログにも載っていません。',
     'skip_retroachievements_no_title' => 'タイトルのないRetroAchievementsのゲーム。',
     'the_connection_attempt_expired' => '連携の手続きが期限切れか、すでに使用済みです。もう一度連携してください。',
     'your_tmdb_watchlist_favorites_ratings_and_lists' => 'TMDBのウォッチリスト、お気に入り、映画・TV番組・エピソードの評価、公開リスト。',

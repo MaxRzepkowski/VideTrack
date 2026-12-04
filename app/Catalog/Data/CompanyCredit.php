@@ -2,7 +2,7 @@
 
 namespace App\Catalog\Data;
 
-use App\Catalog\CatalogueShelf;
+use App\Catalog\CatalogShelf;
 use App\Catalog\CompanyRole;
 use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -17,14 +17,14 @@ final readonly class CompanyCredit implements JsonSerializable
     public function __construct(
         public MediaSummary $media,
         public CompanyRole $role,
-        public CatalogueShelf $category,
+        public CatalogShelf $category,
     ) {}
 
     /**
      * @return array{
      *     media: MediaSummary,
      *     role: value-of<CompanyRole>,
-     *     category: value-of<CatalogueShelf>
+     *     category: value-of<CatalogShelf>
      * }
      */
     public function jsonSerialize(): array

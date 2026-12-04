@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The one reader and writer of the ties between titles and of when each
- * title was last asked about. A tie is a fact about the catalogue, the same
+ * title was last asked about. A tie is a fact about the catalog, the same
  * for every user.
  */
 final readonly class RelationStore

@@ -45,7 +45,7 @@ function tracearrConnection(User $user, array $attributes = []): ServiceConnecti
  *
  * @return array{matrix: MediaItem, got: MediaItem}
  */
-function tracearrCatalogue(): array
+function tracearrCatalog(): array
 {
     $show = showWithRefs('1399', [1 => ['2011-04-17', '2011-04-24']]);
 
@@ -148,7 +148,7 @@ test('connecting keeps the base address, the key and the picked person', functio
 
 test('a run reads the finished films and episodes of that one person', function () {
     Http::fake(tracearrHistoryFakes());
-    ['matrix' => $matrix] = tracearrCatalogue();
+    ['matrix' => $matrix] = tracearrCatalog();
     $user = User::factory()->create();
     $connection = tracearrConnection($user);
 
@@ -179,7 +179,7 @@ test('a run reads the finished films and episodes of that one person', function 
 
 test('the next run starts from the saved position', function () {
     Http::fake(tracearrHistoryFakes());
-    tracearrCatalogue();
+    tracearrCatalog();
     $connection = tracearrConnection(User::factory()->create(), ['state' => ['since' => '2026-09-19T08:00:00Z']]);
 
     runConnectionImport($connection, 'tracearr');
@@ -190,7 +190,7 @@ test('the next run starts from the saved position', function () {
 
 test('a viewing a webhook already logged is not logged again', function () {
     Http::fake(tracearrHistoryFakes());
-    ['matrix' => $matrix] = tracearrCatalogue();
+    ['matrix' => $matrix] = tracearrCatalog();
     $user = User::factory()->create();
 
     // The media server's own webhook saw the same viewing end a few minutes apart.
@@ -203,7 +203,7 @@ test('a viewing a webhook already logged is not logged again', function () {
 
 test('the same run twice adds nothing', function () {
     Http::fake(tracearrHistoryFakes());
-    tracearrCatalogue();
+    tracearrCatalog();
     $user = User::factory()->create();
     $connection = tracearrConnection($user);
 

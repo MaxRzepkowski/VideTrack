@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ClampedText from '@/components/ClampedText.vue';
-import CompanyCatalogue from '@/components/creators/CompanyCatalogue.vue';
+import CompanyCatalog from '@/components/creators/CompanyCatalog.vue';
 import CreatorActions from '@/components/creators/CreatorActions.vue';
 import PersonWork from '@/components/creators/PersonWork.vue';
 import DetailsModal from '@/components/media/DetailsModal.vue';
@@ -204,7 +204,7 @@ const detailRows = computed<DetailRow[]>(() => {
             </div>
 
             <PersonWork v-if="person" :person="person" />
-            <CompanyCatalogue v-else-if="company && kind !== 'person'" :provider="provider" :kind="kind" :company="company" />
+            <CompanyCatalog v-else-if="company && kind !== 'person'" :provider="provider" :kind="kind" :company="company" />
         </div>
     </AppLayout>
 </template>

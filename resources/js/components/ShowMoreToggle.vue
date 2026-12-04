@@ -8,7 +8,7 @@ import { computed, useAttrs } from 'vue';
  * The "Show :count more / Show fewer" pill under a capped grid. Every section
  * that caps its list uses it, so the control reads the same everywhere.
  *
- * On a shelf whose provider hands out its catalogue in chunks (a company's
+ * On a shelf whose provider hands out its catalog in chunks (a company's
  * filmography, a network's showography) the same pill also pulls the next
  * chunk: one control per shelf, reading in turn "reveal what is here", "fetch
  * what is behind it", and finally "fold it back up". Two pills stacked under

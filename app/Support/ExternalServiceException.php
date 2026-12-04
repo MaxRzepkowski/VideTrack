@@ -13,7 +13,7 @@ use Throwable;
  *
  * The message is an i18n key, with $replace for its placeholders, and never
  * carries the request: whoever shows it asks for its wording() in the
- * reader's language. A provider of the catalogue that still words its
+ * reader's language. A provider of the catalog that still words its
  * failure in plain English passes through wording() unchanged.
  */
 abstract class ExternalServiceException extends RuntimeException

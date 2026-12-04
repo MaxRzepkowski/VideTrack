@@ -10,7 +10,7 @@ use App\Support\Payload;
 /** A platform's page: the machine and its games, those coming and the best rated. */
 final readonly class IgdbPlatforms
 {
-    /** Games a shelf shows: enough to read a platform by, not its whole catalogue. */
+    /** Games a shelf shows: enough to read a platform by, not its whole catalog. */
     private const SHELF_SIZE = 30;
 
     /** Ratings a game needs before "best rated" trusts its score. */

@@ -253,7 +253,7 @@ final readonly class TmdbTitles
     }
 
     /**
-     * The ids the other catalogues give a film, a show or an episode, as TMDB
+     * The ids the other catalogs give a film, a show or an episode, as TMDB
      * keeps them under `external_ids` (appended to the details request).
      *
      * @param  array<array-key, mixed>  $data

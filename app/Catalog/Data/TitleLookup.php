@@ -4,7 +4,7 @@ namespace App\Catalog\Data;
 
 use App\Catalog\MediaKind;
 
-/** One title asked for by name, and what the catalogue has under it. */
+/** One title asked for by name, and what the catalog has under it. */
 final readonly class TitleLookup
 {
     public function __construct(
@@ -13,7 +13,7 @@ final readonly class TitleLookup
         public ?int $year,
         /** Null when nothing goes by that name in that year. */
         public ?MediaSummary $match,
-        /** The catalogue could not be asked: unknown, not missing. */
+        /** The catalog could not be asked: unknown, not missing. */
         public bool $unavailable = false,
     ) {}
 }

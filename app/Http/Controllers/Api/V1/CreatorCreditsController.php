@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\App;
 /**
  * The titles of a person, a company or a network — the route says which —
  * each once, with the user's state: "everything by this studio I have not
- * seen" in one read. The catalogue answers, as on the creator's page.
+ * seen" in one read. The catalog answers, as on the creator's page.
  */
 class CreatorCreditsController extends Controller
 {

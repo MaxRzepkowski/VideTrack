@@ -172,7 +172,7 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
      * event's card and from the same language version as before: a
      * translation arriving is not a rename, nor is a name only spelled
      * differently (case, spacing and punctuation, by the matcher's rule).
-     * Renaming something already out is the catalogue tidying up, not news.
+     * Renaming something already out is the catalog tidying up, not news.
      */
     private function isRenamed(MediaItem $root, TitleSnapshot $before): bool
     {

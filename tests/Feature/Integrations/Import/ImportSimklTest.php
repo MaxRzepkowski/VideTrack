@@ -47,7 +47,7 @@ function simklConnection(User $user, array $credentials = [], array $attributes 
  *
  * @return array<string, MediaItem>
  */
-function simklCatalogue(): array
+function simklCatalog(): array
 {
     $tree = fn (string $ref): MediaItem => showWithRefs($ref, [1 => ['2011-04-17', '2011-04-24']]);
 
@@ -221,7 +221,7 @@ test('a client id Simkl does not take is turned down once, with the reason', fun
 
 test('the first run reads the whole library one type after another', function () {
     Http::fake([...simklLibraryFakes(), ...simklTmdbFakes()]);
-    $items = simklCatalogue();
+    $items = simklCatalog();
     $user = User::factory()->create();
     $connection = simklConnection($user);
 
@@ -299,7 +299,7 @@ test('a later run reads only what changed since the saved timestamp', function (
         'api.simkl.com/sync/all-items*' => Http::response(jsonFixture('transfer/simkl/all-items-movies')),
         ...simklTmdbFakes(),
     ]);
-    $items = simklCatalogue();
+    $items = simklCatalog();
     $user = User::factory()->create();
     $connection = simklConnection($user, attributes: ['state' => ['activities_all' => '2026-05-01T00:00:00Z']]);
 
@@ -470,7 +470,7 @@ test('a status on hold or dropped lands on the show, not on its episodes', funct
         'api.simkl.com/sync/all-items/*' => Http::response([]),
         ...simklTmdbFakes(),
     ]);
-    $items = simklCatalogue();
+    $items = simklCatalog();
     $user = User::factory()->create();
 
     runConnectionImport(simklConnection($user), 'simkl');
@@ -497,7 +497,7 @@ test('activities without their moment stop the run and keep the position, rather
 });
 
 test('an anime episode Simkl gives no TVDB numbering for is placed by the map\'s offset', function () {
-    simklCatalogue();
+    simklCatalog();
     // The Simkl entry is the second half of the season: its first episode is the season's second.
     seedAnimeIdMap(['9541' => ['tvdb_id' => 267440, 'tvdb_season' => 1, 'tvdb_epoffset' => 1, 'mal_id' => 16498]]);
 

@@ -106,7 +106,7 @@ test('a stop in the closing minutes of what the server played counts, by the len
 
     $user = User::factory()->create();
     $endpoint = scrobbleEndpoint($user, $source);
-    // A cut of the film a sixth of its catalogue runtime, stopped in its credits.
+    // A cut of the film a sixth of its catalog runtime, stopped in its credits.
     $length = 24 * 60;
     $position = $length - (config()->integer('tracker.scrobble.credits_minutes') - 1) * 60;
 

@@ -1,6 +1,6 @@
 <?php
 
-use App\Catalog\CatalogueShelf;
+use App\Catalog\CatalogShelf;
 use App\Catalog\GameKind;
 use App\Catalog\Providers\Igdb\GameType;
 
@@ -15,7 +15,7 @@ test('a kind names its badge and its company shelf', function () {
         ->and(GameType::StandaloneExpansion->kind())->toBe(GameKind::StandaloneExpansion)
         // Every kind but a main game wears a badge.
         ->and(array_filter(array_map(fn (GameType $type): ?GameKind => $type->kind(), GameType::cases())))->toHaveCount(count(GameKind::cases()))
-        ->and(GameType::Expansion->shelf())->toBe(CatalogueShelf::Dlc)
-        ->and(GameType::Port->shelf())->toBe(CatalogueShelf::Other)
-        ->and(GameType::Remaster->shelf())->toBe(CatalogueShelf::Game);
+        ->and(GameType::Expansion->shelf())->toBe(CatalogShelf::Dlc)
+        ->and(GameType::Port->shelf())->toBe(CatalogShelf::Other)
+        ->and(GameType::Remaster->shelf())->toBe(CatalogShelf::Game);
 });

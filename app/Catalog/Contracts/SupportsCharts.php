@@ -7,7 +7,7 @@ use App\Catalog\Data\MediaSummary;
 use App\Catalog\Data\Paginated;
 
 /**
- * Capability: the provider can rank its whole catalogue of a type, or the
+ * Capability: the provider can rank its whole catalog of a type, or the
  * titles released within a span of years, the same way on any day (unlike
  * trending, which is this week's mood).
  */

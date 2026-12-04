@@ -6,7 +6,7 @@ use App\Catalog\MatureContent;
 
 /**
  * Capability: the provider files adult material, and its search, browsing,
- * filmographies and studio or network catalogues keep to the MatureContent
+ * filmographies and studio or network catalogs keep to the MatureContent
  * level they are asked for. A provider without it files none and ignores the level.
  */
 interface SupportsMatureFilter

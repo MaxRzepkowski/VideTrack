@@ -6,7 +6,7 @@ use App\Support\Payload;
 use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** One detail-page keyword; only providers with a browsable keyword catalogue supply a ref. */
+/** One detail-page keyword; only providers with a browsable keyword catalog supply a ref. */
 #[TypeScript]
 final readonly class KeywordData implements JsonSerializable
 {

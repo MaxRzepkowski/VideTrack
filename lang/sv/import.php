@@ -340,7 +340,7 @@ return [
     'beaten_completed_or_mastered' => 'Klarade, slutförda eller bemästrade',
     'retroachievements_did_not_accept_this_key' => 'RetroAchievements godtog inte den här webb-API-nyckeln.',
     'retroachievements_does_not_take_this_username' => 'RetroAchievements godtar inte det här användarnamnet.',
-    'skip_retroachievements_not_in_a_catalogue' => ':label: ett hack, ett homebrew-spel eller ett achievement-subset, som ingen spelkatalog listar.',
+    'skip_retroachievements_not_in_a_catalog' => ':label: ett hack, ett homebrew-spel eller ett achievement-subset, som ingen spelkatalog listar.',
     'skip_retroachievements_no_title' => 'Ett spel från RetroAchievements utan titel.',
     'the_connection_attempt_expired' => 'Anslutningsförsöket har gått ut eller redan använts. Anslut igen.',
     'your_tmdb_watchlist_favorites_ratings_and_lists' => 'Din watchlist, dina favoriter, betyg på filmer, serier och avsnitt och dina offentliga listor på TMDB.',

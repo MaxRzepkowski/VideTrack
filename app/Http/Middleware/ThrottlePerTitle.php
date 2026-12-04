@@ -12,7 +12,7 @@ use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A route that may ask the catalogue once per title it is given is charged
+ * A route that may ask the catalog once per title it is given is charged
  * per title: as many titles a minute as the pages that fan out to a provider
  * may make. A request-counting limiter would let a whole list of titles
  * through for the price of one. Each route passes its own key, so one

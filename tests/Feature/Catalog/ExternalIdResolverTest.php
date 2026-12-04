@@ -260,7 +260,7 @@ test("games' Wikidata items asked about together cost one question, then each re
     Http::assertSentCount(1);
 });
 
-test('a film asks the film catalogue about its Wikidata item, never Wikidata itself', function () {
+test('a film asks the film catalog about its Wikidata item, never Wikidata itself', function () {
     Http::fake(['*/find/Q83495*' => Http::response(['movie_results' => [['id' => 603]]])]);
 
     expect(resolver()->resolve(['wikidata' => 'Q83495'], MediaKind::Movie, 'en')?->ref)->toBe('603');

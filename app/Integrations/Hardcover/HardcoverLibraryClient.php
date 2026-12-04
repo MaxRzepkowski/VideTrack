@@ -19,7 +19,7 @@ use Illuminate\Support\Sleep;
  * Scopes; schema `user_books`):
  *
  * - the key is the reader's, made on hardcover.app with the scopes to read
- *   the profile and the library; the instance's own catalogue key is never
+ *   the profile and the library; the instance's own catalog key is never
  *   used for a library;
  * - a key without a scope is answered 403, or a GraphQL error in a 200; a
  *   key that is no good any more, 401;

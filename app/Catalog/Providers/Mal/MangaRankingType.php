@@ -3,7 +3,7 @@
 namespace App\Catalog\Providers\Mal;
 
 /**
- * The rankings of MAL's manga catalogue the app browses, as MAL's
+ * The rankings of MAL's manga catalog the app browses, as MAL's
  * `ranking_type` names them: all of it by score, each comics format alone,
  * then by members and by favourites. Novels and doujinshi are not browsed
  * (prose, and the books module; niche).

@@ -76,7 +76,7 @@ describe('useStreamedCredits', () => {
         expect(nth(fetchMock.mock.calls, 1)[0]).toBe('/credits?page=2');
     });
 
-    it('stops the catalogue and says so when a chunk fails', async () => {
+    it('stops the catalog and says so when a chunk fails', async () => {
         fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
         const error = vi.spyOn(toast, 'error').mockImplementation(() => 1);
         const credits = stream();

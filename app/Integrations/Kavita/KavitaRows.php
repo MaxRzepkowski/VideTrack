@@ -28,7 +28,7 @@ use Carbon\CarbonImmutable;
  * counter: a file's pages are no edition's. A rating comes over on our
  * scale.
  *
- * A series is placed by the id Kavita keeps for its type's catalogue
+ * A series is placed by the id Kavita keeps for its type's catalog
  * (MyAnimeList, ComicVine, Hardcover), else by its exact title.
  */
 final class KavitaRows
@@ -84,14 +84,14 @@ final class KavitaRows
     }
 
     /**
-     * Whether Kavita keeps the series' id at its type's catalogue: such a
+     * Whether Kavita keeps the series' id at its type's catalog: such a
      * series is placed without a search, so it costs nothing to read again.
      *
      * @param  array<array-key, mixed>  $series
      */
-    public function knowsCatalogueId(array $series, MediaKind $kind): bool
+    public function knowsCatalogId(array $series, MediaKind $kind): bool
     {
-        return $this->catalogue($series, $kind)[1] !== null;
+        return $this->catalog($series, $kind)[1] !== null;
     }
 
     /**
@@ -99,7 +99,7 @@ final class KavitaRows
      */
     private function subject(array $series, MediaKind $kind, string $title): MediaSubject
     {
-        [$provider, $id] = $this->catalogue($series, $kind);
+        [$provider, $id] = $this->catalog($series, $kind);
 
         return $id === null
             ? MediaSubject::external($kind, [], $title, byTitle: new TitleQuery($title, exactTitle: true))
@@ -107,12 +107,12 @@ final class KavitaRows
     }
 
     /**
-     * The catalogue a series of this kind is placed in, and its id there.
+     * The catalog a series of this kind is placed in, and its id there.
      *
      * @param  array<array-key, mixed>  $series
      * @return array{string, int|null}
      */
-    private function catalogue(array $series, MediaKind $kind): array
+    private function catalog(array $series, MediaKind $kind): array
     {
         return match ($kind) {
             MediaKind::Manga => ['mal', Payload::positiveInt($series, 'malId')],

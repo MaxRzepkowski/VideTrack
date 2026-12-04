@@ -340,7 +340,7 @@ return [
     'beaten_completed_or_mastered' => 'Zerados, completados ou dominados',
     'retroachievements_did_not_accept_this_key' => 'O RetroAchievements não aceitou esta chave da Web API.',
     'retroachievements_does_not_take_this_username' => 'O RetroAchievements não aceita este nome de usuário.',
-    'skip_retroachievements_not_in_a_catalogue' => ':label: um hack, um jogo homebrew ou um subconjunto de conquistas, que nenhum catálogo de jogos lista.',
+    'skip_retroachievements_not_in_a_catalog' => ':label: um hack, um jogo homebrew ou um subconjunto de conquistas, que nenhum catálogo de jogos lista.',
     'skip_retroachievements_no_title' => 'Um jogo do RetroAchievements sem título.',
     'the_connection_attempt_expired' => 'A tentativa de conexão expirou ou já foi usada. Conecte de novo.',
     'your_tmdb_watchlist_favorites_ratings_and_lists' => 'Sua watchlist, favoritos, avaliações de filmes, séries e episódios e suas listas públicas do TMDB.',

@@ -15,7 +15,7 @@ function titleIds(): TitleIds
     return new TitleIds($registry);
 }
 
-test('a title is named by its own catalogue first, then by the others its provider gave', function () {
+test('a title is named by its own catalog first, then by the others its provider gave', function () {
     $show = ItemMetadata::fromStored(['imdbId' => 'tt0944947', 'tvdbId' => 121361, 'wikidataId' => 'Q23572']);
     $book = ItemMetadata::fromStored(['isbn' => '9780618260300', 'goodreadsId' => '3686567']);
 
@@ -23,12 +23,12 @@ test('a title is named by its own catalogue first, then by the others its provid
         ->and(titleIds()->of('book', '2459845', $book))->toBe(['hardcover' => '2459845', 'goodreads' => '3686567', 'isbn' => '9780618260300']);
 });
 
-test('a part below a root has no id of its own catalogue, only the others', function () {
+test('a part below a root has no id of its own catalog, only the others', function () {
     expect(titleIds()->of('episode', '1399:1:1', ItemMetadata::fromStored(['imdbId' => 'tt1480055'])))->toBe(['imdb' => 'tt1480055'])
         ->and(titleIds()->of('episode', '1399:1:2', ItemMetadata::fromStored(null)))->toBe([]);
 });
 
-test('an id found to name the title joins its ids where the catalogue keeps none of that source, an ISBN in its one spelling', function () {
+test('an id found to name the title joins its ids where the catalog keeps none of that source, an ISBN in its one spelling', function () {
     $book = ItemMetadata::fromStored(['goodreadsId' => '3686567']);
 
     expect(titleIds()->of('book', '2459845', $book, ['goodreads' => '5907']))->toBe(['hardcover' => '2459845', 'goodreads' => '3686567'])

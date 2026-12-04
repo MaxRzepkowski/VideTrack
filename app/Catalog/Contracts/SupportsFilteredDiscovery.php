@@ -8,7 +8,7 @@ use App\Catalog\Data\Paginated;
 use App\Catalog\MatureContent;
 
 /**
- * Capability: the provider can narrow its catalogue by a set of filters it
+ * Capability: the provider can narrow its catalog by a set of filters it
  * describes itself. Deliberately independent of SupportsDiscovery —
  * a provider may implement either, both or neither, and one implementing only
  * this one is a first-class citizen of the discover page: it appears in the

@@ -85,7 +85,7 @@ export type CatalogLink = {
     readonly ref: string;
     readonly name: string;
 };
-export type CatalogueShelf = 'game' | 'dlc' | 'other' | 'movie' | 'show';
+export type CatalogShelf = 'game' | 'dlc' | 'other' | 'movie' | 'show';
 export type CertificationData = {
     readonly region: string;
     readonly code: string;
@@ -171,7 +171,7 @@ export type CollectionRelations = {
 export type CompanyCredit = {
     readonly media: MediaSummary;
     readonly role: CompanyRole;
-    readonly category: CatalogueShelf;
+    readonly category: CatalogShelf;
 };
 export type CompanyDetails = {
     readonly ref: string;

@@ -352,7 +352,7 @@ test('discover answers what is trending, popular and coming up, with the caller 
         ->assertJsonPath('meta', ['type' => 'movie', 'failed' => false]);
 });
 
-test('discover says when the catalogue failed, and knows only the types it can browse', function () {
+test('discover says when the catalog failed, and knows only the types it can browse', function () {
     Http::fake(['*' => Http::response([], 500)]);
     apiUser(['read']);
 
@@ -499,7 +499,7 @@ test('many titles are looked up by name at once, each with the caller state', fu
         ->assertJsonPath('data.1.unavailable', false);
 });
 
-test('a lookup whose catalogue cannot answer says so for its titles', function () {
+test('a lookup whose catalog cannot answer says so for its titles', function () {
     Http::fake(['*/search/multi*' => Http::response([], 503)]);
     apiUser(['read']);
 
@@ -532,7 +532,7 @@ test('the calendar takes its window as a count of days', function () {
     $this->getJson(route('api.v1.calendar', ['from' => '2026-10-10', 'days' => CalendarRequest::MAX_DAYS + 1]))->assertOk();
 });
 
-test('a lookup is charged per title against the catalogue budget', function () {
+test('a lookup is charged per title against the catalog budget', function () {
     Http::fake(['*/search/multi*' => Http::response(jsonFixture('tmdb/search'))]);
     apiUser(['read']);
     $titles = array_fill(0, LookupTitlesRequest::MAX_TITLES, ['title' => 'The Matrix', 'type' => 'movie']);

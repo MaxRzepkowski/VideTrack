@@ -22,7 +22,7 @@ use LogicException;
  * never "last watched + 1". Specials (season 0) are skipped, dropped /
  * on-hold shows are excluded, and a fully caught-up show drops out of the
  * section until a new episode airs. The gap, the counters and the bar are
- * the projection's; the card adds what the catalogue says of the episode.
+ * the projection's; the card adds what the catalog says of the episode.
  */
 final readonly class ResolveUpNext
 {
@@ -51,7 +51,7 @@ final readonly class ResolveUpNext
             ->keyBy('media_item_id');
 
         // The few episodes the cards point at, in full: their summaries, their
-        // season's poster, and what the catalogue marks them with.
+        // season's poster, and what the catalog marks them with.
         $episodes = MediaItem::query()
             ->whereIn('id', $entries->pluck('next_episode_id'))
             ->with('parent')

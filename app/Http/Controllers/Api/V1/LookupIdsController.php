@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\App;
 
 /**
  * Which titles do these ids name? An IMDb list, Wikidata items or a
- * catalogue's own ids in one call, each answered with its card, the user's
+ * catalog's own ids in one call, each answered with its card, the user's
  * state and every id the title goes by.
  */
 class LookupIdsController extends Controller

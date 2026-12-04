@@ -28,7 +28,7 @@ class PlexScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
 
     public const CODE = 'plex';
 
-    /** The catalogues Plex names, under both the old and the new agents. */
+    /** The catalogs Plex names, under both the old and the new agents. */
     private const AGENTS = [
         'themoviedb' => 'tmdb',
         'thetvdb' => ExternalIdSource::Tvdb->value,
@@ -136,7 +136,7 @@ class PlexScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
     }
 
     /**
-     * `[{"id": "tmdb://603"}, …]` — one entry per catalogue the new agents
+     * `[{"id": "tmdb://603"}, …]` — one entry per catalog the new agents
      * matched, naming this very item.
      *
      * @return array<string, string>
@@ -163,7 +163,7 @@ class PlexScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
     /**
      * `com.plexapp.agents.thetvdb://121361/1/1?lang=en` — the old agents'
      * single guid, which for an episode names the *show* and then walks
-     * down to it. Anime libraries on the Hama agent name neither catalogue
+     * down to it. Anime libraries on the Hama agent name neither catalog
      * we speak, so they fall out here.
      *
      * @return array<string, string>

@@ -105,7 +105,7 @@ abstract class LibraryTool extends Tool
             404 => __('mcp.nothing_at_this_address'),
             403 => __('mcp.this_token_may_not_do_that'),
             429 => __('mcp.too_many_requests'),
-            503 => __('mcp.the_catalogue_could_not_answer'),
+            503 => __('mcp.the_catalog_could_not_answer'),
             default => __('mcp.the_library_could_not_answer'),
         });
     }

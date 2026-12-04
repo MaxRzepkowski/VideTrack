@@ -308,7 +308,7 @@ final readonly class TmdbDiscovery
             $params['with_watch_providers'] = $watchProvider;
             $params['watch_region'] = $region;
             // Picking a service means "included in my subscription". Without this, Prime Video answers with its whole
-            // rent-and-buy catalogue and the filter says nothing.
+            // rent-and-buy catalog and the filter says nothing.
             $params['with_watch_monetization_types'] = 'flatrate';
         }
 
