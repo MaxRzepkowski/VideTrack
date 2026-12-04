@@ -8,9 +8,9 @@ use UnexpectedValueException;
 
 /**
  * An API v1 answer cut down for a language model, whose context is the cost
- * of every field: no pictures, but for one title asked for in full (a list
- * of cards would carry an address per card that an assistant rarely shows),
- * nothing a page only draws with, nothing that is null, false, empty or at the value
+ * of every field: no pictures but on the titles an assistant asked for (a
+ * list it browses would carry an address per card it rarely shows), nothing
+ * a page only draws with, nothing that is null, false, empty or at the value
  * of an untouched position, and no state said twice. The server's
  * instructions say so, so an absent flag reads as false and an absent value
  * as none.
@@ -23,7 +23,7 @@ final class Compact
         'logoPath', 'logoUrl', 'imagePath', 'imageUrl', 'photoPath', 'photoUrl', 'showPoster', 'showBackdrop',
     ];
 
-    /** A title's own pictures, kept when it is asked for in full: addresses an assistant can show. */
+    /** A title's own pictures, kept when it is asked for by name or id: addresses an assistant can show. */
     private const OWN_PICTURES = ['posterUrl', 'backdropUrl'];
 
     /** What a page draws a card's bar and badges from, and an assistant has no use for. */
@@ -83,9 +83,9 @@ final class Compact
     }
 
     /**
-     * One title asked for in full, where an assistant may want to show it:
-     * compact, with its own pictures kept; every card under it goes without,
-     * as in a list.
+     * One title the assistant asked for (in full, or by name or id), where it
+     * may want to show it: compact, with its own pictures kept; every card
+     * under it goes without, as in a list.
      *
      * @param  array<array-key, mixed>  $title
      * @return array<array-key, mixed>
@@ -95,6 +95,31 @@ final class Compact
         $pictures = array_filter(array_intersect_key($title, array_flip(self::OWN_PICTURES)), fn (mixed $address): bool => $address !== null);
 
         return [...Payload::map(self::of($title)), ...$pictures];
+    }
+
+    /**
+     * The `data` of a lookup by name or id: each row through lookup().
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    public static function lookups(mixed $data): array
+    {
+        return array_map(self::lookup(...), Payload::list($data));
+    }
+
+    /**
+     * One title asked for by name or id (`check_titles`, `find_by_ids`):
+     * compact, its card with its own pictures.
+     *
+     * @param  array<array-key, mixed>  $lookup
+     * @return array<array-key, mixed>
+     */
+    public static function lookup(array $lookup): array
+    {
+        $compact = Payload::map(self::of($lookup));
+        $media = $lookup['media'] ?? null;
+
+        return is_array($media) ? [...$compact, 'media' => self::title($media)] : $compact;
     }
 
     /**

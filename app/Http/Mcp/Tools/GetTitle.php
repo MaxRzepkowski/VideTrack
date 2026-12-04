@@ -44,12 +44,6 @@ final class GetTitle extends LibraryTool
     {
         $answer = $this->api->call($http, 'GET', 'media.show', self::at($request), $request->boolean('with_credits') ? ['include' => ShowMediaRequest::INCLUDE_CREDITS] : []);
 
-        if (! $answer->succeeded()) {
-            return $this->refusal($answer);
-        }
-
-        $body = $answer->object();
-
-        return Response::structured([...Compact::answer($body), 'data' => Compact::title(Payload::map($body['data'] ?? null))]);
+        return $this->relayShaped($answer, fn (mixed $title): array => Compact::title(Payload::map($title)));
     }
 }

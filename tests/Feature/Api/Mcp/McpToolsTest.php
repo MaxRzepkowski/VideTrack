@@ -98,6 +98,7 @@ test('many titles are checked in one call, by name and year', function () {
 
     // A year off is the same film: a premiere and a release straddle New Year.
     expect($checked[0]['media']['ref'])->toBe('603')
+        ->and($checked[0]['media']['posterUrl'])->toStartWith('https://')
         ->and($checked[0]['media']['state']['rating'])->toBe(9)
         // Thirty years off is not.
         ->and($checked[1])->not->toHaveKey('media');
@@ -118,7 +119,9 @@ test('titles are found by their ids at other catalogues, each with every id it g
     ]])->json('result.structuredContent.data');
 
     expect($found[0]['media']['ref'])->toBe('603')
-        ->and($found[0]['media'])->not->toHaveKey('posterUrl')
+        // A title asked for by its id keeps its own pictures, as one read in full does.
+        ->and($found[0]['media']['posterUrl'])->toStartWith('https://')
+        ->and($found[0]['media'])->not->toHaveKey('posterPath')
         ->and($found[0]['ids']['wikidata'])->toBe('Q83495')
         // Found nowhere: nothing but what was asked.
         ->and($found[1])->toBe(['source' => 'imdb', 'id' => 'tt0000001', 'type' => 'movie']);

@@ -10,6 +10,7 @@ use App\Http\Mcp\ApiV1;
 use App\Http\Mcp\Compact;
 use App\Models\User;
 use App\Support\Payload;
+use Closure;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\JsonSchema\JsonSchema as Schema;
@@ -74,6 +75,23 @@ abstract class LibraryTool extends Tool
         $body = Compact::answer($answer->object());
 
         return Response::structured($body === [] ? ['done' => true] : $body);
+    }
+
+    /**
+     * Like relay(), with `data` cut down its own way: titles the assistant
+     * asked for keep their pictures ({@see Compact::title()}, {@see Compact::lookup()}).
+     *
+     * @param  Closure(mixed): array<array-key, mixed>  $data
+     */
+    protected function relayShaped(ApiAnswer $answer, Closure $data): ResponseFactory|Response
+    {
+        if (! $answer->succeeded()) {
+            return $this->refusal($answer);
+        }
+
+        $body = $answer->object();
+
+        return Response::structured([...Compact::answer($body), 'data' => $data($body['data'] ?? null)]);
     }
 
     /** What the route refused, worded for the assistant. */

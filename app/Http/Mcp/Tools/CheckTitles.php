@@ -3,6 +3,7 @@
 namespace App\Http\Mcp\Tools;
 
 use App\Accounts\TokenAbility;
+use App\Http\Mcp\Compact;
 use App\Http\Requests\Api\V1\LookupTitlesRequest;
 use App\Http\Requests\Api\V1\SearchRequest;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -16,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /** POST /api/v1/lookup. */
 #[Name('check_titles')]
-#[Description('Look up many titles by name at once and see the user\'s `state` for each: whether they watched it, how they rated it, whether it is on a list. A title is matched by its name (or another name it goes by) and its year, a year either way; `media` is missing when nothing matches, `unavailable` when its catalogue could not be asked.')]
+#[Description('Look up many titles by name at once and see the user\'s `state` for each: whether they watched it, how they rated it, whether it is on a list; with its poster and backdrop (`posterUrl`, `backdropUrl`). A title is matched by its name (or another name it goes by) and its year, a year either way; `media` is missing when nothing matches, `unavailable` when its catalogue could not be asked.')]
 #[IsReadOnly]
 final class CheckTitles extends LibraryTool
 {
@@ -42,6 +43,9 @@ final class CheckTitles extends LibraryTool
 
     protected function answer(Request $request, HttpRequest $http): ResponseFactory|Response
     {
-        return $this->relay($this->api->call($http, 'POST', 'lookup', input: $request->only(['titles'])));
+        return $this->relayShaped(
+            $this->api->call($http, 'POST', 'lookup', input: $request->only(['titles'])),
+            Compact::lookups(...),
+        );
     }
 }
