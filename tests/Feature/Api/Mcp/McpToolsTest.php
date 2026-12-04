@@ -110,7 +110,8 @@ test('a title comes in full with the caller state', function () {
     $title = mcpTool('get_title', ['type' => 'movie', 'ref' => '603'])->json('result.structuredContent.data');
 
     expect($title['overview'])->not->toBeEmpty()
-        ->and($title['genres'])->not->toBeEmpty();
+        ->and($title['genres'])->not->toBeEmpty()
+        ->and($title['ids'])->toBe(['tmdb' => '603', 'imdb' => 'tt0133093', 'wikidata' => 'Q83495']);
 });
 
 test("a person's titles come compact, cut to a part, with the caller state", function () {

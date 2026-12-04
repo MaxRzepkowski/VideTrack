@@ -277,7 +277,7 @@ final readonly class ItemMetadata
         return Payload::string($this->extra, 'originalTitle');
     }
 
-    /** The show's TheTVDB id, which the air-time services key series by. */
+    /** The title's TheTVDB id: a show's, which the air-time services key series by, or an episode's own. */
     public function tvdbId(): ?int
     {
         return Payload::positiveInt($this->extra, 'tvdbId');

@@ -148,6 +148,7 @@ final readonly class TmdbEpisodes
         );
 
         $airDate = Payload::string($data, 'air_date');
+        $externalIds = $this->titles->externalIds($data);
 
         return new MediaDetails(
             summary: new MediaSummary(
@@ -186,11 +187,15 @@ final readonly class TmdbEpisodes
                     (array) ($show->extra['screenedTheatrically'] ?? []),
                     true,
                 ),
+                // The episode's own ids, which the other catalogues number episodes by.
+                'imdbId' => $externalIds['imdb'],
+                'tvdbId' => $externalIds['tvdb'],
                 'prev' => $this->episodeNeighbour($showRef, $seasonNumber, $siblings, $index, -1, $show, $locale),
                 'next' => $this->episodeNeighbour($showRef, $seasonNumber, $siblings, $index, 1, $show, $locale),
             ],
             cast: $cast,
             crew: $crew,
+            wikidataId: $externalIds['wikidata'],
             // Promos for a single episode are a spoiler by nature; the page
             // renders them behind the same blur the stills use.
             videos: $this->parts->mapVideos($data),

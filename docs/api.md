@@ -52,6 +52,9 @@ and list management.
 - Answers are JSON in camelCase, always under `data` (a resource or a list of them), with `meta`
   where there is something to count or page. Request fields are snake_case.
 - A title carries what you have done with it as its `state`.
+- A title's details (`GET media/{type}/{ref}`) carry `ids`, the title in every catalogue known for it: its
+  own catalogue's id (`tmdb`, `igdb`, `hardcover`…; a season or an episode is numbered inside its show and
+  has none) and the others its catalogue gave (`imdb`, `tvdb`, `goodreads`, `isbn`, `wikidata`).
 - A write that changes a title also returns `states`: every state the write touched, keyed
   `type:ref`. Marking an episode watched returns the episode, its season and its show.
 - Times in answers are ISO 8601 with their offset, on the instance's clock (`APP_TIMEZONE`).
@@ -100,7 +103,7 @@ without `write` sees only the reading tools.
 |---|---|
 | `search` | titles, people, companies or collections by name |
 | `check_titles` | up to 25 titles by name and year at once, each with your state |
-| `get_title`, `get_history` | one title in full; every time you watched it, on a show or season every episode too |
+| `get_title`, `get_history` | one title in full, with its ids in other catalogues; every time you watched it, on a show or season every episode too |
 | `get_credits` | the titles of a person, a company or a network, each with your state |
 | `get_library` | your history, ratings, favorites or titles in progress, a page at a time, also only what you rated at least so high |
 | `get_up_next`, `get_calendar` | the next episode of each show; releases day by day (a week by default) |

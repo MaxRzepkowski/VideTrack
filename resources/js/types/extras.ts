@@ -106,6 +106,10 @@ export interface EpisodeExtra extends TitleExtra {
     screenedTheatrically?: boolean;
     prev?: EpisodeNeighbour | null;
     next?: EpisodeNeighbour | null;
+    /** The episode's own ids in the other catalogues. */
+    imdbId?: string | null;
+    tvdbId?: number | null;
+    wikidataId?: string | null;
 }
 
 export interface GameExtra extends TitleExtra {

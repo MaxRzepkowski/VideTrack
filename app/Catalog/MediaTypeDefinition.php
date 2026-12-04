@@ -60,6 +60,16 @@ final readonly class MediaTypeDefinition
     }
 
     /**
+     * The catalogue whose id a title of this type is named by, its ref: its
+     * provider's, for a type at the top of a hierarchy. A part below one (a
+     * season, an episode) is numbered inside its root and is named by none.
+     */
+    public function ownCatalogue(): ?string
+    {
+        return $this->isRoot() ? $this->provider : null;
+    }
+
+    /**
      * Whether every attempt at a title of this type counts towards its
      * titles (a game, a book: dropped ones too), not only a finished one (a
      * film, an episode — a dropped film is not a watched film).

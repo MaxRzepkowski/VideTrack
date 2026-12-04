@@ -17,6 +17,9 @@ class WikidataClient
 {
     use MakesCachedRequests, SendsHttpRequests;
 
+    /** Wikidata's name among the catalogues: the key its item ids go under. */
+    public const CODE = 'wikidata';
+
     // Fail fast: this runs on the deferred render path, so a slow endpoint
     // must free the worker quickly, and a retry would stack timeouts.
     private const TIMEOUT_SECONDS = 6;
@@ -37,7 +40,7 @@ class WikidataClient
      */
     public function select(string $sparql, int $timeoutSeconds = self::TIMEOUT_SECONDS): array
     {
-        $key = $this->cacheKey('wikidata', $sparql);
+        $key = $this->cacheKey(self::CODE, $sparql);
 
         try {
             /** @var list<array<array-key, mixed>> */

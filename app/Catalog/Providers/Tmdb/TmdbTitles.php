@@ -73,6 +73,8 @@ final readonly class TmdbTitles
         $releases = $this->releases->releaseBreakdown($data);
         $certification = $this->releases->movieCertification($data, $region);
 
+        $externalIds = $this->externalIds($data);
+
         return new MediaDetails(
             summary: $this->payload->movieSummary($data),
             tagline: $this->payload->translated($data, 'tagline', $locale),
@@ -93,8 +95,7 @@ final readonly class TmdbTitles
                 // TMDB serves a film's IMDb id both at the top level and under
                 // external_ids; either one lets the IMDb export key its rows by
                 // Const instead of falling back to title + year.
-                'imdbId' => Payload::string(Payload::map(data_get($data, 'external_ids')), 'imdb_id')
-                    ?? Payload::string($data, 'imdb_id'),
+                'imdbId' => $externalIds['imdb'] ?? Payload::string($data, 'imdb_id'),
                 'logoPath' => $this->parts->bestLogo($data),
                 'originalTitle' => $this->parts->differingOriginal($data, 'original_title', 'title'),
                 // Which languages are actually spoken on screen, and which
@@ -124,7 +125,7 @@ final readonly class TmdbTitles
             localizedTitles: $localized,
             // Wikidata is asked about the title by this item without first
             // having to find it (see TitleItems).
-            wikidataId: Payload::string(Payload::map(data_get($data, 'external_ids')), 'wikidata_id'),
+            wikidataId: $externalIds['wikidata'],
             adult: $this->payload->adult($data),
             collection: $this->parts->movieCollection($data),
         );
@@ -189,6 +190,8 @@ final readonly class TmdbTitles
         $episodeRunTimes = array_filter(Payload::map($data['episode_run_time'] ?? null), is_int(...));
         $certification = $this->releases->showCertification($data, $region);
 
+        $externalIds = $this->externalIds($data);
+
         return new MediaDetails(
             summary: $this->payload->showSummary($data),
             tagline: $this->payload->translated($data, 'tagline', $locale),
@@ -209,8 +212,8 @@ final readonly class TmdbTitles
                 'episodeCount' => Payload::positiveInt($data, 'number_of_episodes'),
                 // External ids let the TVmaze air schedule (TvmazeSchedule) map
                 // this show to TVmaze without a name search.
-                'imdbId' => Payload::string(Payload::map(data_get($data, 'external_ids')), 'imdb_id'),
-                'tvdbId' => Payload::positiveInt(Payload::map(data_get($data, 'external_ids')), 'tvdb_id'),
+                'imdbId' => $externalIds['imdb'],
+                'tvdbId' => $externalIds['tvdb'],
                 'logoPath' => $this->parts->bestLogo($data),
                 'originalTitle' => $this->parts->differingOriginal($data, 'original_name', 'name'),
                 // origin_country arrives as bare ISO codes, spoken_languages as
@@ -239,7 +242,7 @@ final readonly class TmdbTitles
             localizedTitles: $localized,
             // Wikidata is asked about the title by this item without first
             // having to find it (see TitleItems).
-            wikidataId: Payload::string(Payload::map(data_get($data, 'external_ids')), 'wikidata_id'),
+            wikidataId: $externalIds['wikidata'],
             adult: $this->payload->adult($data),
             // The most recent and the upcoming airing, mapped as plain
             // episode summaries so the show page renders them like a
@@ -247,6 +250,24 @@ final readonly class TmdbTitles
             lastEpisodeToAir: $this->airingEpisode($data, 'last_episode_to_air', $ref),
             nextEpisodeToAir: $this->airingEpisode($data, 'next_episode_to_air', $ref),
         );
+    }
+
+    /**
+     * The ids the other catalogues give a film, a show or an episode, as TMDB
+     * keeps them under `external_ids` (appended to the details request).
+     *
+     * @param  array<array-key, mixed>  $data
+     * @return array{imdb: string|null, tvdb: int|null, wikidata: string|null}
+     */
+    public function externalIds(array $data): array
+    {
+        $ids = Payload::map(data_get($data, 'external_ids'));
+
+        return [
+            'imdb' => Payload::string($ids, 'imdb_id'),
+            'tvdb' => Payload::positiveInt($ids, 'tvdb_id'),
+            'wikidata' => Payload::string($ids, 'wikidata_id'),
+        ];
     }
 
     public function lastSeasonOfEndedShow(int $seasonNumber, mixed $seasonCount, ?TitleStatus $status): bool

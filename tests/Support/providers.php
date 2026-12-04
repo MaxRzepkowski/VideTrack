@@ -3,6 +3,7 @@
 use App\Catalog\Providers\Concerns\ThrottlesRequests;
 use App\Catalog\Providers\Tmdb\TmdbProvider;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
@@ -183,5 +184,31 @@ function fakeDiscover(int $totalPages): Closure
                 'poster_path' => '/p.jpg',
             ]],
         ]);
+    };
+}
+
+/**
+ * Flips a faked provider from healthy to dead mid-test. Http::fake() merges
+ * its stubs instead of replacing them, so a second call could never take the
+ * provider down — the switch has to live in the stub itself.
+ */
+function providerOutage(callable $healthy, int $status = 500): Closure
+{
+    $down = false;
+
+    Http::fake(function ($request) use (&$down, $healthy, $status) {
+        if ($down) {
+            return Http::response([], $status);
+        }
+
+        return $healthy($request);
+    });
+
+    return function () use (&$down): void {
+        $down = true;
+
+        // The provider caches its own responses; a cached page would never
+        // reach the failing transport.
+        Cache::flush();
     };
 }

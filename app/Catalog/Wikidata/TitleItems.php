@@ -7,6 +7,7 @@ use App\Catalog\ExternalRefLookup;
 use App\Catalog\ItemMetadata;
 use App\Catalog\MediaKind;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\TitleIds;
 use App\Models\MediaItem;
 use App\Support\ExternalServiceException;
 
@@ -25,6 +26,7 @@ final readonly class TitleItems
         private WikidataClient $wikidata,
         private MediaTypeRegistry $types,
         private ExternalRefLookup $externalRefs,
+        private TitleIds $titleIds,
     ) {}
 
     /**
@@ -38,9 +40,15 @@ final readonly class TitleItems
 
         foreach ($this->types->all() as $code => $type) {
             $kind = MediaKind::tryFrom($code);
-            $catalogues = [$type->provider, ...array_map(fn (ExternalIdSource $source): string => $source->value, $this->externalRefs->sourcesFor($code))];
+            $own = $type->ownCatalogue();
 
-            if ($type->isRoot() && $kind !== null && array_filter($catalogues, fn (string $catalogue): bool => CatalogueId::finding($kind, $catalogue) !== null) !== []) {
+            if ($own === null || $kind === null) {
+                continue;
+            }
+
+            $catalogues = [$own, ...array_map(fn (ExternalIdSource $source): string => $source->value, $this->externalRefs->sourcesFor($code))];
+
+            if (array_filter($catalogues, fn (string $catalogue): bool => CatalogueId::finding($kind, $catalogue) !== null) !== []) {
                 $findable[] = $code;
             }
         }
@@ -83,13 +91,7 @@ final readonly class TitleItems
                 continue;
             }
 
-            $ids = [$this->types->get($title->type)->provider => $title->provider_ref];
-
-            if ($metadata->goodreadsId() !== null) {
-                $ids[ExternalIdSource::Goodreads->value] = $metadata->goodreadsId();
-            }
-
-            foreach ($ids as $catalogue => $id) {
+            foreach ($this->titleIds->of($title->type, $title->provider_ref, $metadata) as $catalogue => $id) {
                 $finding = CatalogueId::finding($kind, $catalogue);
 
                 if ($finding !== null && ctype_digit($id)) {
