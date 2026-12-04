@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import CounterProgress from '@/components/dashboard/CounterProgress.vue';
 import CardBusyOverlay from '@/components/media/CardBusyOverlay.vue';
 import CardCaption from '@/components/media/CardCaption.vue';
 import MediaActionBar from '@/components/media/MediaActionBar.vue';
 import MediaStateMarkers from '@/components/media/MediaStateMarkers.vue';
-import ProgressCaption from '@/components/media/ProgressCaption.vue';
 import UserRatingBadge from '@/components/media/UserRatingBadge.vue';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
@@ -68,10 +68,7 @@ const progress = computed(() => counterView(props.entry.media, amount.value));
             <CardCaption :title="entry.media.title" :subtitle="String(entry.media.year ?? trans('common.n_a'))" :href="href" />
         </div>
         <div class="mt-auto pt-5">
-            <div v-if="progress.percent !== null" class="bg-line h-1.5 w-full overflow-hidden rounded-full">
-                <div class="bg-brand h-full rounded-full transition-[width] duration-300" :style="{ width: `${progress.percent}%` }"></div>
-            </div>
-            <ProgressCaption :text="progress.caption" :mobile-text="progress.mobileCaption" :remaining="progress.remaining" />
+            <CounterProgress :view="progress" />
         </div>
     </div>
 </template>

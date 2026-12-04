@@ -1,9 +1,7 @@
-import { settledState, shownState, stateKey } from '@/stores/library';
+import { useFinishedOnVisit } from '@/composables/useFinishedOnVisit';
+import { settledState, stateKey } from '@/stores/library';
 import type { EpisodeSegment, MediaSummary, UpNextEntry } from '@/types/media';
-import { computed, onScopeDispose, ref, watch, watchEffect, type ComputedRef } from 'vue';
-
-/** How long a rated card stays up as confirmation before it retires. */
-const RETIRE_DELAY = 1200;
+import type { ComputedRef } from 'vue';
 
 /** A show that ran out of episodes on this page — the card offered in place of its last entry. */
 export type CompletedShow = {
@@ -62,102 +60,39 @@ const settle = (segments: EpisodeSegment[], position: number, state: EpisodeSegm
 };
 
 /**
- * Settling a finale drops the show from Up Next, which is the right thing for
- * a "what to watch next" list but leaves the user with nothing to click at the
- * one moment they are most likely to want to rate what they just finished.
- * This puts a completion card in its place for the rest of the visit.
- *
- * Nothing is persisted: a reload or any navigation rebuilds the section from
- * the server and the card is gone. Which shows qualify is the backend's call
- * (`closes`) — running out mid-season is not a finish and stays silent, and a
- * show already rated gets no card, since the card has nothing to offer it.
+ * Settling a finale drops the show from Up Next; this keeps a completion card
+ * in its place for the rest of the visit ({@see useFinishedOnVisit}). Which
+ * shows qualify is the backend's call (`closes`): running out mid-season is
+ * not a finish and stays silent.
  */
 export function useCompletedShows(source: () => UpNextEntry[], enabled: () => boolean): ComputedRef<CompletedShow[]> {
-    const completed = ref(new Map<string, CompletedShow>());
+    return useFinishedOnVisit(
+        source,
+        {
+            title: (entry) => entry.show,
+            finished: (entry) => entry.closes !== null,
+            card: (entry) => {
+                // Everything aired is settled now — but settling the last gap by
+                // skipping it is not watching it, so the card reads the episode's
+                // own state rather than assuming a play. The settled one: the
+                // write that played the finale still holds its card under the
+                // loader, picturing the episode as it was before.
+                const watched = settledState(stateKey(entry.episode)).watched;
 
-    // Ratings seen while the entry was still served. Once the finale is
-    // settled the show leaves the payload with its state, so "was this
-    // already rated" can only be answered from the last sighting — including
-    // the very first one, before any watching happens on this page.
-    let seenRatings = new Map<string, number | null>();
-
-    const remember = (entries: UpNextEntry[]): void => {
-        seenRatings = new Map(
-            entries.filter((entry) => entry.closes !== null).map((entry) => [stateKey(entry.show), shownState(stateKey(entry.show)).rating]),
-        );
-    };
-
-    let previous: UpNextEntry[] = source();
-
-    remember(previous);
-
-    // Keys already counting down, so the timer is armed once per card.
-    const retiring = new Set<string>();
-    const timers: ReturnType<typeof setTimeout>[] = [];
-
-    const sync = (entries: UpNextEntry[]): void => {
-        if (entries === previous) {
-            return;
-        }
-
-        const live = new Set(entries.map((entry) => stateKey(entry.show)));
-
-        previous.forEach((entry) => {
-            const key = stateKey(entry.show);
-
-            if (live.has(key) || completed.value.has(key) || entry.closes === null || seenRatings.get(key) != null) {
-                return;
-            }
-
-            // Everything aired is settled now — but settling the last gap by
-            // skipping it is not watching it, so the card reads the episode's
-            // own state rather than assuming a play. The settled one: the
-            // write that played the finale still holds its card under the
-            // loader, picturing the episode as it was before.
-            const watched = settledState(stateKey(entry.episode)).watched;
-
-            completed.value.set(key, {
-                show: entry.show,
-                watchedEpisodes: entry.watchedEpisodes + (watched ? 1 : 0),
-                airedEpisodes: entry.airedEpisodes,
-                skippedEpisodes: entry.skippedEpisodes + (watched ? 0 : 1),
-                // The last episode's runtime lands on the total the same way
-                // the next server render would add it. Where the provider left
-                // it blank, what the server charged for the episodes still
-                // waiting is exactly the price it would charge for this one.
-                watchedMinutes: entry.watchedMinutes + (watched ? episodeMinutes(entry) : 0),
-                segments: settle(entry.segments, entry.position, watched ? 'watched' : 'skipped'),
-            });
-        });
-
-        // A show the server serves again (a new episode aired, or the user
-        // undid the play) drops its card instead of sitting beside itself.
-        live.forEach((key) => completed.value.delete(key));
-
-        remember(entries);
-
-        previous = entries;
-    };
-
-    // Rating the show is what the card exists for, so it retires once given —
-    // but not on the same tick: the score stays up for a beat, otherwise the
-    // card vanishes mid-click and nothing confirms the rating landed.
-    watchEffect(() => {
-        completed.value.forEach((show, key) => {
-            if (retiring.has(key) || shownState(stateKey(show.show)).rating === null) {
-                return;
-            }
-
-            retiring.add(key);
-            timers.push(setTimeout(() => completed.value.delete(key), RETIRE_DELAY));
-        });
-    });
-
-    onScopeDispose(() => timers.forEach(clearTimeout));
-
-    // Synchronously, so the cards are in step the moment the entries change —
-    // the next read already sees the show that just ran out.
-    watch(source, sync, { flush: 'sync' });
-
-    return computed(() => (enabled() ? [...completed.value.values()].reverse() : []));
+                return {
+                    show: entry.show,
+                    watchedEpisodes: entry.watchedEpisodes + (watched ? 1 : 0),
+                    airedEpisodes: entry.airedEpisodes,
+                    skippedEpisodes: entry.skippedEpisodes + (watched ? 0 : 1),
+                    // The last episode's runtime lands on the total the same way
+                    // the next server render would add it. Where the provider left
+                    // it blank, what the server charged for the episodes still
+                    // waiting is exactly the price it would charge for this one.
+                    watchedMinutes: entry.watchedMinutes + (watched ? episodeMinutes(entry) : 0),
+                    segments: settle(entry.segments, entry.position, watched ? 'watched' : 'skipped'),
+                };
+            },
+        },
+        enabled,
+    );
 }
