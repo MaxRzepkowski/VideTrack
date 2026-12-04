@@ -76,9 +76,10 @@ and list management.
   catalogue: 120 titles a minute each, counted apart, so looking titles up and then adding them is not
   charged twice.
 - `lookup/ids` takes up to 25 ids, each with its `source` and the `type` it names (an IMDb id names a
-  film or a show alike), and answers each in the order given: `media` and `ids` (every id the title goes
-  by) when it was found, `unavailable` when its catalogue could not be asked. An id once looked up is
-  remembered, so asking again costs the catalogues nothing.
+  film or a show alike), and answers each in the order given: `media` and `ids` when it was found (every
+  id the title goes by, the one asked for too where its catalogue keeps none of that source),
+  `unavailable` when its catalogue could not be asked. An id once looked up is remembered, so asking
+  again costs the catalogues nothing.
 - A creator's titles (`GET people|companies|networks/{provider}/{ref}/credits`) come in the catalogue's
   order (for films and books, the most popular first), a page at a time: ask for the next `page` while
   `meta.hasMore` is true. A person's pages hold 100 titles; filter them by `type` and `department`, and
