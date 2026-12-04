@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'suggerimenti, recuperare, mancanti, consigli, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'cerca, ricerca, trova, search, find',
     'keywords_notifications' => 'notifiche, posta, notifications, inbox',
-    'keywords_settings_about' => 'informazioni, versione, licenza, about, version, license',
+    'keywords_settings_about' => 'informazioni, versione, aggiornamento, licenza, codice sorgente, about, version, update, license, source code',
     'keywords_profile' => 'profilo, io, account, profile, me',
     'keywords_history' => 'cronologia, visti, storico, history, watched',
     'keywords_ratings' => 'voti, votati, stelle, valutazioni, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => 'account collegati, sso, oidc, google, github, gitlab, accesso, login, impostazioni, connected accounts, settings',
     'keywords_settings_preferences' => 'preferenze, impostazioni, preferences, settings',
     'keywords_settings_tracking' => 'monitoraggio, impostazioni, tracking, settings',
-    'keywords_settings_integrations' => 'integrazioni, plex, jellyfin, emby, webhook, impostazioni, integrations, settings',
+    'keywords_settings_integrations' => 'integrazioni, plex, jellyfin, emby, webhook, account, impostazioni, integrations, accounts, settings',
     'keywords_settings_import' => 'importa, importazione, trakt, impostazioni, import, settings',
     'keywords_settings_calendar' => 'calendario, abbonamento, iscrizione, ical, rss, feed, impostazioni, calendar, subscription, settings',
     'keywords_settings_export' => 'esporta, esportazione, backup, impostazioni, export, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'webhook, webhooks, n8n, home assistant, automazione, impostazioni, automation, settings',
     'keywords_trending' => 'di tendenza, tendenze, popolari, trending, popular, hot',
     'keywords_backlog' => 'backlog, watchlist, dopo, da guardare, da vedere, later, to watch',
+    'keywords_settings_instance' => 'istanza, server, attività, coda, manutenzione, stato, salute, impostazioni, instance, tasks, queue, maintenance, health, settings',
 ];

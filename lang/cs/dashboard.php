@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => 'Tvoje rozehrané hry',
     'your_stats' => 'Tvoje statistiky',
     'your_viewing_gaming_and_reading_activity' => 'Tvoje sledování, hraní a čtení v kostce.',
+    'count_issues_need_your_attention' => ':count věc vyžaduje tvou pozornost.|:count věci vyžadují tvou pozornost.|:count věcí vyžaduje tvou pozornost.',
+    'see_what_needs_attention' => 'Zobrazit podrobnosti',
 ];

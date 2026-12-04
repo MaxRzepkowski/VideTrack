@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'návrhy, doporučení, dohnat, chybějící, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'hledat, vyhledávání, najít, search, find',
     'keywords_notifications' => 'oznámení, upozornění, notifications, inbox',
-    'keywords_settings_about' => 'o aplikaci, verze, licence, about, version, license',
+    'keywords_settings_about' => 'o aplikaci, verze, aktualizace, licence, zdrojový kód, about, version, update, license, source code',
     'keywords_profile' => 'profil, já, účet, profile, me, account',
     'keywords_history' => 'historie, zhlédnuté, history, watched',
     'keywords_ratings' => 'hodnocení, ohodnocené, hvězdičky, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => 'propojené účty, sso, oidc, google, github, gitlab, přihlášení, nastavení, connected accounts, login, settings',
     'keywords_settings_preferences' => 'předvolby, nastavení, preferences, settings',
     'keywords_settings_tracking' => 'sledování, nastavení, tracking, settings',
-    'keywords_settings_integrations' => 'integrace, nastavení, plex, jellyfin, emby, webhook, integrations, settings',
+    'keywords_settings_integrations' => 'integrace, nastavení, plex, jellyfin, emby, webhook, účty, integrations, accounts, settings',
     'keywords_settings_import' => 'import, trakt, nastavení, settings',
     'keywords_settings_calendar' => 'kalendář, odběr, ical, rss, kanál, nastavení, calendar, subscription, feed, settings',
     'keywords_settings_export' => 'export, záloha, nastavení, backup, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'webhook, webhooky, n8n, home assistant, automatizace, nastavení, webhooks, automation, settings',
     'keywords_trending' => 'v kurzu, populární, trendy, trending, popular, hot',
     'keywords_backlog' => 'backlog, na později, ke zhlédnutí, watchlist, later, to watch',
+    'keywords_settings_instance' => 'instance, server, úlohy, fronta, údržba, stav, zdraví, nastavení, tasks, queue, maintenance, health, settings',
 ];

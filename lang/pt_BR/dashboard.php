@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => 'Seus jogos em andamento',
     'your_stats' => 'Suas estatísticas',
     'your_viewing_gaming_and_reading_activity' => 'O que você assiste, joga e lê, num relance.',
+    'count_issues_need_your_attention' => ':count problema precisa da sua atenção.|:count problemas precisam da sua atenção.',
+    'see_what_needs_attention' => 'Mostrar detalhes',
 ];

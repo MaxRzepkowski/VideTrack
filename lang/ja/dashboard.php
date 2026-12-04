@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => 'プレイ中のゲーム',
     'your_stats' => '統計',
     'your_viewing_gaming_and_reading_activity' => '視聴、プレイ、読書の記録をひと目で。',
+    'count_issues_need_your_attention' => '対応が必要な項目が:count件あります。',
+    'see_what_needs_attention' => '詳細を表示',
 ];

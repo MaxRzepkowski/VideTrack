@@ -19,4 +19,6 @@ return [
     'your_games_in_progress' => '플레이 중인 게임',
     'your_stats' => '내 통계',
     'your_viewing_gaming_and_reading_activity' => '감상, 게임, 독서 활동을 한눈에 보세요.',
+    'count_issues_need_your_attention' => '확인이 필요한 문제가 :count개 있어요.',
+    'see_what_needs_attention' => '자세히 보기',
 ];

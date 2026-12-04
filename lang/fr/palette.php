@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'suggestions, rattraper, manquants, recommandations, catch up, missing, recommendations',
     'keywords_search' => 'rechercher, recherche, trouver, search, find',
     'keywords_notifications' => 'notifications, boîte de réception, alertes, inbox',
-    'keywords_settings_about' => 'à propos, version, licence, about, license',
+    'keywords_settings_about' => 'à propos, version, mise à jour, licence, code source, about, update, license, source code',
     'keywords_profile' => 'profil, moi, compte, profile, me, account',
     'keywords_history' => 'historique, vus, visionnages, history, watched',
     'keywords_ratings' => 'notes, notés, étoiles, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => 'comptes connectés, sso, oidc, google, github, gitlab, connexion, paramètres, connected accounts, login, settings',
     'keywords_settings_preferences' => 'préférences, paramètres, réglages, preferences, settings',
     'keywords_settings_tracking' => 'suivi des sorties, suivi, paramètres, réglages, tracking, settings',
-    'keywords_settings_integrations' => 'intégrations, plex, jellyfin, emby, webhook, paramètres, réglages, integrations, settings',
+    'keywords_settings_integrations' => 'intégrations, plex, jellyfin, emby, webhook, comptes, paramètres, réglages, integrations, accounts, settings',
     'keywords_settings_import' => 'import, importer, trakt, paramètres, réglages, settings',
     'keywords_settings_calendar' => 'calendrier, abonnement, ical, rss, flux, paramètres, réglages, calendar, subscription, feed, settings',
     'keywords_settings_export' => 'export, exporter, sauvegarde, paramètres, réglages, backup, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'webhook, webhooks, n8n, home assistant, automatisation, paramètres, réglages, automation, settings',
     'keywords_trending' => 'tendances, populaires, du moment, trending, popular, hot',
     'keywords_backlog' => 'backlog, watchlist, plus tard, à voir, later, to watch',
+    'keywords_settings_instance' => 'instance, serveur, tâches, file d’attente, maintenance, santé, paramètres, réglages, server, tasks, queue, health, settings',
 ];

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'skip_to_content' => 'Přeskočit na obsah',
     'account' => 'Účet',
     'adaptation_data_based_on_comes_from' => 'Údaje o adaptacích („podle předlohy“) pocházejí z Wikidat (:license).',
     'all_metadata_and_images_are_provided' => 'Všechna metadata a obrázky poskytuje The Movie Database (TMDB).',

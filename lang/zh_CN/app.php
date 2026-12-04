@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'skip_to_content' => '跳到主要内容',
     'account' => '账号',
     'adaptation_data_based_on_comes_from' => '改编信息（“改编自”）来自 Wikidata（:license）。',
     'all_metadata_and_images_are_provided' => '所有元数据和图片均由 The Movie Database（TMDB）提供。',

@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'пропозиції, надолужити, бракує, рекомендації, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'пошук, шукати, знайти, search, find',
     'keywords_notifications' => 'сповіщення, вхідні, notifications, inbox',
-    'keywords_settings_about' => 'про застосунок, версія, ліцензія, about, version, license',
+    'keywords_settings_about' => 'про застосунок, версія, оновлення, ліцензія, вихідний код, about, version, update, license, source code',
     'keywords_profile' => 'профіль, я, акаунт, profile, me, account',
     'keywords_history' => 'історія, переглянуто, history, watched',
     'keywords_ratings' => 'оцінки, оцінено, зірки, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => 'під’єднані акаунти, вхід, sso, oidc, google, github, gitlab, налаштування, connected accounts, login, settings',
     'keywords_settings_preferences' => 'параметри, налаштування, preferences, settings',
     'keywords_settings_tracking' => 'відстеження, налаштування, tracking, settings',
-    'keywords_settings_integrations' => 'інтеграції, налаштування, вебхук, plex, jellyfin, emby, webhook, integrations, settings',
+    'keywords_settings_integrations' => 'інтеграції, налаштування, вебхук, акаунти, plex, jellyfin, emby, webhook, accounts, integrations, settings',
     'keywords_settings_import' => 'імпорт, налаштування, import, trakt, settings',
     'keywords_settings_calendar' => 'календар, підписка, стрічка, ical, rss, налаштування, calendar, subscription, feed, settings',
     'keywords_settings_export' => 'експорт, резервна копія, налаштування, export, backup, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'вебхук, вебхуки, автоматизація, налаштування, webhook, webhooks, n8n, home assistant, automation, settings',
     'keywords_trending' => 'у тренді, тренди, популярне, trending, popular, hot',
     'keywords_backlog' => 'відкладене, на потім, подивитися, беклог, backlog, watchlist, later, to watch',
+    'keywords_settings_instance' => 'екземпляр, сервер, завдання, черга, обслуговування, стан, налаштування, instance, server, tasks, queue, maintenance, health, settings',
 ];

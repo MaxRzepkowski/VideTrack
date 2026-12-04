@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => '推荐, 补看, 补番, 缺少, suggestions, catch up, missing, recommendations',
     'keywords_search' => '搜索, 查找, search, find',
     'keywords_notifications' => '通知, 消息, 收件箱, notifications, inbox',
-    'keywords_settings_about' => '关于, 版本, 许可证, about, version, license',
+    'keywords_settings_about' => '关于, 版本, 更新, 许可证, 源代码, about, version, update, license, source code',
     'keywords_profile' => '个人主页, 我, 账号, profile, me, account',
     'keywords_history' => '历史记录, 看过, 观看记录, history, watched',
     'keywords_ratings' => '评分, 已评分, 星级, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => '已关联账号, 单点登录, 登录, 设置, connected accounts, sso, oidc, google, github, gitlab, login, settings',
     'keywords_settings_preferences' => '偏好设置, 设置, preferences, settings',
     'keywords_settings_tracking' => '追踪, 设置, tracking, settings',
-    'keywords_settings_integrations' => '集成, 设置, plex, jellyfin, emby, webhook, integrations, settings',
+    'keywords_settings_integrations' => '集成, 设置, 账号, plex, jellyfin, emby, webhook, integrations, accounts, settings',
     'keywords_settings_import' => '导入, 设置, import, trakt, settings',
     'keywords_settings_calendar' => '日历, 订阅, 订阅源, ical, rss, feed, calendar, subscription, settings',
     'keywords_settings_export' => '导出, 备份, 设置, export, backup, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => '自动化, 设置, webhook, webhooks, n8n, home assistant, automation, settings',
     'keywords_trending' => '热门, 受欢迎, 趋势, trending, popular, hot',
     'keywords_backlog' => '待看清单, 待看, 稍后, 想看, backlog, watchlist, later, to watch',
+    'keywords_settings_instance' => '实例, 服务器, 任务, 队列, 维护, 健康, 状态, 设置, instance, server, tasks, queue, maintenance, health, settings',
 ];

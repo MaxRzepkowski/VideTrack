@@ -19,7 +19,7 @@ return [
     'keywords_suggestions' => 'sugerencias, ponerse al día, faltan, recomendaciones, suggestions, catch up, missing, recommendations',
     'keywords_search' => 'buscar, encontrar, search, find',
     'keywords_notifications' => 'notificaciones, avisos, bandeja, notifications, inbox',
-    'keywords_settings_about' => 'acerca de, versión, licencia, about, version, license',
+    'keywords_settings_about' => 'acerca de, versión, actualización, licencia, código fuente, about, version, update, license, source code',
     'keywords_profile' => 'perfil, yo, cuenta, profile, me, account',
     'keywords_history' => 'historial, visto, vistos, history, watched',
     'keywords_ratings' => 'puntuaciones, puntuados, estrellas, valoraciones, ratings, rated, stars',
@@ -32,7 +32,7 @@ return [
     'keywords_settings_identities' => 'cuentas conectadas, inicio de sesión, sso, oidc, google, github, gitlab, login, ajustes, connected accounts, settings',
     'keywords_settings_preferences' => 'preferencias, ajustes, preferences, settings',
     'keywords_settings_tracking' => 'seguimiento, ajustes, tracking, settings',
-    'keywords_settings_integrations' => 'integraciones, plex, jellyfin, emby, webhook, ajustes, integrations, settings',
+    'keywords_settings_integrations' => 'integraciones, plex, jellyfin, emby, webhook, cuentas, ajustes, integrations, accounts, settings',
     'keywords_settings_import' => 'importar, importación, trakt, ajustes, import, settings',
     'keywords_settings_calendar' => 'calendario, suscripción, ical, rss, feed, ajustes, calendar, subscription, settings',
     'keywords_settings_export' => 'exportar, exportación, copia de seguridad, ajustes, export, backup, settings',
@@ -44,4 +44,5 @@ return [
     'keywords_settings_webhooks' => 'webhook, webhooks, n8n, home assistant, automatización, ajustes, automation, settings',
     'keywords_trending' => 'tendencias, popular, populares, trending, hot',
     'keywords_backlog' => 'pendientes, para más tarde, por ver, backlog, watchlist, later, to watch',
+    'keywords_settings_instance' => 'instancia, servidor, tareas, cola, mantenimiento, estado, salud, ajustes, instance, server, tasks, queue, maintenance, health, settings',
 ];

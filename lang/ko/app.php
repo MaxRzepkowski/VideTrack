@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'skip_to_content' => '본문으로 건너뛰기',
     'account' => '계정',
     'adaptation_data_based_on_comes_from' => '각색 정보(“원작”)는 Wikidata에서 가져와요(:license).',
     'all_metadata_and_images_are_provided' => '모든 메타데이터와 이미지는 The Movie Database(TMDB)에서 제공해요.',

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'skip_to_content' => 'Перейти до вмісту',
     'account' => 'Акаунт',
     'adaptation_data_based_on_comes_from' => 'Дані про адаптації («за мотивами») надходять із Wikidata (:license).',
     'all_metadata_and_images_are_provided' => 'Усі метадані й зображення надає The Movie Database (TMDB).',
