@@ -4,6 +4,7 @@ use App\Accounts\TokenAbility;
 use App\Catalog\MediaRef;
 use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\CountdownController;
+use App\Http\Controllers\Api\V1\CreatorCreditsController;
 use App\Http\Controllers\Api\V1\CreatorFollowController;
 use App\Http\Controllers\Api\V1\CreatorListsController;
 use App\Http\Controllers\Api\V1\DiscoverController;
@@ -91,6 +92,15 @@ Route::middleware('abilities:'.TokenAbility::Read->value)->group(function () {
             ->defaults('kind', 'company')->name('companies.lists.show');
         Route::get('networks/{provider}/{ref}/lists', [CreatorListsController::class, 'show'])
             ->defaults('kind', 'network')->name('networks.lists.show');
+
+        Route::middleware('throttle:providers')->group(function () {
+            Route::get('people/{provider}/{ref}/credits', CreatorCreditsController::class)
+                ->defaults('kind', 'person')->name('people.credits.index');
+            Route::get('companies/{provider}/{ref}/credits', CreatorCreditsController::class)
+                ->defaults('kind', 'company')->name('companies.credits.index');
+            Route::get('networks/{provider}/{ref}/credits', CreatorCreditsController::class)
+                ->defaults('kind', 'network')->name('networks.credits.index');
+        });
     });
 });
 

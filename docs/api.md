@@ -36,9 +36,10 @@ watched episodes of, and `by=title` lists each title once, a show for all its ep
 episode of every show you watch (`up-next`), your lists, the release calendar (from a day, to a day or
 for a number of `days`), every premiere you count down to, years ahead (`countdowns`), your statistics for a year, a range of
 days or the whole history (`statistics`, each section of the statistics page on its own), what is
-trending, popular and coming up in a type (`discover`), suggestions and notifications. Search and
-the popular and coming-up lists of `discover` keep to your adult content setting (Settings →
-Preferences), as the pages do; `lookup` names titles you already know, so it finds them whatever
+trending, popular and coming up in a type (`discover`), suggestions and notifications, and the titles of a
+person, a company or a network, each once with your state and what they did on it (`credits`). Search, a
+creator's titles and the popular and coming-up lists of `discover` keep to your adult content setting
+(Settings → Preferences), as the pages do; `lookup` names titles you already know, so it finds them whatever
 that setting, as an import does.
 
 With `write`: plays, ratings, status, progress, favorites, list membership (all of a title's lists
@@ -70,6 +71,12 @@ and list management.
   (`POST lists/{list}/items`) are also charged per title, since each title may be fetched from its
   catalogue: 120 titles a minute each, counted apart, so looking titles up and then adding them is not
   charged twice.
+- A creator's titles (`GET people|companies|networks/{provider}/{ref}/credits`) come in the catalogue's
+  order (for films and books, the most popular first), a page at a time: ask for the next `page` while
+  `meta.hasMore` is true. A person's pages hold 100 titles; filter them by `type` and `department`, and
+  `sort=release` lists them oldest first instead. A company's or a network's pages are the catalogue's
+  chunks, filtered by `type` and `role` one chunk at a time, so a filtered page may be empty while more
+  follow. A filter that does not belong to the creator gets a 422.
 - Adding titles to a list answers each title once, in the order first given, with its `outcome`: `added`,
   `present` (on the list already; it keeps its place), `not_found` (its catalogue does not know the
   ref) or `unavailable` (its catalogue could not be asked; when it was down or busy, asking again later
@@ -94,6 +101,7 @@ without `write` sees only the reading tools.
 | `search` | titles, people, companies or collections by name |
 | `check_titles` | up to 25 titles by name and year at once, each with your state |
 | `get_title`, `get_history` | one title in full; every time you watched it, on a show or season every episode too |
+| `get_credits` | the titles of a person, a company or a network, each with your state |
 | `get_library` | your history, ratings, favorites or titles in progress, a page at a time, also only what you rated at least so high |
 | `get_up_next`, `get_calendar` | the next episode of each show; releases day by day (a week by default) |
 | `get_countdowns` | every premiere you count down to, soonest first, years ahead |
@@ -114,7 +122,7 @@ without `write` sees only the reading tools.
 | `mark_notifications_read` | one notification, or all |
 
 A tool counts against the API's rate limit as the calls it makes (most make one; `update_list` makes
-two). `search`, `get_title` and `get_trending` also count against the 120 catalogue lookups a minute your
+two). `search`, `get_title`, `get_credits` and `get_trending` also count against the 120 catalogue lookups a minute your
 account has; `check_titles` and `add_to_list` each have 120 titles a minute of their own.
 
 Claude Code:

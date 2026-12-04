@@ -26,7 +26,7 @@ final readonly class TmdbCreators
      * twenty titles each, so a chunk is a hundred per endpoint. Not a cap: the
      * page keeps asking for chunks until the provider runs out.
      */
-    private const CATALOGUE_PAGES_PER_CHUNK = 5;
+    public const CATALOGUE_PAGES_PER_CHUNK = 5;
 
     /** A person's photos kept, best rated first: a gallery, not the whole archive. */
     public const PHOTOS_KEPT = 30;
