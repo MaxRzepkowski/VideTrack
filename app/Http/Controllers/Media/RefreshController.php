@@ -4,14 +4,13 @@ namespace App\Http\Controllers\Media;
 
 use App\Actions\Media\RefreshCollection;
 use App\Actions\Media\RefreshCreator;
+use App\Actions\Media\ResolveCollection;
 use App\Actions\Media\RetireGoneParts;
-use App\Catalog\Contracts\SupportsCollections;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorPages;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\Hierarchy;
 use App\Catalog\ProviderCacheContext;
-use App\Catalog\ProviderRegistry;
 use App\Catalog\TitleStore;
 use App\Catalog\Wikidata\TitleItems;
 use App\Http\Controllers\Controller;
@@ -67,14 +66,10 @@ class RefreshController extends Controller
         string $provider,
         string $ref,
         ProviderCacheContext $cache,
-        ProviderRegistry $providers,
+        ResolveCollection $collections,
         RefreshCollection $refresh,
     ): RedirectResponse {
-        $source = $providers->find($provider);
-
-        abort_unless($source instanceof SupportsCollections, 404);
-
-        $cache->fresh(fn () => $refresh->execute($provider, $source->collection($ref, App::getLocale()), App::getLocale()));
+        $cache->fresh(fn () => $refresh->execute($provider, $collections->execute($provider, $ref, App::getLocale()), App::getLocale()));
 
         return back();
     }

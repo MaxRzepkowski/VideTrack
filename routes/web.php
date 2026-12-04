@@ -1,5 +1,6 @@
 <?php
 
+use App\Catalog\Creators\CreatorRef;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CountdownController;
 use App\Http\Controllers\DashboardController;
@@ -76,7 +77,7 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
         Route::get('network/{provider}/{ref}/credits', CreatorCreditsController::class)
             ->defaults('kind', 'network')->whereAlphaNumeric('provider')->whereNumber('ref')->name('network.credits');
         Route::get('collection/{provider}/{ref}', CollectionController::class)
-            ->whereAlphaNumeric('provider')->where('ref', '[A-Za-z0-9:_-]+')->name('collections.show');
+            ->whereAlphaNumeric('provider')->where('ref', CreatorRef::COLLECTION_REF)->name('collections.show');
         Route::get('franchise/{provider}/{ref}', FranchiseController::class)
             ->whereAlphaNumeric('provider')->whereNumber('ref')->name('franchises.show');
         Route::get('platform/{provider}/{ref}', PlatformController::class)
@@ -87,7 +88,7 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
         // On-demand refresh from an entity page (cache bypassed, synchronous).
         Route::post('media/refresh', [RefreshController::class, 'media'])->name('media.refresh');
         Route::post('collection/{provider}/{ref}/refresh', [RefreshController::class, 'collection'])
-            ->whereAlphaNumeric('provider')->where('ref', '[A-Za-z0-9:_-]+')->name('collections.refresh');
+            ->whereAlphaNumeric('provider')->where('ref', CreatorRef::COLLECTION_REF)->name('collections.refresh');
         Route::post('person/{provider}/{ref}/refresh', [RefreshController::class, 'creator'])
             ->defaults('kind', 'person')->whereAlphaNumeric('provider')->whereNumber('ref')->name('person.refresh');
         Route::post('company/{provider}/{ref}/refresh', [RefreshController::class, 'creator'])

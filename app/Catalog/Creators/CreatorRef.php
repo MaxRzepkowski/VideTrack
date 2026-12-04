@@ -11,6 +11,9 @@ use App\Catalog\Data\MediaSummary;
  */
 final readonly class CreatorRef
 {
+    /** A collection's ref in an address: composite on some providers ("series:42"). */
+    public const COLLECTION_REF = '[A-Za-z0-9:_-]+';
+
     public function __construct(
         public CreatorKind $kind,
         public string $provider,
