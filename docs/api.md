@@ -54,6 +54,10 @@ and list management.
 - Answers are JSON in camelCase, always under `data` (a resource or a list of them), with `meta`
   where there is something to count or page. Request fields are snake_case.
 - A title carries what you have done with it as its `state`.
+- A title's cast and crew: `include=credits` on `GET media/{type}/{ref}` adds the head of it (the first
+  12 of the cast in billing order, and its direction and writing), `GET media/{type}/{ref}/credits` the whole
+  of it; while the catalogue is down (`meta.fromLibrary`), what your library keeps of it. Each person carries
+  the `provider` and `ref` their own titles are read at.
 - A title's details (`GET media/{type}/{ref}`) carry `ids`, the title in every catalogue known for it: its
   own catalogue's id (`tmdb`, `igdb`, `hardcover`…; a season or an episode is numbered inside its show and
   has none) and the others its catalogue gave (`imdb`, `tvdb`, `goodreads`, `isbn`, `wikidata`).
@@ -111,7 +115,8 @@ without `write` sees only the reading tools.
 | `search` | titles, people, companies or collections by name |
 | `check_titles` | up to 25 titles by name and year at once, each with your state |
 | `find_by_ids` | up to 25 titles by their ids in other catalogues (IMDb, TheTVDB, Wikidata…), each with your state and all its ids |
-| `get_title`, `get_history` | one title in full, with its ids in other catalogues; every time you watched it, on a show or season every episode too |
+| `get_title`, `get_history` | one title in full, with its ids in other catalogues and, on request, the head of its cast and crew; every time you watched it, on a show or season every episode too |
+| `get_cast` | the whole cast and crew of a title |
 | `get_credits` | the titles of a person, a company or a network, each with your state |
 | `get_collection` | the parts of a film saga or a game or book series, in order, each with your state |
 | `get_library` | your history, ratings, favorites or titles in progress, a page at a time, also only what you rated at least so high |
@@ -134,7 +139,7 @@ without `write` sees only the reading tools.
 | `mark_notifications_read` | one notification, or all |
 
 A tool counts against the API's rate limit as the calls it makes (most make one; `update_list` makes
-two). `search`, `get_title`, `get_credits`, `get_collection` and `get_trending` also count against the 120 catalogue lookups a minute your
+two). `search`, `get_title`, `get_cast`, `get_credits`, `get_collection` and `get_trending` also count against the 120 catalogue lookups a minute your
 account has; `check_titles`, `find_by_ids` and `add_to_list` each have 120 titles a minute of their own.
 
 Claude Code:

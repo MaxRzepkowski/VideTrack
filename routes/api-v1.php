@@ -87,6 +87,7 @@ Route::middleware('abilities:'.TokenAbility::Read->value)->group(function () {
 
     Route::where(['ref' => MediaRef::PATTERN])->group(function () {
         Route::get('media/{type}/{ref}', [MediaController::class, 'show'])->middleware('throttle:providers')->name('media.show');
+        Route::get('media/{type}/{ref}/credits', [MediaController::class, 'credits'])->middleware('throttle:providers')->name('media.credits.index');
         Route::get('media/{type}/{ref}/plays', [PlayController::class, 'index'])->name('media.plays.index');
         Route::get('media/{type}/{ref}/history', MediaHistoryController::class)->name('media.history.index');
         Route::get('media/{type}/{ref}/cycles', [WatchCycleController::class, 'index'])->name('media.cycles.index');

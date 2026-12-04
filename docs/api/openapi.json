@@ -3361,6 +3361,16 @@
                             "type": "string",
                             "maxLength": 100
                         }
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "credits"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -3374,6 +3384,98 @@
                                         "data": {
                                             "type": "array",
                                             "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "fromLibrary": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "fromLibrary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/media/{type}/{ref}/credits": {
+            "get": {
+                "operationId": "v1.media.credits.index",
+                "summary": "The whole cast and crew of a position, as its catalogue credits them",
+                "tags": [
+                    "Media"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TitleCreditsResource"
                                         },
                                         "meta": {
                                             "type": "object",
@@ -7163,6 +7265,96 @@
                     "total"
                 ],
                 "title": "SuggestionShelfResource"
+            },
+            "TitleCreditsResource": {
+                "type": "object",
+                "properties": {
+                    "cast": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "provider": {
+                                    "type": "string"
+                                },
+                                "ref": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "department": {
+                                    "$ref": "#/components/schemas/Department"
+                                },
+                                "role": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "episodeCount": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "provider",
+                                "ref",
+                                "name",
+                                "department",
+                                "role",
+                                "episodeCount"
+                            ]
+                        }
+                    },
+                    "crew": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "provider": {
+                                    "type": "string"
+                                },
+                                "ref": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "department": {
+                                    "$ref": "#/components/schemas/Department"
+                                },
+                                "role": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "episodeCount": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "provider",
+                                "ref",
+                                "name",
+                                "department",
+                                "role",
+                                "episodeCount"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "cast",
+                    "crew"
+                ],
+                "title": "TitleCreditsResource"
             },
             "TitleLookupResource": {
                 "type": "object",

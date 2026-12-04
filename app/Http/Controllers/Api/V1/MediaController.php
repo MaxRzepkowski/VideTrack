@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Media\ResolveTitleDetails;
+use App\Catalog\Data\TitleCredits;
 use App\Catalog\ItemMetadata;
 use App\Catalog\TitleIds;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MediaRequest;
+use App\Http\Requests\Api\V1\ShowMediaRequest;
 use App\Http\Resources\Api\V1\MediaDetailsResource;
+use App\Http\Resources\Api\V1\TitleCreditsResource;
 use App\Library\LibraryStates;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -23,7 +26,7 @@ class MediaController extends Controller
 {
     public function show(
         #[CurrentUser] User $viewer,
-        MediaRequest $request,
+        ShowMediaRequest $request,
         ResolveTitleDetails $resolve,
         LibraryStates $states,
         TitleIds $ids,
@@ -36,7 +39,23 @@ class MediaController extends Controller
         $state = $states->resolve($viewer, [$details->summary])[$details->summary->key()];
 
         return response()->json([
-            'data' => (new MediaDetailsResource($details, $state, $ids->of($details->summary->type, $details->summary->ref, ItemMetadata::fromDetails($details))))->resolve($request),
+            'data' => (new MediaDetailsResource(
+                $details,
+                $state,
+                $ids->of($details->summary->type, $details->summary->ref, ItemMetadata::fromDetails($details)),
+                $request->includesCredits() ? TitleCredits::head($details->cast, $details->crew, TitleCredits::CAST_SHOWN) : null,
+            ))->resolve($request),
+            'meta' => ['fromLibrary' => $title->fromLibrary],
+        ]);
+    }
+
+    /** The whole cast and crew of a position, as its catalogue credits them. */
+    public function credits(#[CurrentUser] User $viewer, MediaRequest $request, ResolveTitleDetails $resolve): JsonResponse
+    {
+        $title = $resolve->execute($viewer, $request->mediaType(), $request->mediaRef(), App::getLocale());
+
+        return response()->json([
+            'data' => (new TitleCreditsResource(TitleCredits::all($title->details)))->resolve($request),
             'meta' => ['fromLibrary' => $title->fromLibrary],
         ]);
     }
