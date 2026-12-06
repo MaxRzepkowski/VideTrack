@@ -222,10 +222,11 @@ final class Payload
         }
 
         $value = trim($value);
+        $day = BareDay::parts($value);
 
         // A calendar day with no hour names no moment of it.
-        if (preg_match('#^(\d{4})[-/](\d{2})[-/](\d{2})$#', $value, $parts) === 1) {
-            return self::validDay((int) $parts[1], (int) $parts[2], (int) $parts[3]);
+        if ($day !== null) {
+            return self::validDay(...$day);
         }
 
         try {

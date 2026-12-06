@@ -53,10 +53,10 @@ final class HardcoverLibraryRows
         $started = Payload::instant($latest['started_at'] ?? null) ?? Payload::instant($book['first_started_reading_date'] ?? null);
         $progress = Payload::positiveInt($latest, 'progress_pages');
 
-        $plays = array_map(fn (CarbonImmutable $at): ImportPlay => new ImportPlay($at), $finished);
+        $plays = array_map(ImportPlay::onDay(...), $finished);
 
         if ($plays === [] && $status === HardcoverReadingStatus::Read) {
-            $plays = [new ImportPlay($lastRead)];
+            $plays = [ImportPlay::onDay($lastRead)];
         }
 
         $rating = RatingScale::stars(Payload::float($book, 'rating'));

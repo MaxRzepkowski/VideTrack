@@ -106,6 +106,7 @@ final readonly class BackupEntries
                 $play->amount === null ? null : (int) $play->amount,
                 $play->cycleNumber(),
                 MutationSource::tryFromValue($play->source),
+                $play->date_precision,
             );
         }
     }

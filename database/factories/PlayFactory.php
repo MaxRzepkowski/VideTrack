@@ -3,9 +3,11 @@
 namespace Database\Factories;
 
 use App\Enums\PlayOutcome;
+use App\Library\PlayDatePrecision;
 use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -29,5 +31,11 @@ class PlayFactory extends Factory
     public function dropped(): static
     {
         return $this->state(['outcome' => PlayOutcome::Dropped]);
+    }
+
+    /** A viewing its history dated by day alone, on that day's stamp. */
+    public function onDay(string $day): static
+    {
+        return $this->state(['watched_at' => PlayDatePrecision::Day->stamp(CarbonImmutable::parse($day)), 'date_precision' => PlayDatePrecision::Day]);
     }
 }

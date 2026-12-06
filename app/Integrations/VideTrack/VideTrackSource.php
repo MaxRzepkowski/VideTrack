@@ -250,7 +250,7 @@ final class VideTrackSource implements ReadsFile
 
     private function play(BackupPlay $play): MediaRow
     {
-        return new MediaRow($play->position->subject(), plays: [new ImportPlay($play->watchedAt, $play->outcome, $play->amount, $play->cycle, source: $play->source, record: RecordKind::Backup)]);
+        return new MediaRow($play->position->subject(), plays: [new ImportPlay($play->watchedAt, $play->outcome, $play->amount, $play->cycle, source: $play->source, record: RecordKind::Backup, precision: $play->precision)]);
     }
 
     private function rating(BackupRating $rating): MediaRow

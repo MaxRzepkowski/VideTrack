@@ -109,7 +109,7 @@ final class LetterboxdZipSource implements ExplainsSetup, ReadsFile
             foreach ($this->diary($archive)->entries() as $row) {
                 yield $row instanceof SkipRow ? $row : $this->film($row, fn (MediaSubject $subject): MediaRow => new MediaRow(
                     $subject,
-                    plays: [new ImportPlay(Payload::instant($row['Watched Date']) ?? Payload::instant($row['Date']))],
+                    plays: [ImportPlay::onDay(Payload::instant($row['Watched Date']) ?? Payload::instant($row['Date']))],
                 ));
             }
 

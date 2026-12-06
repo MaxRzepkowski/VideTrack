@@ -157,7 +157,8 @@ final readonly class SimklRows
     /**
      * The watched episodes as [season, number, viewing]. An episode Simkl kept
      * no date for takes the show's last watch, which moves with every later
-     * episode — so it is told apart by its cycle, not by that date. An anime entry is
+     * episode — so it stands for any viewing of that episode the library
+     * holds, whichever cycle, and never by that date. An anime entry is
      * one AniDB season with episodes numbered from 1; Simkl's own TVDB
      * placement wins, the map's season and offset stand in for it.
      *

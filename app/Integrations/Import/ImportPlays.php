@@ -38,7 +38,7 @@ final readonly class ImportPlays
     public function write(ImportRun $run, MediaItem $item, string $label, array $plays): void
     {
         foreach ($plays as $play) {
-            $held = $this->dedup->heldOutcome($run->user, $item, $play->at, $play->dating, $play->outcome, $play->record);
+            $held = $this->dedup->heldOutcome($run->user, $item, $play->at, $play->dating, $play->precision, $play->outcome, $play->record);
 
             if ($held !== null) {
                 $run->record(ImportedKind::Plays, $held);
@@ -129,7 +129,7 @@ final readonly class ImportPlays
             foreach ($recorded->counted as $stop) {
                 $play = new ImportPlay($stop->at, record: RecordKind::PlaybackLog);
 
-                $held = $this->dedup->heldOutcome($run->user, $stop->episode, $play->at, $play->dating, $play->outcome, $play->record);
+                $held = $this->dedup->heldOutcome($run->user, $stop->episode, $play->at, $play->dating, $play->precision, $play->outcome, $play->record);
 
                 $held === null
                     ? $this->writePlay($run, $stop->episode, $play)
@@ -142,7 +142,7 @@ final readonly class ImportPlays
 
     private function writePlay(ImportRun $run, MediaItem $item, ImportPlay $play): void
     {
-        $run->record(ImportedKind::Plays, $this->play->execute($run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle, $play->dating, $play->source));
+        $run->record(ImportedKind::Plays, $this->play->execute($run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle, $play->dating, $play->source, $play->precision));
     }
 
     private function countedItself(RecordedPlayback $recorded, MediaItem $item): bool

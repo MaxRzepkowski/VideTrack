@@ -189,7 +189,7 @@ final class BookWyrmCsvSource implements ExplainsSetup, ReadsFile
 
         return new MediaRow(
             $this->subject($row),
-            plays: $shelf === BookWyrmShelf::Read ? [new ImportPlay($finished)] : [],
+            plays: $shelf === BookWyrmShelf::Read ? [ImportPlay::onDay($finished)] : [],
             rating: $rating === null ? null : new ImportRating($rating, $finished),
             status: $shelf === BookWyrmShelf::Reading ? new ImportStatus(MediaUserStatus::InProgress, $this->date($row, 'start_date') ?? $shelved) : null,
             drop: $shelf === BookWyrmShelf::StoppedReading ? new ImportDrop($this->date($row, 'stopped_date') ?? $shelved) : null,
