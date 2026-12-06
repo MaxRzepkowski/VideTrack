@@ -49,7 +49,7 @@ final readonly class ScrobbleIntake
         // addresses for the retention period.
         $delivery = $this->log($endpoint, WebhookDeliveryStatus::Received, $event);
 
-        ProcessScrobbleEvent::dispatch($delivery->id, $event);
+        ProcessScrobbleEvent::dispatch($delivery->id, $event->datedOnArrival(now()->toImmutable()));
 
         return true;
     }

@@ -37,6 +37,10 @@ final readonly class ScrobbleEvent
      *                              minutes, chapters, issues) — for senders
      *                              that count rather than estimate
      * @param  int|null  $rating  1–10; the source normalizes its own scale
+     * @param  CarbonImmutable|null  $occurredAt  when it happened, as the sender
+     *                                            dates it; once queued, an event
+     *                                            the sender left undated holds
+     *                                            the moment it arrived
      * @param  string|null  $serverUsername  who played it, in the sending
      *                                       server's own namespace — a
      *                                       household's endpoints filter on it
@@ -57,6 +61,15 @@ final readonly class ScrobbleEvent
         public ?string $serverUsername = null,
         public ?int $lengthSeconds = null,
     ) {}
+
+    /**
+     * The event dated when it arrived, unless the sender dated it: the queue
+     * may run it minutes later, and a retry later still.
+     */
+    public function datedOnArrival(CarbonImmutable $at): self
+    {
+        return $this->occurredAt === null ? clone ($this, ['occurredAt' => $at]) : $this;
+    }
 
     /** What the delivery log shows the user: "Dune (2021)". */
     public function label(): ?string
