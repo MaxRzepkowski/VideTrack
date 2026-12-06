@@ -46,6 +46,8 @@ final readonly class ApplyScrobbleEvent
 
     public function execute(User $user, MediaItem $item, ScrobbleEvent $event): ScrobbleOutcome
     {
+        // The intake dates every event it queues on arrival; an event nobody
+        // dated is dated now, the closest moment still known.
         $occurredAt = $event->occurredAt ?? CarbonImmutable::now();
 
         if ($event->kind === ScrobbleEventKind::Rate) {

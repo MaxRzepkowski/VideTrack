@@ -6,11 +6,13 @@ use App\Integrations\Emby\EmbyScrobbleSource;
 use App\Integrations\Jellyfin\JellyfinScrobbleSource;
 use App\Integrations\Plex\PlexScrobbleSource;
 use App\Integrations\Tautulli\TautulliScrobbleSource;
+use App\Jobs\ProcessScrobbleEvent;
 use App\Models\Play;
 use App\Models\User;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -339,6 +341,26 @@ test('a Plex scrobble arrives as a form field and becomes a play', function () {
 
     expect(Play::where('user_id', $user->id)->count())->toBe(1)
         ->and(lastDelivery()->media_label)->toBe('The Matrix (1999)');
+});
+
+test('a scrobble the sender does not date stands when it arrived, however late the queue runs it', function () {
+    Http::fake(providerDictionaryFakes());
+    fakeTmdbForScrobbles();
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $endpoint = scrobbleEndpoint($user, PlexScrobbleSource::CODE);
+    $arrived = now()->toImmutable();
+
+    $this->post(route('webhooks.ingest', [PlexScrobbleSource::CODE, $endpoint->token]), [
+        'payload' => json_encode(jsonFixture('scrobble/plex/movie-scrobble')),
+    ])->assertStatus(Response::HTTP_ACCEPTED);
+
+    $this->travel(40)->minutes();
+    $job = Queue::pushed(ProcessScrobbleEvent::class)->sole();
+    app()->call([$job, 'handle']);
+
+    expect(Play::query()->where('user_id', $user->id)->sole()->watched_at->toDateTimeString())->toBe($arrived->toDateTimeString());
 });
 
 test('a Plex episode is placed by its own id, not by the number in it', function () {
