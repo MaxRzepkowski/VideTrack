@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Library\SyncListMembership;
+use App\Actions\Media\RefreshTitle;
 use App\Catalog\Relations\RelationStore;
 use App\Catalog\TitleStore;
 use App\Catalog\Wikidata\RelatedWorks;
@@ -11,7 +13,10 @@ use App\Models\MediaList;
 use App\Models\Person;
 use App\Models\RelatedTitle;
 use App\Models\User;
+use App\Notifications\MediaEventPayload;
+use App\Notifications\MediaEventType;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 // A single stateful fake: the show's title follows $title by reference, so the
@@ -250,4 +255,24 @@ test('refreshing a collection nothing here serves is not found', function () {
         ->assertNotFound();
 
     Http::assertNothingSent();
+});
+
+test('a refresh by hand tells followers of a moved date, and the nightly refresh after it does not tell again', function () {
+    $movie = [...jsonFixture('tmdb/movie'), 'release_date' => today()->addMonths(3)->toDateString(), 'release_dates' => ['results' => []]];
+    Http::fake(function () use (&$movie) {
+        return Http::response($movie);
+    });
+    $item = app(TitleStore::class)->persist('movie', '603', 'en');
+    Bus::fake([EnrichShowSchedule::class, RefreshTitleTies::class]);
+    $follower = User::factory()->create();
+    app(SyncListMembership::class)->execute($follower, $item, [$follower->watchlist()->id]);
+
+    $movie = [...$movie, 'release_date' => today()->addMonths(5)->toDateString()];
+
+    $this->actingAs(User::factory()->create())->from(route('movie.details', '603'))->post(route('media.refresh'), ['type' => 'movie', 'ref' => '603']);
+    Cache::flush();
+    app(RefreshTitle::class)->execute($item->refresh(), 'en');
+
+    expect($follower->notifications()->get()->map(fn ($notification): MediaEventType => MediaEventPayload::fromStored($notification->data)->type)->all())
+        ->toBe([MediaEventType::DateChanged]);
 });

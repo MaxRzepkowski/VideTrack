@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Media;
 
 use App\Actions\Media\RefreshCollection;
 use App\Actions\Media\RefreshCreator;
+use App\Actions\Media\RefreshTitle;
 use App\Actions\Media\ResolveCollection;
-use App\Actions\Media\RetireGoneParts;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorPages;
 use App\Catalog\Creators\CreatorRef;
@@ -35,24 +35,24 @@ class RefreshController extends Controller
         ProviderCacheContext $cache,
         TitleStore $persist,
         Hierarchy $hierarchy,
-        RetireGoneParts $retireParts,
+        RefreshTitle $refresh,
         EpisodeTimes $episodeTimes,
         TitleItems $items,
     ): RedirectResponse {
         // Resolve the (already persisted) target, then climb to its root:
-        // refresh() re-fetches the whole tree with no short-circuit, so
-        // refreshing a season or episode refreshes its show.
+        // a refresh re-fetches the whole tree, so refreshing a season or
+        // episode refreshes its show. The same refresh as the nightly one, so
+        // what changed is told to whoever tracks the title either way.
         $item = $persist->persist($request->mediaType(), $request->mediaRef(), App::getLocale());
 
         $root = $hierarchy->rootOf($item);
 
-        /** @var list<int> $vanished */
-        $vanished = $cache->fresh(fn (): array => $persist->refresh($root, App::getLocale()));
-
-        $retireParts->execute($root, $vanished);
+        $cache->fresh(fn (): int => $refresh->execute($root, App::getLocale()));
 
         // What the title's page shows from other sources follows in the
-        // background: a show's air times, and the title's ties and franchise.
+        // background: a show's air times, asked for whatever the schedule did,
+        // since a click is someone wanting them now, and the title's ties and
+        // franchise.
         $episodeTimes->afterRefresh($root, scheduleChanged: true);
 
         if ($items->findable($root)) {

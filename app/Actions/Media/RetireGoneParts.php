@@ -2,9 +2,7 @@
 
 namespace App\Actions\Media;
 
-use App\Catalog\Hierarchy;
 use App\Events\Media\TitleRefreshed;
-use App\Library\LibraryHolders;
 use App\Models\MediaItem;
 use Illuminate\Support\Facades\Event;
 
@@ -17,10 +15,7 @@ use Illuminate\Support\Facades\Event;
  */
 final readonly class RetireGoneParts
 {
-    public function __construct(
-        private Hierarchy $hierarchy,
-        private LibraryHolders $holders,
-    ) {}
+    public function __construct(private DeleteUnheldTree $deleteUnheld) {}
 
     /**
      * @param  list<int>  $vanished  stored parts the provider no longer lists, as TitleStore::refresh() answers them
@@ -31,10 +26,7 @@ final readonly class RetireGoneParts
         $deleted = 0;
 
         foreach (MediaItem::query()->whereIn('id', $vanished)->get() as $part) {
-            if ($this->holders->isOrphan($this->hierarchy->subtreeIds($part))) {
-                $part->delete();
-                $deleted++;
-            }
+            $deleted += $this->deleteUnheld->execute($part) ? 1 : 0;
         }
 
         // The tree the library was last projected over had these parts in it.
