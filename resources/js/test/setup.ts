@@ -1,6 +1,8 @@
 // The setup runs in Node (it reads the PHP lang files from disk); the app's
 // own code is browser code and keeps Node's types out of its globals.
 /// <reference types="node" />
+import { installHistoryGuard } from '@/composables/useHistoryGuard';
+import { closeDialogsWithPage } from '@/composables/useMediaModals';
 import { vTooltip } from '@/directives/tooltip';
 import { followPage } from '@/stores/library';
 import { config } from '@vue/test-utils';
@@ -83,6 +85,9 @@ vi.mock('@inertiajs/vue3', async (importOriginal) => ({
 
 // The library store follows the test's page, as it follows the real one.
 followPage();
+// Back from an open dialog closes it, and a page's dialogs close with it, as in the app.
+installHistoryGuard();
+closeDialogsWithPage();
 
 // A Vue warning is a bug (a hook outside a component, a prop nobody declared):
 // it fails the test that caused it instead of scrolling past in the output.

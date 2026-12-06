@@ -1,5 +1,5 @@
 import { useListActions } from '@/composables/useListActions';
-import { reloadAfterWrites } from '@/stores/library';
+import { reloadAfterWrites } from '@/stores/pageReloads';
 import { answerWith, sent } from '@/test/http';
 import { setPageProps } from '@/test/page';
 import { router } from '@inertiajs/vue3';

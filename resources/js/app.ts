@@ -1,6 +1,8 @@
 import '@fontsource-variable/roboto-flex';
 import '../css/app.css';
 
+import { holdVisit, installHistoryGuard } from '@/composables/useHistoryGuard';
+import { closeDialogsWithPage } from '@/composables/useMediaModals';
 import { vTooltip } from '@/directives/tooltip';
 import { registerMediaTypes } from '@/lib/mediaTypes';
 import { registerServiceWorker, removeServiceWorker } from '@/lib/pwa';
@@ -23,6 +25,10 @@ globalThis.route = route;
 // The reader's language first, so the first paint already reads in it
 // instead of showing keys until it lands.
 const firstTexts = await pageTranslations();
+
+// Ahead of Inertia's own listener: Back from an open dialog closes it before
+// Inertia could repaint the page from the history.
+installHistoryGuard();
 
 createInertiaApp({
     title: (title) => `${title} – ${appName}`,
@@ -48,8 +54,10 @@ createInertiaApp({
         I18n.getSharedInstance().loadLanguage(props.initialPage.props.locale);
         app.mount(el);
 
-        // The library store takes in each page's states as it arrives.
+        // The library store takes in each page's states as it arrives, and the
+        // dialogs opened on a page close with it.
         followPage();
+        closeDialogsWithPage();
     },
     progress: {
         // The brand accent — the top loading bar reads as ours, not a neutral
@@ -79,6 +87,14 @@ router.on('navigate', () => {
             document.body.style.pointerEvents = '';
         }
     });
+});
+
+// A visit leaving the page while a dialog or a draft holds a history entry
+// waits for the entries to come off (and for the draft's yes), then goes.
+router.on('before', (event) => {
+    if (holdVisit(event.detail.visit, (url, options) => router.visit(url, options))) {
+        event.preventDefault();
+    }
 });
 
 // A locale changed in the settings comes back in the shared page props,

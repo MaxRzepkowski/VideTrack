@@ -1,4 +1,4 @@
-import { reloadAfterWrites } from '@/stores/library';
+import { reloadAfterWrites } from '@/stores/pageReloads';
 import { onMounted, onUnmounted } from 'vue';
 
 /**

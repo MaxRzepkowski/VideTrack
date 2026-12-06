@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SheetHandle from '@/components/modal/SheetHandle.vue';
+import { useHistoryGuard } from '@/composables/useHistoryGuard';
 import { useSheetDrag } from '@/composables/useSheetDrag';
 import { DIALOG_OVERLAY_CLASS } from '@/lib/ui';
 import { trans } from 'laravel-vue-i18n';
@@ -16,6 +17,10 @@ import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPor
 withDefaults(defineProps<{ title: string; size?: 'base' | 'confirm' | 'wide' }>(), { size: 'base' });
 
 const open = defineModel<boolean>('open', { required: true });
+
+// Back closes the dialog and keeps the page: on a phone the back gesture is
+// how a sheet is put away.
+useHistoryGuard(() => open.value, { back: () => (open.value = false) });
 
 const drag = useSheetDrag(open);
 const { followFinger } = drag;
