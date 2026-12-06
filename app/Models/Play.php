@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PlayOutcome;
 use App\Library\MutationSource;
+use App\Library\PlayDatePrecision;
 use Database\Factories\PlayFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $media_item_id
  * @property int|null $watch_cycle_id null denotes the implicit initial cycle
  * @property Carbon $watched_at moment the attempt closed
+ * @property PlayDatePrecision $date_precision how much of that moment the date tells
  * @property PlayOutcome $outcome
  * @property int|null $amount real cost of the attempt in the type's progress unit (games: minutes)
  * @property string|null $source where the entry came in from ({@see MutationSource::value()}); null when that was never kept
@@ -35,6 +37,11 @@ class Play extends Model
 
     protected $guarded = [];
 
+    /** The column's default, so a row built in memory reads the same before it is saved. */
+    protected $attributes = [
+        'date_precision' => 'exact',
+    ];
+
     /**
      * @return array<string, string>
      */
@@ -43,6 +50,7 @@ class Play extends Model
         return [
             'watch_cycle_id' => 'integer',
             'watched_at' => 'datetime',
+            'date_precision' => PlayDatePrecision::class,
             'outcome' => PlayOutcome::class,
             'amount' => 'integer',
         ];

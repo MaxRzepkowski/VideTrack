@@ -7,6 +7,7 @@ use App\Integrations\Anime\MalListSource;
 use App\Integrations\Anime\MalXmlSource;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\ImportSourceRegistry;
+use App\Library\PlayDatePrecision;
 use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\User;
@@ -53,8 +54,9 @@ test('an anime list export ticks watched seasons and places films through the an
     $episodes = $user->plays()->whereHas('mediaItem', fn (Builder $query) => $query->where('type', MediaKind::Episode->value))->get();
 
     expect($episodes)->toHaveCount(2)
-        ->and($episodes->every(fn (Play $play): bool => $play->watched_at->toDateString() === '2021-05-01'))->toBeTrue()
+        ->and($episodes->every(fn (Play $play): bool => $play->watched_at->toDateString() === '2021-05-01' && $play->date_precision === PlayDatePrecision::Day))->toBeTrue()
         ->and($user->ratings()->where('media_item_id', $show->id)->value('rating'))->toBe(9)
+        ->and($user->plays()->where('media_item_id', $film->id)->firstOrFail()->date_precision)->toBe(PlayDatePrecision::Day)
         ->and($user->plays()->where('media_item_id', $film->id)->firstOrFail()->watched_at->toDateString())->toBe('2020-01-02')
         ->and($user->ratings()->where('media_item_id', $film->id)->value('rating'))->toBe(10);
 

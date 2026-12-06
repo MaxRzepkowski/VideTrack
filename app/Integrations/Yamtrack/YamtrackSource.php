@@ -18,6 +18,7 @@ use App\Integrations\Import\Data\ManifestCategory;
 use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
+use App\Support\BareDay;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 use Generator;
@@ -44,6 +45,9 @@ final readonly class YamtrackSource implements ReadsFile
 
     /** Yamtrack media_type → VideTrack type code. */
     private const TYPE_MAP = ['tv' => 'show'];
+
+    /** Where a viewing's date stands: when it ended, else when it began. */
+    private const VIEWING_DATES = ['end_date', 'start_date'];
 
     public function __construct(private MediaTypeRegistry $types) {}
 
@@ -143,7 +147,7 @@ final readonly class YamtrackSource implements ReadsFile
         }
 
         if ($mediaType === 'episode') {
-            return new MediaRow($subject, plays: [new ImportPlay($this->watchedAt($row))]);
+            return new MediaRow($subject, plays: [$this->viewing($row)]);
         }
 
         $definition = $this->types->get($type);
@@ -165,7 +169,7 @@ final readonly class YamtrackSource implements ReadsFile
             // Playable roots (movies, games): "Completed" logs a play; shows
             // derive their state from episode rows instead.
             plays: $status === 'Completed' && $definition->playable && $definition->isRoot()
-                ? [new ImportPlay($this->watchedAt($row), amount: $progress)]
+                ? [$this->viewing($row, $progress)]
                 : [],
             rating: $score >= 1 ? new ImportRating(min(10, (int) round($score)), $trackedAt) : null,
             status: match ($status) {
@@ -201,6 +205,21 @@ final readonly class YamtrackSource implements ReadsFile
     }
 
     /**
+     * The viewing on its {@see watchedAt()} moment. Yamtrack kept these
+     * columns as days before it kept their hour, so a file of either age
+     * may come: a day alone is the day.
+     *
+     * @param  array<string, string>  $row
+     */
+    private function viewing(array $row, ?int $amount = null): ImportPlay
+    {
+        $written = $this->firstWritten($row, self::VIEWING_DATES);
+        $at = Payload::instant($written);
+
+        return $at !== null && BareDay::is($written) ? ImportPlay::onDay($at, $amount) : new ImportPlay($at, amount: $amount);
+    }
+
+    /**
      * The play timestamp: Yamtrack's end_date, else start_date; null leaves
      * the item's own release date (MarkWatched's "release date" mode) to
      * the runner.
@@ -209,7 +228,7 @@ final readonly class YamtrackSource implements ReadsFile
      */
     private function watchedAt(array $row): ?CarbonImmutable
     {
-        return $this->firstDate($row, ['end_date', 'start_date']);
+        return $this->firstDate($row, self::VIEWING_DATES);
     }
 
     /**
@@ -218,11 +237,20 @@ final readonly class YamtrackSource implements ReadsFile
      */
     private function firstDate(array $row, array $fields): ?CarbonImmutable
     {
-        foreach ($fields as $field) {
-            $date = Payload::instant($row[$field] ?? null);
+        return Payload::instant($this->firstWritten($row, $fields));
+    }
 
-            if ($date !== null) {
-                return $date;
+    /**
+     * The first of the fields that holds a date, as written; null when none does.
+     *
+     * @param  array<string, string>  $row
+     * @param  list<string>  $fields
+     */
+    private function firstWritten(array $row, array $fields): ?string
+    {
+        foreach ($fields as $field) {
+            if (Payload::instant($row[$field] ?? null) !== null) {
+                return $row[$field];
             }
         }
 

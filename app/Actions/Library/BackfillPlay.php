@@ -12,6 +12,7 @@ use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
 use App\Library\MutationContext;
 use App\Library\MutationSource;
+use App\Library\PlayDatePrecision;
 use App\Library\PlayDating;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -29,9 +30,13 @@ use Illuminate\Support\Facades\Event;
  *
  * - the same entry again (item, moment, cycle) is not added twice, so a file
  *   imports any number of times; a counter the first import lacked fills in;
- *   an entry without a date stands on the release date, and on a title
- *   never released — no day to tell entries apart — once per cycle, as does an
- *   entry dated only by the source's last activity ({@see PlayDating});
+ *   an entry without a date, or dated only by the source's last activity
+ *   ({@see PlayDating}), is any entry of its outcome the item holds, whichever
+ *   cycle: the release date it stands on (or now) can be gained or moved by
+ *   the provider later, and the last activity moves with each export, so
+ *   either would make a second entry, or carry an old viewing into a rewatch
+ *   begun since; it lands in the cycle of that date only when the item holds
+ *   none;
  * - it lands in the cycle under way on its date, or in the cycle its source
  *   numbers explicitly (a backup: 1 is the first cycle, whatever began after
  *   it; a later cycle is made — and announced — by its first viewing when the
@@ -60,6 +65,7 @@ final readonly class BackfillPlay
      * @param  int|null  $cycle  the cycle's number as the source gives it; null places the entry by its date
      * @param  PlayDating  $dating  whether $at tells this entry from another
      * @param  MutationSource|null  $source  where the entry first came in, when the history being restored still knows (a backup); null stamps the traffic writing it now
+     * @param  PlayDatePrecision  $precision  how much of $at the source knows; a date it did not give is a moment, as a click's
      */
     public function execute(
         User $user,
@@ -70,9 +76,11 @@ final readonly class BackfillPlay
         ?int $cycle = null,
         PlayDating $dating = PlayDating::Viewing,
         ?MutationSource $source = null,
+        PlayDatePrecision $precision = PlayDatePrecision::Exact,
     ): BackfillOutcome {
-        $undated = ($at === null && $item->release_date === null) || $dating === PlayDating::Activity;
-        $at ??= WatchedAt::releaseDateOrNow()->of($item);
+        $undated = $at === null || $dating === PlayDating::Activity;
+        $precision = $at === null ? PlayDatePrecision::Exact : $precision;
+        $at = $at === null ? WatchedAt::releaseDateOrNow()->of($item) : $precision->stamp($at);
         $chain = $this->hierarchy->ancestry($item);
         $root = $chain[count($chain) - 1];
         $cycleId = match (true) {
@@ -93,7 +101,8 @@ final readonly class BackfillPlay
                 fn (Builder $plays) => $plays->where('outcome', $outcome->value),
                 fn (Builder $plays) => $plays->whereIn('watched_at', BackfillRules::stampsOf($at)),
             )
-            ->inCycle($cycleId)
+            // An entry without a date of its own cannot say which cycle it was in either.
+            ->when(! $undated || $cycle !== null, fn (Builder $plays) => $plays->inCycle($cycleId))
             ->first();
 
         if ($existing !== null) {
@@ -112,6 +121,7 @@ final readonly class BackfillPlay
             'media_item_id' => $item->id,
             'watch_cycle_id' => $cycleId,
             'watched_at' => $at,
+            'date_precision' => $precision,
             'outcome' => $outcome,
             'source' => ($source ?? $this->mutations->current())->value(),
             'amount' => $kept,

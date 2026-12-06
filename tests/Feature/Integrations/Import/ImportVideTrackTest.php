@@ -11,6 +11,7 @@ use App\Jobs\RunImport;
 use App\Library\Events\PlayRecorded;
 use App\Library\Events\RatingChanged;
 use App\Library\LibraryStates;
+use App\Library\PlayDatePrecision;
 use App\Library\WatchedAt;
 use App\Models\CatalogEvent;
 use App\Models\Company;
@@ -411,6 +412,25 @@ test('a restored entry keeps where it first came in; one from an older file is t
     runVideTrackImport($kept, backupOf($owner));
     // A dropped entry keeps its own as well.
     expect($kept->plays()->orderBy('watched_at')->pluck('source')->all())->toBe(['scrobble:jellyfin', 'import:videtrack', 'api']);
+});
+
+test('a viewing dated by its day alone round-trips as a day, one dated to the moment as a moment', function () {
+    $owner = User::factory()->create();
+    $byDay = MediaItem::factory()->movie()->create();
+    $byMoment = MediaItem::factory()->movie()->create();
+
+    Play::factory()->onDay('2026-02-01')->create(['user_id' => $owner->id, 'media_item_id' => $byDay->id]);
+    Play::factory()->create(['user_id' => $owner->id, 'media_item_id' => $byMoment->id, 'watched_at' => '2026-02-02 21:00:00']);
+    projectLibrary($owner);
+
+    $export = backupOf($owner);
+
+    expect(collect($export['plays'])->pluck('date_precision')->all())->toBe(['day', null]);
+
+    $target = User::factory()->create();
+    runVideTrackImport($target, $export);
+    expect($target->plays()->orderBy('watched_at')->get()->map(fn (Play $play): PlayDatePrecision => $play->date_precision)->all())
+        ->toBe([PlayDatePrecision::Day, PlayDatePrecision::Exact]);
 });
 
 test('the profile and the settings the owner chose round-trip into a fresh account', function () {

@@ -188,7 +188,7 @@ final class GoodreadsCsvSource implements ExplainsSetup, ReadsFile
         return new MediaRow(
             $this->subject($row),
             plays: $shelf === GoodreadsShelf::Read
-                ? [new ImportPlay($this->date($row, 'date read') ?? $added, amount: $this->pages($row))]
+                ? [ImportPlay::onDay($this->date($row, 'date read') ?? $added, $this->pages($row))]
                 : [],
             rating: $rating === null ? null : new ImportRating($rating, $this->date($row, 'date read') ?? $added),
             status: $shelf === GoodreadsShelf::CurrentlyReading ? new ImportStatus(MediaUserStatus::InProgress, $added) : null,

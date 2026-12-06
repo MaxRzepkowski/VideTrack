@@ -70,7 +70,7 @@ final class MangaBakaRows
         return new MediaRow(
             $subject,
             // A re-read under way was finished before: that read stays, and the new one is open.
-            plays: in_array($state, [MangaBakaState::Completed, MangaBakaState::Rereading], true) ? [new ImportPlay($finished)] : [],
+            plays: in_array($state, [MangaBakaState::Completed, MangaBakaState::Rereading], true) ? [ImportPlay::onDay($finished)] : [],
             rating: $rating === null ? null : new ImportRating($rating, $finished),
             status: match ($state) {
                 MangaBakaState::Reading, MangaBakaState::Rereading => new ImportStatus(MediaUserStatus::InProgress, $started, $chapter),

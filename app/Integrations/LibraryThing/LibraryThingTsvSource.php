@@ -184,7 +184,7 @@ final class LibraryThingTsvSource implements ExplainsSetup, ReadsFile
         $added = $this->date($row, 'entry date');
 
         return match ($shelf) {
-            LibraryThingShelf::Read => new MediaRow($subject, plays: [new ImportPlay($this->date($row, 'date read'))]),
+            LibraryThingShelf::Read => new MediaRow($subject, plays: [ImportPlay::onDay($this->date($row, 'date read'))]),
             LibraryThingShelf::Reading => new MediaRow($subject, status: new ImportStatus(MediaUserStatus::InProgress, $this->date($row, 'date started') ?? $added)),
             LibraryThingShelf::Wanted => new MediaRow($subject, watchlist: new ImportMark($added)),
             LibraryThingShelf::Favorites => new MediaRow($subject, favorite: new ImportMark),

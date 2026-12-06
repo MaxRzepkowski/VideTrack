@@ -194,7 +194,7 @@ final class GrouveeCsvSource implements ExplainsSetup, ReadsFile
 
         foreach ($runs as $run) {
             if ($run['finished'] !== null) {
-                $plays[] = new ImportPlay($run['finished'], amount: $run['minutes']);
+                $plays[] = ImportPlay::onDay($run['finished'], $run['minutes']);
             }
         }
 

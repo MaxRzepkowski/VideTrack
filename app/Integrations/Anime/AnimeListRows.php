@@ -16,6 +16,7 @@ use App\Integrations\Import\Rows\EpisodeRunRow;
 use App\Integrations\Import\Rows\ImportRow;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
+use App\Library\PlayDatePrecision;
 use App\Library\PlayDating;
 use Carbon\CarbonImmutable;
 
@@ -108,9 +109,9 @@ final readonly class AnimeListRows
             : $entry->progress;
 
         if ($watched > 0) {
-            [$at, $dating] = $this->episodeDate($entry);
+            [$at, $dating, $precision] = $this->episodeDate($entry);
             [$season, $first] = $mapping->episode(1);
-            $rows[] = new EpisodeRunRow($label, $series, $season, $first, $mapping->episode($watched)[1], $at, $dating);
+            $rows[] = new EpisodeRunRow($label, $series, $season, $first, $mapping->episode($watched)[1], $at, $dating, $precision);
         }
 
         $show = new MediaRow(MediaSubject::external(MediaKind::Show, $series, $label), ...$this->beyondViewings($entry));
@@ -126,23 +127,24 @@ final readonly class AnimeListRows
      * Completed: the day it was finished. Otherwise the day it was started —
      * and never on or after the day it was dropped, or the drop would read
      * as older than the viewing and not stand. A list that kept neither day
-     * has only its last update.
+     * has only its last update. Lists keep those days without an hour.
      *
-     * @return array{CarbonImmutable|null, PlayDating}
+     * @return array{CarbonImmutable|null, PlayDating, PlayDatePrecision}
      */
     private function episodeDate(AnimeListEntry $entry): array
     {
         if ($entry->status === ListStatus::Completed && $entry->finishedAt !== null) {
-            return [$entry->finishedAt, PlayDating::Viewing];
+            return [$entry->finishedAt, PlayDating::Viewing, PlayDatePrecision::Day];
         }
 
         if ($entry->status !== ListStatus::Completed && $entry->startedAt !== null) {
-            return [$entry->startedAt, PlayDating::Viewing];
+            return [$entry->startedAt, PlayDating::Viewing, PlayDatePrecision::Day];
         }
 
         return [
             $entry->status === ListStatus::Dropped ? $entry->updatedAt?->subMinute() : $entry->updatedAt,
             PlayDating::Activity,
+            PlayDatePrecision::Exact,
         ];
     }
 
@@ -153,7 +155,7 @@ final readonly class AnimeListRows
     private function finished(AnimeListEntry $entry, ?int $amount = null): ImportPlay
     {
         return $entry->finishedAt !== null
-            ? new ImportPlay($entry->finishedAt, amount: $amount)
+            ? ImportPlay::onDay($entry->finishedAt, $amount)
             : new ImportPlay($entry->updatedAt, amount: $amount, dating: PlayDating::Activity);
     }
 

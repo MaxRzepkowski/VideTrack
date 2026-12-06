@@ -253,8 +253,8 @@ final readonly class ImportRunner
                 return;
             }
 
-            $run->record(ImportedKind::Plays, $this->dedup->heldOutcome($run->user, $item, $row->at, $row->dating, PlayOutcome::Completed, RecordKind::History)
-                ?? $this->play->execute($run->user, $item, $row->at, dating: $row->dating));
+            $run->record(ImportedKind::Plays, $this->dedup->heldOutcome($run->user, $item, $row->at, $row->dating, $row->precision, PlayOutcome::Completed, RecordKind::History)
+                ?? $this->play->execute($run->user, $item, $row->at, dating: $row->dating, precision: $row->precision));
         }
     }
 

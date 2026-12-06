@@ -6,6 +6,7 @@ use App\Enums\PlayOutcome;
 use App\Enums\PositionStatus;
 use App\Enums\TaskRunStatus;
 use App\Library\LibraryStates;
+use App\Library\PlayDatePrecision;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
@@ -69,6 +70,21 @@ test('a Yamtrack CSV imports history, ratings and statuses', function () {
     $movieRating = $user->ratings()->where('media_item_id', $movie->id)->firstOrFail();
 
     expect($movieRating->created_at?->toDateTimeString())->toBe('2026-01-10 20:05:00');
+});
+
+test('a viewing an older Yamtrack dated by day alone is kept as that day, a newer one at its moment', function () {
+    $user = User::factory()->create();
+    MediaItem::factory()->movie()->create(['provider_ref' => '603']);
+    MediaItem::factory()->movie()->create(['provider_ref' => '604']);
+
+    $csv = YAMTRACK_HEADER."\n"
+        ."\"603\",\"tmdb\",\"movie\",\"The Matrix\",\"img\",\"\",\"\",\"\",\"1\",\"Completed\",\"\",\"2026-01-10\",\"\",\"\",\"\"\n"
+        ."\"604\",\"tmdb\",\"movie\",\"The Matrix Reloaded\",\"img\",\"\",\"\",\"\",\"1\",\"Completed\",\"\",\"2026-01-11 20:00:00+00:00\",\"\",\"\",\"\"\n";
+
+    runYamtrackImport($user, $csv);
+
+    expect($user->plays()->orderBy('watched_at')->get()->map(fn (Play $play): PlayDatePrecision => $play->date_precision)->all())
+        ->toBe([PlayDatePrecision::Day, PlayDatePrecision::Exact]);
 });
 
 test('a Dropped season row imports no season skip', function () {

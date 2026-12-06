@@ -186,7 +186,7 @@ final class StoryGraphCsvSource implements ExplainsSetup, ReadsFile
 
         return new MediaRow(
             $this->subject($row),
-            plays: $status === StoryGraphStatus::Read ? [new ImportPlay($read)] : [],
+            plays: $status === StoryGraphStatus::Read ? [ImportPlay::onDay($read)] : [],
             rating: $rating === null ? null : new ImportRating($rating, $read),
             status: match ($status) {
                 StoryGraphStatus::CurrentlyReading => new ImportStatus(MediaUserStatus::InProgress, $added),

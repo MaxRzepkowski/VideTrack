@@ -4,6 +4,7 @@ namespace App\Integrations\VideTrack\Backup;
 
 use App\Enums\PlayOutcome;
 use App\Library\MutationSource;
+use App\Library\PlayDatePrecision;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 
@@ -12,7 +13,9 @@ use Carbon\CarbonImmutable;
  * unit (games: minutes, books: pages, manga: chapters), the cycle it belongs
  * to and where it first came in from. Run 1 is the implicit first one and
  * leaves the key out, so a file without cycles reads the same; an entry whose
- * origin was never kept leaves the source out, and so does any older file.
+ * origin was never kept leaves the source out, and so does any older file. An
+ * entry dated by its day alone says so; one dated to the moment, as every
+ * entry of an older file, leaves the key out.
  */
 final readonly class BackupPlay implements BackupEntry
 {
@@ -23,6 +26,7 @@ final readonly class BackupPlay implements BackupEntry
         public ?int $amount,
         public int $cycle,
         public ?MutationSource $source = null,
+        public PlayDatePrecision $precision = PlayDatePrecision::Exact,
     ) {}
 
     public function toArray(): array
@@ -34,6 +38,7 @@ final readonly class BackupPlay implements BackupEntry
             'amount' => $this->amount,
             ...($this->cycle >= 2 ? ['cycle' => $this->cycle] : []),
             ...($this->source === null ? [] : ['source' => $this->source->value()]),
+            ...($this->precision === PlayDatePrecision::Exact ? [] : ['date_precision' => $this->precision->value]),
         ];
     }
 
@@ -55,6 +60,7 @@ final readonly class BackupPlay implements BackupEntry
             Payload::positiveInt($entry, 'cycle') ?? 1,
             // One this version cannot read restores as the backup's own.
             MutationSource::tryFromValue(Payload::string($entry, 'source')),
+            Payload::enum($entry, 'date_precision', PlayDatePrecision::class) ?? PlayDatePrecision::Exact,
         );
     }
 }

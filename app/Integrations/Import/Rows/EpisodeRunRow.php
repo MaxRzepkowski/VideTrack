@@ -2,6 +2,7 @@
 
 namespace App\Integrations\Import\Rows;
 
+use App\Library\PlayDatePrecision;
 use App\Library\PlayDating;
 use Carbon\CarbonImmutable;
 
@@ -24,5 +25,6 @@ final readonly class EpisodeRunRow implements ImportRow
         public int $last,
         public ?CarbonImmutable $at = null,
         public PlayDating $dating = PlayDating::Viewing,
+        public PlayDatePrecision $precision = PlayDatePrecision::Exact,
     ) {}
 }

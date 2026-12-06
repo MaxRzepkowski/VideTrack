@@ -2,10 +2,12 @@
 
 namespace App\Library;
 
+use App\Accounts\UserCalendar;
 use App\Enums\PlayOutcome;
 use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\User;
+use App\Support\StoredTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -17,7 +19,11 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * A held entry is taken at its stamp, whatever dated it: a play placed on a
  * release date or on a source's last activity can stand for a viewing near
- * that moment, which is rare and costs one entry, never a duplicate.
+ * that moment, which is rare and costs one entry, never a duplicate. An entry
+ * dated by day alone ({@see PlayDatePrecision::Day}) stands for any moment of
+ * that day on the user's calendar, and for the window past its midnight: a
+ * server reports a film when it ends, a diary dates it by the evening it
+ * began.
  */
 final readonly class ScrobbleDedup
 {
@@ -36,7 +42,7 @@ final readonly class ScrobbleDedup
      */
     public function alreadyPlayed(User $user, MediaItem $item, CarbonImmutable $at): bool
     {
-        return $this->finishedAround($user, $item, $at)->exists();
+        return $this->finishedAround($user, $item, $at, PlayDatePrecision::Exact)->exists();
     }
 
     /**
@@ -55,7 +61,7 @@ final readonly class ScrobbleDedup
      * the moment. A playback log is weighed against every finished viewing
      * in the window, as a media server's report is.
      */
-    public function heldOutcome(User $user, MediaItem $item, ?CarbonImmutable $at, PlayDating $dating, PlayOutcome $outcome, RecordKind $record): ?BackfillOutcome
+    public function heldOutcome(User $user, MediaItem $item, ?CarbonImmutable $at, PlayDating $dating, PlayDatePrecision $precision, PlayOutcome $outcome, RecordKind $record): ?BackfillOutcome
     {
         $weighed = $outcome === PlayOutcome::Completed && $at !== null && match ($record) {
             RecordKind::History => $dating === PlayDating::Viewing,
@@ -67,7 +73,9 @@ final readonly class ScrobbleDedup
             return null;
         }
 
-        $around = $this->finishedAround($user, $item, $at)->get(['watched_at', 'source']);
+        $at = $precision->stamp($at);
+
+        $around = $this->finishedAround($user, $item, $at, $precision)->get(['watched_at', 'source']);
         $atTheMoment = fn (Play $play): bool => BackfillRules::isStampOf($play->watched_at, $at);
         $held = $record === RecordKind::PlaybackLog
             ? $around->isNotEmpty()
@@ -82,15 +90,38 @@ final readonly class ScrobbleDedup
         return $around->contains($atTheMoment) ? BackfillOutcome::Present : BackfillOutcome::Duplicate;
     }
 
-    /** @return Builder<Play> */
-    private function finishedAround(User $user, MediaItem $item, CarbonImmutable $at): Builder
+    /**
+     * The finished viewings that may be the one reported at $at: a moment
+     * within the window either way of it, and a day whose span holds it. A
+     * report of a day alone spans that day too.
+     *
+     * @return Builder<Play>
+     */
+    private function finishedAround(User $user, MediaItem $item, CarbonImmutable $at, PlayDatePrecision $precision): Builder
     {
         $hours = self::windowHours();
+        $calendar = UserCalendar::of($user);
+
+        if ($precision === PlayDatePrecision::Day) {
+            $day = $precision->stamp($at)->toDateString();
+            $moments = [StoredTime::of($calendar->startOf($day)), StoredTime::of($calendar->endOf($day)->addHours($hours))];
+            $days = [$day, $day];
+        } else {
+            $moments = [$at->subHours($hours), $at->addHours($hours)];
+            $days = [$calendar->day($at->subHours($hours)), $calendar->day($at)];
+        }
 
         return Play::query()
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
             ->where('outcome', PlayOutcome::Completed->value)
-            ->whereBetween('watched_at', [$at->subHours($hours), $at->addHours($hours)]);
+            ->where(fn (Builder $plays) => $plays
+                ->where(fn (Builder $exact) => $exact
+                    ->where('date_precision', PlayDatePrecision::Exact->value)
+                    ->whereBetween('watched_at', $moments))
+                ->orWhere(fn (Builder $dated) => $dated
+                    ->where('date_precision', PlayDatePrecision::Day->value)
+                    ->where('watched_at', '>=', $days[0])
+                    ->where('watched_at', '<', CarbonImmutable::parse($days[1])->addDay()->toDateString())));
     }
 }

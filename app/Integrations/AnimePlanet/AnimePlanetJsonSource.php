@@ -132,7 +132,7 @@ final class AnimePlanetJsonSource implements ExplainsSetup, ReadsFile
 
         return new MediaRow(
             MediaSubject::external(MediaKind::Manga, [], $name, byTitle: new TitleQuery($name, exactTitle: true)),
-            plays: $status === AnimePlanetStatus::Read ? [new ImportPlay($completed, amount: $chapters)] : [],
+            plays: $status === AnimePlanetStatus::Read ? [ImportPlay::onDay($completed, $chapters)] : [],
             rating: $stars === null ? null : new ImportRating($stars, $completed),
             status: match ($status) {
                 AnimePlanetStatus::Reading => new ImportStatus(MediaUserStatus::InProgress, $started, $chapters),

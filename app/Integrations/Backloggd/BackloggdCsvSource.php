@@ -146,7 +146,7 @@ final class BackloggdCsvSource implements ExplainsSetup, ReadsFile
 
         return new MediaRow(
             $this->subject($name),
-            plays: $played ? [new ImportPlay($finished, amount: $minutes)] : [],
+            plays: $played ? [ImportPlay::onDay($finished, $minutes)] : [],
             rating: $rating === null ? null : new ImportRating($rating, $finished),
             status: $playing ? new ImportStatus(MediaUserStatus::InProgress, Payload::instant($row['Start Date'] ?? null), $minutes) : null,
             watchlist: $wanted ? new ImportMark : null,

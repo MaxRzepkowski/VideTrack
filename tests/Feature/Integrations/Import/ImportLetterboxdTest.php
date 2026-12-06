@@ -4,6 +4,7 @@ use App\Enums\TaskRunStatus;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\ImportSourceRegistry;
+use App\Library\PlayDatePrecision;
 use App\Models\MediaItem;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
@@ -72,6 +73,8 @@ test('a Letterboxd export brings over the diary, ratings, watchlist, likes and a
         ->toBe(['2024-01-05', '2025-03-01'])
         ->and($user->plays()->where('media_item_id', $films['royalBlue']->id)->firstOrFail()->watched_at->toDateString())->toBe('2024-05-20')
         ->and($user->plays()->where('media_item_id', $films['amelie']->id)->count())->toBe(1)
+        // The diary knows the day, never the hour.
+        ->and($user->plays()->where('media_item_id', $films['matrix']->id)->pluck('date_precision')->all())->toBe([PlayDatePrecision::Day, PlayDatePrecision::Day])
         // Half a star is the bottom of the scale, not nothing.
         ->and($user->ratings()->where('media_item_id', $films['amelie']->id)->value('rating'))->toBe(1)
         ->and($user->ratings()->where('media_item_id', $films['matrix']->id)->value('rating'))->toBe(9)
