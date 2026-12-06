@@ -3,7 +3,7 @@ import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import type { JsonFetchOptions } from '@/lib/http';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { nth } from '@/test/lists';
-import { reloadProps, setPageProps, visitPage } from '@/test/page';
+import { reloadProps, setPageProps, testPage, visitPage } from '@/test/page';
 import { withSetup } from '@/test/withSetup';
 import type { UserStatesMap } from '@/types/media';
 import { router } from '@inertiajs/vue3';
@@ -488,6 +488,114 @@ describe('the requests', () => {
 
         expect(calls).toHaveLength(1);
         expect(error).toHaveBeenCalledWith('Something went wrong. Please try again.');
+    });
+});
+
+describe('going back to a page', () => {
+    // Inertia tells the page how it arrived; Back and Forward bring the page
+    // back as the history kept it, with the stamp it was given then.
+    function arrive(type: 'visit' | 'history', stamp?: number): void {
+        const rememberedState = stamp === undefined ? {} : { libraryWrites: stamp };
+
+        document.dispatchEvent(new CustomEvent('inertia:navigate', { detail: { type, page: { rememberedState } } }));
+    }
+
+    /** The page at `url` again, with the props the history kept. */
+    function backTo(url: string, userStates: UserStatesMap): void {
+        testPage.props = { ...testPage.props, userStates };
+        testPage.url = url;
+        arrive('history', 0);
+    }
+
+    let stamps: unknown[] = [];
+
+    beforeEach(() => {
+        window.sessionStorage.clear();
+        stamps = [];
+        vi.spyOn(router, 'remember').mockImplementation((stamp) => stamps.push(stamp));
+    });
+
+    it('stamps a page served fresh with the writes sent so far', () => {
+        arrive('visit');
+
+        expect(stamps).toEqual([0]);
+    });
+
+    it('reloads the whole page once after going back to it, when a write came after it was left', async () => {
+        visitPage({ userStates: { 'movie:m1': userState() } });
+        const left = testPage.url;
+        arrive('visit');
+        useMediaActions().markWatched(movie(), 'now');
+        await nth(calls, 0).answer(200, { states: { 'movie:m1': userState({ watched: true }) } });
+        visitPage();
+        arrive('visit');
+
+        backTo(left, { 'movie:m1': userState() });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(reloads).toHaveLength(1);
+        expect(nth(reloads, 0).only).toBeUndefined();
+    });
+
+    it('does not reload after going back when nothing was written', async () => {
+        visitPage({ userStates: { 'movie:m1': userState() } });
+        const left = testPage.url;
+        visitPage();
+
+        backTo(left, { 'movie:m1': userState() });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(reloads).toEqual([]);
+    });
+
+    it('logs no second viewing from a right-click on a card the history brought back unwatched', async () => {
+        visitPage({ userStates: { 'movie:m1': userState() } });
+        const left = testPage.url;
+        useMediaActions().markWatched(movie(), 'now');
+        await nth(calls, 0).answer(200, { states: { 'movie:m1': userState({ watched: true }) } });
+        visitPage();
+
+        backTo(left, { 'movie:m1': userState() });
+        useMediaActions().markWatchedIfUntouched(movie());
+        await vi.advanceTimersByTimeAsync(0);
+        // The click waits for the page the server sends now.
+        expect(calls).toHaveLength(1);
+
+        reloadProps({ userStates: { 'movie:m1': userState({ watched: true }) } });
+        nth(reloads, 0).onFinish();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(calls).toHaveLength(1);
+    });
+
+    it('waits for a write still out when Back lands, and reloads once it has', async () => {
+        visitPage({ userStates: { 'movie:m1': userState() } });
+        const left = testPage.url;
+        useMediaActions().markWatched(movie(), 'now');
+        visitPage();
+
+        backTo(left, { 'movie:m1': userState() });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(reloads).toEqual([]);
+
+        await nth(calls, 0).answer(200, { states: { 'movie:m1': userState({ watched: true }) } });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(reloads.filter((reload) => reload.only === undefined)).toHaveLength(1);
+    });
+    it('drops the reload when the user goes on to another page before the write out lands', async () => {
+        visitPage({ userStates: { 'movie:m1': userState() } });
+        const left = testPage.url;
+        useMediaActions().markWatched(movie(), 'now');
+        visitPage();
+        backTo(left, { 'movie:m1': userState() });
+        visitPage();
+        arrive('visit');
+
+        await nth(calls, 0).answer(200, { states: { 'movie:m1': userState({ watched: true }) } });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(reloads.filter((reload) => reload.only === undefined)).toEqual([]);
     });
 });
 

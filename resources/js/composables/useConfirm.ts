@@ -45,3 +45,8 @@ export function useConfirmHost() {
 
     return { pending: readonly(pending), answer };
 }
+
+/** The page is changing: an open question is answered "no", it belonged to the page left. */
+export function dismissConfirm(): void {
+    useConfirmHost().answer(false);
+}

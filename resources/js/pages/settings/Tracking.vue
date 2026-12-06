@@ -25,7 +25,7 @@ import {
 } from '@/lib/tracking';
 import { NAV_WORD_CLASS, navWordState, SETTINGS_FIELD_CLASS } from '@/lib/ui';
 import type { Surface, TrackingSource, TypePanel } from '@/types/generated';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { Bell, CalendarDays, Users, type LucideIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
@@ -207,8 +207,9 @@ function openTab(next: TrackingTab): void {
     tab.value = next;
     const url = new URL(window.location.href);
     url.searchParams.set('tab', next);
-    // Same history entry and Inertia state: switching a tab is not a visit.
-    window.history.replaceState(window.history.state, '', url);
+    // Switching a tab is not a visit: the same history entry takes the address,
+    // and the page Inertia keeps in it too, which Back puts on screen again.
+    router.replace({ url: url.pathname + url.search, preserveState: true, preserveScroll: true });
 }
 
 useUnsavedChanges(() => form.isDirty);

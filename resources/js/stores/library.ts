@@ -1,5 +1,7 @@
 import { creatorKey, type Creator, type CreatorState, type CreatorStatesMap } from '@/lib/creators';
 import { failureOf } from '@/lib/http';
+import { followHistory, sendWrite } from '@/stores/historyReturn';
+import { forgetAskedProps, reloadPage } from '@/stores/pageReloads';
 import type { SharedData } from '@/types';
 import type { UserMediaState } from '@/types/generated';
 import type { MediaPosition, MediaSummary, UserStatesMap } from '@/types/media';
@@ -17,9 +19,11 @@ import { toast } from 'vue-sonner';
  * the creator. The front never guesses a state: what it shows is what the
  * server last said.
  *
- * Memory only, and forgotten on leaving the page. The one Inertia visit made
- * here is the reload a write asks for — always after a click, never in the
- * background, where it would repaint the page under the user.
+ * Memory only, and forgotten on leaving the page. The store's Inertia visits
+ * are the reload a write asks for, always after a click ({@see reloadPage}),
+ * and the reload of a page Back brought back older than a write
+ * ({@see followHistory}). Never in the background otherwise, where a visit
+ * would repaint the page under the user.
  */
 
 const states = reactive(new Map<string, UserMediaState>());
@@ -190,59 +194,6 @@ export function useCardBusy(media: MaybeRefOrGetter<MediaSummary>): ComputedRef<
     return computed(() => held.value !== null && isBusyKey(held.value));
 }
 
-/*
- * What the page refreshes after a write: props of its own that depend on the
- * library (Up Next, a panel's entries), registered while the page is mounted.
- * It runs inside the write, so the loader stays up until the props land.
- *
- * Inertia runs reloads side by side, and the later one to land wins — an
- * older answer could put a picture from before the newest write back on the
- * page. So reloads go one at a time: a write that lands while one is out
- * joins the next, which starts after it and carries everything asked so far.
- */
-const pageReloads = new Map<symbol, string[]>();
-
-export function reloadAfterWrites(only: string[]): () => void {
-    const id = Symbol('page');
-
-    pageReloads.set(id, only);
-
-    return () => pageReloads.delete(id);
-}
-
-const askedProps = new Set<string>();
-let lastReload: Promise<void> = Promise.resolve();
-let nextReload: Promise<void> | null = null;
-
-function visitForProps(): Promise<void> {
-    const only = [...new Set([...askedProps, ...[...pageReloads.values()].flat()])];
-
-    askedProps.clear();
-
-    if (only.length === 0) {
-        return Promise.resolve();
-    }
-
-    return new Promise((resolve) => {
-        router.reload({ only, onFinish: () => resolve() });
-    });
-}
-
-function reloadPage(extra: string[]): Promise<void> {
-    for (const prop of extra) {
-        askedProps.add(prop);
-    }
-
-    nextReload ??= lastReload.then(() => {
-        nextReload = null;
-
-        return visitForProps();
-    });
-    lastReload = nextReload;
-
-    return nextReload;
-}
-
 /**
  * Every write either lands or tells the user it did not — never a silent
  * revert. A refusal says why in its own words: trying again would not help.
@@ -278,9 +229,18 @@ export function writeLibraryAndLeave(send: () => Promise<Response | null>, desti
     });
 }
 
-async function write(send: () => Promise<Response | null>, reload: string[], landed: (stillHere: boolean) => Promise<void>): Promise<boolean> {
+function write(send: () => Promise<Response | null>, reload: string[], landed: (stillHere: boolean) => Promise<void>): Promise<boolean> {
     const visit = pageVisit;
 
+    return sendWrite(() => sent(send, reload, landed, visit));
+}
+
+async function sent(
+    send: () => Promise<Response | null>,
+    reload: string[],
+    landed: (stillHere: boolean) => Promise<void>,
+    visit: number,
+): Promise<boolean> {
     try {
         const response = await send();
 
@@ -386,7 +346,7 @@ function forgetPage(): void {
     busyWrites.clear();
     busyStarted.clear();
     frozen.clear();
-    askedProps.clear();
+    forgetAskedProps();
     pageVisit += 1;
 }
 
@@ -399,6 +359,8 @@ let followedUrl: string | null = null;
 export function followPage(): void {
     // Only the pages with titles or creators on them carry these.
     const page = usePage<SharedData & { userStates?: UserStatesMap; creatorStates?: CreatorStatesMap }>();
+
+    followHistory();
 
     watch(
         () => page.props.untouchedState,

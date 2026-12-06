@@ -1,46 +1,28 @@
 import { useConfirmHost } from '@/composables/useConfirm';
+import { holdVisit } from '@/composables/useHistoryGuard';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { withSetup as mountWith } from '@/test/withSetup';
-import { router } from '@inertiajs/vue3';
 import type { VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 
-interface Visit {
-    method: string;
-    prefetch: boolean;
-    url?: URL;
-    preserveScroll?: boolean;
-    preserveState?: boolean;
-    replace?: boolean;
-}
-
-type BeforeListener = (event: { detail: { visit: Visit }; preventDefault: () => void }) => void;
-
-function captureBefore(): { fire: (visit: Visit) => boolean; removed: () => boolean; attached: () => number } {
-    let listener: BeforeListener | undefined;
-    let removed = false;
-    let attached = 0;
-    vi.spyOn(router, 'on').mockImplementation(((_: string, callback: BeforeListener) => {
-        listener = callback;
-        attached++;
-
-        return () => (removed = true);
-    }) as unknown as typeof router.on);
-
-    return {
-        fire: (visit) => {
-            let prevented = false;
-            listener?.({ detail: { visit }, preventDefault: () => (prevented = true) });
-
-            return prevented;
-        },
-        removed: () => removed,
-        attached: () => attached,
-    };
-}
-
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const visit = (overrides: Partial<{ method: 'get' | 'patch'; prefetch: boolean }> = {}) => ({
+    method: 'get' as const,
+    prefetch: false,
+    url: new URL('/calendar', window.location.origin),
+    only: [],
+    except: [],
+    preserveScroll: false,
+    preserveState: false,
+    replace: false,
+    ...overrides,
+});
+
+// What Inertia hears of Back: it listens on the window after the guard does.
+const inertia = vi.fn<(state: unknown) => void>();
+const listener = (event: PopStateEvent) => inertia(event.state);
 
 // The guard is one for the whole page, so every test unmounts what it mounted.
 const mounted: VueWrapper[] = [];
@@ -52,19 +34,26 @@ function withSetup(composable: () => void): { wrapper: VueWrapper } {
     return { wrapper };
 }
 
+beforeEach(() => {
+    window.history.pushState({ page: { url: '/calendar' } }, '', '/calendar');
+    window.history.pushState({ page: { url: '/settings/preferences' } }, '', '/settings/preferences');
+    inertia.mockReset();
+    window.addEventListener('popstate', listener);
+});
+
 afterEach(() => {
     useConfirmHost().answer(false);
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    window.removeEventListener('popstate', listener);
     vi.restoreAllMocks();
 });
 
 describe('useUnsavedChanges', () => {
-    it("asks in the app's own dialog before leaving a dirty page, and stays when the user says no", async () => {
-        const before = captureBefore();
-        const visit = vi.spyOn(router, 'visit').mockImplementation(() => {});
+    it("asks in the app's own dialog before a visit leaves a dirty page, and stays when the user says no", async () => {
+        const again = vi.fn();
         withSetup(() => useUnsavedChanges(() => true));
 
-        expect(before.fire({ method: 'get', prefetch: false, url: new URL('http://localhost/calendar') })).toBe(true);
+        expect(holdVisit(visit(), again)).toBe(true);
         await nextTick();
 
         const host = useConfirmHost();
@@ -73,56 +62,71 @@ describe('useUnsavedChanges', () => {
 
         host.answer(false);
         await flush();
-        expect(visit).not.toHaveBeenCalled();
+        expect(again).not.toHaveBeenCalled();
     });
 
-    it('makes the visit again once the user agrees to leave, without asking twice', async () => {
-        const before = captureBefore();
-        const url = new URL('http://localhost/calendar');
-        let retryStopped: boolean | undefined;
-        // As Inertia does: the visit asks its `before` listeners on the spot.
-        const visit = vi.spyOn(router, 'visit').mockImplementation(() => {
-            retryStopped = before.fire({ method: 'get', prefetch: false, url });
-        });
+    it('makes the visit once the user agrees to leave, without asking twice', async () => {
+        const made: boolean[] = [];
+        // As Inertia does: the visit made again asks its `before` listeners on the spot.
+        const again = vi.fn((): void => void made.push(holdVisit(visit(), again)));
         withSetup(() => useUnsavedChanges(() => true));
 
-        before.fire({ method: 'get', prefetch: false, url, preserveScroll: true, preserveState: false, replace: false });
+        holdVisit(visit(), again);
         useConfirmHost().answer(true);
         await flush();
 
-        expect(visit).toHaveBeenCalledWith(url, expect.objectContaining({ preserveScroll: true, preserveState: false, replace: false }));
-        expect(retryStopped).toBe(false);
-        // Once made, the next visit away is guarded again.
-        expect(before.fire({ method: 'get', prefetch: false, url })).toBe(true);
+        expect(again).toHaveBeenCalledOnce();
+        expect(made).toEqual([false]);
+    });
+
+    it('asks before going back from a dirty draft, staying or leaving', async () => {
+        withSetup(() => useUnsavedChanges(() => true));
+
+        window.history.back();
+        await nextTick();
+        expect(useConfirmHost().pending.value?.message).toBe('You have unsaved changes. Leave this page?');
+        expect(inertia).not.toHaveBeenCalled();
+
+        // Staying keeps the guard: the next Back asks again.
+        useConfirmHost().answer(false);
+        await flush();
+        window.history.back();
+        await nextTick();
+        expect(useConfirmHost().pending.value).not.toBeNull();
+
+        useConfirmHost().answer(true);
+        await flush();
+        expect(inertia).toHaveBeenCalledOnce();
+        expect(inertia).toHaveBeenCalledWith({ page: { url: '/calendar' } });
     });
 
     it('one guard serves a page with several drafts, and keeps guarding the one left', async () => {
-        const before = captureBefore();
+        const push = vi.spyOn(window.history, 'pushState');
+        withSetup(() => useUnsavedChanges(() => true));
         withSetup(() => useUnsavedChanges(() => true));
         const { wrapper } = withSetup(() => useUnsavedChanges(() => false));
+        await nextTick();
 
-        expect(before.attached()).toBe(1);
+        expect(push).toHaveBeenCalledOnce();
 
         wrapper.unmount();
         mounted.pop();
-        expect(before.removed()).toBe(false);
-        expect(before.fire({ method: 'get', prefetch: false, url: new URL('http://localhost/calendar') })).toBe(true);
+        expect(holdVisit(visit(), vi.fn())).toBe(true);
     });
 
-    it('lets saves, prefetches and clean pages through without asking', () => {
-        const before = captureBefore();
+    it('lets saves, prefetches and clean pages through without asking', async () => {
         const dirty = ref(true);
         withSetup(() => useUnsavedChanges(() => dirty.value));
 
-        expect(before.fire({ method: 'patch', prefetch: false })).toBe(false);
-        expect(before.fire({ method: 'get', prefetch: true })).toBe(false);
+        expect(holdVisit(visit({ method: 'patch' }), vi.fn())).toBe(false);
+        expect(holdVisit(visit({ prefetch: true }), vi.fn())).toBe(false);
         dirty.value = false;
-        expect(before.fire({ method: 'get', prefetch: false })).toBe(false);
+        await nextTick();
+        expect(holdVisit(visit(), vi.fn())).toBe(false);
         expect(useConfirmHost().pending.value).toBeNull();
     });
 
     it('guards closing the tab only while dirty, and lets go on unmount', () => {
-        captureBefore();
         const add = vi.spyOn(window, 'addEventListener');
         const remove = vi.spyOn(window, 'removeEventListener');
         const dirty = ref(false);

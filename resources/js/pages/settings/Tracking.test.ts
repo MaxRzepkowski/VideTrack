@@ -16,6 +16,8 @@ const TOTAL = trackingSources().length;
 
 function page(url = '/settings/tracking', preferences: Partial<UserPreferences> = {}) {
     testPage.url = url;
+    // A tab switch writes its address through Inertia, which no test sets up.
+    vi.spyOn(router, 'replace').mockImplementation(() => {});
     setPageProps({ auth: { user: { id: 1, name: 'Alex', username: 'alex', preferences: userPreferences(preferences), password_sign_in: true } } });
 
     useMediaTypes();
@@ -71,14 +73,16 @@ describe('Tracking', () => {
         expect(shown(wrapper, 'views')).toBe(true);
     });
 
-    it('keeps the open tab in the address without a visit', async () => {
-        const replace = vi.spyOn(window.history, 'replaceState');
+    it('keeps the open tab in the address and in the page the history keeps, without a visit', async () => {
+        const visit = vi.spyOn(router, 'visit');
         const wrapper = page();
+        const replace = vi.mocked(router.replace);
 
         await wrapper.get('#tracking-tab-creators').trigger('click');
 
         expect(shown(wrapper, 'creators')).toBe(true);
-        expect(String(replace.mock.lastCall?.[2])).toContain('tab=creators');
+        expect(replace).toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringContaining('tab=creators'), preserveState: true }));
+        expect(visit).not.toHaveBeenCalled();
     });
 
     it('lists every kind of title with what it does on one line, and opens one onto its own settings', async () => {

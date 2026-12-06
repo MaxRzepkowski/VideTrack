@@ -1,7 +1,9 @@
+import { dismissConfirm } from '@/composables/useConfirm';
 import type { Creator } from '@/lib/creators';
 import type { WatchedTab } from '@/lib/watchedModal';
 import type { MediaSummary } from '@/types/media';
-import { reactive } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { reactive, watch } from 'vue';
 
 /** Whose lists the creator lists modal shows. */
 export interface CreatorListsTarget {
@@ -46,4 +48,22 @@ export function useMediaModals() {
             modals.creatorLists = null;
         },
     };
+}
+
+/**
+ * A title's dialogs and an open question belong to the page they were opened
+ * on. Kept across a visit, they would write from the next page's empty store
+ * (a list tick sending no other lists takes the title off all of them), so
+ * they close as the address changes, in step with the store forgetting the
+ * page. Called once, at boot.
+ */
+export function closeDialogsWithPage(): void {
+    watch(
+        () => usePage().url,
+        () => {
+            useMediaModals().close();
+            dismissConfirm();
+        },
+        { flush: 'sync' },
+    );
 }
