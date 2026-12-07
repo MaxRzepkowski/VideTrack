@@ -2,12 +2,16 @@
 
 use App\Actions\Library\MarkWatched;
 use App\Actions\Media\RefreshTitle;
+use App\Actions\Media\RetireGoneParts;
+use App\Actions\Media\RetireGoneTitle;
 use App\Catalog\TitleStore;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 function refreshShow(): MediaItem
 {
@@ -53,3 +57,39 @@ test('a season answered with no episodes keeps the ones stored', function () {
 
     expect(MediaItem::query()->where('provider_ref', 'like', '1399:1:%')->count())->toBe(2);
 });
+
+/**
+ * The transaction level each query ran at, the deletion of a title included:
+ * the check that nobody holds the title must share the deletion's, so a hold
+ * written in between is either seen or waits.
+ *
+ * @return list<array{string, int}>
+ */
+function queriesWithTheirTransaction(Closure $work): array
+{
+    $ran = [];
+    DB::listen(function (QueryExecuted $query) use (&$ran): void {
+        $ran[] = [$query->sql, $query->connection->transactionLevel()];
+    });
+
+    $work();
+
+    return $ran;
+}
+
+test('whether anyone holds a gone title or part is asked in the transaction that deletes it', function (string $gone) {
+    $outside = DB::transactionLevel();
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+    $movie = MediaItem::factory()->movie()->create();
+
+    $ran = queriesWithTheirTransaction(fn () => $gone === 'title'
+        ? app(RetireGoneTitle::class)->execute($movie)
+        : app(RetireGoneParts::class)->execute($show, [episodeOf($show, 1, 2)->id]));
+    $deletion = array_key_last(array_filter($ran, fn (array $query): bool => str_starts_with($query[0], 'delete from "media_items"')));
+    $check = array_key_last(array_filter(array_slice($ran, 0, $deletion, true), fn (array $query): bool => str_contains($query[0], 'from "list_items"')));
+
+    expect($deletion)->not->toBeNull()
+        ->and($check)->not->toBeNull()
+        ->and($ran[$deletion][1])->toBeGreaterThan($outside)
+        ->and($ran[$check][1])->toBe($ran[$deletion][1]);
+})->with(['title', 'part']);

@@ -4,7 +4,6 @@ namespace App\Actions\Media;
 
 use App\Catalog\GoneTitleFate;
 use App\Catalog\Hierarchy;
-use App\Library\LibraryHolders;
 use App\Models\MediaItem;
 
 /**
@@ -19,17 +18,13 @@ final readonly class RetireGoneTitle
 {
     public function __construct(
         private Hierarchy $hierarchy,
-        private LibraryHolders $holders,
+        private DeleteUnheldTree $deleteUnheld,
         private ArchiveTitle $archive,
     ) {}
 
     public function execute(MediaItem $root): GoneTitleFate
     {
-        $tree = $this->hierarchy->subtreeIds($root);
-
-        if ($this->holders->isOrphan($tree)) {
-            $root->delete();
-
+        if ($this->deleteUnheld->execute($root)) {
             return GoneTitleFate::Deleted;
         }
 
@@ -37,7 +32,7 @@ final readonly class RetireGoneTitle
             return GoneTitleFate::StillArchived;
         }
 
-        $this->archive->execute($root, $tree);
+        $this->archive->execute($root, $this->hierarchy->subtreeIds($root));
 
         return GoneTitleFate::Archived;
     }
