@@ -1,9 +1,11 @@
 <?php
 
+use App\Catalog\ProviderBusy;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
 use App\Enums\TaskRunStatus;
 use App\Integrations\Anime\AnimeIdMap;
+use App\Integrations\Anime\AnimeListRequests;
 use App\Integrations\Anime\AnimeMapping;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportSelection;
@@ -15,6 +17,7 @@ use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\TaskRun;
 use App\Models\User;
+use App\Support\ServiceBusy;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -400,4 +403,11 @@ test('a map that cannot be had says so, whatever the entry', function () {
     Http::fake(['raw.githubusercontent.com/*' => Http::response('', 503)]);
 
     expect(app(AnimeIdMap::class)->place(16498, 'Shingeki no Kyojin'))->toEqual(new SkipRow('import.skip_anime_map_unavailable', ['label' => 'Shingeki no Kyojin']));
+});
+
+test('a full limiter of our own is a wait of its window, not a tracker out of reach', function () {
+    $requests = app(AnimeListRequests::class);
+
+    expect(fn () => $requests->send('MyAnimeList', fn () => throw new ProviderBusy('limiter full', 7), fn () => throw new LogicException('The tracker is never asked.')))
+        ->toThrow(fn (ServiceBusy $e) => expect($e->retryAfterSeconds)->toBe(7));
 });

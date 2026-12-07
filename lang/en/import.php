@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label: no rating on MDBList\'s ten-point scale.',
     'service_gave_no_token' => ':service answered without a token.',
     'service_token_refresh_under_way' => ':service: another refresh of this connection is still under way. Try again later.',
+    'catalog_busy_try_later' => 'A data source asked to wait before more requests. Try again later.',
     'service_asked_to_wait' => ':service asked to wait before more requests. Try again later.',
     'games_you_beat_and_play_on_retroachievements' => 'Games you beat, mastered and are playing on RetroAchievements.',
     'import_from_retroachievements' => 'Import from RetroAchievements',

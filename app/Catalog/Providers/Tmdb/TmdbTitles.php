@@ -8,7 +8,6 @@ use App\Catalog\Data\MediaSummary;
 use App\Catalog\EpisodeBadge;
 use App\Catalog\EpisodeType;
 use App\Catalog\ItemNotFoundException;
-use App\Catalog\ProviderException;
 use App\Catalog\ProviderRejected;
 use App\Catalog\TitleStatus;
 use App\Support\Locales;
@@ -332,7 +331,8 @@ final readonly class TmdbTitles
      * seasons TMDB leaves without their own air_date. Batched via
      * append_to_response (TMDB caps it at 20 sub-requests), so a saga with many
      * undated seasons costs ceil(n/20) requests instead of one per season. A
-     * missing or broken season is simply absent from the map, never fatal.
+     * season TMDB lacks is absent from the map; TMDB not answering fails the
+     * fetch, or a refresh would store the season undated.
      *
      * @param  list<int>  $seasonNumbers
      * @return array<int, string>
@@ -351,7 +351,7 @@ final readonly class TmdbTitles
                     'language' => $this->payload->language($locale),
                     'append_to_response' => implode(',', array_map(fn (int $n): string => "season/{$n}", $chunk)),
                 ], $this->payload->ttl('details'));
-            } catch (ItemNotFoundException|ProviderException|ProviderRejected) {
+            } catch (ItemNotFoundException|ProviderRejected) {
                 continue;
             }
 

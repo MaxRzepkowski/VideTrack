@@ -14,7 +14,11 @@ use App\Catalog\ItemNotFoundException;
 use App\Catalog\MatureContent;
 use App\Catalog\ProviderException;
 use App\Catalog\Providers\Tmdb\TmdbCreators;
+use App\Catalog\TitleStore;
 use App\Catalog\VideoSite;
+use App\Models\MediaItem;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 test('search maps movie and tv results including posterless entries and skips people', function () {
@@ -412,6 +416,32 @@ test('a season without an air date borrows the year of its first episode', funct
 
     expect($season2->year)->toBe(2012)
         ->and($season2->releaseDate)->toBe('2012-04-01');
+});
+
+test('a season date TMDB could not be asked for is not wiped by a refresh', function () {
+    $tv = jsonFixture('tmdb/tv');
+
+    foreach ($tv['seasons'] as &$season) {
+        if ($season['season_number'] === 2) {
+            $season['air_date'] = null;
+        }
+    }
+    unset($season);
+
+    $seasonsAnswer = fn () => Http::response([...$tv, 'season/2' => jsonFixture('tmdb/season2')]);
+    Http::fake(function (Request $request) use (&$seasonsAnswer, $tv) {
+        return str_contains(urldecode($request->url()), 'append_to_response=season/2') ? $seasonsAnswer() : Http::response($tv);
+    });
+    $show = app(TitleStore::class)->persist('show', '1399', 'en');
+    $stored = fn (): ?string => MediaItem::query()->where('provider_ref', '1399:2')->sole()->release_date?->toDateString();
+
+    expect($stored())->toBe('2012-04-01');
+
+    $seasonsAnswer = fn () => Http::response([], 503);
+    Cache::flush();
+
+    expect(fn () => app(TitleStore::class)->refresh($show, 'en'))->toThrow(ProviderException::class)
+        ->and($stored())->toBe('2012-04-01');
 });
 
 test('episode details map guest stars, per-episode crew and the in-season next neighbour', function () {

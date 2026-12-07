@@ -7,8 +7,10 @@ use Throwable;
 /**
  * The provider asked to be waited out, or our own budget for it is spent:
  * unavailable for now, with the seconds after which asking again is welcome.
- * Still a kind of unavailability, so every catch of the parent holds; only a
- * caller that can wait (the background refresh) reads the delay.
+ * Still a kind of unavailability, so every catch of the parent holds; a
+ * caller that can wait reads the delay: the background refresh puts the title
+ * off, an import sleeps through a short wait and postpones itself for a
+ * longer one.
  */
 final class ProviderBusy extends ProviderException
 {
