@@ -3,6 +3,7 @@
 namespace App\Integrations\Import;
 
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProviderBusy;
 use App\Catalog\TitleStore;
 use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Support\ExternalServiceException;
 use App\Support\NotFoundAtService;
 use Closure;
+use Illuminate\Support\Sleep;
 
 /**
  * One import into one account while it runs: whom it writes for and in which
@@ -22,6 +24,12 @@ use Closure;
  */
 final class ImportRun
 {
+    /** The longest wait a busy catalog provider asks for that the run sleeps through in place. */
+    public const LONGEST_WAIT_IN_PLACE_SECONDS = 10;
+
+    /** How many such waits one question takes before the run is postponed instead. */
+    public const MOST_WAITS_IN_PLACE = 5;
+
     /** @var array<string, MediaItem|null> "type:ref" => the persisted position, null when it could not be placed */
     private array $resolved = [];
 
@@ -105,12 +113,45 @@ final class ImportRun
         }
 
         try {
-            return $this->resolved[$key] = $this->withParents($this->persist->persist($type, $ref, $this->locale));
+            return $this->resolved[$key] = $this->withParents($this->waitingOutBusy(fn (): MediaItem => $this->persist->persist($type, $ref, $this->locale)));
         } catch (ExternalServiceException $e) {
             $this->notPlaced($label, $e);
             $this->unplaced[$key] = $e instanceof NotFoundAtService;
 
             return $this->resolved[$key] = null;
+        }
+    }
+
+    /**
+     * $ask's answer, a busy catalog provider waited out: a short wait here,
+     * and the same question again; a longer one postpones the whole run
+     * ({@see ImportPostponed}); one past what a run waits for (a daily
+     * budget) is this entry's loss, as any provider that would not answer.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $ask
+     * @return T
+     *
+     * @throws ExternalServiceException the provider could not be asked
+     * @throws ImportPostponed
+     */
+    public function waitingOutBusy(Closure $ask): mixed
+    {
+        for ($waits = 0; ; $waits++) {
+            try {
+                return $ask();
+            } catch (ProviderBusy $e) {
+                if ($e->retryAfterSeconds > ImportPostponed::LONGEST_WAIT_SECONDS) {
+                    throw $e;
+                }
+
+                if ($e->retryAfterSeconds > self::LONGEST_WAIT_IN_PLACE_SECONDS || $waits >= self::MOST_WAITS_IN_PLACE) {
+                    throw new ImportPostponed($e);
+                }
+
+                Sleep::for($e->retryAfterSeconds)->seconds();
+            }
         }
     }
 

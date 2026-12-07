@@ -85,17 +85,24 @@ function runImportFile(User $user, string $source, string $path, ?ImportSelectio
  */
 function runFakeImport(User $user, array $rows, string $username = 'someone'): TaskRun
 {
+    $job = fakeImportJob($user, $rows, $username);
+    app()->call([$job, 'handle']);
+
+    return TaskRun::query()->latest('id')->firstOrFail();
+}
+
+/**
+ * The job of a test-source import with $rows, not yet run: for a test that
+ * looks at what it hands over.
+ *
+ * @param  list<ImportRow>  $rows
+ */
+function fakeImportJob(User $user, array $rows, string $username = 'someone'): RunImport
+{
     app(ImportSourceRegistry::class)->register(FakeImportSource::CODE, FakeImportSource::class);
     FakeImportSource::$rows = $rows;
 
-    $taskRun = TaskRun::queueTask('import-fake', $user->id);
-
-    app()->call([
-        new RunImport($taskRun, FakeImportSource::CODE, ImportInput::credentials(['username' => $username]), ImportSelection::everything()),
-        'handle',
-    ]);
-
-    return $taskRun->refresh();
+    return new RunImport(TaskRun::queueTask('import-fake', $user->id), FakeImportSource::CODE, ImportInput::credentials(['username' => $username]), ImportSelection::everything());
 }
 
 /** An import row's subject naming the catalog title straight away, as a source with the provider's own ids does. */

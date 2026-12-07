@@ -7,6 +7,7 @@ use App\Integrations\Connections\ExpireConnection;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\ImportInputKind;
+use App\Integrations\Import\ImportPostponed;
 use App\Integrations\Import\ImportRunner;
 use App\Integrations\Import\ImportSourceRegistry;
 use App\Jobs\Concerns\CarriesTaskRun;
@@ -59,7 +60,7 @@ class RunImport implements CarriesTaskRun, HandsOverWork, ShouldQueue
      * come back on its own, and how many such waits one run takes; past
      * either (a daily limit) the run ends and says so.
      */
-    public const LONGEST_BUSY_WAIT_SECONDS = 900;
+    public const LONGEST_BUSY_WAIT_SECONDS = ImportPostponed::LONGEST_WAIT_SECONDS;
 
     public const MOST_BUSY_WAITS = 6;
 
@@ -107,19 +108,9 @@ class RunImport implements CarriesTaskRun, HandsOverWork, ShouldQueue
 
             $this->discardInput();
         } catch (ServiceBusy $e) {
-            // Asked to wait: a fresh copy of the run comes back once the
-            // service's window passes and re-reads what it had read (every
-            // insert is idempotent). Not a release: waiting is not failing,
-            // and a release would spend the worker's tries.
-            if ($e->retryAfterSeconds <= self::LONGEST_BUSY_WAIT_SECONDS && $this->busyWaits < self::MOST_BUSY_WAITS) {
-                $later = $this->postponed();
-                $later->busyWaits++;
-                $this->following = $later->delay($e->retryAfterSeconds);
-
-                return;
-            }
-
-            $this->endWith($e->wording($this->locale()));
+            $this->waitOrEnd($e->retryAfterSeconds, $e->wording($this->locale()));
+        } catch (ImportPostponed $e) {
+            $this->waitOrEnd($e->retryAfterSeconds, $e->wording($this->locale()));
         } catch (ServiceRejected|NotFoundAtService $e) {
             // Answered as well: asking again would get the same answer, so
             // the run ends here instead of being retried.
@@ -130,6 +121,26 @@ class RunImport implements CarriesTaskRun, HandsOverWork, ShouldQueue
     public function handOver(): ?object
     {
         return $this->following;
+    }
+
+    /**
+     * Asked to wait: a fresh copy of the run comes back once the service's
+     * window passes and re-reads what it had read (every insert is
+     * idempotent). Not a release: waiting is not failing, and a release would
+     * spend the worker's tries. A wait too long, or one too many, ends the
+     * run with $reason.
+     */
+    private function waitOrEnd(int $seconds, string $reason): void
+    {
+        if ($seconds <= self::LONGEST_BUSY_WAIT_SECONDS && $this->busyWaits < self::MOST_BUSY_WAITS) {
+            $later = $this->postponed();
+            $later->busyWaits++;
+            $this->following = $later->delay($seconds);
+
+            return;
+        }
+
+        $this->endWith($reason);
     }
 
     /** The run ends with $reason, shown on the run and on its connection. */

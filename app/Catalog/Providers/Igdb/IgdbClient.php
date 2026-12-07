@@ -228,8 +228,14 @@ class IgdbClient
             throw new ProviderKeyRejected("IGDB authentication failed with status {$response->status()}. Check ".self::CLIENT_ID_VARIABLE.' / '.self::CLIENT_SECRET_VARIABLE.'.', self::answerOf($response));
         }
 
-        if ($response->failed() || $token === '') {
-            throw new ProviderException("IGDB authentication failed with status {$response->status()}. Check ".self::CLIENT_ID_VARIABLE.' / '.self::CLIENT_SECRET_VARIABLE.'.');
+        // Twitch asking to be waited out, or failing on its side, is busy or
+        // unavailable, as any other answer of the service.
+        if ($response->failed()) {
+            throw $this->failure($response, 'IGDB authentication');
+        }
+
+        if ($token === '') {
+            throw new ProviderException('IGDB authentication answered without a token. Check '.self::CLIENT_ID_VARIABLE.' / '.self::CLIENT_SECRET_VARIABLE.'.');
         }
 
         // Tokens live ~60 days; renew a day early so no request ever runs

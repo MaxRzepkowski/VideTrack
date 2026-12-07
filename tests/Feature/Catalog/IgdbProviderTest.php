@@ -21,6 +21,7 @@ use App\Catalog\ItemNotFoundException;
 use App\Catalog\MatureContent;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\MultiplayerMode;
+use App\Catalog\ProviderBusy;
 use App\Catalog\ProviderException;
 use App\Catalog\ProviderRegistry;
 use App\Catalog\Providers\Igdb\IgdbClient;
@@ -913,4 +914,12 @@ test('a game row without an id is left out of the search', function () {
     Http::fake(['*/games' => Http::response($games)]);
 
     expect(igdbProvider()->search('hollow knight', 'en', MatureContent::Suggestive))->toHaveCount(1);
+});
+
+test('a token Twitch asks to wait for is busy, not a wrong key', function () {
+    Http::fake(['id.twitch.tv/*' => Http::response([], 429, ['Retry-After' => '30'])]);
+    enableGamesModule();
+
+    expect(fn () => igdbProvider()->search('zelda', 'en', MatureContent::Suggestive))
+        ->toThrow(fn (ProviderBusy $e) => expect($e->retryAfterSeconds)->toBe(30));
 });

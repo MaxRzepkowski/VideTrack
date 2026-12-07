@@ -17,6 +17,7 @@ use App\Catalog\Creators\CreatorPages;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\Creators\Creators;
 use App\Catalog\Creators\UnknownCreator;
+use App\Catalog\Data\ResolvedMedia;
 use App\Catalog\ExternalIdResolver;
 use App\Catalog\HierarchyPath;
 use App\Catalog\MediaKind;
@@ -217,7 +218,7 @@ final readonly class ImportRunner
     private function creatorFollow(ImportRun $run, CreatorFollowRow $row): void
     {
         try {
-            $run->record(ImportedKind::Follows, $this->creatorFollow->execute($run->user, $row->creator, $row->name, $row->mode, $run->locale));
+            $run->record(ImportedKind::Follows, $run->waitingOutBusy(fn (): BackfillOutcome => $this->creatorFollow->execute($run->user, $row->creator, $row->name, $row->mode, $run->locale)));
         } catch (UnknownCreator) {
             $run->skip('import.skip_no_provider', ['label' => $row->name, 'provider' => $row->creator->provider, 'type' => $row->creator->kind->value]);
         } catch (ExternalServiceException $e) {
@@ -235,7 +236,7 @@ final readonly class ImportRunner
     {
         for ($number = $row->first; $number <= $row->last; $number++) {
             try {
-                $resolved = $this->resolver->resolve([], MediaKind::Episode, $run->locale, $row->season, $number, $row->seriesExternalIds);
+                $resolved = $run->waitingOutBusy(fn (): ?ResolvedMedia => $this->resolver->resolve([], MediaKind::Episode, $run->locale, $row->season, $number, $row->seriesExternalIds));
             } catch (ExternalServiceException $e) {
                 $run->notPlaced($row->label, $e);
 
@@ -286,14 +287,14 @@ final readonly class ImportRunner
         $kind = $subject->kind ?? throw new LogicException("{$subject->label}: an external subject without a kind.");
 
         try {
-            $resolved = $this->resolver->resolve(
+            $resolved = $run->waitingOutBusy(fn (): ?ResolvedMedia => $this->resolver->resolve(
                 $subject->externalIds,
                 $kind,
                 $run->locale,
                 $subject->season,
                 $subject->episode,
                 $subject->seriesExternalIds,
-            );
+            ));
         } catch (ExternalServiceException $e) {
             // The provider could not be asked: this entry is lost, not the run.
             $run->notPlaced($subject->label, $e);
@@ -303,7 +304,7 @@ final readonly class ImportRunner
 
         if ($resolved === null && $subject->byTitle !== null) {
             try {
-                $resolved = $this->titles->match($kind, $subject->byTitle, $run->locale, $subject->season, $subject->episode, $subject->episodeTitle);
+                $resolved = $run->waitingOutBusy(fn (): ?ResolvedMedia => $this->titles->match($kind, $subject->byTitle, $run->locale, $subject->season, $subject->episode, $subject->episodeTitle));
             } catch (ExternalServiceException $e) {
                 $run->notPlaced($subject->label, $e);
 

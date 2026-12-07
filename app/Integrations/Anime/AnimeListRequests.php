@@ -2,7 +2,7 @@
 
 namespace App\Integrations\Anime;
 
-use App\Catalog\ProviderException;
+use App\Catalog\ProviderBusy;
 use App\Integrations\ServiceHttpClient;
 use App\Support\HttpRetry;
 use App\Support\ServiceBusy;
@@ -13,9 +13,9 @@ use Illuminate\Http\Client\Response;
 /**
  * How the list trackers' clients ask and read. An import sends a tracker few
  * requests, so each gets a short wait and one quick second try. Out of reach
- * or busy past our own limiter is "try later", a 5xx as well; a 429 still
- * standing after the tries says the tracker asked to wait; any other
- * answered failure is a refusal that asking again would only repeat.
+ * is "try later", a 5xx as well; our own limiter full, or a 429 still
+ * standing after the tries, is a wait the run can sit out; any other answered
+ * failure is a refusal that asking again would only repeat.
  */
 final readonly class AnimeListRequests
 {
@@ -46,9 +46,10 @@ final readonly class AnimeListRequests
     {
         try {
             $throttle();
-        } catch (ProviderException) {
-            // Our own limiter waited as long as it may; the tracker was never asked.
-            throw new AnimeListUnavailable('import.service_busy_try_later', ['service' => $service]);
+        } catch (ProviderBusy $e) {
+            // Our own limiter is full: the tracker was never asked, and the run
+            // comes back once the limiter's window passes.
+            throw new ServiceBusy('import.service_busy_try_later', $e->retryAfterSeconds, ['service' => $service], $e);
         }
 
         return $this->http->unlessBusy($service, $this->http->reach($service, AnimeListUnavailable::class, $call), self::DEFAULT_WAIT_SECONDS);
