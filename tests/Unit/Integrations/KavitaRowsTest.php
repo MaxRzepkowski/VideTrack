@@ -76,10 +76,11 @@ test('a finished series is read as of its last reading, a date that moves on', f
     expect([$play->at?->toDateString(), $play->dating])->toBe(['2026-09-20', PlayDating::Activity]);
 });
 
-test('a series begun is in progress with no counter; one never opened says nothing', function () {
-    $begun = kavitaRow(kavitaSeries(['pagesRead' => 30]), MediaKind::Manga);
+test('a series begun is in progress since its last reading, with no counter; one never opened says nothing', function () {
+    $begun = kavitaRow(kavitaSeries(['pagesRead' => 30, 'latestReadDate' => '2026-09-01T21:30:00']), MediaKind::Manga);
 
     expect([$begun->plays, $begun->status?->status, $begun->status?->progress])->toBe([[], MediaUserStatus::InProgress, null])
+        ->and($begun->status?->at?->toDateTimeString())->toBe('2026-09-01 21:30:00')
         ->and((new KavitaRows)->row(kavitaSeries(['pagesRead' => 0]), MediaKind::Manga, false))->toBeNull();
 });
 

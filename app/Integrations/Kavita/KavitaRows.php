@@ -24,7 +24,8 @@ use Carbon\CarbonImmutable;
  * its publication is over, since reading an ongoing series to its last
  * volume is catching up, not finishing. A finished series is read once, as
  * of the last reading (which moves on when it is opened again, so a second
- * run makes no second read). Anything else begun is in progress, with no
+ * run makes no second read). Anything else begun is in progress as of the
+ * last reading, so a title closed here since is not opened again, with no
  * counter: a file's pages are no edition's. A rating comes over on our
  * scale.
  *
@@ -57,7 +58,7 @@ final class KavitaRows
             $this->subject($series, $kind, $title),
             plays: $finished ? [new ImportPlay($readAt, dating: PlayDating::Activity)] : [],
             rating: $stars === null ? null : new ImportRating($stars, $readAt),
-            status: $finished ? null : new ImportStatus(MediaUserStatus::InProgress),
+            status: $finished ? null : new ImportStatus(MediaUserStatus::InProgress, $readAt),
         );
     }
 

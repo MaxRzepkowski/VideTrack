@@ -465,7 +465,7 @@ test('an import of a drop then sessions still opens a new attempt', function () 
     $game = MediaItem::factory()->game()->create();
     $batch = BackfillBatch::begin($user);
 
-    app(BackfillDrop::class)->execute($user, $game, WatchedAt::at(CarbonImmutable::parse('2026-03-01 20:00')), $batch, 1800);
+    app(BackfillDrop::class)->execute($user, $game, CarbonImmutable::parse('2026-03-01 20:00'), $batch, 1800);
     app(BackfillStatus::class)->execute($user, $game, MediaUserStatus::InProgress, $batch, CarbonImmutable::parse('2026-04-01 20:00'), 300);
     projectLibrary($user);
 
