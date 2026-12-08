@@ -38,6 +38,7 @@ export type ApiTokenItem = {
     readonly createdAt: string | null;
     readonly expiresAt: string | null;
 };
+export type AttemptStatus = 'in_progress' | 'on_hold' | 'completed' | 'dropped';
 export type AttentionItem = {
     readonly level: CheckLevel;
     readonly title: string;
@@ -1256,6 +1257,7 @@ export type UserMediaState = {
     readonly nextEpisode: EpisodePointer | null;
     readonly inProgress: boolean;
     readonly progression: boolean;
+    readonly canStartOver: boolean;
 };
 export type ValueChange = {
     readonly from: string | null;

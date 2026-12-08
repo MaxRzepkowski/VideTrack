@@ -25,6 +25,8 @@ const props = defineProps<{
     releasePrecision?: DatePrecision;
     /** A playable without a release date cannot be dated to it. */
     releaseUnavailable: boolean;
+    /** The date of the entry the write turns into another, offered to keep. */
+    recordedAt?: string | null;
 }>();
 
 const mode = defineModel<WhenMode>('mode', { required: true });
@@ -36,6 +38,10 @@ const fieldId = useId();
 
 /** When, as short as the button's side has room for. */
 const when = computed(() => {
+    if (mode.value === 'recorded' && props.recordedAt) {
+        return formatShortDay(new Date(props.recordedAt));
+    }
+
     if (mode.value === 'release' && props.releaseDate !== null) {
         return formatShortReleaseDate(props.releaseDate, props.releasePrecision);
     }
@@ -54,6 +60,7 @@ const options = computed(() => [
     { value: 'now' as const, label: trans('media.now'), disabled: false },
     { value: 'release' as const, label: trans('common.release_date'), disabled: props.releaseUnavailable },
     { value: 'custom' as const, label: trans('media.specific_date'), disabled: false },
+    ...(props.recordedAt ? [{ value: 'recorded' as const, label: trans('media.original_date'), disabled: false }] : []),
 ]);
 </script>
 

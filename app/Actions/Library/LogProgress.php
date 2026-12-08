@@ -16,7 +16,9 @@ use Illuminate\Support\Facades\Event;
 /**
  * Session progress on flat progress types (games). A session (`add`)
  * accumulates minutes and always flips the status to in-progress — logging
- * playtime IS playing, even on a dropped or on-hold title. An absolute edit
+ * playtime IS playing, even on an on-hold title, and on a dropped one it
+ * carries the dropped attempt on ({@see UndoDrop}); only starting over
+ * ({@see StartOver}) opens a new one. An absolute edit
  * (`set`, the pencil editor) only corrects the counter and leaves the status
  * alone. Completing the title later moves the counter into the play's
  * `amount` (MarkWatched) and clears this row.
@@ -31,6 +33,7 @@ final readonly class LogProgress
 {
     public function __construct(
         private MarkWatched $markWatched,
+        private UndoDrop $undoDrop,
         private MutationContext $mutations,
         private ProgressTotals $totals,
     ) {}
@@ -47,6 +50,10 @@ final readonly class LogProgress
         // sessions don't lose an increment, and a racing first insert can't
         // trip the unique(user_id, media_item_id) constraint.
         DB::transaction(function () use ($user, $item, $add, $set, $cap): void {
+            // A session on a dropped title carries the dropped attempt on: it
+            // resumes at the counter the drop froze, and this one adds to it.
+            $this->undoDrop->execute($user, $item);
+
             $state = MediaUserState::query()
                 ->where('user_id', $user->id)
                 ->where('media_item_id', $item->id)

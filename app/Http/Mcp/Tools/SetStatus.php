@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
  * PUT /api/v1/media/{type}/{ref}/status.
  */
 #[Name('set_status')]
-#[Description('Mark a title as dropped (with when) or on hold, or clear either: clearing resumes where the user left off, or starts afresh with `discard_progress`.')]
+#[Description('Change the status of the current attempt: dropped (with when), on hold, in progress (a title that counts its progress), or clear the status: clearing resumes where the user left off, or starts afresh with `discard_progress`. Any status on a dropped title removes the drop from the history, and on a completed one turns the completion into a drop or, on hold or in progress, takes it out of the history; `start_over` keeps both beside a new attempt.')]
 #[IsIdempotent]
 final class SetStatus extends LibraryTool
 {
@@ -33,7 +33,7 @@ final class SetStatus extends LibraryTool
     {
         return [
             ...$this->position($schema),
-            'status' => $schema->string()->enum([PositionStatus::Dropped->value, PositionStatus::OnHold->value, self::CLEARED])->description('"none" clears the status.')->required(),
+            'status' => $schema->string()->enum([PositionStatus::Dropped->value, PositionStatus::OnHold->value, PositionStatus::InProgress->value, self::CLEARED])->description('"none" clears the status.')->required(),
             'dropped_at' => $schema->string()->description('When it was dropped: "now", "release", a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'discard_progress' => $schema->boolean()->description('With "none": throw away what was logged of the paused attempt.'),
         ];

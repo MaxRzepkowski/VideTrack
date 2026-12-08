@@ -1,81 +1,53 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Id extends string">
 import MenuRow from '@/components/MenuRow.vue';
+import type { StatusRowItem } from '@/lib/statusWindowItems';
 import { rowTint } from '@/lib/ui';
-import { statusRowText, TONE_LOOK, type ActionTone, type HistorySummary, type StatusRow } from '@/lib/watchedModal';
-import type { UserMediaState } from '@/types/generated';
-import type { MediaSummary } from '@/types/media';
-import type { LucideIcon } from '@lucide/vue';
-import { Ban, Check, CheckCheck, ChevronDown, ChevronRight, CircleCheck, Clock, EyeOff, History, Pause, Pencil, Repeat, Trash2 } from '@lucide/vue';
+import { TONE_LOOK } from '@/lib/watchedModal';
+import { Check, ChevronDown, ChevronRight } from '@lucide/vue';
 
 /**
- * The rows under the dialog's one action: each a write of its own, a step to
- * one (an arrow on the right), or the history, which unfolds in place (the
- * `history` slot, under its row).
+ * The rows of the status window: each a write of its own, a step to one, a
+ * link, or a part that unfolds in place (the `unfolded` slot, under its row).
  */
-const props = defineProps<{
-    rows: StatusRow[];
-    media: MediaSummary;
-    state: UserMediaState;
-    history: HistorySummary;
-    historyOpen: boolean;
-    /** The title keeps a counter, so completing it asks for the hours (a step) rather than writing at once. */
-    withProgress: boolean;
+defineProps<{
+    rows: StatusRowItem<Id>[];
+    /** The row whose part is unfolded. */
+    unfolded?: Id | null;
 }>();
 
-defineEmits<{ press: [row: StatusRow] }>();
+defineEmits<{ press: [id: Id] }>();
 
-/** Each row's glyph and the kind of write it makes, whose colour it wears; `neutral` for a row that writes nothing. */
-const ROW_LOOK: Record<StatusRow, { icon: LucideIcon; tone: ActionTone | 'neutral' }> = {
-    wholeRun: { icon: CheckCheck, tone: 'watched' },
-    nextEpisode: { icon: Check, tone: 'watched' },
-    complete: { icon: CircleCheck, tone: 'watched' },
-    addSession: { icon: Clock, tone: 'progress' },
-    correctTotal: { icon: Pencil, tone: 'neutral' },
-    hold: { icon: Pause, tone: 'hold' },
-    drop: { icon: Ban, tone: 'drop' },
-    unmark: { icon: EyeOff, tone: 'drop' },
-    removeProgress: { icon: Trash2, tone: 'drop' },
-    cycles: { icon: Repeat, tone: 'neutral' },
-    history: { icon: History, tone: 'neutral' },
-};
-
-function tint(row: StatusRow): Record<string, string> {
-    const tone = ROW_LOOK[row].tone;
-
-    return rowTint(tone === 'neutral' ? 'neutral' : TONE_LOOK[tone].tint);
+function tint(row: StatusRowItem<string>): Record<string, string> {
+    return rowTint(row.look.tone === 'neutral' ? 'neutral' : TONE_LOOK[row.look.tone].tint);
 }
-
-/** A row that opens a step rather than writing at once. */
-function leadsOn(row: StatusRow): boolean {
-    return row === 'drop' || row === 'correctTotal' || row === 'addSession' || row === 'cycles' || (row === 'complete' && props.withProgress);
-}
-
-const text = (row: StatusRow) => statusRowText(row, props.media, props.state, props.history);
 </script>
 
 <template>
     <div class="py-2">
-        <template v-for="row in rows" :key="row">
+        <template v-for="row in rows" :key="row.id">
             <MenuRow
                 inset="dialog"
-                :icon="ROW_LOOK[row].icon"
-                :label="text(row).label"
-                :description="text(row).description"
+                :href="row.href"
+                :icon="row.look.icon"
+                :label="row.label"
+                :description="row.description || undefined"
                 :style="tint(row)"
-                :aria-expanded="row === 'history' ? historyOpen : undefined"
-                @click="$emit('press', row)"
+                :aria-current="row.current ? 'true' : undefined"
+                :aria-expanded="row.leads === 'unfold' ? unfolded === row.id : undefined"
+                @click="$emit('press', row.id)"
             >
                 <template #trailing>
-                    <ChevronRight v-if="leadsOn(row)" class="text-ink-muted size-4.5 shrink-0" aria-hidden="true" />
+                    <Check v-if="row.current" class="text-ink-muted size-4.5 shrink-0" aria-hidden="true" />
+                    <ChevronRight v-else-if="row.leads === 'step'" class="text-ink-muted size-4.5 shrink-0" aria-hidden="true" />
                     <ChevronDown
-                        v-else-if="row === 'history'"
+                        v-else-if="row.leads === 'unfold'"
                         class="text-ink-muted size-4.5 shrink-0 transition-transform duration-200"
-                        :class="historyOpen ? 'rotate-180' : ''"
+                        :class="unfolded === row.id ? 'rotate-180' : ''"
                         aria-hidden="true"
                     />
                 </template>
             </MenuRow>
-            <slot v-if="row === 'history' && historyOpen" name="history" />
+            <slot v-if="row.leads === 'unfold' && unfolded === row.id" name="unfolded" />
         </template>
     </div>
 </template>

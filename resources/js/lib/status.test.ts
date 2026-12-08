@@ -19,6 +19,12 @@ describe('shownStatus', () => {
         expect(shownStatus(userState({ watchedEpisodes: 3 }), true)).toBe('underWay');
     });
 
+    it('puts a new cycle under way from its start, but not the season the next gap only points at', () => {
+        expect(shownStatus(userState({ cycle: 2, inProgress: true, watchedEpisodes: 0 }), true)).toBe('underWay');
+        expect(shownStatus(userState({ cycle: 1, inProgress: true, watchedEpisodes: 0 }), true)).toBeNull();
+        expect(shownStatus(userState({ cycle: 2, inProgress: false, watchedEpisodes: 0 }), true)).toBeNull();
+    });
+
     it('shows nothing for a title in none of them, nor episodes counted on a playable', () => {
         expect(shownStatus(userState(), false)).toBeNull();
         expect(shownStatus(userState({ watchedEpisodes: 3 }), false)).toBeNull();

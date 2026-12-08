@@ -6,6 +6,7 @@ use App\Catalog\MediaRef;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\TitleStore;
 use App\Http\Requests\Concerns\ReadsViewerCalendar;
+use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Support\StoredTime;
 use Carbon\CarbonImmutable;
@@ -96,6 +97,16 @@ class MediaRequest extends FormRequest
             if ($date === null || $date->isFuture()) {
                 $fail(__('app.pick_a_valid_date_no_later'));
             }
+        };
+    }
+
+    /** When a viewing happened, from a value {@see timestampRule()} let through: 'now', 'release' or a moment. */
+    protected function viewingMoment(string $value): WatchedAt
+    {
+        return match ($value) {
+            'now' => WatchedAt::now(),
+            'release' => WatchedAt::releaseDate(),
+            default => WatchedAt::at($this->validatedMoment($value)),
         };
     }
 

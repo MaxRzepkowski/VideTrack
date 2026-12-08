@@ -21,12 +21,16 @@ use Illuminate\Support\Facades\Event;
 
 /**
  * Closes the current attempt as dropped — a dated history entry, not a
- * sticky flag. Only an OPEN attempt can drop: no history yet (the implicit
- * first attempt), an open state (games: sessions / on hold), or a container
- * that is not completed. A title whose latest attempt in the active cycle
- * completed has nothing to drop. Dropping freezes accumulated session
- * progress into the play's amount (exactly like completing does) and clears
- * the open state.
+ * sticky flag. An open attempt drops: no history yet (the implicit first
+ * attempt), an open state (games: sessions / on hold), or a container that is
+ * not completed. Dropping freezes accumulated session progress into the
+ * play's amount (exactly like completing does) and clears the open state.
+ *
+ * A title whose current attempt completed is changing its status, not
+ * starting another attempt to give up on: the completion itself becomes the
+ * drop, with its count unless one is given. A show watched to its end is
+ * dropped as "not watching what comes next"; a season or an episode that is
+ * watched has nothing left to skip.
  */
 final readonly class DropAttempt
 {
@@ -64,6 +68,12 @@ final readonly class DropAttempt
                 return;
             }
 
+            if ($state === null && $latest?->outcome === PlayOutcome::Completed && $this->takesStatus($item)) {
+                $this->dropCompletion($user, $item, $root, $latest, $droppedAt, $amount);
+
+                return;
+            }
+
             if (! $this->hasOpenAttempt($user, $item, $latest, $state, $cycleId)) {
                 throw new NoOpenAttempt("Item [{$item->id}] has no open attempt to drop.");
             }
@@ -77,13 +87,33 @@ final readonly class DropAttempt
                 'source' => $this->mutations->current()->value(),
                 'amount' => $this->types->get($item->type)->progressUnit === null
                     ? null
-                    : ($amount ?? $state?->progress),
+                    : Attempts::counted($amount ?? $state?->progress),
             ]);
 
             $state?->delete();
 
             Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$play]));
         });
+    }
+
+    private function takesStatus(MediaItem $item): bool
+    {
+        $definition = $this->types->get($item->type);
+
+        return $definition->playable && $definition->takesOpenStatus();
+    }
+
+    /** The completion that closed the attempt turns into its drop, in place: one entry, as the attempt had. */
+    private function dropCompletion(User $user, MediaItem $item, MediaItem $root, Play $completion, WatchedAt $droppedAt, ?int $amount): void
+    {
+        $completion->update([
+            'outcome' => PlayOutcome::Dropped,
+            'source' => $this->mutations->current()->value(),
+            'watched_at' => $droppedAt->of($item),
+            'amount' => $this->types->get($item->type)->progressUnit === null ? null : $amount ?? $completion->amount,
+        ]);
+
+        Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$completion]));
     }
 
     private function hasOpenAttempt(
@@ -109,13 +139,13 @@ final readonly class DropAttempt
         $aired = $leaves->filter(fn (SubtreeNode $leaf): bool => $leaf->aired);
 
         // A container that still grows is an open attempt even when caught
-        // up — dropping it means "not watching what comes next".
+        // up — dropping it means "not watching what comes next", and so does
+        // dropping a show watched to its end.
         if ($leaves->count() > $aired->count()) {
             return true;
         }
 
-        if ($definition->isRoot()
-            && $item->status?->hasEnded() !== true) {
+        if ($definition->isRoot()) {
             return true;
         }
 

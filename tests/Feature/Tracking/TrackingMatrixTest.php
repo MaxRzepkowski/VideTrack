@@ -6,6 +6,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\SetFavorite;
 use App\Actions\Library\SetFollow;
 use App\Actions\Library\SetMediaStatus;
+use App\Actions\Library\StartOver;
 use App\Actions\Library\StartRewatch;
 use App\Actions\Library\SyncListMembership;
 use App\Enums\FollowMode;
@@ -18,6 +19,7 @@ use App\Models\MediaItem;
 use App\Models\Person;
 use App\Models\Rating;
 use App\Models\User;
+use App\Models\WatchCycle;
 use App\Tracking\Data\TrackingFacts;
 use App\Tracking\Releases\ReleaseEntry;
 use App\Tracking\Releases\ReleaseFeed;
@@ -141,12 +143,27 @@ test('a drop speaks only for the attempt it closed: a rewatch or a fresh playthr
         ->and(carriedTitles($user, Surface::Notifications))->toBe(['Severance']);
 });
 
-test('a session logged on a dropped game opens a new attempt: the game is history again, as its status card says', function () {
+test('a drop speaks for the newest cycle by its number, whatever order the cycles were written in', function () {
+    $user = User::factory()->create();
+    $show = airingShow('Severance');
+    watchPilot($user, $show);
+    // A history brought in from elsewhere may write a later cycle first.
+    WatchCycle::factory()->create(['user_id' => $user->id, 'media_item_id' => $show->id, 'number' => 3]);
+    WatchCycle::factory()->create(['user_id' => $user->id, 'media_item_id' => $show->id, 'number' => 2]);
+    app(DropAttempt::class)->execute($user, $show, WatchedAt::releaseDateOrNow());
+
+    setToggles($user, ['calendar_dropped' => false]);
+
+    expect(carriedTitles($user))->toBe([]);
+});
+
+test('a dropped game started over is history again, as its status card says', function () {
     enableGamesModule();
     $user = User::factory()->create();
     $game = MediaItem::factory()->game()->create(['title' => 'Hades']);
     app(DropAttempt::class)->execute($user, $game, WatchedAt::at(CarbonImmutable::parse('2026-03-02')), 120);
-    // What the API and an import do: a session, no clearing of the drop first.
+    // A new attempt beside the drop, which stays in the history.
+    app(StartOver::class)->execute($user, $game, null, WatchedAt::now());
     app(LogProgress::class)->execute($user, $game, 30, null);
 
     expect(app(LibraryStates::class)->resolveItem($user, $game)->followSource?->value)->toBe('activity')
@@ -186,9 +203,8 @@ test('any activity counts as history, not just a watched episode', function () {
     $user = User::factory()->create();
     Rating::factory()->for($user)->create(['media_item_id' => airingShow('Rated')->id]);
     app(SetFavorite::class)->execute($user, airingShow('Loved'), true);
-    app(SetMediaStatus::class)->execute($user, airingShow('Started'), MediaUserStatus::InProgress);
 
-    expect(carriedTitles($user))->toBe(['Loved', 'Rated', 'Started']);
+    expect(carriedTitles($user))->toBe(['Loved', 'Rated']);
 
     setToggles($user, ['calendar_active' => false]);
 

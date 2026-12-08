@@ -4181,7 +4181,7 @@
         "/media/{type}/{ref}/status": {
             "put": {
                 "operationId": "v1.media.status.update",
-                "summary": "Two semantics behind one field: `dropped` closes the current attempt,\n`on_hold` pauses the open one, null clears both \u2014 on a season, the\nshow's inherited one included. Clearing resumes the attempt with the\nsessions logged before the pause; `discard_progress` throws it away",
+                "summary": "Two semantics behind one field: `dropped` closes the current attempt,\n`on_hold` and `in_progress` set the open one, null clears both \u2014 on a\nseason, the show's inherited one included. Clearing resumes the attempt\nwith the sessions logged before the pause; `discard_progress` throws it\naway",
                 "tags": [
                     "MediaState"
                 ],
@@ -6212,6 +6212,104 @@
                     }
                 }
             }
+        },
+        "/media/{type}/{ref}/attempts": {
+            "post": {
+                "operationId": "v1.media.attempts.store",
+                "tags": [
+                    "Attempt"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StartOverRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/MediaSummaryResource"
+                                                },
+                                                {}
+                                            ]
+                                        },
+                                        "states": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "$ref": "#/components/schemas/UserMediaState"
+                                                    }
+                                                },
+                                                {}
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "states"
+                                    ],
+                                    "additionalProperties": {}
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -6263,6 +6361,17 @@
                     "items"
                 ],
                 "title": "AddListItemsRequest"
+            },
+            "AttemptStatus": {
+                "type": "string",
+                "description": "Where a new attempt stands when it is added beside the history: open (being played, or paused) or already closed (finished, given up on).",
+                "enum": [
+                    "in_progress",
+                    "on_hold",
+                    "completed",
+                    "dropped"
+                ],
+                "title": "AttemptStatus"
             },
             "CalendarDayResource": {
                 "type": "object",
@@ -7403,6 +7512,39 @@
                 ],
                 "title": "SortDirection"
             },
+            "StartOverRequest": {
+                "type": "object",
+                "description": "A new attempt beside the history, which stays as it is, a drop included: a show (or a season of it)\nbegins a new viewing cycle and takes no status; any other title takes the new attempt's status, in progress\nfrom zero (the default where the title counts its progress), on hold, or closed as completed (the default for\na film) or dropped, dated at `watched_at` (now unless told otherwise) with its `amount`.",
+                "properties": {
+                    "ref": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "status": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AttemptStatus"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "watched_at": {
+                        "type": "string"
+                    },
+                    "amount": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "In the type's progress unit (games: minutes); ignored for types without one.",
+                        "minimum": 1,
+                        "maximum": 1000000
+                    }
+                },
+                "title": "StartOverRequest"
+            },
             "StatisticsSection": {
                 "type": "string",
                 "description": "A part of the statistics page, worked out and kept on its own: the top (the period's card, tiles and titles) and the sections below it.\n",
@@ -7457,7 +7599,7 @@
                     },
                     "merge_hours": {
                         "type": "boolean",
-                        "description": "When replacing a dropped attempt without an explicit total:\nadd its frozen hours to the sessions, or start fresh."
+                        "description": "When replacing a dropped attempt without an explicit total:\nkeep the hours its drop froze, or start fresh."
                     },
                     "next_episode": {
                         "type": "boolean",
@@ -7786,7 +7928,7 @@
             },
             "UpdateMediaStatusRequest": {
                 "type": "object",
-                "description": "One endpoint, two attempt-model semantics: `dropped` CLOSES the current\nattempt (a dated play entry \u2014 allowed on roots with a user status and on\nnested positions, where it reads as \"skip\"), while `on_hold` pauses the\nOPEN attempt (state row, roots only). Null clears both: the open state\nand a current drop. \"Playing\" (in_progress) is automatic \u2014 sessions set\nit (LogProgress); it is never written here.",
+                "description": "One endpoint, two attempt-model semantics: `dropped` CLOSES the current\nattempt (a dated play entry \u2014 allowed on roots with a user status and on\nnested positions, where it reads as \"skip\"), while `on_hold` and\n`in_progress` set the OPEN attempt (state row, roots only). Null clears\nboth: the open state and a current drop. Only a title that counts its\nprogress is in progress on its own; a show is in progress through its\nepisodes.",
                 "properties": {
                     "ref": {
                         "type": "string",
@@ -7800,6 +7942,7 @@
                         "enum": [
                             "dropped",
                             "on_hold",
+                            "in_progress",
                             null
                         ]
                     },
@@ -8068,6 +8211,9 @@
                     },
                     "progression": {
                         "type": "boolean"
+                    },
+                    "canStartOver": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -8099,7 +8245,8 @@
                     "position",
                     "nextEpisode",
                     "inProgress",
-                    "progression"
+                    "progression",
+                    "canStartOver"
                 ],
                 "title": "UserMediaState"
             },

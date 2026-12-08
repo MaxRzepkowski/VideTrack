@@ -16,6 +16,23 @@ final readonly class WatchCycleResolver
     }
 
     /**
+     * The same answer as {@see activeFor()} inside a query: the active cycle's
+     * id of the root in `$rootColumn` for the user in `$userColumn`, 0 for the
+     * implicit first one (compare it against `coalesce(watch_cycle_id, 0)`).
+     * Both columns are the caller's own SQL, never input.
+     *
+     * @param  literal-string  $userColumn
+     * @param  literal-string  $rootColumn
+     * @return literal-string
+     */
+    public static function activeCycleSql(string $userColumn, string $rootColumn): string
+    {
+        return 'coalesce((select active_cycles.id from watch_cycles as active_cycles '
+            ."where active_cycles.user_id = {$userColumn} and active_cycles.media_item_id = {$rootColumn} "
+            .'order by active_cycles.number desc limit 1), 0)';
+    }
+
+    /**
      * The latest explicit cycle for a root. Null represents the implicit
      * initial cycle.
      */

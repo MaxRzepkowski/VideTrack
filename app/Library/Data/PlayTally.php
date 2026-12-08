@@ -18,6 +18,7 @@ final readonly class PlayTally
         /** Sortable (watched_at, id) of the newest completion, so equal timestamps tiebreak on creation order. */
         public ?string $lastWatchedKey,
         public ?string $lastDroppedKey,
+        /** The newest drop's frozen counter. */
         public ?int $droppedAmount,
         /** Every entry's recorded cost, drops included: those hours were really played. */
         public ?int $totalAmount,
@@ -44,6 +45,10 @@ final readonly class PlayTally
     public static function merge(array $tallies): self
     {
         $amounts = array_filter(array_column($tallies, 'totalAmount'), fn (?int $amount): bool => $amount !== null);
+        $lastDrop = array_reduce(
+            $tallies,
+            fn (?self $newest, self $tally): ?self => $tally->lastDroppedKey !== null && ($newest === null || $tally->lastDroppedKey > $newest->lastDroppedKey) ? $tally : $newest,
+        );
 
         return new self(
             entries: array_sum(array_column($tallies, 'entries')),
@@ -52,7 +57,7 @@ final readonly class PlayTally
             lastDroppedAt: self::latest(array_column($tallies, 'lastDroppedAt')),
             lastWatchedKey: self::latest(array_column($tallies, 'lastWatchedKey')),
             lastDroppedKey: self::latest(array_column($tallies, 'lastDroppedKey')),
-            droppedAmount: self::largest(array_column($tallies, 'droppedAmount')),
+            droppedAmount: $lastDrop?->droppedAmount,
             totalAmount: $amounts === [] ? null : array_sum($amounts),
         );
     }
@@ -74,16 +79,6 @@ final readonly class PlayTally
     private static function latest(array $values): ?string
     {
         $values = array_filter($values, fn (?string $value): bool => $value !== null && $value !== '');
-
-        return $values === [] ? null : max($values);
-    }
-
-    /**
-     * @param  list<int|null>  $values
-     */
-    private static function largest(array $values): ?int
-    {
-        $values = array_filter($values, fn (?int $value): bool => $value !== null);
 
         return $values === [] ? null : max($values);
     }

@@ -172,21 +172,25 @@ test('movie plays never carry an amount', function () {
     expect(Play::query()->firstOrFail()->amount)->toBeNull();
 });
 
-test('playing is automatic — the status endpoint does not accept in_progress', function () {
+test('in progress is a status of a game, which a film and a show reach otherwise', function () {
     $user = User::factory()->create();
     $game = MediaItem::factory()->game()->create();
+    $movie = MediaItem::factory()->movie()->create();
+    $show = makeShowTree([1 => ['2020-01-01']]);
 
-    // There is no manual "playing"; a session sets it (LogProgress), the
-    // endpoint only writes on hold / dropped.
     $this->actingAs($user)
         ->putJson(route('ui.media.status.update', ['type' => 'game', 'ref' => $game->provider_ref]), ['status' => 'in_progress'])
-        ->assertJsonValidationErrors('status');
+        ->assertSuccessful()
+        ->assertJsonPath('data.state.status', 'in_progress');
 
-    $this->actingAs($user)
-        ->putJson(route('ui.media.progress.update', ['type' => 'game', 'ref' => $game->provider_ref]), ['add' => 60])
-        ->assertSuccessful();
+    expect(MediaUserState::query()->sole())->status->toBe(MediaUserStatus::InProgress)->progress->toBeNull();
 
-    expect(MediaUserState::query()->firstOrFail()->status)->toBe(MediaUserStatus::InProgress);
+    // A film is watched or not; a show is in progress through its episodes.
+    foreach ([['movie', $movie->provider_ref], ['show', $show->provider_ref]] as [$type, $ref]) {
+        $this->actingAs($user)
+            ->putJson(route('ui.media.status.update', ['type' => $type, 'ref' => $ref]), ['status' => 'in_progress'])
+            ->assertJsonValidationErrors(['status' => __('media.this_title_type_has_no_progress_of_its_own')]);
+    }
 });
 
 test('the plays panel lists plays with recorded hours, newest first', function () {

@@ -277,7 +277,7 @@ describe('the requests', () => {
         expect(calls[0]).toMatchObject({
             method: 'POST',
             url: '/ui.media.plays.store/movie/m1',
-            body: { watched_at: 'release', amount: null, new_attempt: false, merge_hours: true },
+            body: { watched_at: 'release', amount: null },
         });
     });
 
@@ -299,17 +299,21 @@ describe('the requests', () => {
         ]);
     });
 
-    it('removes plays, starts and cancels a rewatch', () => {
+    it('removes plays, starts and cancels a rewatch, starts a title over', () => {
         const actions = useMediaActions();
 
         actions.unmarkWatched(show('s1'));
         actions.startRewatch(show('s2'));
         actions.cancelRewatch(show('s3'));
+        actions.startOver(show('s4'));
+        actions.startOver(game('g1'), { status: 'dropped', watchedAt: 'release', amount: 90 });
 
-        expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
-            'DELETE /ui.media.plays.destroy/show/s1',
-            'POST /ui.media.cycles.store/show/s2',
-            'DELETE /ui.media.cycles.destroy/show/s3',
+        expect(calls.map((call) => [`${call.method} ${call.url}`, call.body])).toEqual([
+            ['DELETE /ui.media.plays.destroy/show/s1', undefined],
+            ['POST /ui.media.cycles.store/show/s2', undefined],
+            ['DELETE /ui.media.cycles.destroy/show/s3', undefined],
+            ['POST /ui.media.attempts.store/show/s4', {}],
+            ['POST /ui.media.attempts.store/game/g1', { status: 'dropped', watched_at: 'release', amount: 90 }],
         ]);
     });
 
@@ -415,7 +419,7 @@ describe('the requests', () => {
             '/ui.media.follow.update/show/s1',
             '/ui.media.plays.store/movie/m1',
         ]);
-        expect(nth(calls, 2).body).toEqual({ watched_at: 'now', amount: null, new_attempt: false, merge_hours: true });
+        expect(nth(calls, 2).body).toEqual({ watched_at: 'now', amount: null });
     });
 
     it.each([

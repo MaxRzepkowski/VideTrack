@@ -3,10 +3,13 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Catalog\MediaTypeRegistry;
+use App\Http\Requests\Concerns\ReadsAmount;
 use Illuminate\Validation\Validator;
 
 class UpdateProgressRequest extends MediaRequest
 {
+    use ReadsAmount;
+
     /**
      * @return array<string, mixed>
      */
@@ -16,8 +19,8 @@ class UpdateProgressRequest extends MediaRequest
             ...parent::rules(),
             // One of the two: `add` appends a session, `set` overwrites the
             // counter (progress editor). Units come from the type registry.
-            'add' => ['required_without:set', 'nullable', 'integer', 'min:1', 'max:1000000'],
-            'set' => ['required_without:add', 'nullable', 'integer', 'min:0', 'max:1000000'],
+            'add' => ['required_without:set', 'nullable', 'integer', 'min:1', 'max:'.self::MAX_AMOUNT],
+            'set' => ['required_without:add', 'nullable', 'integer', 'min:0', 'max:'.self::MAX_AMOUNT],
         ];
     }
 

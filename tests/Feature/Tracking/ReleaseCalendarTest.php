@@ -3,6 +3,7 @@
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\SetMediaStatus;
+use App\Actions\Library\StartRewatch;
 use App\Actions\Library\SyncListMembership;
 use App\Catalog\DatePrecision;
 use App\Catalog\EpisodeBadge;
@@ -249,6 +250,23 @@ test('episodes of a skipped season leave the calendar', function () {
     app(DropAttempt::class)->execute($user, $show->children()->where('number', 2)->firstOrFail(), WatchedAt::releaseDateOrNow());
 
     expect(calendarFor($user))->toBeEmpty();
+});
+
+test('a season skipped in an earlier cycle is back in the calendar during a rewatch', function () {
+    $user = User::factory()->create();
+
+    $show = makeShowTree([
+        1 => ['2020-01-01'],
+        2 => [today()->addDay()->toDateString()],
+    ]);
+    watchFirstEpisode($user, $show);
+    app(DropAttempt::class)->execute($user, $show->children()->where('number', 2)->firstOrFail(), WatchedAt::releaseDateOrNow());
+
+    expect(calendarFor($user))->toBeEmpty();
+
+    app(StartRewatch::class)->execute($user, $show);
+
+    expect(calendarFor($user))->toHaveCount(1);
 });
 
 test('a watchlisted show contributes upcoming episodes without any plays', function () {

@@ -97,8 +97,6 @@ export function positionText(media: MediaSummary): {
     editAmounts: string;
     noneRecorded: string;
     noProgressYet: string;
-    dropDescription: string;
-    anotherRun: string;
     currentlyOn: (current: number) => string;
     positionOf: (current: number, total: number) => string;
 } | null {
@@ -112,8 +110,6 @@ export function positionText(media: MediaSummary): {
                 editAmounts: trans('media.edit_pages'),
                 noneRecorded: trans('media.no_pages_recorded'),
                 noProgressYet: trans('media.no_reading_progress_yet'),
-                dropDescription: trans('media.the_dropped_attempt_lands_in_your_5'),
-                anotherRun: trans('media.this_starts_another_read_pages_of'),
                 currentlyOn: (current) => trans('media.currently_on_page_page', { page: formatNumber(current) }),
                 positionOf: (current, total) => trans('common.page_current_of_total', { current: formatNumber(current), total: formatNumber(total) }),
             };
@@ -126,8 +122,6 @@ export function positionText(media: MediaSummary): {
                 editAmounts: trans('media.edit_chapters'),
                 noneRecorded: trans('media.no_chapters_recorded'),
                 noProgressYet: trans('media.no_reading_progress_yet'),
-                dropDescription: trans('media.the_dropped_attempt_lands_in_your_2'),
-                anotherRun: trans('media.this_starts_another_read_chapters_of'),
                 currentlyOn: (current) => trans('media.currently_on_chapter_chapter', { chapter: formatNumber(current) }),
                 positionOf: (current, total) =>
                     trans('media.chapter_current_of_total', { current: formatNumber(current), total: formatNumber(total) }),
@@ -141,8 +135,6 @@ export function positionText(media: MediaSummary): {
                 editAmounts: trans('media.edit_issues'),
                 noneRecorded: trans('media.no_issues_recorded'),
                 noProgressYet: trans('media.no_reading_progress_yet'),
-                dropDescription: trans('media.the_dropped_attempt_lands_in_your_4'),
-                anotherRun: trans('media.this_starts_another_read_issues_of'),
                 currentlyOn: (current) => trans('media.currently_on_issue_issue', { issue: formatNumber(current) }),
                 positionOf: (current, total) => trans('media.issue_current_of_total', { current: formatNumber(current), total: formatNumber(total) }),
             };

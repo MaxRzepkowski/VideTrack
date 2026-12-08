@@ -81,7 +81,7 @@ final readonly class LibraryStates
 
             $states[$key] = $item === null
                 ? UserMediaState::untouched()
-                : $marks->stateOf($item->id, $history[$item->id]);
+                : $marks->stateOf($item->id, $history[$item->id], $history[$item->id]->startsOver($this->types->get($item->type)));
         }
 
         return $states;

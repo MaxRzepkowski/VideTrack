@@ -68,13 +68,14 @@ const withHours = (label: string) => [label, sessionHours.value];
 const withCycle = (label: string) =>
     container.value && state.value.cycle > 1 ? [label, trans('media.cycle_number', { number: String(state.value.cycle) })] : [label];
 
-const status = computed(() => {
-    // Which state shows is the one rule every surface reads (`shownStatus`);
-    // the words are this card's own.
-    const shown = shownStatus(state.value, container.value);
-    const look = shown === null ? null : { ...shownStatusVisual(shown), filled: true, plain: false };
+// Which state shows is the one rule every surface reads (`shownStatus`); the
+// words are this card's own.
+const shown = computed(() => shownStatus(state.value, container.value));
 
-    if (shown === 'dropped' && look) {
+const status = computed(() => {
+    const look = shown.value === null ? null : { ...shownStatusVisual(shown.value), filled: true, plain: false };
+
+    if (shown.value === 'dropped' && look) {
         // A season is normally dropped because its show is — the label says so
         // rather than letting the user wonder when they gave up on this one
         // season. Only when the status really came from the show: one the user
@@ -86,17 +87,17 @@ const status = computed(() => {
         return { label: [label, droppedHours.value], ...look };
     }
 
-    if (shown === 'onHold' && look) {
+    if (shown.value === 'onHold' && look) {
         const label = state.value.statusInherited ? trans('media.on_hold_with_the_show') : trans('common.on_hold');
 
         return { label: withHours(label), ...look };
     }
 
-    if (shown === 'inProgress' && look) {
+    if (shown.value === 'inProgress' && look) {
         return { label: [isPositionCounter(props.media) ? trans('media.reading') : trans('media.playing')], ...look };
     }
 
-    if (shown === 'watched' && look) {
+    if (shown.value === 'watched' && look) {
         if (withSessions.value) {
             return { label: [trans('common.completed'), playedHours.value], ...look };
         }
@@ -104,7 +105,7 @@ const status = computed(() => {
         return { label: [container.value ? trans('common.completed') : trans('media.watched')], ...look };
     }
 
-    if (shown === 'underWay' && look) {
+    if (shown.value === 'underWay' && look) {
         return { label: withCycle(trans('common.in_progress')), ...look };
     }
 
@@ -171,13 +172,8 @@ const statusValue = computed<(string | null)[]>(() => {
 
 const progress = computed(() => episodeShare(state.value.watchedEpisodes ?? 0, state.value.airedEpisodes ?? 0));
 
-// The status modal opens on the view matching the current status — a
-// dropped title lands straight on its "remove status" view, a game being
-// played on logging another session.
 function openStatusModal(): void {
-    const current = state.value.status;
-
-    openWatched(props.media, current === 'on_hold' || current === 'dropped' ? current : 'watched');
+    openWatched(props.media);
 }
 
 // Right-click is the card's shortcut too: a title with no status yet is
@@ -251,10 +247,11 @@ function markWatchedNow(): void {
             </a>
         </div>
 
-        <!-- Containers: the episode progress bar. On a season page the counters
+        <!-- Containers: the episode progress bar, from the first episode or
+             from the start of a new cycle (0 of N). On a season page the counters
              are the season's own, so the hint counts what this page is about
              and nothing else. -->
-        <div v-if="container && (state.watchedEpisodes ?? 0) > 0" class="pt-1 pb-1.5">
+        <div v-if="container && ((state.watchedEpisodes ?? 0) > 0 || shown === 'underWay')" class="pt-1 pb-1.5">
             <ProgressHint :progress="state" class="flex flex-col gap-2">
                 <div class="bg-line h-1.5 overflow-hidden rounded-full">
                     <div class="bg-brand h-full rounded-full transition-[width] duration-300" :style="{ width: `${progress}%` }"></div>

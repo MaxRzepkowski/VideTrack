@@ -4,6 +4,7 @@ namespace App\Actions\Library;
 
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProgressTotals;
 use App\Enums\PlayOutcome;
 use App\Library\AttemptPolicy;
 use App\Library\Attempts;
@@ -23,8 +24,10 @@ use Illuminate\Support\Facades\Event;
  * The downward mark cascade, attempt-model flavored. A
  * playable position with a completed latest attempt in the active cycle gains
  * one more play (marking again IS the rewatch); a latest DROPPED attempt in
- * that cycle is reopened and completed in place instead — "dropped, then
- * finished" stays one history entry (replaced in place). A container creates plays
+ * that cycle is the attempt this completion finishes — "dropped, then
+ * finished" stays one history entry, replaced in place — unless the
+ * completion asks for a new attempt beside it, or one was started over from
+ * the drop, which the completion closes. A container creates plays
  * only for its unsettled aired playable descendants in the active cycle:
  * already watched ones are never duplicated, skipped episodes and episodes
  * of skipped seasons stay deliberately settled.
@@ -36,14 +39,16 @@ final readonly class MarkWatched
         private Hierarchy $hierarchy,
         private WatchCycleResolver $cycles,
         private Attempts $attempts,
+        private ProgressTotals $totals,
         private MutationContext $mutations,
     ) {}
 
     /**
      * @param  int|null  $amount  real cost of this completion in the type's
      *                            progress unit (games: minutes played); when
-     *                            omitted, the accumulated session progress is
-     *                            frozen into the play.
+     *                            omitted, a title read to its end counts its
+     *                            whole length, and anything else the counter
+     *                            of the attempt it closes.
      * @return int number of plays created or completed in place
      */
     public function execute(
@@ -78,10 +83,15 @@ final readonly class MarkWatched
 
             $latest = $this->attempts->latest($user, $item, $cycleId);
 
-            if ($policy !== AttemptPolicy::NewAttempt && $latest?->outcome === PlayOutcome::Dropped) {
+            $reopens = $policy !== AttemptPolicy::NewAttempt
+                && $latest?->outcome === PlayOutcome::Dropped
+                && ! $this->attempts->startedOverFrom($user, $item, $latest);
+
+            if ($reopens) {
                 // Reopen & complete the same attempt: the drop was a stage of
-                // this attempt, not a fact of its own. Frozen hours and new
-                // sessions merge unless an explicit total is given.
+                // this attempt, not a fact of its own. Nothing is open on top
+                // of it, so its frozen hours are the attempt's unless an
+                // explicit total is given or the counter starts fresh.
                 $latest->update([
                     'outcome' => PlayOutcome::Completed,
                     // The completion is what this traffic reports; the drop it
@@ -90,9 +100,7 @@ final readonly class MarkWatched
                     'watched_at' => $at,
                     'amount' => $definition->progressUnit === null
                         ? null
-                        : $amount ?? ($policy === AttemptPolicy::ReopenDropped
-                            ? $this->mergedProgress($user, $item, $latest)
-                            : $this->accumulatedProgress($user, $item)),
+                        : $amount ?? $this->totals->of($item) ?? ($policy === AttemptPolicy::ReopenDropped ? Attempts::counted($latest->amount) : null),
                 ]);
 
                 $play = $latest;
@@ -106,7 +114,7 @@ final readonly class MarkWatched
                     'source' => $this->mutations->current()->value(),
                     'amount' => $definition->progressUnit === null
                         ? null
-                        : ($amount ?? $this->accumulatedProgress($user, $item)),
+                        : ($amount ?? $this->totals->of($item) ?? $this->accumulatedProgress($user, $item)),
                 ]);
             }
 
@@ -169,21 +177,10 @@ final readonly class MarkWatched
      */
     private function accumulatedProgress(User $user, MediaItem $item): ?int
     {
-        return Numbers::int(MediaUserState::query()
+        return Attempts::counted(Numbers::int(MediaUserState::query()
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
-            ->value('progress'));
-    }
-
-    /**
-     * Reopened attempt total: hours frozen at the drop plus sessions logged
-     * since — the attempt was one continuous effort.
-     */
-    private function mergedProgress(User $user, MediaItem $item, Play $dropped): ?int
-    {
-        $total = ($this->accumulatedProgress($user, $item) ?? 0) + (int) $dropped->amount;
-
-        return $total === 0 ? null : $total;
+            ->value('progress')));
     }
 
     /**

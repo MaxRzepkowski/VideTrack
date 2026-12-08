@@ -89,9 +89,30 @@ final readonly class MediaTypeDefinition
         return $this->playable && $this->childType === null && $this->progressUnit === null;
     }
 
+    /**
+     * Whether a title of this type can start a new attempt beside its history:
+     * every title that declares a status (a show its next cycle, a game or a
+     * book a new attempt, a film its next viewing), and a container below one,
+     * which starts its root over.
+     */
+    public function startsOver(): bool
+    {
+        return $this->takesOpenStatus() || $this->childType !== null;
+    }
+
     /** Whether a position of this type holds an open attempt of its own (on hold, in progress): roots that declare a status. */
     public function takesOpenStatus(): bool
     {
         return $this->isRoot() && $this->userStatus;
+    }
+
+    /**
+     * Whether a title of this type is in progress on its own: one that counts
+     * its progress. A show is in progress through its episodes, a film is
+     * watched or not.
+     */
+    public function takesProgressStatus(): bool
+    {
+        return $this->takesOpenStatus() && $this->progressUnit !== null;
     }
 }

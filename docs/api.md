@@ -50,6 +50,20 @@ at once, one list at a time, or up to 25 titles onto one list in one call, in th
 release bell (titles, people, companies, networks, collections), people and companies on lists,
 and list management.
 
+A status (`PUT media/{type}/{ref}/status`: `dropped`, `on_hold`, `in_progress` for a title that counts its progress, or null)
+changes the current attempt wherever it stands. On a dropped title it resumes the dropped attempt where it was
+left (the hours or the page the drop kept) and the drop leaves the history, as a session, an episode or a
+reader's position does; marking it watched finishes it, the drop becoming the completion. On a completed
+title, `dropped` turns the completion into the drop, and `on_hold` or `in_progress` takes the completion out
+of the history and opens the attempt at its hours or page. A show is in progress through its episodes.
+
+A new attempt goes beside the history with `POST media/{type}/{ref}/attempts`, everything recorded so far
+staying as it is, a drop included: a show begins a new viewing cycle; any other title takes the new attempt's
+`status`, `in_progress` (from zero, the default for a title that counts its progress) or `on_hold`, or `completed` (the
+default for a film) or `dropped`, a closed one dated at `watched_at` with its `amount`. One attempt is open at
+a time. A title's `state.canStartOver` says whether it can start over. `new_attempt` on `POST …/plays`
+records a completion beside a drop as well.
+
 ## Shape of the answers
 
 - Answers are JSON in camelCase, always under `data` (a resource or a list of them), with `meta`
@@ -132,9 +146,10 @@ without `write` sees only the reading tools.
 | Writing (`write`) | |
 |---|---|
 | `mark_watched`, `unmark_watched`, `delete_history_entry` | log a viewing (or the next episode of a show); take it back |
-| `rate`, `remove_rating`, `set_favorite`, `set_status`, `log_progress` | rating, favorite, dropped or on hold, pages or hours |
+| `rate`, `remove_rating`, `set_favorite`, `set_status`, `log_progress` | rating, favorite, the status of the current attempt, pages or hours |
 | `follow_releases`, `follow_creator` | the release bell on a title, a person, a company or a collection |
 | `start_rewatch`, `cancel_rewatch` | watch a show again from the start |
+| `start_over` | a new attempt beside the history: a new cycle of a show, another playthrough, reading or viewing |
 | `create_list`, `update_list`, `delete_list`, `remove_from_list` | your lists |
 | `add_to_list` | up to 25 titles onto a list in one call, in the order given |
 | `reorder_list_items`, `move_list_item`, `reorder_lists`, `duplicate_list` | the order of what is on a list (all of it, or one item to a place), the order of your lists, a copy of a list |

@@ -12,6 +12,6 @@
     "lint switched off": 0,
     "lines of PHP classes over 400": 184,
     "lines of controllers over 150": 7,
-    "lines of Vue components over 400": 220,
-    "lines of TS modules over 400": 263
+    "lines of Vue components over 400": 110,
+    "lines of TS modules over 400": 174
 }

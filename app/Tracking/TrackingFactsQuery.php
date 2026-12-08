@@ -6,6 +6,7 @@ use App\Catalog\Hierarchy;
 use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
+use App\Library\WatchCycleResolver;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
@@ -193,8 +194,7 @@ final readonly class TrackingFactsQuery
             ->select('user_id', 'media_item_id')
             ->selectRaw(
                 'case when outcome = ? '
-                .'and coalesce(watch_cycle_id, 0) = coalesce((select max(cycles.id) from watch_cycles as cycles '
-                .'where cycles.user_id = plays.user_id and cycles.media_item_id = plays.media_item_id), 0) '
+                .'and coalesce(watch_cycle_id, 0) = '.WatchCycleResolver::activeCycleSql('plays.user_id', 'plays.media_item_id').' '
                 .'and not exists (select 1 from plays as later where later.user_id = plays.user_id '
                 .'and later.media_item_id = plays.media_item_id and later.outcome = ? '
                 .'and coalesce(later.watch_cycle_id, 0) = coalesce(plays.watch_cycle_id, 0) '

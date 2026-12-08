@@ -8,6 +8,7 @@ use App\Catalog\ItemMetadata;
 use App\Catalog\MediaItemSummaries;
 use App\Catalog\MediaTypeDefinition;
 use App\Enums\PlayOutcome;
+use App\Library\WatchCycleResolver;
 use App\Models\MediaItem;
 use App\Models\Play;
 use App\Tracking\Settings\TypeOption;
@@ -18,8 +19,9 @@ use Illuminate\Support\Facades\App;
 /**
  * A series' releases are its episodes airing in the window — specials
  * included: a special airing is still a release worth surfacing. Episodes of
- * a SKIPPED season (a dropped play on the season node) stay out: the user
- * deliberately settled that season.
+ * a SKIPPED season (a dropped play on the season node in the show's current
+ * cycle) stay out: the user deliberately settled that season this time round,
+ * and a rewatch brings it back.
  */
 final readonly class EpisodeReleases implements ReleaseSource
 {
@@ -44,9 +46,11 @@ final readonly class EpisodeReleases implements ReleaseSource
         $episodes = MediaItem::query()
             ->whereIn('parent_id', MediaItem::query()->select('id')->whereIn('parent_id', $rootIds))
             ->whereNotIn('parent_id', Play::query()
-                ->select('media_item_id')
-                ->where('user_id', $window->viewer->id)
-                ->where('outcome', PlayOutcome::Dropped->value))
+                ->select('plays.media_item_id')
+                ->join('media_items as skipped_seasons', 'skipped_seasons.id', '=', 'plays.media_item_id')
+                ->where('plays.user_id', $window->viewer->id)
+                ->where('plays.outcome', PlayOutcome::Dropped->value)
+                ->whereRaw('coalesce(plays.watch_cycle_id, 0) = '.WatchCycleResolver::activeCycleSql('plays.user_id', 'skipped_seasons.parent_id')))
             ->whereBetween('release_date', $window->storedBounds())
             ->orderBy('number')
             ->orderBy('id')

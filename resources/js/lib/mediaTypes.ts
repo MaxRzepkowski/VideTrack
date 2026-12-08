@@ -264,6 +264,11 @@ export function typeCountingIn(unit: ProgressUnit): string | null {
     return definitions.find((definition) => definition.progressUnit === unit)?.code ?? null;
 }
 
+/** A play is logged on the title directly (a film, an episode, a game), not through its parts. */
+export function isPlayable(media: MediaSummary): boolean {
+    return mediaTypeDefinition(media.type).playable;
+}
+
 /** Types carrying a manual viewing status (dropped / on hold / playing). */
 export function hasUserStatus(media: MediaSummary): boolean {
     return mediaTypeDefinition(media.type).userStatus;

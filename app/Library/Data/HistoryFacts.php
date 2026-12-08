@@ -48,7 +48,13 @@ final readonly class HistoryFacts
 
     public function cycleOf(MediaItem $item): int
     {
-        return $this->cycles[$this->rootIdOf($item)] ?? 1;
+        return $this->cycleOfRoot($this->rootIdOf($item));
+    }
+
+    /** The viewing cycle a root is in now; the first is implicit. */
+    public function cycleOfRoot(int $rootId): int
+    {
+        return $this->cycles[$rootId] ?? 1;
     }
 
     /** What the cycle each root is in now has settled. */

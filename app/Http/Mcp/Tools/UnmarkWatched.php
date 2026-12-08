@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * DELETE /api/v1/media/{type}/{ref}/plays.
  */
 #[Name('unmark_watched')]
-#[Description('Take back that a title, season or episode was watched: every entry of the current viewing goes, down to its episodes. To remove one viewing only, use `delete_history_entry`.')]
+#[Description('Take back that a title, season or episode was watched: every entry of the current viewing goes, down to its episodes, a drop in it too. To remove one viewing only, use `delete_history_entry`.')]
 #[IsDestructive]
 final class UnmarkWatched extends LibraryTool
 {

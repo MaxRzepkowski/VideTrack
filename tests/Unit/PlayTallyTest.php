@@ -2,7 +2,7 @@
 
 use App\Library\Data\PlayTally;
 
-function tally(int $completions, ?string $watchedKey, ?string $droppedKey, ?int $totalAmount = null): PlayTally
+function tally(int $completions, ?string $watchedKey, ?string $droppedKey, ?int $totalAmount = null, ?int $droppedAmount = null): PlayTally
 {
     return new PlayTally(
         entries: $completions + ($droppedKey === null ? 0 : 1),
@@ -11,7 +11,7 @@ function tally(int $completions, ?string $watchedKey, ?string $droppedKey, ?int 
         lastDroppedAt: $droppedKey === null ? null : substr($droppedKey, 0, 10),
         lastWatchedKey: $watchedKey,
         lastDroppedKey: $droppedKey,
-        droppedAmount: null,
+        droppedAmount: $droppedAmount,
         totalAmount: $totalAmount,
     );
 }
@@ -39,4 +39,14 @@ test('the newest entry decides whether the attempt reads as dropped', function (
         // Same moment, created after the drop: the completion is the newer entry.
         ->and(tally(1, '2026-01-01#3', '2026-01-01#2')->latestIsDrop())->toBeFalse()
         ->and(tally(1, '2026-01-01#1', null)->latestIsDrop())->toBeFalse();
+});
+
+test('the frozen hours are the latest drop\'s, not the largest of every cycle', function () {
+    $merged = PlayTally::merge([
+        tally(0, null, '2025-01-01#1', 1800, 1800),
+        tally(0, null, '2026-01-01#4', 300, 300),
+        tally(1, '2025-06-01#2', null, 600),
+    ]);
+
+    expect($merged->droppedAmount)->toBe(300);
 });

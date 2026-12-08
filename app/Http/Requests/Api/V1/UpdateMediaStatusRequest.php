@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\V1;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\MediaUserStatus;
 use App\Enums\PositionStatus;
+use App\Http\Requests\Concerns\ReadsAmount;
 use App\Library\LoggedSessions;
 use App\Library\WatchedAt;
 use Illuminate\Validation\Rule;
@@ -13,13 +14,16 @@ use Illuminate\Validation\Validator;
 /**
  * One endpoint, two attempt-model semantics: `dropped` CLOSES the current
  * attempt (a dated play entry — allowed on roots with a user status and on
- * nested positions, where it reads as "skip"), while `on_hold` pauses the
- * OPEN attempt (state row, roots only). Null clears both: the open state
- * and a current drop. "Playing" (in_progress) is automatic — sessions set
- * it (LogProgress); it is never written here.
+ * nested positions, where it reads as "skip"), while `on_hold` and
+ * `in_progress` set the OPEN attempt (state row, roots only). Null clears
+ * both: the open state and a current drop. Only a title that counts its
+ * progress is in progress on its own; a show is in progress through its
+ * episodes.
  */
 class UpdateMediaStatusRequest extends MediaRequest
 {
+    use ReadsAmount;
+
     /**
      * @return array<string, mixed>
      */
@@ -27,10 +31,10 @@ class UpdateMediaStatusRequest extends MediaRequest
     {
         return [
             ...parent::rules(),
-            'status' => ['nullable', Rule::in([PositionStatus::Dropped->value, PositionStatus::OnHold->value])],
+            'status' => ['nullable', Rule::in([PositionStatus::Dropped->value, PositionStatus::OnHold->value, PositionStatus::InProgress->value])],
             // Hours sunk into the dropped attempt (progress types) — the
             // drop freezes them into the play entry.
-            'amount' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'amount' => $this->amountRule(),
             // The drop is a dated history entry — same 'now' | 'release' |
             // explicit date convention as logging a play.
             'dropped_at' => ['nullable', 'string', $this->timestampRule()],
@@ -44,11 +48,6 @@ class UpdateMediaStatusRequest extends MediaRequest
     public function loggedSessions(): LoggedSessions
     {
         return $this->boolean('discard_progress') ? LoggedSessions::Discard : LoggedSessions::Keep;
-    }
-
-    public function amount(): ?int
-    {
-        return $this->filled('amount') ? (int) $this->integer('amount') : null;
     }
 
     /**
@@ -94,6 +93,12 @@ class UpdateMediaStatusRequest extends MediaRequest
 
                 if ($this->input('status') !== null && ! $definition->takesOpenStatus()) {
                     $validator->errors()->add('type', __('app.this_title_type_has_no_viewing'));
+
+                    return;
+                }
+
+                if ($this->input('status') === PositionStatus::InProgress->value && ! $definition->takesProgressStatus()) {
+                    $validator->errors()->add('status', __('media.this_title_type_has_no_progress_of_its_own'));
                 }
             },
         ];

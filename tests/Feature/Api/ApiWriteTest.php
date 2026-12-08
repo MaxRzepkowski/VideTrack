@@ -213,6 +213,43 @@ test('progress can be logged on a type that counts it', function () {
     expect(MediaUserState::where('user_id', $user->id)->value('progress'))->toBe(40);
 });
 
+test('holding a dropped title resumes it first', function () {
+    Http::fake(providerDictionaryFakes());
+
+    fakeApiMovie();
+    $user = apiUser();
+
+    $this->putJson('/api/v1/media/movie/603/status', ['status' => 'dropped'])->assertOk();
+
+    $this->putJson('/api/v1/media/movie/603/status', ['status' => 'on_hold'])
+        ->assertOk()
+        ->assertJsonPath('data.state.status', 'on_hold');
+
+    expect(Play::where('user_id', $user->id)->exists())->toBeFalse();
+});
+
+test('a session on a dropped title carries the dropped attempt on, and only starting over opens a new one', function () {
+    enableBooksModule();
+    fakeHardcover(['Details' => 'book']);
+    $user = apiUser();
+
+    $this->putJson('/api/v1/media/book/2459845/progress', ['set' => 120])->assertOk();
+    $this->putJson('/api/v1/media/book/2459845/status', ['status' => 'dropped'])->assertOk();
+
+    $this->putJson('/api/v1/media/book/2459845/progress', ['add' => 10])
+        ->assertOk()
+        ->assertJsonPath('data.state.progress', 130);
+    expect(Play::where('user_id', $user->id)->exists())->toBeFalse();
+
+    $this->putJson('/api/v1/media/book/2459845/status', ['status' => 'dropped'])->assertOk();
+
+    $this->postJson('/api/v1/media/book/2459845/attempts')
+        ->assertCreated()
+        ->assertJsonPath('data.state.progress', 0);
+
+    expect(Play::where('user_id', $user->id)->sole())->outcome->toBe(PlayOutcome::Dropped)->amount->toBe(130);
+});
+
 test('progress is refused on a type without a counter', function () {
     fakeApiMovie();
     apiUser();

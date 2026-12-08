@@ -2,6 +2,7 @@
 
 use App\Actions\Library\AddToList;
 use App\Actions\Library\CreateList;
+use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Library\Data\ListTarget;
@@ -581,6 +582,17 @@ test('a finished show is started again and the rewatch cancelled', function () {
     // Back in the first cycle, which goes without saying.
     expect(mcpTool('cancel_rewatch', ['type' => 'show', 'ref' => $show->provider_ref])->json('result.structuredContent.data.state'))
         ->not->toHaveKey('cycle');
+});
+
+test('start_over starts a dropped game over and answers its state', function () {
+    enableGamesModule();
+    $user = apiUser();
+    $game = MediaItem::factory()->game()->create();
+    app(DropAttempt::class)->execute($user, $game, WatchedAt::now(), 120);
+
+    mcpTool('start_over', ['type' => 'game', 'ref' => $game->provider_ref])
+        ->assertJsonPath('result.structuredContent.data.state.status', 'in_progress')
+        ->assertJsonPath('result.structuredContent.data.state.progress', 0);
 });
 
 // Lists

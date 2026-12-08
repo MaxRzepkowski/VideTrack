@@ -3,6 +3,7 @@
 use App\Accounts\TokenAbility;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\MediaRef;
+use App\Http\Controllers\Api\V1\AttemptController;
 use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\CollectionController;
 use App\Http\Controllers\Api\V1\CountdownController;
@@ -123,6 +124,7 @@ Route::middleware('abilities:'.TokenAbility::Write->value)->group(function () {
 
         Route::post('media/{type}/{ref}/cycles', [WatchCycleController::class, 'store'])->name('media.cycles.store');
         Route::delete('media/{type}/{ref}/cycles', [WatchCycleController::class, 'destroy'])->name('media.cycles.destroy');
+        Route::post('media/{type}/{ref}/attempts', [AttemptController::class, 'store'])->name('media.attempts.store');
 
         Route::put('media/{type}/{ref}/rating', [MediaStateController::class, 'rate'])->name('media.rating.update');
         Route::delete('media/{type}/{ref}/rating', [MediaStateController::class, 'removeRating'])->name('media.rating.destroy');
