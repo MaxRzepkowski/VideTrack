@@ -77,6 +77,23 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
   `GET /api/v1/statistics/summary`, and in the MCP tool `get_statistics`. For a type that is read it never held
   minutes but pages, chapters or issues; the minutes reading took are in `estimatedMinutes` beside it. A script
   reading `minutes` reads `amount` instead; an AI assistant sees the new description after its client reconnects.
+- **A status changes the current attempt.** A session (`PUT /api/v1/media/{type}/{ref}/progress`), a status
+  (`PUT …/status`) or a position a reader or a media server reports on a dropped title now resumes it where it
+  was left, the hours or the page the drop kept included, and the drop leaves the history, as an episode
+  watched on a dropped show already did; they used to open a new attempt beside the drop. On a completed title,
+  `dropped` now turns the completion into the drop, and `on_hold` takes the completion out of the history and
+  opens the attempt at its hours or page; they used to be refused, or to open a paused attempt beside the
+  completion. The status takes `in_progress` for a title that counts its progress (a game, a book, a manga, a
+  comic). A show watched to its end can be dropped. Marking a dropped title watched still finishes the dropped
+  attempt.
+- **A new attempt beside the history** is the new `POST /api/v1/media/{type}/{ref}/attempts`: a show starts a
+  new viewing cycle; any other title a new attempt in the `status` given (in progress, on hold, completed or
+  dropped), everything recorded so far, a drop included, staying as it is. This is the one way to keep a drop
+  or to log a paused rewatch beside a completion. The MCP tool `start_over` does the same, and `set_status`
+  takes `in_progress`; an AI assistant sees both after its client reconnects.
+- **An attempt open on top of a drop is a new attempt.** A title whose history ends with a drop and which has
+  an open session since (logged through the API before this version, or brought in by an import) now reads as
+  started over: completing it adds a play beside the drop instead of turning the drop into a completion.
 
 ## Going back
 

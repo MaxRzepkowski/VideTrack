@@ -85,3 +85,16 @@ test('every attempt counts for a type with a progress counter, only a finished o
     expect((new MediaTypeDefinition(code: 'game', provider: 'igdb', progressUnit: ProgressUnit::Minutes))->countsEveryAttempt())->toBeTrue()
         ->and((new MediaTypeDefinition(code: 'movie', provider: 'tmdb', playable: true))->countsEveryAttempt())->toBeFalse();
 });
+
+test('a title with a status starts over and a container under one starts its root; only a counter is in progress on its own', function () {
+    $show = new MediaTypeDefinition(code: 'show', provider: 'tmdb', userStatus: true, childType: 'season');
+    $season = new MediaTypeDefinition(code: 'season', provider: 'tmdb', parentType: 'show', childType: 'episode');
+    $episode = new MediaTypeDefinition(code: 'episode', provider: 'tmdb', playable: true, parentType: 'season');
+    $movie = new MediaTypeDefinition(code: 'movie', provider: 'tmdb', playable: true, userStatus: true);
+    $game = new MediaTypeDefinition(code: 'game', provider: 'igdb', playable: true, userStatus: true, progressUnit: ProgressUnit::Minutes);
+
+    expect([$show->startsOver(), $season->startsOver(), $episode->startsOver(), $movie->startsOver(), $game->startsOver()])
+        ->toBe([true, true, false, true, true])
+        ->and([$show->takesProgressStatus(), $season->takesProgressStatus(), $movie->takesProgressStatus(), $game->takesProgressStatus()])
+        ->toBe([false, false, false, true]);
+});

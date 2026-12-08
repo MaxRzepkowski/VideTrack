@@ -32,7 +32,9 @@ describe('WatchedHistory', () => {
         expect(list.text()).toContain('10h');
         expect(list.text()).toContain('Dropped');
         expect(list.text()).toContain('Cycle 2');
-        expect(list.text()).toContain('No playtime recorded');
+        // Nothing recorded is a dash on screen, the sentence for a screen reader.
+        expect(list.findAll('span[aria-hidden="true"]').map((dash) => dash.text())).toContain('–');
+        expect(list.find('.sr-only').text()).toBe('No playtime recorded');
         expect(list.text()).not.toContain('Cycle 1');
     });
 

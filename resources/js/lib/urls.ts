@@ -87,6 +87,11 @@ export function seasonUrlOf(episode: Pick<MediaSummary, 'ref'>): string {
     return route('season.details', { ref: place.show, number: place.season });
 }
 
+/** The page of the show a season or an episode belongs to, read from the same hierarchical ref. */
+export function showUrlOf(position: Pick<MediaSummary, 'ref'>): string {
+    return route('show.details', { ref: placeOf(position.ref).show });
+}
+
 /**
  * Link to a creator's own page — person or company — provider-qualified like
  * the collection routes. Returns null when the provider exposes no reachable

@@ -6,6 +6,7 @@ use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Actions\Library\SetMediaStatus;
+use App\Actions\Library\StartOver;
 use App\Catalog\ExternalIdSource;
 use App\Catalog\ItemMetadata;
 use App\Enums\MediaUserStatus;
@@ -15,6 +16,7 @@ use App\Integrations\Goodreads\GoodreadsCsvSource;
 use App\Integrations\Goodreads\GoodreadsExport;
 use App\Integrations\Goodreads\GoodreadsShelf;
 use App\Integrations\Import\Data\ImportSelection;
+use App\Library\AttemptStatus;
 use App\Library\Data\ListTarget;
 use App\Library\WatchedAt;
 use App\Models\ExternalIdMapping;
@@ -152,9 +154,9 @@ test('an open re-read is currently-reading, and a finished read outweighs a late
     $reread = exportedBook('Reread', '1');
     $dropped = exportedBook('Dropped on the second go', '2');
     app(MarkWatched::class)->execute($user, $reread, WatchedAt::at(CarbonImmutable::parse('2026-01-01 20:00')));
-    app(SetMediaStatus::class)->execute($user, $reread, MediaUserStatus::OnHold);
+    app(StartOver::class)->execute($user, $reread, AttemptStatus::OnHold, WatchedAt::now());
     app(MarkWatched::class)->execute($user, $dropped, WatchedAt::at(CarbonImmutable::parse('2026-01-01 20:00')));
-    app(SetMediaStatus::class)->execute($user, $dropped, MediaUserStatus::InProgress);
+    app(StartOver::class)->execute($user, $dropped, AttemptStatus::InProgress, WatchedAt::now());
     app(DropAttempt::class)->execute($user, $dropped, WatchedAt::at(CarbonImmutable::parse('2026-02-01 20:00')));
 
     $rows = goodreadsRows($user);

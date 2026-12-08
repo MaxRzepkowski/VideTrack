@@ -40,6 +40,7 @@ use App\Http\Mcp\Tools\ReorderLists;
 use App\Http\Mcp\Tools\Search;
 use App\Http\Mcp\Tools\SetFavorite;
 use App\Http\Mcp\Tools\SetStatus;
+use App\Http\Mcp\Tools\StartOver;
 use App\Http\Mcp\Tools\StartRewatch;
 use App\Http\Mcp\Tools\UnmarkWatched;
 use App\Http\Mcp\Tools\UpdateList;
@@ -91,6 +92,7 @@ final class LibraryServer extends Server
         FollowCreator::class,
         StartRewatch::class,
         CancelRewatch::class,
+        StartOver::class,
         CreateList::class,
         UpdateList::class,
         DeleteList::class,

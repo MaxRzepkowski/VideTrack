@@ -67,15 +67,23 @@ describe('MediaStatusPanel', () => {
         expect(card('show', { watchedEpisodes: 3, airedEpisodes: 10 }).text()).toContain('3 of 10 episodes watched');
     });
 
+    it('reads a cycle just started as under way, before its first episode', () => {
+        const started = card('show', { watchedEpisodes: 0, airedEpisodes: 10, cycle: 2, inProgress: true }).text();
+
+        expect(started).toContain('In progress');
+        expect(started).toContain('Cycle 2');
+        expect(started).toContain('0 of 10 episodes watched');
+    });
+
     it('offers to change a status that is set, and reads as its action while none is', () => {
         expect(statusRow('movie', { watched: true })).toContain('Change status');
         expect(statusRow('movie', {})).not.toContain('Change status');
     });
 
-    it('asks the dialog to open on the view of the status the title has', async () => {
+    it('opens the dialog on the title', async () => {
         await card('game', { status: 'dropped' }).find('button').trigger('click');
 
-        expect(useMediaModals().modals.watchedTab).toBe('dropped');
+        expect(useMediaModals().modals.watched).toMatchObject({ type: 'game' });
     });
 
     it('marks an untouched title watched now on a right-click, and leaves a watched one alone', async () => {
@@ -86,7 +94,7 @@ describe('MediaStatusPanel', () => {
             {
                 url: '/ui.media.plays.store/movie/1',
                 method: 'POST',
-                body: { watched_at: 'now', amount: null, new_attempt: false, merge_hours: true },
+                body: { watched_at: 'now', amount: null },
             },
         ]);
 

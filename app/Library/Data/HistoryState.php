@@ -2,6 +2,7 @@
 
 namespace App\Library\Data;
 
+use App\Catalog\MediaTypeDefinition;
 use App\Enums\PositionStatus;
 use App\Library\EpisodeState;
 use App\Models\LibraryEntry;
@@ -45,6 +46,29 @@ final readonly class HistoryState
         public bool $progression = true,
         public ?array $segments = null,
     ) {}
+
+    /**
+     * Whether a new attempt can open beside the history: a title of its own
+     * with an entry in it (a completion, or a drop, even one with an attempt
+     * started over on top), a show whose cycle is watched to its end or
+     * dropped after an episode. A show dropped untouched has nothing to start
+     * over, resuming it is the same; a show half way through carries on
+     * instead, and a season starts its show over.
+     */
+    public function startsOver(MediaTypeDefinition $definition): bool
+    {
+        if (! $definition->startsOver()) {
+            return false;
+        }
+
+        if ($definition->playable) {
+            return $this->plays > 0 || $this->droppedAt !== null;
+        }
+
+        return $definition->isRoot()
+            && ($this->watchedEpisodes ?? 0) > 0
+            && ($this->watched || $this->status === PositionStatus::Dropped);
+    }
 
     public static function untouched(): self
     {

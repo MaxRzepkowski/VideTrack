@@ -30,9 +30,12 @@ export type ShownStatus = 'dropped' | 'onHold' | 'inProgress' | 'watched' | 'und
  * progress — and being watched outranks a container under way. Null for a
  * title in none of them.
  *
- * @param container  a show or a season: under way once an episode is watched
+ * @param container  a show or a season: under way once an episode is watched, or once a new cycle starts
  */
-export function shownStatus(state: Pick<UserMediaState, 'status' | 'watched' | 'watchedEpisodes'>, container: boolean): ShownStatus | null {
+export function shownStatus(
+    state: Pick<UserMediaState, 'status' | 'watched' | 'watchedEpisodes' | 'inProgress' | 'cycle'>,
+    container: boolean,
+): ShownStatus | null {
     switch (state.status) {
         case 'dropped':
             return 'dropped';
@@ -46,7 +49,9 @@ export function shownStatus(state: Pick<UserMediaState, 'status' | 'watched' | '
         return 'watched';
     }
 
-    return container && (state.watchedEpisodes ?? 0) > 0 ? 'underWay' : null;
+    // A new cycle is under way from the moment it starts, before its first
+    // episode: it was started to be watched.
+    return container && ((state.watchedEpisodes ?? 0) > 0 || (state.cycle > 1 && state.inProgress)) ? 'underWay' : null;
 }
 
 /** How a shown state looks; a container under way wears the in-progress look. */

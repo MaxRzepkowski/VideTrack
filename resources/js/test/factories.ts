@@ -88,6 +88,7 @@ export function userState(overrides: Partial<UserMediaState> = {}): UserMediaSta
         nextEpisode: null,
         inProgress: false,
         progression: true,
+        canStartOver: false,
         ...overrides,
     };
 }

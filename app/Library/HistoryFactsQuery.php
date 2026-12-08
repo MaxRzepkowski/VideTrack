@@ -197,6 +197,8 @@ final readonly class HistoryFactsQuery
      */
     private function plays(User $user, array $itemIds, array $cycleIdOf): array
     {
+        $lastDrop = "max(case when outcome = 'dropped' then watched_at || printf('%020d', id) || '|' || coalesce(amount, '') end)";
+
         $rows = Play::query()
             ->where('user_id', $user->id)
             ->whereIn('media_item_id', $itemIds)
@@ -211,8 +213,10 @@ final readonly class HistoryFactsQuery
                 // latest" tiebreaks on creation order, not a bare timestamp —
                 // a completion sharing an explicit date with a drop must win.
                 "max(case when outcome = 'completed' then watched_at || printf('%020d', id) end) as last_watched_key",
-                "max(case when outcome = 'dropped' then watched_at || printf('%020d', id) end) as last_dropped_key",
-                "max(case when outcome = 'dropped' then amount end) as dropped_amount",
+                "substr({$lastDrop}, 1, instr({$lastDrop}, '|') - 1) as last_dropped_key",
+                // The newest drop's amount rides on its key: the frozen hours
+                // are the last attempt's, not the largest of every attempt.
+                "cast(nullif(substr({$lastDrop}, instr({$lastDrop}, '|') + 1), '') as integer) as dropped_amount",
                 'sum(amount) as total_amount',
             ]))
             ->groupBy('media_item_id', 'watch_cycle_id')

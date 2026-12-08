@@ -27,7 +27,7 @@ final readonly class PositionMarks
         public array $followSources,
     ) {}
 
-    public function stateOf(int $itemId, HistoryState $history): UserMediaState
+    public function stateOf(int $itemId, HistoryState $history, bool $canStartOver): UserMediaState
     {
         $names = ($this->follows[$itemId] ?? null)?->sponsorNames();
 
@@ -61,6 +61,7 @@ final readonly class PositionMarks
             nextEpisode: $history->nextEpisode,
             inProgress: $history->inProgress,
             progression: $history->progression,
+            canStartOver: $canStartOver,
         );
     }
 }

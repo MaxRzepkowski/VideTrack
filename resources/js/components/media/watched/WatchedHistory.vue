@@ -70,7 +70,7 @@ async function remove(play: PlayEntry): Promise<void> {
 <template>
     <div class="mt-1 flex max-h-[34dvh] flex-col overflow-y-auto">
         <div v-for="play in plays" :key="play.id" class="border-line-subtle group flex items-center gap-3 border-b py-2.5">
-            <span class="text-ink-secondary text-sm tabular-nums">{{ formatDateTime(play.watchedAt) }}</span>
+            <span class="text-ink-secondary text-sm whitespace-nowrap tabular-nums">{{ formatDateTime(play.watchedAt) }}</span>
             <span v-if="play.outcome === 'dropped'" class="text-status-dropped shrink-0 text-sm font-semibold">{{ trans('common.dropped') }}</span>
             <!-- Which cycle the attempt belongs to. The first one is the norm
                  and goes unsaid. -->
@@ -101,8 +101,13 @@ async function remove(play: PlayEntry): Promise<void> {
             </template>
 
             <template v-else>
-                <span v-if="withProgress" class="text-ink ml-auto text-sm font-semibold tabular-nums">
-                    {{ formatProgress(media, play.amount) ?? position?.noneRecorded ?? trans('media.no_playtime_recorded') }}
+                <span v-if="withProgress" class="text-ink ml-auto text-sm font-semibold whitespace-nowrap tabular-nums">
+                    <template v-if="formatProgress(media, play.amount) !== null">{{ formatProgress(media, play.amount) }}</template>
+                    <!-- Nothing recorded reads as a dash; a screen reader hears the sentence, not "minus". -->
+                    <template v-else>
+                        <span aria-hidden="true">–</span>
+                        <span class="sr-only">{{ position?.noneRecorded ?? trans('media.no_playtime_recorded') }}</span>
+                    </template>
                 </span>
                 <span v-else class="ml-auto"></span>
                 <!-- Revealed on hover where there is one; a touch screen has

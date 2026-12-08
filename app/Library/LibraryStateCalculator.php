@@ -44,13 +44,16 @@ final readonly class LibraryStateCalculator
         $settlement = $facts->settlement();
 
         // Per container: its first gap. Per root besides: whether anything
-        // was played at all (a fresh show must not mark its seasons in progress).
+        // was played at all (a fresh show must not mark its seasons in
+        // progress) — or a new cycle was started, which is setting out to
+        // watch it again before the first episode of it is.
         $gaps = [];
         $started = [];
 
         foreach ($facts->leaves as $containerId => $leaves) {
             $gaps[$containerId] = $this->firstGap($leaves, $settlement);
-            $started[$containerId] = collect($leaves)->contains(fn (CascadeLeaf $leaf): bool => isset($facts->current[$leaf->id]));
+            $started[$containerId] = $facts->cycleOfRoot($containerId) > 1
+                || collect($leaves)->contains(fn (CascadeLeaf $leaf): bool => isset($facts->current[$leaf->id]));
         }
 
         $states = [];
@@ -72,11 +75,11 @@ final readonly class LibraryStateCalculator
         $history = $facts->history[$item->id] ?? null;
         $current = $facts->current[$item->id] ?? null;
 
-        // A latest-entry drop is exposed even when an open state masks the
-        // displayed status (dropped → session → complete must still offer
-        // reopening vs a separate attempt); its frozen hours ride along so
-        // the modal can show the merge.
-        $latestDropped = $current?->latestIsDrop() ?? false;
+        // The drop still closes the current attempt only while nothing is
+        // open on top of it: an attempt open there was started over from it,
+        // and its completion stands beside the drop rather than reopening it.
+        // The hours a closing drop froze ride along, so finishing it counts them.
+        $latestDropped = ($current?->latestIsDrop() ?? false) && ! isset($facts->openStates[$item->id]);
         $plays = $history->completions ?? 0;
 
         return new HistoryState(

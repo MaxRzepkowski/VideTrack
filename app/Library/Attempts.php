@@ -6,6 +6,7 @@ use App\Catalog\Data\SubtreeNode;
 use App\Catalog\Hierarchy;
 use App\Enums\PlayOutcome;
 use App\Models\MediaItem;
+use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\User;
 use App\Support\Numbers;
@@ -20,7 +21,10 @@ use stdClass;
  */
 final readonly class Attempts
 {
-    public function __construct(private Hierarchy $hierarchy) {}
+    public function __construct(
+        private Hierarchy $hierarchy,
+        private WatchCycleResolver $cycles,
+    ) {}
 
     /** The newest entry of the position in the cycle; a tie of moments goes to the later write. */
     public function latest(User $user, MediaItem $item, ?int $cycleId): ?Play
@@ -32,6 +36,47 @@ final readonly class Attempts
             ->orderByDesc('watched_at')
             ->orderByDesc('id')
             ->first();
+    }
+
+    /**
+     * Whether the title stands dropped with nothing reopened on top: its newest
+     * entry in the active cycle is a drop and no attempt is open beside it.
+     * Anything done to such a title but starting it over carries on the
+     * dropped attempt (the resume action, `UndoDrop`).
+     */
+    public function closedByDrop(User $user, MediaItem $item): bool
+    {
+        if ($this->isOpen($user, $item)) {
+            return false;
+        }
+
+        $cycleId = $this->cycles->activeFor($user, $this->hierarchy->rootOf($item))?->id;
+
+        return $this->latest($user, $item, $cycleId)?->outcome === PlayOutcome::Dropped;
+    }
+
+    /**
+     * Whether a new attempt was started over from the drop that is the latest
+     * entry: an attempt is open on top of it. The drop is then history of its
+     * own, and what closes the new attempt stands beside it.
+     */
+    public function startedOverFrom(User $user, MediaItem $item, ?Play $latest): bool
+    {
+        return $latest?->outcome === PlayOutcome::Dropped && $this->isOpen($user, $item);
+    }
+
+    /** A counter that never moved records no cost, not a cost of zero. */
+    public static function counted(?int $progress): ?int
+    {
+        return $progress === 0 ? null : $progress;
+    }
+
+    private function isOpen(User $user, MediaItem $item): bool
+    {
+        return MediaUserState::query()
+            ->where('user_id', $user->id)
+            ->where('media_item_id', $item->id)
+            ->exists();
     }
 
     /**

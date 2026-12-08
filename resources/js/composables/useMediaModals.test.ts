@@ -7,19 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 afterEach(() => useMediaModals().close());
 
 describe('useMediaModals', () => {
-    it('opens the watched modal on the asked tab, for every caller at once', () => {
+    it('opens the watched modal for every caller at once', () => {
         const movie = mediaSummary();
-        useMediaModals().openWatched(movie, 'dropped');
+        useMediaModals().openWatched(movie);
 
-        const { modals } = useMediaModals();
-        expect(modals.watched).toStrictEqual(movie);
-        expect(modals.watchedTab).toBe('dropped');
-    });
-
-    it('opens on the watched tab unless told otherwise', () => {
-        useMediaModals().openWatched(mediaSummary());
-
-        expect(useMediaModals().modals.watchedTab).toBe('watched');
+        expect(useMediaModals().modals.watched).toStrictEqual(movie);
     });
 
     it('closes every modal together', () => {

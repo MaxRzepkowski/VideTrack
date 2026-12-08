@@ -1,6 +1,5 @@
 import { dismissConfirm } from '@/composables/useConfirm';
 import type { Creator } from '@/lib/creators';
-import type { WatchedTab } from '@/lib/watchedModal';
 import type { MediaSummary } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
 import { reactive, watch } from 'vue';
@@ -18,14 +17,11 @@ export interface CreatorListsTarget {
 // hold, the attempt list AND the progress counter of a title in progress.
 const modals = reactive<{
     watched: MediaSummary | null;
-    /** Preselected view of the watched modal. */
-    watchedTab: WatchedTab;
     rate: MediaSummary | null;
     lists: MediaSummary | null;
     creatorLists: CreatorListsTarget | null;
 }>({
     watched: null,
-    watchedTab: 'watched',
     rate: null,
     lists: null,
     creatorLists: null,
@@ -34,10 +30,7 @@ const modals = reactive<{
 export function useMediaModals() {
     return {
         modals,
-        openWatched: (media: MediaSummary, tab: WatchedTab = 'watched') => {
-            modals.watchedTab = tab;
-            modals.watched = media;
-        },
+        openWatched: (media: MediaSummary) => (modals.watched = media),
         openRate: (media: MediaSummary) => (modals.rate = media),
         openLists: (media: MediaSummary) => (modals.lists = media),
         openCreatorLists: (creator: Creator, name: string) => (modals.creatorLists = { creator, name }),

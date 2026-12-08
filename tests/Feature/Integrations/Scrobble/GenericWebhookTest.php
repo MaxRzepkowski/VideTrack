@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\Library\DropAttempt;
 use App\Enums\WebhookDeliveryStatus;
 use App\Integrations\Generic\GenericScrobbleSource;
+use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
@@ -123,6 +125,24 @@ test('progress on a book sets the page by its own id', function () {
     ], ['amount' => 120]))->assertStatus(Response::HTTP_ACCEPTED);
 
     expect(MediaUserState::where('user_id', $user->id)->where('media_item_id', $book->id)->value('progress'))->toBe(120)
+        ->and(lastGenericDelivery()->status)->toBe(WebhookDeliveryStatus::Accepted);
+});
+
+test('progress reported on a dropped book carries the dropped reading on', function () {
+    enableBooksModule();
+
+    $user = User::factory()->create();
+    $book = MediaItem::factory()->book()->create(['provider_ref' => '1032534']);
+    app(DropAttempt::class)->execute($user, $book, WatchedAt::now(), 120);
+
+    // Only starting over in the app keeps the drop; a reader carries the attempt on.
+    postGeneric(genericEndpoint($user), genericPayload('progress', [
+        'kind' => 'book',
+        'ids' => ['hardcover' => 1032534],
+    ], ['amount' => 130]))->assertStatus(Response::HTTP_ACCEPTED);
+
+    expect(MediaUserState::where('user_id', $user->id)->where('media_item_id', $book->id)->value('progress'))->toBe(130)
+        ->and(Play::where('user_id', $user->id)->exists())->toBeFalse()
         ->and(lastGenericDelivery()->status)->toBe(WebhookDeliveryStatus::Accepted);
 });
 

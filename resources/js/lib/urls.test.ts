@@ -1,4 +1,4 @@
-import { creatorHref, displayUrl, feedVariantUrl, listUrl, mediaUrl, seasonUrlOf, webcalUrl } from '@/lib/urls';
+import { creatorHref, displayUrl, feedVariantUrl, listUrl, mediaUrl, seasonUrlOf, showUrlOf, webcalUrl } from '@/lib/urls';
 import { useMediaTypes } from '@/test/factories';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -51,6 +51,13 @@ describe('creatorHref', () => {
 describe('seasonUrlOf', () => {
     it('opens the season an episode belongs to', () => {
         expect(seasonUrlOf({ ref: '1399:2:9' })).toBe(route('season.details', { ref: '1399', number: '2' }));
+    });
+});
+
+describe('showUrlOf', () => {
+    it('reads the show from a season or an episode ref', () => {
+        expect(showUrlOf({ ref: '1399:2' })).toBe(route('show.details', { ref: '1399' }));
+        expect(showUrlOf({ ref: '1399:2:9' })).toBe(route('show.details', { ref: '1399' }));
     });
 });
 

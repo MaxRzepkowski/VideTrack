@@ -7,6 +7,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Actions\Library\SetFavorite;
 use App\Actions\Library\SetMediaStatus;
+use App\Actions\Library\StartOver;
 use App\Actions\Library\StartRewatch;
 use App\Actions\Library\SyncListMembership;
 use App\Catalog\Data\MediaSummary;
@@ -58,6 +59,7 @@ const UNTOUCHED_STATE = [
     'nextEpisode' => null,
     'inProgress' => false,
     'progression' => true,
+    'canStartOver' => false,
 ];
 
 /**
@@ -167,6 +169,7 @@ test('a film watched twice, rated, a favourite and on a list', function () {
         'favorite' => true,
         'listIds' => [$list->id],
         'followSource' => 'activity',
+        'canStartOver' => true,
     ]));
 });
 
@@ -181,6 +184,7 @@ test('a dropped film', function () {
         'followSource' => 'dropped',
         'status' => 'dropped',
         'latestDropped' => true,
+        'canStartOver' => true,
     ]));
 });
 
@@ -199,14 +203,17 @@ test('a game being played, with its progress', function () {
     ]));
 });
 
-test('a dropped game played again keeps the drop and its hours next to the open session', function () {
+test('a dropped game started over keeps the drop in its hours played, beside the open session', function () {
     enableGamesModule();
     $user = User::factory()->create();
     $game = MediaItem::factory()->game()->create();
 
     app(DropAttempt::class)->execute($user, $game, WatchedAt::at(momentAt('2026-03-02 10:00')), 120);
+    app(StartOver::class)->execute($user, $game, null, WatchedAt::now());
     app(LogProgress::class)->execute($user, $game, 30, null);
 
+    // The drop is history of its own now: the new attempt does not reopen it,
+    // so it offers no hours to merge.
     expect(encodedState($user, $game))->toBe(stateWith([
         'droppedAt' => isoAt('2026-03-02 10:00'),
         // The open session is what the game is now, for the bell too.
@@ -214,8 +221,7 @@ test('a dropped game played again keeps the drop and its hours next to the open 
         'status' => 'in_progress',
         'progress' => 30,
         'playedAmount' => 120,
-        'droppedAmount' => 120,
-        'latestDropped' => true,
+        'canStartOver' => true,
     ]));
 });
 
@@ -324,6 +330,7 @@ test('a dropped show: the season it stopped in wears the drop, an untouched one 
             'position' => 2,
             'nextEpisode' => pointerTo($show, 1, 2, withSeason: true),
             'inProgress' => true,
+            'canStartOver' => true,
         ]),
         "season:{$show->provider_ref}:1" => stateWith([
             'watchedAt' => isoAt('2026-01-01 20:00'),

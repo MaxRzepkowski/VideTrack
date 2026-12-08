@@ -3,6 +3,7 @@
 use App\Actions\Library\SyncListMembership;
 use App\Actions\Media\BuildWatchStats;
 use App\Actions\Media\ResolveNowPlaying;
+use App\Catalog\ProgressTotals;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
 use App\Library\Data\PlayingEntry;
@@ -33,7 +34,7 @@ test('saving a chapter position sets the counter and flips the status to reading
         ->and($state->status)->toBe(MediaUserStatus::InProgress);
 });
 
-test('finishing a manga freezes the chapter position into the play and clears the state', function () {
+test('finishing a manga reads it to its last chapter and clears the state', function () {
     $user = User::factory()->create();
     $manga = MediaItem::factory()->manga()->create();
 
@@ -48,7 +49,7 @@ test('finishing a manga freezes the chapter position into the play and clears th
         ->postJson(route('ui.media.plays.store', ['type' => 'manga', 'ref' => $manga->provider_ref]), ['watched_at' => 'now'])
         ->assertSuccessful();
 
-    expect(Play::query()->firstOrFail()->amount)->toBe(120)
+    expect(Play::query()->firstOrFail()->amount)->toBe(app(ProgressTotals::class)->of($manga))
         ->and(MediaUserState::query()->count())->toBe(0);
 });
 

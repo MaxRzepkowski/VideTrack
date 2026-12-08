@@ -39,7 +39,7 @@ const partiallyWatched = computed(() => !state.value.watched && (state.value.wat
 const status = computed(() => state.value.status);
 
 function openModal(): void {
-    openWatched(props.media, status.value === 'dropped' || status.value === 'on_hold' ? status.value : 'watched');
+    openWatched(props.media);
 }
 
 // In the status card's order: a status outranks being watched, so a finished

@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Http\Requests\Concerns\ReadsAmount;
 use App\Library\AttemptPolicy;
 use App\Library\WatchedAt;
 
 class StorePlaysRequest extends MediaRequest
 {
+    use ReadsAmount;
+
     /**
      * @return array<string, mixed>
      */
@@ -20,12 +23,12 @@ class StorePlaysRequest extends MediaRequest
             'watched_at' => ['required', 'string', $this->timestampRule()],
             // Real cost of the completion in the type's progress unit
             // (games: minutes played); ignored for types without one.
-            'amount' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'amount' => $this->amountRule(),
             // Keep a latest dropped attempt as its own history entry instead
             // of completing it in place (games: separate playthroughs).
             'new_attempt' => ['sometimes', 'boolean'],
             // When replacing a dropped attempt without an explicit total:
-            // add its frozen hours to the sessions, or start fresh.
+            // keep the hours its drop froze, or start fresh.
             'merge_hours' => ['sometimes', 'boolean'],
             // Containers only: mark the one episode the container stands at
             // instead of every episode under it. Which episode that is gets resolved
@@ -49,19 +52,8 @@ class StorePlaysRequest extends MediaRequest
         };
     }
 
-    public function amount(): ?int
-    {
-        return $this->filled('amount') ? (int) $this->integer('amount') : null;
-    }
-
     public function watchedAt(): WatchedAt
     {
-        $value = (string) $this->string('watched_at');
-
-        return match ($value) {
-            'now' => WatchedAt::now(),
-            'release' => WatchedAt::releaseDate(),
-            default => WatchedAt::at($this->validatedMoment($value)),
-        };
+        return $this->viewingMoment((string) $this->string('watched_at'));
     }
 }

@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * POST /api/v1/media/{type}/{ref}/cycles.
  */
 #[Name('start_rewatch')]
-#[Description('Start watching a finished show again from the beginning: its counters start from zero, the earlier run stays in the history.')]
+#[Description('Start watching a finished show again from the beginning: its counters start from zero, the earlier run stays in the history. A dropped show starts over with `start_over`.')]
 #[IsDestructive(false)]
 final class StartRewatch extends LibraryTool
 {

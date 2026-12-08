@@ -4,6 +4,7 @@ namespace App\Actions\Library;
 
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
+use App\Library\Attempts;
 use App\Library\LibraryProjector;
 use App\Library\LoggedSessions;
 use App\Models\LibraryEntry;
@@ -43,6 +44,7 @@ final readonly class ResumeAttempt
         private SetMediaStatus $status,
         private DiscardAttempt $discard,
         private UndoDrop $undoDrop,
+        private Attempts $attempts,
         private LibraryProjector $projector,
     ) {}
 
@@ -62,12 +64,20 @@ final readonly class ResumeAttempt
                 ->where('status_inherited', true)
                 ->exists();
 
+            // Also before writing: an attempt started over from a drop is the
+            // one being resumed or thrown away here, and the drop under it
+            // stays history — clearing that attempt must not uncover the drop
+            // as if it were the thing to undo.
+            $dropped = $this->attempts->closedByDrop($user, $item);
+
             match ($sessions) {
                 LoggedSessions::Discard => $this->discard->execute($user, $item),
                 LoggedSessions::Keep => $this->status->execute($user, $item, null),
             };
 
-            $this->undoDrop->execute($user, $item);
+            if ($dropped) {
+                $this->undoDrop->execute($user, $item, $sessions);
+            }
 
             if (! $inherited) {
                 return;

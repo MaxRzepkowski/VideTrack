@@ -72,6 +72,8 @@ final readonly class UserMediaState implements JsonSerializable
         public bool $inProgress = false,
         /** False only where a container tracks no progression of its own (a specials season): its counters stay null. */
         public bool $progression = true,
+        /** A new attempt can open beside the history ({@see HistoryState::startsOver()}). */
+        public bool $canStartOver = false,
     ) {}
 
     public static function untouched(): self
@@ -109,7 +111,8 @@ final readonly class UserMediaState implements JsonSerializable
      *     position: int|null,
      *     nextEpisode: EpisodePointer|null,
      *     inProgress: bool,
-     *     progression: bool
+     *     progression: bool,
+     *     canStartOver: bool
      * }
      */
     public function jsonSerialize(): array
@@ -144,6 +147,7 @@ final readonly class UserMediaState implements JsonSerializable
             'nextEpisode' => $this->nextEpisode,
             'inProgress' => $this->inProgress,
             'progression' => $this->progression,
+            'canStartOver' => $this->canStartOver,
         ];
     }
 }

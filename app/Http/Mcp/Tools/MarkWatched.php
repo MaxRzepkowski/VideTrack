@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * everywhere, so the tool is not idempotent.
  */
 #[Name('mark_watched')]
-#[Description('Mark a title, season or episode as watched (played, read). Marking a show or a season marks every aired episode not yet watched; with `next_episode` only the episode the user is at. Marking something already watched records a rewatch.')]
+#[Description('Mark a title, season or episode as watched (played, read). Marking a show or a season marks every aired episode not yet watched; with `next_episode` only the episode the user is at. Marking something already watched records a rewatch; marking a dropped title finishes the dropped attempt (`start_over` keeps the drop beside a new one).')]
 #[IsDestructive(false)]
 final class MarkWatched extends LibraryTool
 {

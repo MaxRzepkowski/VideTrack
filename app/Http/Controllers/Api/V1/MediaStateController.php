@@ -61,9 +61,10 @@ class MediaStateController extends Controller
 
     /**
      * Two semantics behind one field: `dropped` closes the current attempt,
-     * `on_hold` pauses the open one, null clears both — on a season, the
-     * show's inherited one included. Clearing resumes the attempt with the
-     * sessions logged before the pause; `discard_progress` throws it away.
+     * `on_hold` and `in_progress` set the open one, null clears both — on a
+     * season, the show's inherited one included. Clearing resumes the attempt
+     * with the sessions logged before the pause; `discard_progress` throws it
+     * away.
      */
     public function status(
         #[CurrentUser] User $viewer,

@@ -31,6 +31,7 @@ use App\Actions\Library\SetCreatorFollow;
 use App\Actions\Library\SetFavorite;
 use App\Actions\Library\SetFollow;
 use App\Actions\Library\SetMediaStatus;
+use App\Actions\Library\StartOver;
 use App\Actions\Library\StartRewatch;
 use App\Actions\Library\SyncCreatorLists;
 use App\Actions\Library\SyncListMembership;
@@ -156,6 +157,12 @@ function libraryWrites(): array
         SetFavorite::class => [FavoriteSet::class, fn (User $user) => app(SetFavorite::class)->execute($user, MediaItem::factory()->movie()->create(), true)],
         SetFollow::class => [FollowChanged::class, fn (User $user) => app(SetFollow::class)->execute($user, MediaItem::factory()->movie()->create(), FollowMode::Follow)],
         SetMediaStatus::class => [MediaStatusChanged::class, fn (User $user) => app(SetMediaStatus::class)->execute($user, MediaItem::factory()->game()->create(), MediaUserStatus::OnHold)],
+        StartOver::class => [MediaStatusChanged::class, function (User $user) use ($at): MediaItem {
+            $game = MediaItem::factory()->game()->create();
+            app(DropAttempt::class)->execute($user, $game, WatchedAt::at($at), 120);
+
+            return $game;
+        }, fn (User $user, MediaItem $game) => app(StartOver::class)->execute($user, $game, null, WatchedAt::now())],
         StartRewatch::class => [RewatchStarted::class, fn (User $user) => $rewatching($user)],
         SyncCreatorLists::class => [ListItemAdded::class, fn (User $user) => app(SyncCreatorLists::class)->execute($user, $person(), [app(CreateList::class)->execute($user, 'People')->id], 'en')],
         SyncListMembership::class => [ListItemAdded::class, fn (User $user) => app(SyncListMembership::class)->execute($user, MediaItem::factory()->movie()->create(), [$user->watchlist()->id])],

@@ -1,10 +1,10 @@
 import { jsonFetch, type JsonFetchOptions } from '@/lib/http';
 import { backlogOf } from '@/lib/lists';
-import { mediaTypeDefinition } from '@/lib/mediaTypes';
+import { isPlayable } from '@/lib/mediaTypes';
 import { nextFollowMode } from '@/lib/tracking';
 import { absorbUserStates, displayedState, isBusyKey, settledState, stateKey, writeState } from '@/stores/library';
 import type { SharedData } from '@/types';
-import type { UserMediaState } from '@/types/generated';
+import type { AttemptStatus, UserMediaState } from '@/types/generated';
 import type { MediaPosition, MediaSummary, UserStatesMap, WatchedAtChoice } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
 import { watch, type ComputedRef, type MaybeRefOrGetter } from 'vue';
@@ -29,28 +29,14 @@ export function useMediaActions() {
     // one it mounted with.
     const stateOf = (media: MaybeRefOrGetter<MediaSummary>): ComputedRef<UserMediaState> => displayedState(media);
 
-    /** Containers carry episode counters; playables do not. */
-    const isPlayable = (media: MediaSummary): boolean => mediaTypeDefinition(media.type).playable;
-
     const target = (media: MediaPosition) => ({ type: media.type, ref: media.ref });
 
     const send = (media: MediaPosition, name: string, options: JsonFetchOptions): Promise<boolean> =>
         writeState(media, () => jsonFetch(route(name, target(media)), options));
 
-    /**
-     * @param options.amount the session's hours or the counter's position
-     * @param options.newAttempt the viewing opens another cycle instead of extending this one
-     * @param options.mergeHours hours land on the open session rather than a new one
-     */
-    const markWatched = (
-        media: MediaPosition,
-        watchedAt: WatchedAtChoice,
-        { amount = null, newAttempt = false, mergeHours = true }: { amount?: number | null; newAttempt?: boolean; mergeHours?: boolean } = {},
-    ): void => {
-        void send(media, 'ui.media.plays.store', {
-            method: 'POST',
-            body: { watched_at: watchedAt, amount, new_attempt: newAttempt, merge_hours: mergeHours },
-        });
+    /** @param options.amount what the completion took: a game's hours, the position a reading reached */
+    const markWatched = (media: MediaPosition, watchedAt: WatchedAtChoice, { amount = null }: { amount?: number | null } = {}): void => {
+        void send(media, 'ui.media.plays.store', { method: 'POST', body: { watched_at: watchedAt, amount } });
     };
 
     const watchedOrGivenStatus = (media: MediaPosition): boolean => {
@@ -78,7 +64,7 @@ export function useMediaActions() {
 
             return jsonFetch(route('ui.media.plays.store', target(media)), {
                 method: 'POST',
-                body: { watched_at: 'now', amount: null, new_attempt: false, merge_hours: true },
+                body: { watched_at: 'now', amount: null },
             });
         });
     };
@@ -109,6 +95,21 @@ export function useMediaActions() {
     /** Start a container over: nothing is deleted, the counters start from zero. */
     const startRewatch = (media: MediaSummary): void => {
         void send(media, 'ui.media.cycles.store', { method: 'POST' });
+    };
+
+    /**
+     * A new attempt beside the history, which stays as it is: a show begins a
+     * new cycle; any other title takes the new attempt's status, a closed one
+     * dated and with its count.
+     */
+    const startOver = (
+        media: MediaSummary,
+        attempt: { status: AttemptStatus; watchedAt?: WatchedAtChoice; amount?: number | null } | null = null,
+    ): void => {
+        void send(media, 'ui.media.attempts.store', {
+            method: 'POST',
+            body: attempt === null ? {} : { status: attempt.status, watched_at: attempt.watchedAt ?? 'now', amount: attempt.amount ?? null },
+        });
     };
 
     /**
@@ -252,6 +253,7 @@ export function useMediaActions() {
         markNextEpisodeWatched,
         unmarkWatched,
         startRewatch,
+        startOver,
         cancelRewatch,
         updatePlay,
         deletePlay,

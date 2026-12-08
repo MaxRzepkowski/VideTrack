@@ -81,22 +81,25 @@ test('a page position below the book length stays an in-progress read', function
         ->and(Play::query()->count())->toBe(0);
 });
 
-test('finishing a book freezes the page position into the play and clears the state', function () {
+test('finishing a book reads it to its end, or to the page reached when its length is unknown', function () {
     $user = User::factory()->create();
     $book = MediaItem::factory()->book()->create();
+    $unknown = MediaItem::factory()->book()->create(['metadata' => []]);
 
-    MediaUserState::factory()->create([
-        'user_id' => $user->id,
-        'media_item_id' => $book->id,
-        'status' => MediaUserStatus::InProgress,
-        'progress' => 250,
-    ]);
+    foreach ([$book, $unknown] as $item) {
+        MediaUserState::factory()->create([
+            'user_id' => $user->id,
+            'media_item_id' => $item->id,
+            'status' => MediaUserStatus::InProgress,
+            'progress' => 250,
+        ]);
 
-    $this->actingAs($user)
-        ->postJson(route('ui.media.plays.store', ['type' => 'book', 'ref' => $book->provider_ref]), ['watched_at' => 'now'])
-        ->assertSuccessful();
+        $this->actingAs($user)
+            ->postJson(route('ui.media.plays.store', ['type' => 'book', 'ref' => $item->provider_ref]), ['watched_at' => 'now'])
+            ->assertSuccessful();
+    }
 
-    expect(Play::query()->firstOrFail()->amount)->toBe(250)
+    expect(Play::query()->orderBy('id')->pluck('amount')->all())->toBe([320, 250])
         ->and(MediaUserState::query()->count())->toBe(0);
 });
 
