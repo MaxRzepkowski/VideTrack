@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label: MDBList의 10점 척도 평점이 없어요.',
     'service_gave_no_token' => ':service에서 토큰 없이 응답했어요.',
     'service_token_refresh_under_way' => ':service: 이 연결의 다른 갱신 작업이 아직 진행 중이에요. 나중에 다시 시도하세요.',
+    'catalog_busy_try_later' => '데이터 출처가 추가 요청 전에 잠시 기다려 달라고 했어요. 나중에 다시 시도하세요.',
     'service_asked_to_wait' => ':service에서 요청을 더 보내기 전에 기다려 달라고 했어요. 나중에 다시 시도하세요.',
     'games_you_beat_and_play_on_retroachievements' => 'RetroAchievements에서 클리어했거나 마스터했거나 플레이 중인 게임을 가져와요.',
     'import_from_retroachievements' => 'RetroAchievements에서 가져오기',

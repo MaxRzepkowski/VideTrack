@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label: nessun voto sulla scala da dieci punti di MDBList.',
     'service_gave_no_token' => ':service ha risposto senza un token.',
     'service_token_refresh_under_way' => ':service: è ancora in corso un altro rinnovo di questo collegamento. Riprova più tardi.',
+    'catalog_busy_try_later' => 'Una fonte dei dati ha chiesto di aspettare prima di altre richieste. Riprova più tardi.',
     'service_asked_to_wait' => ':service ha chiesto di aspettare prima di altre richieste. Riprova più tardi.',
     'games_you_beat_and_play_on_retroachievements' => 'I giochi che hai battuto, padroneggiato o a cui stai giocando su RetroAchievements.',
     'import_from_retroachievements' => 'Importa da RetroAchievements',

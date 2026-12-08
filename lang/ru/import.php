@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label: нет оценки по десятибалльной шкале MDBList.',
     'service_gave_no_token' => ':service ответил без токена.',
     'service_token_refresh_under_way' => ':service: другое обновление этого подключения ещё не закончилось. Попробуй позже.',
+    'catalog_busy_try_later' => 'Источник данных попросил подождать перед новыми запросами. Попробуй позже.',
     'service_asked_to_wait' => ':service попросил подождать перед новыми запросами. Попробуй позже.',
     'games_you_beat_and_play_on_retroachievements' => 'Игры, пройденные, освоенные полностью и начатые в RetroAchievements.',
     'import_from_retroachievements' => 'Импорт из RetroAchievements',

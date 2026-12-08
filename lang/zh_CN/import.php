@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label：没有 MDBList 十分制的评分。',
     'service_gave_no_token' => ':service 的回复中没有令牌。',
     'service_token_refresh_under_way' => ':service：这个连接的另一次刷新仍在进行中。请稍后再试。',
+    'catalog_busy_try_later' => '有数据源要求稍等再发送请求。请稍后再试。',
     'service_asked_to_wait' => ':service 要求稍等再发送请求。请稍后再试。',
     'games_you_beat_and_play_on_retroachievements' => '你在 RetroAchievements 上通关、精通和在玩的游戏。',
     'import_from_retroachievements' => '从 RetroAchievements 导入',

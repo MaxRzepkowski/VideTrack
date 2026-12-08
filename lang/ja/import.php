@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label：MDBListの10段階の評価がありません。',
     'service_gave_no_token' => ':serviceがトークンなしで応答しました。',
     'service_token_refresh_under_way' => ':service：この連携の別の更新がまだ進行中です。しばらくしてからもう一度お試しください。',
+    'catalog_busy_try_later' => 'データ提供元から次のリクエストまで待つよう求められました。しばらくしてからもう一度お試しください。',
     'service_asked_to_wait' => ':serviceから次のリクエストまで待つよう求められました。しばらくしてからもう一度お試しください。',
     'games_you_beat_and_play_on_retroachievements' => 'RetroAchievementsでクリアしたゲーム、マスターしたゲーム、プレイ中のゲーム。',
     'import_from_retroachievements' => 'RetroAchievementsからインポート',

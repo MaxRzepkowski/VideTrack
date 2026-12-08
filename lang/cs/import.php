@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label: bez hodnocení na desetibodové stupnici MDBList.',
     'service_gave_no_token' => 'Služba :service odpověděla bez tokenu.',
     'service_token_refresh_under_way' => ':service: jiné obnovení tohoto propojení ještě probíhá. Zkus to později.',
+    'catalog_busy_try_later' => 'Zdroj dat požádal, abychom s dalšími požadavky počkali. Zkus to později.',
     'service_asked_to_wait' => 'Služba :service požádala, abychom s dalšími požadavky počkali. Zkus to později.',
     'games_you_beat_and_play_on_retroachievements' => 'Dohrané, zvládnuté na 100 % a rozehrané hry na RetroAchievements.',
     'import_from_retroachievements' => 'Import z RetroAchievements',
