@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatDateTime, formatNumber } from '@/lib/format';
+import { shownStatusLabel, shownStatusVisual, type ShownStatus } from '@/lib/status';
 import type { ActivityEntry } from '@/types/media';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { Star, Trash2 } from '@lucide/vue';
@@ -28,6 +29,20 @@ const timesFinished = computed(() =>
         : transChoice('users.times_finished', props.entry.completions, { count: formatNumber(props.entry.completions) }),
 );
 
+// How the attempt closed, in the status card's glyphs so a history mixing
+// finishes and drops reads at a glance. Neutral, not the status colours: the
+// card's action bar above shows the title as it stands now in those, and the
+// two must not read as one.
+const outcome = computed(() => {
+    if (props.entry.outcome === null) {
+        return null;
+    }
+
+    const status: ShownStatus = props.entry.outcome === 'completed' ? 'watched' : 'dropped';
+
+    return { icon: shownStatusVisual(status).icon, label: shownStatusLabel(status) };
+});
+
 const ownerRating = computed(() =>
     props.entry.rating === null
         ? trans('users.owner_unrated', { name: props.ownerName })
@@ -50,6 +65,10 @@ const ownerRating = computed(() =>
                 </span>
                 <span class="bg-line h-2 w-px shrink-0" aria-hidden="true"></span>
             </template>
+            <span v-if="outcome" v-tooltip="outcome.label" class="flex items-center">
+                <component :is="outcome.icon" class="text-ink-secondary size-4" aria-hidden="true" />
+                <span class="sr-only">{{ outcome.label }}</span>
+            </span>
             <span>{{ formatDateTime(entry.at) }}</span>
         </template>
         <!-- The page asks before the entry goes. -->
