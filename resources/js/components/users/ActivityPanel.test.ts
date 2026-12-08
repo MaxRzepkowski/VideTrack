@@ -1,10 +1,13 @@
 import MediaGrid from '@/components/media/MediaGrid.vue';
+import ActivityCaption from '@/components/users/ActivityCaption.vue';
 import ActivityPanel from '@/components/users/ActivityPanel.vue';
+import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, fieldLabelled } from '@/test/dom';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import type { ActivitySort } from '@/types/generated';
 import type { ActivityEntry, ActivityFilters } from '@/types/media';
 import { router } from '@inertiajs/vue3';
+import { CircleCheck, CircleOff } from '@lucide/vue';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -99,6 +102,26 @@ describe('ActivityPanel', () => {
 
         expect(wrapper.text()).toContain('3×');
         expect(wrapper.text()).toContain('Finished 3 times');
+    });
+
+    it('marks every entry of a mixed history with how its attempt closed', { timeout: AXE_TIMEOUT }, async () => {
+        const wrapper = panel({
+            filters: filters(),
+            entries: [entry({ id: 1, outcome: 'completed' }), entry({ id: 2, outcome: 'dropped' }), entry({ id: 3 })],
+        });
+        const captions = wrapper.findAllComponents(ActivityCaption);
+
+        expect(captions.map((caption) => caption.text())).toEqual([
+            expect.stringContaining('Completed'),
+            expect.stringContaining('Dropped'),
+            expect.not.stringMatching(/Completed|Dropped/),
+        ]);
+        expect(captions.map((caption) => [caption.findComponent(CircleCheck).exists(), caption.findComponent(CircleOff).exists()])).toEqual([
+            [true, false],
+            [false, true],
+            [false, false],
+        ]);
+        await expectAccessible(wrapper.findComponent(MediaGrid));
     });
 
     it('starts a newly picked axis in its natural direction', async () => {
