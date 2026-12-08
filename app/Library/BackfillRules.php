@@ -92,6 +92,21 @@ final readonly class BackfillRules
     }
 
     /**
+     * A drop of the item itself dated after the moment, in the cycle: an open
+     * attempt a source tells from before it is the one given up since.
+     */
+    public function droppedAfter(User $user, MediaItem $item, ?int $cycleId, CarbonImmutable $at): bool
+    {
+        return Play::query()
+            ->where('user_id', $user->id)
+            ->where('media_item_id', $item->id)
+            ->where('outcome', PlayOutcome::Dropped->value)
+            ->where('watched_at', '>', $at)
+            ->inCycle($cycleId)
+            ->exists();
+    }
+
+    /**
      * A counter carried from the source, kept for types with a progress unit
      * and only when positive — a show's episode tally or a film's 0/1 flag
      * must never land in amounts. Kept verbatim: the user's own edition may

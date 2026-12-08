@@ -5,6 +5,7 @@ namespace App\Actions\Library;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\MediaUserStatus;
+use App\Library\Attempts;
 use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
@@ -20,9 +21,11 @@ use Illuminate\Support\Facades\Event;
 /**
  * An open attempt (on hold, in progress) from the user's history elsewhere,
  * on a position whose type holds one. An open attempt the user has here
- * stands; a viewing dated after it means it closed since, so it is not added
- * ({@see BackfillRules::completedAfter()}). A counter the first import lacked
- * fills in when both agree on the status.
+ * stands; a viewing or a drop dated after it means it closed since, so it is
+ * not added ({@see BackfillRules::completedAfter()}, {@see BackfillRules::droppedAfter()}).
+ * One without a date cannot say it is newer than an attempt closed here, so
+ * it opens only a position whose latest attempt is not closed. A counter the
+ * first import lacked fills in when both agree on the status.
  */
 final readonly class BackfillStatus
 {
@@ -30,6 +33,7 @@ final readonly class BackfillStatus
         private MediaTypeRegistry $types,
         private Hierarchy $hierarchy,
         private BackfillRules $rules,
+        private Attempts $attempts,
         private MutationContext $mutations,
     ) {}
 
@@ -57,12 +61,8 @@ final readonly class BackfillStatus
             return $state->status === $status ? BackfillOutcome::Present : BackfillOutcome::Differs;
         }
 
-        if ($setAt !== null) {
-            $root = $this->hierarchy->rootOf($item);
-
-            if ($this->rules->completedAfter($user, $item, $this->rules->cycleAt($user, $root, $setAt), $setAt, $batch)) {
-                return BackfillOutcome::Refused;
-            }
+        if ($setAt === null ? $this->attempts->current($user, $item) !== null : $this->closedAfter($user, $item, $setAt, $batch)) {
+            return BackfillOutcome::Refused;
         }
 
         MediaUserState::query()->create([
@@ -82,5 +82,13 @@ final readonly class BackfillStatus
         ));
 
         return BackfillOutcome::Written;
+    }
+
+    private function closedAfter(User $user, MediaItem $item, CarbonImmutable $at, BackfillBatch $batch): bool
+    {
+        $cycleId = $this->rules->cycleAt($user, $this->hierarchy->rootOf($item), $at);
+
+        return $this->rules->completedAfter($user, $item, $cycleId, $at, $batch)
+            || $this->rules->droppedAfter($user, $item, $cycleId, $at);
     }
 }

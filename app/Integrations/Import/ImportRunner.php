@@ -48,7 +48,6 @@ use App\Library\LibraryProjector;
 use App\Library\RatingScale;
 use App\Library\RecordKind;
 use App\Library\ScrobbleDedup;
-use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
@@ -188,8 +187,7 @@ final readonly class ImportRunner
 
         if ($row->drop !== null) {
             $drop = $row->drop;
-            $droppedAt = $drop->at === null ? WatchedAt::releaseDateOrNow() : WatchedAt::at($drop->at);
-            $run->afterHistory(fn () => $run->record(ImportedKind::Drops, $this->drop->execute($user, $item, $droppedAt, $run->batch, $drop->amount)));
+            $run->afterHistory(fn () => $run->record(ImportedKind::Drops, $this->drop->execute($user, $item, $drop->at, $run->batch, $drop->amount)));
         }
 
         if ($row->watchlist !== null) {

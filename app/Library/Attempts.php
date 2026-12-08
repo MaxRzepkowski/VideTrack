@@ -38,6 +38,12 @@ final readonly class Attempts
             ->first();
     }
 
+    /** The newest entry of the position in the cycle under way for it: what closed its latest attempt. */
+    public function current(User $user, MediaItem $item): ?Play
+    {
+        return $this->latest($user, $item, $this->cycles->activeFor($user, $this->hierarchy->rootOf($item))?->id);
+    }
+
     /**
      * Whether the title stands dropped with nothing reopened on top: its newest
      * entry in the active cycle is a drop and no attempt is open beside it.
@@ -50,9 +56,7 @@ final readonly class Attempts
             return false;
         }
 
-        $cycleId = $this->cycles->activeFor($user, $this->hierarchy->rootOf($item))?->id;
-
-        return $this->latest($user, $item, $cycleId)?->outcome === PlayOutcome::Dropped;
+        return $this->current($user, $item)?->outcome === PlayOutcome::Dropped;
     }
 
     /**
@@ -71,7 +75,8 @@ final readonly class Attempts
         return $progress === 0 ? null : $progress;
     }
 
-    private function isOpen(User $user, MediaItem $item): bool
+    /** Whether an attempt at the position is open: in progress or on hold. */
+    public function isOpen(User $user, MediaItem $item): bool
     {
         return MediaUserState::query()
             ->where('user_id', $user->id)

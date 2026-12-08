@@ -14,7 +14,6 @@ use App\Enums\MediaUserStatus;
 use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
 use App\Library\PlayDating;
-use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Person;
@@ -65,9 +64,9 @@ test('a drop the history has moved past is refused, a repeated one held already'
 
     app(BackfillPlay::class)->execute($user, $movie, CarbonImmutable::parse('2026-03-01 20:00'));
 
-    expect($drop->execute($user, $movie, WatchedAt::at(CarbonImmutable::parse('2026-02-01 20:00')), $batch))->toBe(BackfillOutcome::Refused)
-        ->and($drop->execute($user, $movie, WatchedAt::at(CarbonImmutable::parse('2026-04-01 20:00')), $batch))->toBe(BackfillOutcome::Written)
-        ->and($drop->execute($user, $movie, WatchedAt::at(CarbonImmutable::parse('2026-04-01 20:00')), $batch))->toBe(BackfillOutcome::Present);
+    expect($drop->execute($user, $movie, CarbonImmutable::parse('2026-02-01 20:00'), $batch))->toBe(BackfillOutcome::Refused)
+        ->and($drop->execute($user, $movie, CarbonImmutable::parse('2026-04-01 20:00'), $batch))->toBe(BackfillOutcome::Written)
+        ->and($drop->execute($user, $movie, CarbonImmutable::parse('2026-04-01 20:00'), $batch))->toBe(BackfillOutcome::Present);
 });
 
 test('a viewing given twice is held already the second time', function () {

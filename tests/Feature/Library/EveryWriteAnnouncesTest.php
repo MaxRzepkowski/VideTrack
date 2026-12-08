@@ -117,7 +117,7 @@ function libraryWrites(): array
         BackfillCreatorFollow::class => [FollowChanged::class, fn (User $user) => app(BackfillCreatorFollow::class)->execute($user, $person(), 'Bryan Cranston', FollowMode::Follow, 'en')],
         BackfillCycle::class => [RewatchStarted::class, fn (User $user) => app(BackfillCycle::class)->execute($user, makeShowTree([1 => ['2020-01-01']]), 2, $at)],
         BackfillFollow::class => [FollowChanged::class, fn (User $user) => app(BackfillFollow::class)->execute($user, MediaItem::factory()->movie()->create(), FollowMode::Mute)],
-        BackfillDrop::class => [PlayRecorded::class, fn (User $user) => app(BackfillDrop::class)->execute($user, MediaItem::factory()->movie()->create(), WatchedAt::at($at), BackfillBatch::begin($user))],
+        BackfillDrop::class => [PlayRecorded::class, fn (User $user) => app(BackfillDrop::class)->execute($user, MediaItem::factory()->movie()->create(), $at, BackfillBatch::begin($user))],
         BackfillPlay::class => [PlayRecorded::class, fn (User $user) => app(BackfillPlay::class)->execute($user, MediaItem::factory()->movie()->create(), $at)],
         BackfillRating::class => [RatingChanged::class, fn (User $user) => app(BackfillRating::class)->execute($user, MediaItem::factory()->movie()->create(), 7, $at)],
         BackfillStatus::class => [MediaStatusChanged::class, fn (User $user) => app(BackfillStatus::class)->execute($user, MediaItem::factory()->game()->create(), MediaUserStatus::OnHold, BackfillBatch::begin($user), $at)],

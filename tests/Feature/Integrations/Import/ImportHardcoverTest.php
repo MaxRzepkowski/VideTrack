@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Library\UndoDrop;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
 use App\Enums\TaskRunStatus;
@@ -183,6 +184,22 @@ test('reading the same library again adds nothing', function () {
 
     expect($again->status)->toBe(TaskRunStatus::Success)
         ->and($again->summary)->toContain('plays: 0', 'ratings: 0', 'statuses: 0', 'list items: 0');
+});
+
+test('a book resumed here after the import keeps being read when the library is read again', function () {
+    $books = hardcoverBooks();
+    $user = User::factory()->create();
+    $connection = hardcoverConnection($user);
+
+    Http::fake(['api.hardcover.app/v1/graphql' => Http::response(jsonFixture('transfer/hardcover/library'))]);
+
+    runConnectionImport($connection, HardcoverLibrarySource::CODE);
+    app(UndoDrop::class)->execute($user, $books[105]);
+    $again = runConnectionImport($connection, HardcoverLibrarySource::CODE);
+
+    expect($again->summary)->toContain('drops: 0')
+        ->and($user->plays()->where('media_item_id', $books[105]->id)->exists())->toBeFalse()
+        ->and($user->mediaStates()->where('media_item_id', $books[105]->id)->firstOrFail()->status)->toBe(MediaUserStatus::InProgress);
 });
 
 test('a library longer than a page is read page by page, a second apart', function () {

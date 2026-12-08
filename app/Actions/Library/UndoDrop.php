@@ -16,6 +16,7 @@ use App\Library\WatchCycleResolver;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
+use App\Models\UndoneDrop;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,8 @@ use Illuminate\Support\Facades\Event;
  * - a container (a show, a skipped season) loses the drop of its cycle and
  *   reads from its episodes again.
  *
- * Discarding asks for the attempt to go whole, counter included.
+ * Discarding asks for the attempt to go whole, counter included. Either way
+ * the drop is remembered as taken back ({@see UndoneDrop}).
  */
 final readonly class UndoDrop
 {
@@ -64,6 +66,7 @@ final readonly class UndoDrop
             $ids = array_values($drops->map(fn (Play $play): int => $play->id)->all());
 
             Play::query()->whereIn('id', $ids)->delete();
+            $this->remember($user, $drops);
 
             Event::dispatch(new PlayRemoved(
                 userId: $user->id,
@@ -97,6 +100,23 @@ final readonly class UndoDrop
             ->takeWhile(fn (Play $play): bool => $play->outcome === PlayOutcome::Dropped);
 
         return $definition->playable && $definition->progressUnit === null ? $trailing : $trailing->take(1);
+    }
+
+    /**
+     * Keeps the drops taken back, so a source that still tells them (a
+     * service read whole every day, a file imported again) does not bring
+     * them back.
+     *
+     * @param  Collection<int, Play>  $drops
+     */
+    private function remember(User $user, Collection $drops): void
+    {
+        UndoneDrop::query()->insert(array_values($drops->map(fn (Play $drop): array => [
+            'user_id' => $user->id,
+            'media_item_id' => $drop->media_item_id,
+            'dropped_at' => $drop->watched_at,
+            'undone_at' => now(),
+        ])->all()));
     }
 
     /** The attempt open again at the counter its drop froze. */
