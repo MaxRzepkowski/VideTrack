@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label: inget betyg på MDBLists tiogradiga skala.',
     'service_gave_no_token' => ':service svarade utan token.',
     'service_token_refresh_under_way' => ':service: en annan förnyelse av den här anslutningen pågår fortfarande. Försök igen senare.',
+    'catalog_busy_try_later' => 'En datakälla bad om en paus innan fler förfrågningar. Försök igen senare.',
     'service_asked_to_wait' => ':service bad om en paus innan fler förfrågningar. Försök igen senare.',
     'games_you_beat_and_play_on_retroachievements' => 'Spel du har klarat, bemästrat och spelar på RetroAchievements.',
     'import_from_retroachievements' => 'Importera från RetroAchievements',

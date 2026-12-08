@@ -348,6 +348,7 @@ return [
     'skip_mdblist_no_rating' => ':label: geen beoordeling op de tienpuntsschaal van MDBList.',
     'service_gave_no_token' => ':service antwoordde zonder token.',
     'service_token_refresh_under_way' => ':service: er loopt nog een andere vernieuwing van deze koppeling. Probeer het later opnieuw.',
+    'catalog_busy_try_later' => 'Een databron vroeg om te wachten met verdere verzoeken. Probeer het later opnieuw.',
     'service_asked_to_wait' => ':service vroeg om te wachten met verdere verzoeken. Probeer het later opnieuw.',
     'games_you_beat_and_play_on_retroachievements' => 'Games die je op RetroAchievements hebt uitgespeeld, gemasterd en aan het spelen bent.',
     'import_from_retroachievements' => 'Importeren uit RetroAchievements',
