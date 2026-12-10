@@ -151,11 +151,12 @@ const statKinds = computed(() => inRegistryOrder(Object.keys(props.stats)));
                 </SectionHeading>
 
                 <EmptyState v-if="upNextRows.length === 0" :message="trans('dashboard.nothing_here_yet_mark_an_episode')">
+                    <!-- A step smaller on a phone, so the pill keeps to one line there. -->
                     <Link
                         :href="route('search')"
-                        class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold transition-colors"
+                        class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors sm:px-6 sm:text-base"
                     >
-                        <Search class="size-5" />
+                        <Search class="size-4 sm:size-5" />
                         {{ trans('common.search_movies_and_tv_shows') }}
                     </Link>
                 </EmptyState>

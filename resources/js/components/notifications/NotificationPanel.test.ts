@@ -26,12 +26,20 @@ describe('NotificationPanel', () => {
 
     it('marks all read on request, offered only while something is unread', async () => {
         const wrapper = panel({ unread: 1, recent: [entry()] });
-        const markAll = () => wrapper.findAll('button').find((button) => button.text() === 'Mark all as read');
+        const markAll = () => wrapper.findAll('button').find((button) => button.text().includes('Mark all as read'));
 
         await markAll()!.trigger('click');
 
         expect(wrapper.emitted('markAllRead')).toHaveLength(1);
         expect(panel({ unread: 0, recent: [entry({ readAt: '2026-10-10T10:00:00Z' })] }).text()).not.toContain('Mark all as read');
+    });
+
+    it('carries both names of the action, the short one for the phone sheet and the full one for the dropdown', () => {
+        const labels = panel({ unread: 1, recent: [entry()] })
+            .findAll('button span')
+            .map((label) => label.text());
+
+        expect(labels).toEqual(expect.arrayContaining(['Read all', 'Mark all as read']));
     });
 
     it('says what will show up when there is nothing yet, keeping only the way to what you follow', () => {

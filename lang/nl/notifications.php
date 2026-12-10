@@ -50,4 +50,5 @@ return [
     'changed_from_to' => 'Gewijzigd van :from naar :to',
     'collection_is_no_longer_at_its_source' => ':collection is niet meer beschikbaar bij de databron',
     'its_titles_stay_you_no_longer_follow' => 'De titels blijven. Je volgt de collectie niet meer; titels waarvoor je zelf het belletje hebt aangezet, geven je nog steeds meldingen.',
+    'read_all' => 'Alles gelezen',
 ];

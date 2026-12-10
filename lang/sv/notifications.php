@@ -50,4 +50,5 @@ return [
     'changed_from_to' => 'Ändrades från :from till :to',
     'collection_is_no_longer_at_its_source' => ':collection finns inte längre hos sin datakälla',
     'its_titles_stay_you_no_longer_follow' => 'Titlarna finns kvar. Du bevakar inte längre samlingen; titlar du själv har slagit på klockan för ger dig fortfarande notiser.',
+    'read_all' => 'Alla lästa',
 ];

@@ -50,4 +50,5 @@ return [
     'changed_from_to' => 'Změna z :from na :to',
     'collection_is_no_longer_at_its_source' => ':collection už u svého zdroje dat není k dispozici',
     'its_titles_stay_you_no_longer_follow' => 'Její tituly zůstávají. Kolekci už nehlídáš; tituly, u kterých máš zvonek zapnutý ručně, ti oznámení posílají dál.',
+    'read_all' => 'Vše přečteno',
 ];

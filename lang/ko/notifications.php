@@ -50,4 +50,5 @@ return [
     'changed_from_to' => '변경: :from → :to',
     'collection_is_no_longer_at_its_source' => '더 이상 데이터 출처에서 볼 수 없는 컬렉션: :collection',
     'its_titles_stay_you_no_longer_follow' => '작품은 그대로 남아요. 이 컬렉션은 더 이상 팔로우하지 않지만, 직접 종 아이콘을 누른 작품은 계속 알림을 받아요.',
+    'read_all' => '모두 읽음',
 ];

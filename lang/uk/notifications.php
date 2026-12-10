@@ -50,4 +50,5 @@ return [
     'changed_from_to' => 'Було: :from, стало: :to',
     'collection_is_no_longer_at_its_source' => 'Колекція :collection більше недоступна у своєму джерелі даних',
     'its_titles_stay_you_no_longer_follow' => 'Її твори залишаються. Ти більше не стежиш за колекцією; твори з твоїм власним дзвіночком і далі надсилають сповіщення.',
+    'read_all' => 'Усі прочитані',
 ];

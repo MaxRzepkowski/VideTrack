@@ -40,16 +40,19 @@ const FOOTER_BUTTON =
 
 <template>
     <div class="flex min-h-0 flex-col">
-        <div class="flex items-center gap-3 pt-4 pr-4 pb-1 pl-5">
+        <!-- The phone's sheet shares the heading with its close button, so the
+             action there goes by its short name and keeps to one line. -->
+        <div class="flex items-center gap-2 pt-4 pr-4 pb-1 pl-5 md:gap-3">
             <h2 class="text-ink flex-1 text-xl font-semibold">{{ trans('common.notifications') }}</h2>
             <button
                 v-if="unread > 0"
                 type="button"
-                class="bg-surface-raised text-ink-secondary hover:text-ink flex h-9 cursor-pointer items-center gap-2 rounded-lg pr-3.5 pl-3 text-sm font-medium transition-colors duration-150"
+                class="bg-surface-raised text-ink-secondary hover:text-ink flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg pr-3.5 pl-3 text-sm font-medium whitespace-nowrap transition-colors duration-150"
                 @click="emit('markAllRead')"
             >
                 <CheckCheck class="size-4" aria-hidden="true" />
-                {{ trans('common.mark_all_as_read') }}
+                <span class="md:hidden">{{ trans('notifications.read_all') }}</span>
+                <span class="hidden md:inline">{{ trans('common.mark_all_as_read') }}</span>
             </button>
             <slot name="close" />
         </div>

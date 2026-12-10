@@ -50,4 +50,5 @@ return [
     'changed_from_to' => '「:from」から「:to」に変更',
     'collection_is_no_longer_at_its_source' => '「:collection」はデータ提供元で利用できなくなりました',
     'its_titles_stay_you_no_longer_follow' => '作品はそのまま残ります。コレクションのフォローは解除されましたが、自分でベルを押した作品は引き続き通知されます。',
+    'read_all' => 'すべて既読',
 ];
