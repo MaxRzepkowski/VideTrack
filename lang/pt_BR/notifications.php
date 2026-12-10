@@ -50,4 +50,5 @@ return [
     'changed_from_to' => 'Mudou de :from para :to',
     'collection_is_no_longer_at_its_source' => ':collection não está mais disponível na fonte de dados',
     'its_titles_stay_you_no_longer_follow' => 'Os títulos dela permanecem. Você não acompanha mais a coleção; os títulos em que você mesmo tocou o sino continuam notificando você.',
+    'read_all' => 'Todas lidas',
 ];

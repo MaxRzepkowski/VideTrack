@@ -1,7 +1,7 @@
 import AppHeader from '@/components/AppHeader.vue';
 import type { JsonFetchOptions } from '@/lib/http';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
-import { buttonNamed, screen } from '@/test/dom';
+import { screen } from '@/test/dom';
 import { notificationEntry } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import type { NotificationEntry } from '@/types/notifications';
@@ -128,7 +128,13 @@ describe('AppHeader', () => {
 
         await openBell(wrapper);
         calls.length = 0;
-        await buttonNamed(screen(), 'Mark all as read').trigger('click');
+        // Both names are in the DOM, the phone's short one and the desktop's full one; CSS shows one of them.
+        const markAll = screen()
+            .findAll('button')
+            .filter((button) => button.text().includes('Mark all as read'));
+
+        expect(markAll).toHaveLength(1);
+        await markAll.at(0)?.trigger('click');
         await flushPromises();
 
         expect(calls).toEqual([

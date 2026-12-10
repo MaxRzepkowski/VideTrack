@@ -50,4 +50,5 @@ return [
     'changed_from_to' => 'Geändert von :from zu :to',
     'collection_is_no_longer_at_its_source' => 'Die Sammlung :collection ist bei ihrer Datenquelle nicht mehr verfügbar',
     'its_titles_stay_you_no_longer_follow' => 'Die Titel der Sammlung bleiben. Du verfolgst die Sammlung nicht mehr; Titel, bei denen du selbst die Glocke aktiviert hast, benachrichtigen dich weiterhin.',
+    'read_all' => 'Alle gelesen',
 ];

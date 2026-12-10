@@ -8,7 +8,8 @@ defineProps<{ message: string }>();
 </script>
 
 <template>
-    <div class="border-line-subtle bg-surface rounded-xl border p-8 text-center">
+    <!-- Narrower sides on a phone: the action under the line keeps to one line on a 360 px screen. -->
+    <div class="border-line-subtle bg-surface rounded-xl border px-5 py-8 text-center sm:p-8">
         <p class="text-ink-muted m-0 text-base">{{ message }}</p>
         <div v-if="$slots.default" class="mt-5 flex flex-wrap justify-center gap-3">
             <slot />

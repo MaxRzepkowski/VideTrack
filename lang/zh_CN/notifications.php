@@ -50,4 +50,5 @@ return [
     'changed_from_to' => '从 :from 变为 :to',
     'collection_is_no_longer_at_its_source' => '《:collection》已从数据源下架',
     'its_titles_stay_you_no_longer_follow' => '其中的作品会保留。你不再关注这个合集；你自己点了铃铛的作品仍会通知你。',
+    'read_all' => '全部已读',
 ];

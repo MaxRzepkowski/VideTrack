@@ -129,12 +129,16 @@ function roleNames(credit: T): string | null {
                 <DialogTitle class="shrink-0 pr-10 text-2xl font-semibold">
                     {{ trans('media.cast_crew') }}
                 </DialogTitle>
-                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <!-- On a phone the departments scroll in one line: wrapped, a big
+                     production's tabs would take a third of the dialog. -->
+                <div
+                    class="scroll-subtle -mx-4 -my-1 flex shrink-0 flex-nowrap items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
+                >
                     <button
                         v-for="tab in tabs"
                         :key="tab.key"
                         type="button"
-                        class="rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-150"
+                        class="shrink-0 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-150"
                         :class="activeTab === tab.key ? 'bg-brand text-on-accent' : 'bg-surface-raised text-ink-muted'"
                         :aria-pressed="activeTab === tab.key"
                         @click="activeTab = tab.key"
