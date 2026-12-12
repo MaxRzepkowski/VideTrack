@@ -2,6 +2,19 @@
 
 Written by release-please from the pull request titles on `main`. The first release is summarized by hand.
 
+## [0.7.1](https://github.com/MaxRzepkowski/VideTrack/compare/v0.7.0...v0.7.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* keep phone layouts on one line ([#196](https://github.com/MaxRzepkowski/VideTrack/issues/196)) ([425a96a](https://github.com/MaxRzepkowski/VideTrack/commit/425a96a451d262ec2340923e7a6fd133993fbec0))
+* keep rewatches, finished books and specials-only shows consistent across the API ([#198](https://github.com/MaxRzepkowski/VideTrack/issues/198)) ([8dbeaaf](https://github.com/MaxRzepkowski/VideTrack/commit/8dbeaaf6ee58effccd0406c83c273494f256cb3f))
+
+
+### Dependencies
+
+* update Laravel and phpseclib for their security fixes ([#199](https://github.com/MaxRzepkowski/VideTrack/issues/199)) ([ef6e385](https://github.com/MaxRzepkowski/VideTrack/commit/ef6e3852fd357a1a4e1cd586e86a5004bf37a937))
+
 ## [0.7.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 
