@@ -175,3 +175,52 @@ test('book statistics count every attempt and pages separately from watch time',
         ->and($stats['book']->estimatedMinutes)->toBe((int) round((320 + 120 + 102) * 60 / jsonFixture('preferences/defaults')['reading_pace_pages']))
         ->and($stats['movie']->estimatedMinutes)->toBeNull();
 });
+
+test('finishing after a drop takes the furthest page, never the sum', function () {
+    $user = User::factory()->create();
+    $book = MediaItem::factory()->book()->create(); // 320 pages
+    $unknown = MediaItem::factory()->book()->create(['metadata' => []]);
+    $status = fn (MediaItem $item, array $body) => $this->actingAs($user)
+        ->putJson(route('ui.media.status.update', ['type' => 'book', 'ref' => $item->provider_ref]), $body)
+        ->assertSuccessful();
+
+    foreach ([$book, $unknown] as $item) {
+        $this->actingAs($user)->putJson(route('ui.media.progress.update', ['type' => 'book', 'ref' => $item->provider_ref]), ['set' => 120]);
+        $status($item, ['status' => 'dropped']);
+        // Resumed at the page the drop froze, read on to 200, finished.
+        $status($item, ['status' => null]);
+        $this->actingAs($user)->putJson(route('ui.media.progress.update', ['type' => 'book', 'ref' => $item->provider_ref]), ['set' => 200]);
+        $this->actingAs($user)
+            ->postJson(route('ui.media.plays.store', ['type' => 'book', 'ref' => $item->provider_ref]), ['watched_at' => 'now'])
+            ->assertSuccessful();
+    }
+
+    expect(Play::query()->orderBy('id')->get(['media_item_id', 'outcome', 'amount'])->map(fn (Play $play): array => [$play->media_item_id, $play->outcome, $play->amount])->all())
+        ->toBe([[$book->id, PlayOutcome::Completed, 320], [$unknown->id, PlayOutcome::Completed, 200]]);
+});
+
+test('setting the last page of a finished book again records nothing', function () {
+    $user = User::factory()->create();
+    $book = MediaItem::factory()->book()->create(); // 320 pages
+    $setLastPage = fn () => $this->actingAs($user)
+        ->putJson(route('ui.media.progress.update', ['type' => 'book', 'ref' => $book->provider_ref]), ['set' => 320])
+        ->assertSuccessful();
+
+    $setLastPage();
+    $setLastPage();
+    $this->actingAs($user)
+        ->putJson(route('ui.media.progress.update', ['type' => 'book', 'ref' => $book->provider_ref]), ['add' => 400])
+        ->assertSuccessful();
+
+    expect(Play::query()->where('outcome', PlayOutcome::Completed)->count())->toBe(1)
+        ->and(MediaUserState::query()->count())->toBe(0);
+
+    // A reread starts below the last page, and reaching it again finishes the reread.
+    $this->actingAs($user)
+        ->putJson(route('ui.media.progress.update', ['type' => 'book', 'ref' => $book->provider_ref]), ['set' => 10])
+        ->assertSuccessful();
+    $setLastPage();
+
+    expect(Play::query()->where('outcome', PlayOutcome::Completed)->count())->toBe(2)
+        ->and(MediaUserState::query()->count())->toBe(0);
+});

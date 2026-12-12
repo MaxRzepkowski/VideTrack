@@ -25,6 +25,9 @@ class WatchCycle extends Model
     /** @use HasFactory<WatchCycleFactory> */
     use HasFactory;
 
+    /** The number of the first explicit cycle: the implicit first viewing is cycle 1. */
+    public const FIRST_REWATCH = 2;
+
     protected $guarded = [];
 
     /**

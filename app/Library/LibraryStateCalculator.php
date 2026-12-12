@@ -147,10 +147,13 @@ final readonly class LibraryStateCalculator
         $droppedAt = $status === PositionStatus::Dropped ? $this->moment($facts->drops[$item->id] ?? null) : null;
 
         // In progress: own plays, or the root's first gap sits inside this
-        // container (season 1 done → season 2 is 0/N in progress).
+        // container (season 1 done → season 2 is 0/N in progress). A show is
+        // also being watched when all it holds in this cycle is a special:
+        // the side trip moves none of its counters, but it is not untouched.
         $rootGap = ($started[$rootId] ?? false) ? ($gaps[$rootId] ?? null) : null;
         $containsGap = $rootGap !== null && collect($leaves)->contains(fn (CascadeLeaf $leaf): bool => $leaf->id === $rootGap['leaf']->id);
-        $inProgress = ! $watched && ($watchedEpisodes > 0 || $containsGap);
+        $sideTrip = $rootId === $item->id && isset($facts->sideTrips[$item->id]);
+        $inProgress = ! $watched && ($watchedEpisodes > 0 || $containsGap || $sideTrip);
         $gap = $gaps[$item->id] ?? null;
 
         // Specials (season 0) stand outside the show's progression — so they

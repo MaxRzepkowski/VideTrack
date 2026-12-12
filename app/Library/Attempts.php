@@ -60,6 +60,20 @@ final readonly class Attempts
     }
 
     /**
+     * Whether the title stands finished with nothing open on top: its newest
+     * entry in the active cycle is a completion and no attempt is open.
+     * Reaching the end of such a title again reports no new reading.
+     */
+    public function closedByCompletion(User $user, MediaItem $item): bool
+    {
+        if ($this->isOpen($user, $item)) {
+            return false;
+        }
+
+        return $this->current($user, $item)?->outcome === PlayOutcome::Completed;
+    }
+
+    /**
      * Whether a new attempt was started over from the drop that is the latest
      * entry: an attempt is open on top of it. The drop is then history of its
      * own, and what closes the new attempt stands beside it.

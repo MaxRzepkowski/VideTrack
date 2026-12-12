@@ -3,6 +3,7 @@
 use App\Actions\Library\CancelRewatch;
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
+use App\Actions\Library\SetMediaStatus;
 use App\Actions\Library\StartRewatch;
 use App\Actions\Library\UnmarkWatched;
 use App\Actions\Media\ResolveUpNext;
@@ -615,4 +616,66 @@ test('the cycle the watched modal offers to cancel is the one cancelling removes
 
     expect($active['number'])->toBe(3)
         ->and(array_column($rows, 'number'))->toBe([3, 2, 1]);
+});
+
+test('cancelling a rewatch twice never reaches the one before', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => ['2025-01-01']]);
+    $episode = $show->children()->firstOrFail()->children()->firstOrFail();
+
+    app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+    $cycleTwo = app(StartRewatch::class)->execute($user, $show);
+    app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-02-01')));
+    app(StartRewatch::class)->execute($user, $show);
+    app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-03-01')));
+
+    $cancel = fn () => $this->actingAs($user)
+        ->deleteJson(route('ui.media.cycles.destroy', ['type' => 'show', 'ref' => $show->provider_ref]), ['cycle' => 3]);
+
+    // A retried request, or a second tab still showing cycle 3.
+    $cancel()->assertSuccessful();
+    $cancel()->assertUnprocessable()->assertJsonValidationErrors('cycle');
+
+    expect(WatchCycle::query()->whereKey($cycleTwo->id)->exists())->toBeTrue()
+        ->and(Play::query()->inCycle($cycleTwo->id)->count())->toBe(1)
+        ->and(rewatchState($user, $show)->cycle)->toBe(2);
+});
+
+test('a stale cancel is refused', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => ['2025-01-01']]);
+    $episode = $show->children()->firstOrFail()->children()->firstOrFail();
+
+    app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+    app(StartRewatch::class)->execute($user, $show);
+    app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-02-01')));
+    $cycleThree = app(StartRewatch::class)->execute($user, $show);
+
+    expect(fn () => app(CancelRewatch::class)->execute($user, $show, expected: 2))
+        ->toThrow(NoRewatchToCancel::class);
+
+    $this->actingAs($user)
+        ->deleteJson(route('ui.media.cycles.destroy', ['type' => 'show', 'ref' => $show->provider_ref]), ['cycle' => 2])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('cycle');
+
+    expect(WatchCycle::query()->whereKey($cycleThree->id)->exists())->toBeTrue()
+        ->and(Play::query()->count())->toBe(2);
+});
+
+test('a hold set during a cancelled rewatch goes with it', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => ['2025-01-01', '2025-01-08']]);
+    $episode = $show->children()->firstOrFail()->children()->orderBy('number')->firstOrFail();
+
+    app(MarkWatched::class)->execute($user, $show, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+    app(StartRewatch::class)->execute($user, $show);
+    app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-02-01')));
+    app(SetMediaStatus::class)->execute($user, $show, MediaUserStatus::OnHold);
+
+    app(CancelRewatch::class)->execute($user, $show);
+
+    expect(MediaUserState::query()->where('media_item_id', $show->id)->exists())->toBeFalse()
+        ->and(rewatchState($user, $show)->status)->toBeNull()
+        ->and(rewatchState($user, $show)->watched)->toBeTrue();
 });

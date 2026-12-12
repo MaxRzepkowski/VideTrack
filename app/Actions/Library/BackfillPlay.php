@@ -78,6 +78,22 @@ final readonly class BackfillPlay
         ?MutationSource $source = null,
         PlayDatePrecision $precision = PlayDatePrecision::Exact,
     ): BackfillOutcome {
+        // A cycle the entry makes and the entry itself go together: a retried
+        // import must not meet a cycle without the viewing that made it.
+        return DB::transaction(fn (): BackfillOutcome => $this->write($user, $item, $at, $outcome, $amount, $cycle, $dating, $source, $precision));
+    }
+
+    private function write(
+        User $user,
+        MediaItem $item,
+        ?CarbonImmutable $at,
+        PlayOutcome $outcome,
+        ?int $amount,
+        ?int $cycle,
+        PlayDating $dating,
+        ?MutationSource $source,
+        PlayDatePrecision $precision,
+    ): BackfillOutcome {
         $undated = $at === null || $dating === PlayDating::Activity;
         $precision = $at === null ? PlayDatePrecision::Exact : $precision;
         $at = $at === null ? WatchedAt::releaseDateOrNow()->of($item) : $precision->stamp($at);
@@ -175,25 +191,23 @@ final readonly class BackfillPlay
             ->inCycle($cycleId)
             ->get(['id', 'media_item_id']);
 
+        $play = Play::query()->create($row);
+
         if ($states->isEmpty() && $drops->isEmpty()) {
-            return Play::query()->create($row);
+            return $play;
         }
 
-        return DB::transaction(function () use ($user, $root, $containers, $cycleId, $row, $states, $drops): Play {
-            $play = Play::query()->create($row);
+        MediaUserState::query()->whereKey($states->modelKeys())->delete();
 
-            MediaUserState::query()->whereKey($states->modelKeys())->delete();
+        foreach ($containers as $container) {
+            $ids = $drops->where('media_item_id', $container->id)->pluck('id');
 
-            foreach ($containers as $container) {
-                $ids = $drops->where('media_item_id', $container->id)->pluck('id');
-
-                if ($ids->isNotEmpty() && ($container->is($root) || $this->attempts->fullyWatched($user, $container, $cycleId))) {
-                    Play::query()->whereKey($ids)->delete();
-                }
+            if ($ids->isNotEmpty() && ($container->is($root) || $this->attempts->fullyWatched($user, $container, $cycleId))) {
+                Play::query()->whereKey($ids)->delete();
             }
+        }
 
-            return $play;
-        });
+        return $play;
     }
 
     /**

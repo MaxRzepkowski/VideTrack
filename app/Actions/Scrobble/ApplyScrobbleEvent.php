@@ -90,9 +90,9 @@ final readonly class ApplyScrobbleEvent
             $position = $this->positionFrom($item, $event);
 
             if ($position !== null) {
-                $this->logProgress->execute($user, $item, null, $position);
-
-                return ScrobbleOutcome::accepted();
+                return $this->logProgress->execute($user, $item, null, $position)
+                    ? ScrobbleOutcome::accepted()
+                    : ScrobbleOutcome::ignored(DeliveryNote::AlreadyPlayed);
             }
 
             if ($counted !== null) {

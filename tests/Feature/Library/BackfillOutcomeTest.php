@@ -17,8 +17,10 @@ use App\Library\PlayDating;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Person;
+use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
+use App\Models\WatchCycle;
 use Carbon\CarbonImmutable;
 
 /**
@@ -107,6 +109,18 @@ test('an undated entry written during a rewatch is the same entry once the episo
 
     expect($play->execute($user, $episode, null))->toBe(BackfillOutcome::Present)
         ->and($user->plays()->count())->toBe(1);
+});
+
+test('a numbered cycle and its first viewing are written together', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => ['2020-01-01']]);
+    Play::creating(fn () => throw new RuntimeException('The disk is full.'));
+
+    expect(fn () => app(BackfillPlay::class)->execute($user, episodeOf($show, 1, 1), CarbonImmutable::parse('2026-01-10 20:00'), cycle: 2))
+        ->toThrow(RuntimeException::class);
+
+    // A retried import finds nothing half-written: no cycle without the viewing that made it.
+    expect(WatchCycle::query()->where('user_id', $user->id)->exists())->toBeFalse();
 });
 
 test('a date of last activity never moves a viewing into a later rewatch', function () {

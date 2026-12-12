@@ -7,6 +7,7 @@ use App\Actions\Library\StartRewatch;
 use App\Exceptions\CannotStartRewatch;
 use App\Exceptions\NoRewatchToCancel;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\CancelRewatchRequest;
 use App\Http\Requests\Api\V1\WatchCyclesRequest;
 use App\Http\Responses\PositionWrites;
 use App\Http\Responses\PositionWritten;
@@ -20,7 +21,8 @@ use Illuminate\Http\JsonResponse;
  * Viewing cycles of a show, the current one last.
  * Starting one is a fact ("I began again today") — nothing is deleted, the
  * counters start from zero; cancelling the newest deletes the plays it
- * collected and the cycle before it stands as it did.
+ * collected and the cycle before it stands as it did. A cancel naming the
+ * cycle it means is refused once that cycle is no longer the newest.
  */
 class WatchCycleController extends Controller
 {
@@ -52,14 +54,14 @@ class WatchCycleController extends Controller
 
     public function destroy(
         #[CurrentUser] User $viewer,
-        WatchCyclesRequest $request,
+        CancelRewatchRequest $request,
         CancelRewatch $cancel,
         PositionWrites $written,
     ): PositionWritten {
         $root = $request->storedItem()
             ?? throw new NoRewatchToCancel('No root for this type and ref.');
 
-        $deleted = $cancel->execute($viewer, $root);
+        $deleted = $cancel->execute($viewer, $root, $request->expectedCycle());
 
         return $written->of($viewer, $root, ['deleted' => $deleted]);
     }

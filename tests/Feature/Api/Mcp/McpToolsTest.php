@@ -5,6 +5,7 @@ use App\Actions\Library\CreateList;
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
+use App\Actions\Library\StartRewatch;
 use App\Library\Data\ListTarget;
 use App\Library\Events\PlayRecorded;
 use App\Library\HistoryGrouping;
@@ -18,6 +19,7 @@ use App\Models\MediaList;
 use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
+use App\Models\WatchCycle;
 use App\Notifications\MediaEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
@@ -582,6 +584,22 @@ test('a finished show is started again and the rewatch cancelled', function () {
     // Back in the first cycle, which goes without saying.
     expect(mcpTool('cancel_rewatch', ['type' => 'show', 'ref' => $show->provider_ref])->json('result.structuredContent.data.state'))
         ->not->toHaveKey('cycle');
+});
+
+test('cancel_rewatch given the cycle it saw cancels that one and no other', function () {
+    $user = apiUser();
+    $show = makeShowTree([1 => ['2020-01-01']]);
+    app(MarkWatched::class)->execute($user, $show, WatchedAt::now());
+    app(StartRewatch::class)->execute($user, $show);
+    app(MarkWatched::class)->execute($user, $show, WatchedAt::now());
+    app(StartRewatch::class)->execute($user, $show);
+
+    mcpTool('cancel_rewatch', ['type' => 'show', 'ref' => $show->provider_ref, 'cycle' => 3])
+        ->assertJsonPath('result.structuredContent.data.state.cycle', 2);
+
+    expect(mcpRefusal(mcpTool('cancel_rewatch', ['type' => 'show', 'ref' => $show->provider_ref, 'cycle' => 3])))
+        ->toBe(__('media.there_is_no_rewatch_to_undo'))
+        ->and(WatchCycle::query()->where('media_item_id', $show->id)->count())->toBe(1);
 });
 
 test('start_over starts a dropped game over and answers its state', function () {

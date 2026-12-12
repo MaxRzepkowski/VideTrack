@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * PUT /api/v1/media/{type}/{ref}/progress.
  */
 #[Name('log_progress')]
-#[Description('Log progress on a book, game, manga or comic in its unit (pages, minutes, chapters, issues): `add` a session, or `set` the total so far. On a dropped title it carries the dropped attempt on, from where it was dropped; `start_over` first for a new attempt from zero.')]
+#[Description('Log progress on a book, game, manga or comic in its unit (pages, minutes, chapters, issues): `add` a session, or `set` the total so far. On a dropped title it carries the dropped attempt on, from where it was dropped; `start_over` first for a new attempt from zero. Reaching the end finishes the title; on a title already finished, with nothing open, the end records nothing (a reread starts below it).')]
 #[IsDestructive(false)]
 final class LogProgress extends LibraryTool
 {

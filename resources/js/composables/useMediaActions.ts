@@ -115,10 +115,14 @@ export function useMediaActions() {
     /**
      * Undo the newest reset: the plays it collected are deleted and the cycle
      * before it stands as it did. Destructive by design:
-     * the modal asks once, saying how many viewings go.
+     * the modal asks once, saying how many viewings go. The cycle is read at
+     * the click, not when the request goes out: a second click queued behind
+     * the first must be refused, not cancel the cycle under it.
      */
     const cancelRewatch = (media: MediaSummary): void => {
-        void send(media, 'ui.media.cycles.destroy', { method: 'DELETE' });
+        const cycle = settledState(stateKey(media)).cycle;
+
+        void send(media, 'ui.media.cycles.destroy', { method: 'DELETE', body: { cycle } });
     };
 
     /** Correct the recorded cost of one history entry (games: minutes). */

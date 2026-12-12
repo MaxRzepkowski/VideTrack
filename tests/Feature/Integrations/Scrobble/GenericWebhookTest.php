@@ -3,6 +3,7 @@
 use App\Actions\Library\DropAttempt;
 use App\Enums\WebhookDeliveryStatus;
 use App\Integrations\Generic\GenericScrobbleSource;
+use App\Integrations\Scrobble\DeliveryNote;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
@@ -144,6 +145,27 @@ test('progress reported on a dropped book carries the dropped reading on', funct
     expect(MediaUserState::where('user_id', $user->id)->where('media_item_id', $book->id)->value('progress'))->toBe(130)
         ->and(Play::where('user_id', $user->id)->exists())->toBeFalse()
         ->and(lastGenericDelivery()->status)->toBe(WebhookDeliveryStatus::Accepted);
+});
+
+test('a reader reporting the last page twice finishes the book once', function () {
+    enableBooksModule();
+
+    $user = User::factory()->create();
+    $endpoint = genericEndpoint($user);
+    $book = MediaItem::factory()->book()->create(['provider_ref' => '1032534']); // 320 pages
+
+    // Two reports that differ, so the intake does not take the second for the first one again.
+    foreach (['2026-10-10T11:00:00Z', '2026-10-10T11:05:00Z'] as $at) {
+        postGeneric($endpoint, genericPayload('progress', [
+            'kind' => 'book',
+            'ids' => ['hardcover' => 1032534],
+        ], ['amount' => 320, 'occurred_at' => $at]))->assertStatus(Response::HTTP_ACCEPTED);
+    }
+
+    expect(Play::where('user_id', $user->id)->where('media_item_id', $book->id)->count())->toBe(1)
+        ->and(MediaUserState::where('user_id', $user->id)->exists())->toBeFalse()
+        ->and(lastGenericDelivery()->status)->toBe(WebhookDeliveryStatus::Ignored)
+        ->and(lastGenericDelivery()->message)->toBe(DeliveryNote::AlreadyPlayed->value);
 });
 
 test('progress on a game is minutes, and a percentage alone places a manga chapter', function () {

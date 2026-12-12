@@ -64,6 +64,15 @@ default for a film) or `dropped`, a closed one dated at `watched_at` with its `a
 a time. A title's `state.canStartOver` says whether it can start over. `new_attempt` on `POST …/plays`
 records a completion beside a drop as well.
 
+A show is watched again from the start with `POST media/{type}/{ref}/cycles`; `DELETE` on the same path cancels
+the newest rewatch, deleting what it recorded (a pause set during it included). Send the `cycle` you saw in the
+show's state: once that cycle is no longer the newest, a repeated or late cancel is refused (422) instead of
+cancelling the one before. Without `cycle` the newest one goes, whichever it is.
+
+Progress that reaches the end of a title (`PUT media/{type}/{ref}/progress` at the last page, chapter or issue)
+finishes it once. On a title already finished, with no attempt open, it records nothing; a reread starts below
+the end.
+
 ## Shape of the answers
 
 - Answers are JSON in camelCase, always under `data` (a resource or a list of them), with `meta`

@@ -83,6 +83,23 @@ test('the progress panel shows shows in the middle of watching', function () {
             ->where('entries.0.nextEpisode.number', 2));
 });
 
+test('a show with only a special watched is in progress', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([0 => ['2019-12-24'], 1 => ['2020-01-01', '2020-01-08']]);
+    $special = $show->children()->where('number', 0)->firstOrFail()->children()->firstOrFail();
+
+    app(MarkWatched::class)->execute($user, $special, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+
+    $this->actingAs($user)
+        ->get(route('users.progress', ['user' => $user->username]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 1)
+            ->where('entries.0.media.ref', $show->provider_ref)
+            ->where('entries.0.watchedEpisodes', 0)
+            ->where('entries.0.nextEpisode.number', 1));
+});
+
 test('the progress panel puts the freshest first whatever zone each entry is written in', function () {
     // Shows carry their moment in the app's zone, games in UTC: as strings
     // "14:00+01:00" would beat "13:30Z" (14:30 here).

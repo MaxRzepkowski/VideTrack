@@ -311,10 +311,21 @@ describe('the requests', () => {
         expect(calls.map((call) => [`${call.method} ${call.url}`, call.body])).toEqual([
             ['DELETE /ui.media.plays.destroy/show/s1', undefined],
             ['POST /ui.media.cycles.store/show/s2', undefined],
-            ['DELETE /ui.media.cycles.destroy/show/s3', undefined],
+            ['DELETE /ui.media.cycles.destroy/show/s3', { cycle: 1 }],
             ['POST /ui.media.attempts.store/show/s4', {}],
             ['POST /ui.media.attempts.store/game/g1', { status: 'dropped', watched_at: 'release', amount: 90 }],
         ]);
+    });
+
+    it('cancels the rewatch on screen at the click, so a second quick click is refused rather than reaching the one before', async () => {
+        const actions = useMediaActions();
+        absorbUserStates({ 'show:s1': userState({ cycle: 3 }) });
+
+        actions.cancelRewatch(show());
+        actions.cancelRewatch(show());
+        await land({ 'show:s1': userState({ cycle: 2 }) }, calls[0]);
+
+        expect(calls.map((call) => call.body)).toEqual([{ cycle: 3 }, { cycle: 3 }]);
     });
 
     it('corrects and removes one history entry by its own id', async () => {

@@ -111,8 +111,10 @@ test('a specials season carries no progression of its own', function () {
         // The pointer stays: watching the next special explicitly still needs
         // to know which episode that is.
         ->and($state->nextEpisode->number)->toBe(2)
-        // A watched special leaves the show and its ordinary seasons alone.
-        ->and($states["show:{$show->provider_ref}"]->inProgress)->toBeFalse()
+        // The show is being watched, but its ordinary seasons are not begun.
+        ->and($states["show:{$show->provider_ref}"]->inProgress)->toBeTrue()
+        ->and($states["show:{$show->provider_ref}"]->watchedEpisodes)->toBe(0)
+        ->and($states["season:{$season1->provider_ref}"]->inProgress)->toBeFalse()
         ->and($states["season:{$season1->provider_ref}"]->progression)->toBeTrue();
 });
 

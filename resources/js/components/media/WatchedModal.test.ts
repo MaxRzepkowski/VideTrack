@@ -365,7 +365,7 @@ describe('the history', () => {
         expect(answerConfirm).toHaveBeenCalledWith(
             expect.objectContaining({ message: 'This deletes 3 plays of this cycle; the previous one stays untouched.' }),
         );
-        expect(writes()).toEqual([{ url: '/ui.media.cycles.destroy/show/s1', method: 'DELETE', body: undefined }]);
+        expect(writes()).toEqual([{ url: '/ui.media.cycles.destroy/show/s1', method: 'DELETE', body: { cycle: 2 } }]);
         expect(useMediaModals().modals.watched).toBeNull();
     });
 });
