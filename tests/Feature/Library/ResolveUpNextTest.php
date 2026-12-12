@@ -388,3 +388,13 @@ test('a show declaring no episode length prices its runtime-less episodes at not
     expect($entry->remainingMinutes)->toBe(0)
         ->and($entry->remainingEpisodes)->toBe(1);
 });
+
+test('a show with only a special watched is in Up Next, as it is in progress', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([0 => ['2019-12-24'], 1 => ['2020-01-01', '2020-01-08']]);
+    $special = $show->children()->where('number', 0)->firstOrFail()->children()->firstOrFail();
+
+    app(MarkWatched::class)->execute($user, $special, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+
+    expect(array_map(fn (UpNextEntry $entry): string => $entry->show->ref, upNext($user)))->toBe([$show->provider_ref]);
+});

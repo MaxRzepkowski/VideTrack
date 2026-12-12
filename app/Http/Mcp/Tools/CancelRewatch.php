@@ -3,6 +3,7 @@
 namespace App\Http\Mcp\Tools;
 
 use App\Accounts\TokenAbility;
+use App\Models\WatchCycle;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
 use Laravel\Mcp\Request;
@@ -32,11 +33,12 @@ final class CancelRewatch extends LibraryTool
     {
         return [
             ...$this->position($schema),
+            'cycle' => $schema->integer()->min(WatchCycle::FIRST_REWATCH)->description('The `cycle` of the show\'s state as last seen (from `get_title` or the answer that started the rewatch). Given, a cancel repeated or sent after another one is refused instead of cancelling the run before.'),
         ];
     }
 
     protected function answer(Request $request, HttpRequest $http): ResponseFactory|Response
     {
-        return $this->relay($this->api->call($http, 'DELETE', 'media.cycles.destroy', self::at($request)));
+        return $this->relay($this->api->call($http, 'DELETE', 'media.cycles.destroy', self::at($request), $request->only(['cycle'])));
     }
 }

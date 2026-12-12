@@ -6148,6 +6148,15 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CancelRewatchRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -8363,6 +8372,21 @@
                     }
                 },
                 "title": "WatchCyclesRequest"
+            },
+            "CancelRewatchRequest": {
+                "type": "object",
+                "description": "Cancelling the newest rewatch, optionally naming the cycle the client saw\nas the newest: a retried request, or a second tab, then cannot peel off\nthe one before.",
+                "properties": {
+                    "ref": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "cycle": {
+                        "type": "integer",
+                        "minimum": 2
+                    }
+                },
+                "title": "CancelRewatchRequest"
             }
         },
         "responses": {

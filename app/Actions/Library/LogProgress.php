@@ -4,6 +4,7 @@ namespace App\Actions\Library;
 
 use App\Catalog\ProgressTotals;
 use App\Enums\MediaUserStatus;
+use App\Library\Attempts;
 use App\Library\Events\ProgressLogged;
 use App\Library\MutationContext;
 use App\Library\WatchedAt;
@@ -27,7 +28,10 @@ use Illuminate\Support\Facades\Event;
  * last page/chapter/issue IS finishing the title: the counter is frozen into a
  * completed play and this row cleared, so a title parked at its maximum lands
  * in the completed history instead of staying "in progress" forever. Flat
- * types (games: minutes) have no maximum and never auto-complete.
+ * types (games: minutes) have no maximum and never auto-complete. A title
+ * already finished, with nothing open, is not finished again by its last
+ * page: a reader repeating where it stands, or a client sending it twice,
+ * reports no new reading. A reread starts below the last page.
  */
 final readonly class LogProgress
 {
@@ -36,9 +40,13 @@ final readonly class LogProgress
         private UndoDrop $undoDrop,
         private MutationContext $mutations,
         private ProgressTotals $totals,
+        private Attempts $attempts,
     ) {}
 
-    public function execute(User $user, MediaItem $item, ?int $add, ?int $set): void
+    /**
+     * @return bool false when the report holds nothing new: the end of a title already finished
+     */
+    public function execute(User $user, MediaItem $item, ?int $add, ?int $set): bool
     {
         // Positional types (books/manga/comics) carry a real maximum
         // (pages/chapters/issues); the counter is clamped to it so a stray
@@ -49,7 +57,7 @@ final readonly class LogProgress
         // Read-modify-write is serialized in a transaction so concurrent
         // sessions don't lose an increment, and a racing first insert can't
         // trip the unique(user_id, media_item_id) constraint.
-        DB::transaction(function () use ($user, $item, $add, $set, $cap): void {
+        return DB::transaction(function () use ($user, $item, $add, $set, $cap): bool {
             // A session on a dropped title carries the dropped attempt on: it
             // resumes at the counter the drop froze, and this one adds to it.
             $this->undoDrop->execute($user, $item);
@@ -78,11 +86,15 @@ final readonly class LogProgress
             // into a completed play (stamped now — the reader just finished)
             // and let MarkWatched clear this state row. Flat types have no cap.
             if ($cap !== null && $state->progress >= $cap) {
+                if ($this->attempts->closedByCompletion($user, $item)) {
+                    return false;
+                }
+
                 // Finishing is a play, not a session — MarkWatched announces
                 // it, and a second event for the same intent would be noise.
                 $this->markWatched->execute($user, $item, WatchedAt::now(), $cap);
 
-                return;
+                return true;
             }
 
             $state->save();
@@ -95,6 +107,8 @@ final readonly class LogProgress
                 set: $set,
                 progress: (int) $state->progress,
             ));
+
+            return true;
         });
     }
 

@@ -58,7 +58,7 @@ final readonly class StartRewatch
             $cycle = WatchCycle::query()->create([
                 'user_id' => $user->id,
                 'media_item_id' => $root->id,
-                'number' => max(1, $latestNumber) + 1,
+                'number' => max(WatchCycle::FIRST_REWATCH, $latestNumber + 1),
                 'started_at' => now(),
             ]);
 

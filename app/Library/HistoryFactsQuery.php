@@ -101,6 +101,7 @@ final readonly class HistoryFactsQuery
             byCycle: $byCycle,
             drops: $drops,
             dropsByCycle: $dropsByCycle,
+            sideTrips: $this->sideTrips($user, $containers->filter($isRoot), $leaves, $activeCycles),
             // Roots ride along even when nobody asked for them: a season met
             // on a list has no show next to it, and the show's open state is
             // what decides whether that season still reads as in progress.
@@ -111,6 +112,58 @@ final readonly class HistoryFactsQuery
                 ->keyBy(fn (MediaUserState $state): int => $state->media_item_id)
                 ->all(),
         );
+    }
+
+    /**
+     * The roots asked for whose cycle under way holds a viewing outside their
+     * progression (a special): no counter of theirs moves, but the show is
+     * being watched. Read from the user's viewings in the trees, which are
+     * few beside the trees themselves.
+     *
+     * @param  Collection<int, MediaItem>  $roots
+     * @param  array<int, list<CascadeLeaf>>  $leaves
+     * @param  array<int, WatchCycle|null>  $activeCycles
+     * @return array<int, true>
+     */
+    private function sideTrips(User $user, Collection $roots, array $leaves, array $activeCycles): array
+    {
+        if ($roots->isEmpty()) {
+            return [];
+        }
+
+        $inProgression = [];
+
+        foreach ($roots as $root) {
+            foreach ($leaves[$root->id] ?? [] as $leaf) {
+                $inProgression[$leaf->id] = true;
+            }
+        }
+
+        $cycleOf = [];
+
+        foreach (Play::query()
+            ->where('user_id', $user->id)
+            ->where('outcome', PlayOutcome::Completed->value)
+            ->whereIn('media_item_id', $this->hierarchy->treeIdsQuery(Numbers::ints($roots->pluck('id'))))
+            ->distinct()
+            ->toBase()
+            ->get(['media_item_id', 'watch_cycle_id']) as $row) {
+            $itemId = QueryRow::int($row, 'media_item_id');
+
+            if (! isset($inProgression[$itemId])) {
+                $cycleOf[$itemId][] = QueryRow::intOrNull($row, 'watch_cycle_id');
+            }
+        }
+
+        $sideTrips = [];
+
+        foreach ($this->hierarchy->rootIdsByItem(array_keys($cycleOf)) as $itemId => $rootId) {
+            if (in_array(($activeCycles[$rootId] ?? null)?->id, $cycleOf[$itemId], true)) {
+                $sideTrips[$rootId] = true;
+            }
+        }
+
+        return $sideTrips;
     }
 
     /**

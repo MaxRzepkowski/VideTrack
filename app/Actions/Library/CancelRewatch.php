@@ -17,27 +17,32 @@ use Illuminate\Support\Facades\Event;
 
 /**
  * Takes back the newest reset: the plays collected since it are deleted and
- * the cycle before it stands with its history as it was. A pause it carried is
- * not brought back: the reset cleared it ({@see StartRewatch}), and a status
- * is the user's to set again. Deliberately destructive: the alternative,
+ * the cycle before it stands with its history as it was. A pause set during
+ * the cancelled cycle goes with it, and one the cycle before carried is not
+ * brought back: the reset cleared it ({@see StartRewatch}), and a status is
+ * the user's to set again. Deliberately destructive: the alternative,
  * folding those plays into the preceding cycle, would merge two viewings into
  * one with no way of ever telling them apart. The UI
  * says what disappears and asks twice.
  *
  * Only the newest cycle can be cancelled, so history is peeled one layer at a
- * time and no earlier cycle is ever touched.
+ * time and no earlier cycle is ever touched. A caller that names the cycle it
+ * means is refused once another one is the newest: a repeated cancel would
+ * otherwise peel the layer below.
  */
 final readonly class CancelRewatch
 {
     public function __construct(
         private MediaTypeRegistry $types,
         private MutationContext $mutations,
+        private DiscardAttempt $discard,
     ) {}
 
     /**
+     * @param  int|null  $expected  the number of the cycle the caller saw as the newest; null cancels whichever is
      * @return int number of plays deleted
      */
-    public function execute(User $user, MediaItem $root): int
+    public function execute(User $user, MediaItem $root, ?int $expected = null): int
     {
         $definition = $this->types->get($root->type);
 
@@ -45,7 +50,7 @@ final readonly class CancelRewatch
             throw new NoRewatchToCancel("Item [{$root->id}] is not a container root.");
         }
 
-        return DB::transaction(function () use ($user, $root): int {
+        return DB::transaction(function () use ($user, $root, $expected): int {
             $active = WatchCycle::query()
                 ->where('user_id', $user->id)
                 ->where('media_item_id', $root->id)
@@ -54,6 +59,10 @@ final readonly class CancelRewatch
 
             if ($active === null) {
                 throw new NoRewatchToCancel("Item [{$root->id}] has no rewatch to cancel.");
+            }
+
+            if ($expected !== null && $active->number !== $expected) {
+                throw new NoRewatchToCancel("Item [{$root->id}] is in cycle [{$active->number}], not [{$expected}].");
             }
 
             // Every play carrying this cycle belongs to the root's subtree by
@@ -80,6 +89,8 @@ final readonly class CancelRewatch
             }
 
             Event::dispatch(new RewatchCancelled(userId: $user->id, source: $source, rootId: $root->id, cycle: $active->number));
+
+            $this->discard->execute($user, $root);
 
             return $playIds->count();
         });

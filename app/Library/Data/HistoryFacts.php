@@ -26,6 +26,7 @@ final readonly class HistoryFacts
      * @param  array<int, string>  $drops  container id => when it was dropped in the current cycle
      * @param  array<string, array<int, true>>  $dropsByCycle  cycle key => ids of the containers dropped in it
      * @param  array<int, MediaUserState>  $openStates  item id => its open attempt, the positions' roots included
+     * @param  array<int, true>  $sideTrips  ids of the roots asked for whose cycle under way holds a viewing outside their progression (a special)
      */
     public function __construct(
         public array $items,
@@ -39,6 +40,7 @@ final readonly class HistoryFacts
         public array $drops,
         public array $dropsByCycle,
         public array $openStates,
+        public array $sideTrips,
     ) {}
 
     public function rootIdOf(MediaItem $item): int
