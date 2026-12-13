@@ -1,7 +1,7 @@
 import { absorbUserStates, stateKey, useCardBusy, useDeferredUserStates, useMediaActions } from '@/composables/useMediaActions';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import type { JsonFetchOptions } from '@/lib/http';
-import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
+import { episodePointer, mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { nth } from '@/test/lists';
 import { reloadProps, setPageProps, testPage, visitPage } from '@/test/page';
 import { withSetup } from '@/test/withSetup';
@@ -420,8 +420,8 @@ describe('the requests', () => {
         await nth(calls, 0).answer(200, { states: { 'show:s1': userState({ follow: 'follow', followSource: 'followed' }) } });
         expect(nth(calls, 1).body).toEqual({ mode: null });
 
-        actions.markWatchedIfUntouched(movie());
-        actions.markWatchedIfUntouched(movie());
+        actions.markWatchedShortcut(movie());
+        actions.markWatchedShortcut(movie());
         await nth(calls, 2).answer(200, { states: { 'movie:m1': userState({ watched: true }) } });
         await vi.advanceTimersByTimeAsync(0);
 
@@ -440,7 +440,7 @@ describe('the requests', () => {
         setPageProps({ userStates: { 'movie:m1': userState(state) } });
         const busy = useCardBusy(movie());
 
-        useMediaActions().markWatchedIfUntouched(movie());
+        useMediaActions().markWatchedShortcut(movie());
         await nextTick();
 
         expect(busy.value).toBe(false);
@@ -452,10 +452,49 @@ describe('the requests', () => {
         const actions = useMediaActions();
 
         actions.unmarkWatched(movie());
-        actions.markWatchedIfUntouched(movie());
+        actions.markWatchedShortcut(movie());
         await nth(calls, 0).answer(200, { states: { 'movie:m1': userState() } });
 
         expect(nth(calls, 1)).toMatchObject({ url: '/ui.media.plays.store/movie/m1', body: { watched_at: 'now' } });
+    });
+
+    it('carries a show under way on by its next episode on a right-click, one episode per click', async () => {
+        setPageProps({ userStates: { 'show:s1': userState({ watchedEpisodes: 4, nextEpisode: episodePointer() }) } });
+        const actions = useMediaActions();
+
+        actions.markWatchedShortcut(show());
+        actions.markWatchedShortcut(show());
+        await nth(calls, 0).answer(200, { states: { 'show:s1': userState({ watchedEpisodes: 5, nextEpisode: episodePointer({ number: 6 }) }) } });
+
+        expect(calls.map((call) => call.body)).toEqual([
+            { watched_at: 'now', next_episode: true },
+            { watched_at: 'now', next_episode: true },
+        ]);
+    });
+
+    it('carries a new cycle on by its first episode, not the whole run again', () => {
+        setPageProps({ userStates: { 'show:s1': userState({ cycle: 2, inProgress: true, watchedEpisodes: 0, nextEpisode: episodePointer() }) } });
+
+        useMediaActions().markWatchedShortcut(show());
+
+        expect(nth(calls, 0).body).toEqual({ watched_at: 'now', next_episode: true });
+    });
+
+    it('marks an untouched show watched as a whole on a right-click', () => {
+        useMediaActions().markWatchedShortcut(show());
+
+        expect(nth(calls, 0)).toMatchObject({ url: '/ui.media.plays.store/show/s1', body: { watched_at: 'now', amount: null } });
+    });
+
+    it('leaves a show under way with no episode left to watch alone, with no loader', async () => {
+        setPageProps({ userStates: { 'show:s1': userState({ watchedEpisodes: 4, nextEpisode: null }) } });
+        const busy = useCardBusy(show());
+
+        useMediaActions().markWatchedShortcut(show());
+        await nextTick();
+
+        expect(busy.value).toBe(false);
+        expect(calls).toEqual([]);
     });
 
     it('lets a refused write through to the next one', async () => {
@@ -571,7 +610,7 @@ describe('going back to a page', () => {
         visitPage();
 
         backTo(left, { 'movie:m1': userState() });
-        useMediaActions().markWatchedIfUntouched(movie());
+        useMediaActions().markWatchedShortcut(movie());
         await vi.advanceTimersByTimeAsync(0);
         // The click waits for the page the server sends now.
         expect(calls).toHaveLength(1);

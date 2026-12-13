@@ -92,7 +92,7 @@ export function skippedSeason(media: MediaSummary, state: UserMediaState): boole
  * no tree yet (nothing is stored before the first write), so it has no pointer,
  * and its first episode is exactly what the button is for.
  */
-function episodeLeft(state: UserMediaState): boolean {
+export function episodeLeft(state: UserMediaState): boolean {
     return !state.watched && (state.nextEpisode !== null || (state.watchedEpisodes ?? 0) === 0);
 }
 

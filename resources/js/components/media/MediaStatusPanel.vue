@@ -33,7 +33,7 @@ const props = withDefaults(
     { playLink: null },
 );
 
-const { stateOf, isPlayable, markWatchedIfUntouched } = useMediaActions();
+const { stateOf, isPlayable, markWatchedShortcut } = useMediaActions();
 const { openWatched } = useMediaModals();
 
 const page = usePage<SharedData>();
@@ -176,12 +176,10 @@ function openStatusModal(): void {
     openWatched(props.media);
 }
 
-// Right-click is the card's shortcut too: a title with no status yet is
-// marked watched now, skipping the modal. Anything already set keeps the
-// click-to-open path only — judged by the server's state when the request
-// would go out, not by the picture held under the loader.
+// Right-click is the card's shortcut too: it writes without the modal, for
+// the titles `markWatchedShortcut` has a write for.
 function markWatchedNow(): void {
-    markWatchedIfUntouched(props.media);
+    markWatchedShortcut(props.media);
 }
 </script>
 

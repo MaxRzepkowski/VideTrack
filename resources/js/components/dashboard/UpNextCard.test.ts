@@ -62,7 +62,7 @@ describe('UpNextCard', () => {
         const first = upNextEntry();
         const wrapper = card(first);
 
-        useMediaActions().markWatchedIfUntouched(first.episode);
+        useMediaActions().markWatchedShortcut(first.episode);
         await flushPromises();
         // The answer's reload hands the card the next episode while the loader is still up.
         await wrapper.setProps({ entry: upNextEntry({ episode: SECOND, position: 2 }) });

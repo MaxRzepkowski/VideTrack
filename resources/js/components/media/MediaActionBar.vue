@@ -19,7 +19,7 @@ const props = defineProps<{
     media: MediaSummary;
 }>();
 
-const { stateOf, toggleFavorite, markWatchedIfUntouched, toggleWatchlist } = useMediaActions();
+const { stateOf, toggleFavorite, markWatchedShortcut, toggleWatchlist } = useMediaActions();
 const { openWatched, openRate, openLists } = useMediaModals();
 
 const state = stateOf(() => props.media);
@@ -168,7 +168,7 @@ const listsState = computed(() => onListsText(state.value.listIds.length) ?? tra
                 class="hover:bg-highlight/5 flex min-w-0 flex-1 items-center justify-center py-2.5 transition-colors duration-150"
                 :style="watchedBackground ? { backgroundColor: watchedBackground } : undefined"
                 @click="openModal"
-                @contextmenu.prevent="markWatchedIfUntouched(media)"
+                @contextmenu.prevent="markWatchedShortcut(media)"
             >
                 <component
                     :is="watchedIcon"
