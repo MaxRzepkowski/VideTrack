@@ -101,7 +101,7 @@ final readonly class EpisodeTimes
         $episodes = fn () => MediaItem::query()->whereIn('parent_id', MediaItem::query()->select('id')->where('parent_id', $show->id));
 
         return $episodes()->whereNotNull('release_time')->exists()
-            && $episodes()->whereNull('release_time')->whereBetween('release_date', [today()->toDateString(), today()->addDays(self::AWAITED_DAYS)->toDateString()])->exists();
+            && $episodes()->whereNull('release_time')->datedWithin('release_date', today()->toDateString(), today()->addDays(self::AWAITED_DAYS)->toDateString())->exists();
     }
 
     /**
