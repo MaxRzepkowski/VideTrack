@@ -1,3 +1,4 @@
+import { isLostAnswer } from '@/lib/failures';
 import { jsonFetch } from '@/lib/http';
 import { loadLanguageAsync } from 'laravel-vue-i18n';
 
@@ -16,8 +17,7 @@ export async function translationsAt(href: string): Promise<Texts> {
 
         return response.ok ? ((await response.json()) as Texts) : {};
     } catch (error) {
-        // No answer (offline, the server down), or one that is no JSON at all.
-        if (error instanceof TypeError || error instanceof SyntaxError) {
+        if (isLostAnswer(error)) {
             return {};
         }
 

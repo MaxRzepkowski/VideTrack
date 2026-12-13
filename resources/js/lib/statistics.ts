@@ -129,11 +129,6 @@ export function weekdayDate(timestamp: string, withYear: boolean): string {
     }).format(new Date(timestamp));
 }
 
-/** Whole days from one calendar day to another. */
-export function daysBetween(from: string, to: string): number {
-    return Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000);
-}
-
 /**
  * The years the period picker offers, newest first: every year with
  * something finished, and the chosen year even when it has nothing (the

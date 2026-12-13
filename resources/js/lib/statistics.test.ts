@@ -5,7 +5,6 @@ import {
     communityComparison,
     countTitles,
     currentQuery,
-    daysBetween,
     formatPercent,
     formatRating,
     partRange,
@@ -118,10 +117,6 @@ describe('rangeShortcuts', () => {
         expect(shortcuts.last_12_months).toEqual(['2025-03-16', '2026-03-15']);
         expect(shortcuts.year_to_date).toEqual(['2026-01-01', '2026-03-15']);
         expect(shortcuts.previous_month).toEqual(['2026-02-01', '2026-02-28']);
-    });
-
-    it('counts days between calendar dates', () => {
-        expect(daysBetween('2025-01-06', '2025-12-31')).toBe(359);
     });
 });
 

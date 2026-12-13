@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MetaLine from '@/components/MetaLine.vue';
-import { formatDateTime, relativeTime, splitAtPlaceholder } from '@/lib/format';
+import { relativeTime } from '@/lib/dates';
+import { formatDateTime, splitAtPlaceholder } from '@/lib/format';
 import type { DeliveryNote } from '@/types/generated';
 import type { DeliveryRow } from '@/types/integrations';
 import { trans } from 'laravel-vue-i18n';
