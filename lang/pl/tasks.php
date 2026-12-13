@@ -35,6 +35,7 @@ return [
     'weekly' => 'Co tydzień',
     'the_run_stopped_on_an_unexpected_error' => 'Przebieg zatrzymał się na nieoczekiwanym błędzie; szczegóły są w logu aplikacji.',
     'summary_aired_episodes' => 'Tytuły z nowymi odcinkami: :titles, konta: :accounts.',
+    'title_refresh_broke' => ':title: odświeżanie przerwał nieoczekiwany błąd.',
     'summary_release_notifications' => 'Utworzone powiadomienia o premierach: :created, użytkownicy: :users.',
     'summary_auto_imports' => 'Zakolejkowane importy: :count.',
     'summary_no_trending' => 'Żaden dostawca nie obsługuje popularnych tytułów.',

@@ -118,6 +118,12 @@ final readonly class RefreshTally
         );
     }
 
+    /** Our own code broke on one root: shown in the run, but not held against its provider. */
+    public function withBroken(string $error): self
+    {
+        return $this->with(errors: [...$this->errors, $error], processed: $this->processed + 1);
+    }
+
     /** The provider refused us: asking again this run would be refused the same. */
     public function withRefusal(string $provider, string $error): self
     {

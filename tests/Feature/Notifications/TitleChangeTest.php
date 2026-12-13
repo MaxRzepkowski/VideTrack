@@ -11,7 +11,10 @@ use App\Notifications\MediaEventPayload;
 use App\Notifications\MediaEventType;
 use App\Notifications\NotificationCopy;
 use App\Tracking\MetadataChanges;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -136,4 +139,33 @@ test('a refresh renaming a title on the Backlog tells whoever has not switched i
         ->and($news[0]->oldTitle)->toBe('Untitled Wachowski Project')
         ->and($news[0]->title())->toBe('The Matrix')
         ->and($silenced->notifications()->count())->toBe(0);
+});
+
+test('a refresh whose news breaks for one user still tells the others', function () {
+    Exceptions::fake();
+    $movie = [...jsonFixture('tmdb/movie'), 'title' => 'Untitled Wachowski Project', 'original_title' => 'Untitled Wachowski Project', 'release_date' => today()->addYear()->toDateString(), 'release_dates' => ['results' => []]];
+    fakeUpcomingMovie($movie);
+    $item = app(TitleStore::class)->persist('movie', '603', 'en');
+
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+
+    foreach ([$first, $second] as $user) {
+        app(SyncListMembership::class)->execute($user, $item, [$user->watchlist()->id]);
+    }
+
+    DB::listen(function (QueryExecuted $query) use ($first): void {
+        if (str_contains($query->sql, '"dedup_key"') && in_array($first->id, $query->bindings, true)) {
+            throw new RuntimeException('Telling this user broke.');
+        }
+    });
+
+    $movie = [...$movie, 'title' => 'The Matrix', 'original_title' => 'The Matrix'];
+    Cache::flush();
+    app(RefreshTitle::class)->execute($item->refresh(), 'en');
+
+    expect($first->notifications()->count())->toBe(0)
+        ->and($second->notifications()->count())->toBe(1);
+
+    Exceptions::assertReported(RuntimeException::class);
 });

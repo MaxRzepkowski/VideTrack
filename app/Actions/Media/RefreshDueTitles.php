@@ -19,12 +19,14 @@ use App\Tasks\CatalogRefresh\RefreshReason;
 use App\Tasks\CatalogRefresh\RefreshTally;
 use App\Tasks\ProgressReporter;
 use Carbon\CarbonInterface;
+use Throwable;
 
 /**
  * Asks providers about the waiting roots, most urgent first, until the
  * deadline or the queue runs out. What goes wrong is told apart: a root gone
- * from its provider is retired; one failure leaves the root waiting until
- * tomorrow; a provider that fails several roots in a row, or refuses us, is
+ * from its provider is retired; one failure, the provider's or our own,
+ * leaves the root waiting until tomorrow (ours is not held against the
+ * provider); a provider that fails several roots in a row, or refuses us, is
  * not asked again this run; a provider that asks to be waited out is left
  * alone until then while the others carry on.
  *
@@ -93,6 +95,22 @@ final readonly class RefreshDueTitles
     private function refresh(MediaItem $item, RefreshReason $reason, string $locale, RefreshTally $tally): RefreshTally
     {
         $name = "{$item->type}:{$item->provider_ref} ({$item->title})";
+
+        try {
+            return $this->ask($item, $name, $reason, $locale, $tally);
+        } catch (Throwable $e) {
+            // One title our own code cannot get through would otherwise end
+            // every run at the head of the queue, and no root behind it would
+            // ever be asked. It waits a day like a failed one, and is reported.
+            report($e);
+            $this->queue->postpone($item->id, now()->addHours(self::HOURS_AFTER_FAILURE));
+
+            return $tally->withBroken(__('tasks.title_refresh_broke', ['title' => $name]));
+        }
+    }
+
+    private function ask(MediaItem $item, string $name, RefreshReason $reason, string $locale, RefreshTally $tally): RefreshTally
+    {
 
         $measured = in_array($item->type, $tally->measuredTypes, true);
         $before = $measured ? $this->fingerprint->of($item) : null;

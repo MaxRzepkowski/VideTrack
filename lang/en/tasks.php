@@ -35,6 +35,7 @@ return [
     'weekly' => 'Weekly',
     'the_run_stopped_on_an_unexpected_error' => 'The run stopped on an unexpected error; the application log has the details.',
     'summary_aired_episodes' => 'Titles with fresh episodes worked out: :titles, for accounts: :accounts.',
+    'title_refresh_broke' => ':title: the refresh stopped on an unexpected error.',
     'summary_release_notifications' => 'Release notifications created: :created, for users: :users.',
     'summary_auto_imports' => 'Imports queued: :count.',
     'summary_no_trending' => 'No provider supports trending.',
