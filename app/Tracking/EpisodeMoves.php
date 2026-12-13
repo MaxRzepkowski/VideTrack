@@ -61,9 +61,7 @@ final readonly class EpisodeMoves
         $today = today();
         $episodes = MediaItem::query()
             ->whereIn('id', $this->hierarchy->playableNodes($root)->map(fn (SubtreeNode $node): int => $node->id)->all())
-            // Plain comparisons: the column is stored midnight-stamped.
-            ->where('release_date', '>=', $today->toDateString())
-            ->where('release_date', '<', $today->copy()->addDays(self::WINDOW_DAYS + 1)->toDateString())
+            ->datedWithin('release_date', $today->toDateString(), $today->copy()->addDays(self::WINDOW_DAYS)->toDateString())
             ->where('release_date_precision', DatePrecision::Day->value)
             ->orderBy('release_date')
             ->orderBy('id')

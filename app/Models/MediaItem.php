@@ -105,6 +105,18 @@ class MediaItem extends Model
     }
 
     /**
+     * Rows whose date column falls on a day from $from to $to (Y-m-d, both
+     * days included). Dates are stored midnight-stamped, so a bare Y-m-d
+     * upper bound would drop the last day.
+     *
+     * @param  Builder<MediaItem>  $query
+     */
+    public function scopeDatedWithin(Builder $query, string $column, string $from, string $to): void
+    {
+        $query->whereBetween($column, [$from, "{$to} 23:59:59"]);
+    }
+
+    /**
      * Roots that can still change in a way a user is told about: a container
      * (a finished show can still gain a season), a status with more to come,
      * or a release date not yet known or not yet past. The one rule for
