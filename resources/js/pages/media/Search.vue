@@ -130,7 +130,7 @@ function setScope(scope: string): void {
                         aria-hidden="true"
                     />
                     <kbd
-                        class="bg-surface-raised text-ink-muted pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded-md px-2 py-1 font-sans text-sm font-medium md:peer-placeholder-shown:peer-focus:block"
+                        class="text-ink-faint pointer-events-none absolute top-1/2 right-5 hidden -translate-y-1/2 font-sans text-sm font-medium md:peer-placeholder-shown:peer-focus:block"
                         aria-hidden="true"
                         >{{ trans('media.search_escape_key') }}</kbd
                     >

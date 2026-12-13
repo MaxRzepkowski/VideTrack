@@ -111,11 +111,11 @@ async function openNotification(item: NotificationEntry, event: MouseEvent): Pro
                      command palette's, which jumps to your own titles and places. -->
                 <Link
                     :href="route('search')"
-                    class="border-line-subtle bg-surface hover:bg-surface-raised hidden h-10 w-60 items-center gap-2.5 rounded-[10px] border pr-1.5 pl-3 transition-colors duration-150 xl:flex"
+                    class="border-line-subtle bg-surface hover:bg-surface-raised hidden h-10 w-60 items-center gap-2.5 rounded-[10px] border px-3 transition-colors duration-150 xl:flex"
                 >
                     <Search class="text-ink-muted size-4.5 shrink-0" />
                     <span class="text-ink-muted flex-1 text-[15px]">{{ trans('common.search') }}</span>
-                    <kbd class="bg-surface-overlay text-ink-muted rounded-md px-2 py-0.5 font-sans text-sm font-medium" aria-hidden="true">
+                    <kbd class="text-ink-faint font-sans text-sm font-medium" aria-hidden="true">
                         {{ trans('app.search_shortcut') }}
                     </kbd>
                 </Link>
