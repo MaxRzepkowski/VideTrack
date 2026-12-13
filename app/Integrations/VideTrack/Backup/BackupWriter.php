@@ -14,6 +14,8 @@ final readonly class BackupWriter
 {
     private const JSON = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
 
+    private const SAVEPOINT = 'backup';
+
     public function __construct(private BackupEntries $entries) {}
 
     /**
@@ -21,11 +23,30 @@ final readonly class BackupWriter
      * library, so a play an import or a media server writes meanwhile cannot
      * shift the pages and show up twice or not at all.
      *
+     * The transaction is opened by a savepoint because the connection begins
+     * every other one IMMEDIATE, taking the write lock: outside a transaction
+     * SQLite opens a savepoint as a deferred one, and on a WAL database a
+     * deferred reader keeps its picture without that lock, so a scrobble or
+     * a click in another tab is not held up while a long history is written
+     * out. Inside a caller's transaction it nests and reads the caller's
+     * picture. It only reads, so releasing it commits nothing.
+     *
      * @param  resource  $out
      */
     public function write(User $user, $out): void
     {
-        DB::transaction(fn () => $this->entries($user, $out));
+        $connection = DB::connection();
+        $connection->unprepared('SAVEPOINT '.self::SAVEPOINT);
+
+        try {
+            $this->entries($user, $out);
+        } finally {
+            // SQLite ends the transaction itself after a disk or I/O error;
+            // releasing it again would bury that error under a second one.
+            if ($connection->getPdo()->inTransaction()) {
+                $connection->unprepared('RELEASE '.self::SAVEPOINT);
+            }
+        }
     }
 
     /**

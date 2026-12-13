@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Artisan;
+
 /*
  * Scratch files a test writes outside the app (an upload, a CSV, a lang tree):
  * made through these helpers, they are gone when the test ends.
@@ -25,6 +27,20 @@ function scratchPath(string $prefix, string $suffix = ''): string
     }
 
     return $path;
+}
+
+/**
+ * A database file migrated to today's schema, reachable as the `scratch`
+ * connection; it and the journal files WAL keeps beside it go after the test.
+ */
+function migratedScratchDatabase(string $prefix): void
+{
+    $file = scratchPath($prefix, '.sqlite');
+    $paths = &scratchPaths();
+    array_push($paths, "{$file}-wal", "{$file}-shm");
+
+    config(['database.connections.scratch' => [...config()->array('database.connections.sqlite'), 'database' => $file]]);
+    expect(Artisan::call('migrate', ['--database' => 'scratch', '--force' => true]))->toBe(0);
 }
 
 /** A path in the system's temp directory that nothing has made yet; whatever the test makes there goes after it. */
