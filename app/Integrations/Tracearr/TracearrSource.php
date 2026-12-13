@@ -19,6 +19,7 @@ use App\Integrations\Import\Rows\SkipRow;
 use App\Integrations\TitleLabel;
 use App\Library\RecordKind;
 use App\Models\ServiceConnection;
+use App\Support\PageTrail;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 use Generator;
@@ -103,6 +104,7 @@ class TracearrSource extends ConnectionSource
             'watched' => 'true',
             'since' => $connection->stateValue('since'),
         ], fn (?string $value): bool => $value !== null && $value !== '');
+        $trail = new PageTrail($this->label(), OwnServerRejected::class);
         $cursor = null;
 
         do {
@@ -117,7 +119,7 @@ class TracearrSource extends ConnectionSource
             }
 
             $cursor = $page['nextCursor'];
-        } while ($cursor !== null);
+        } while ($trail->goesOn($cursor, count($page['data'])));
 
         return ['since' => $startedAt->subDay()->toIso8601ZuluString()];
     }

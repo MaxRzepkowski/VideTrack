@@ -264,6 +264,7 @@ return [
     'skip_no_match' => ':label: no match for :ids.',
     'service_unreachable' => ':service is unreachable: :reason',
     'service_knows_nothing_at' => ':service knows nothing at :path.',
+    'service_sent_nothing_new' => ':service kept pointing to more pages without sending anything new, so reading stopped.',
     'service_answered_to' => ':service answered :status to :path.',
     'service_answered_token_refresh' => ':service answered :status to a token refresh.',
     'simkl_did_not_say_what_changed' => 'Simkl did not say what changed since the last import; try again later.',

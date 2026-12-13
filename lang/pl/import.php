@@ -264,6 +264,7 @@ return [
     'skip_no_match' => ':label: brak dopasowania dla :ids.',
     'service_unreachable' => ':service jest nieosiągalny: :reason',
     'service_knows_nothing_at' => ':service nie zna niczego pod :path.',
+    'service_sent_nothing_new' => ':service wskazuje kolejne strony, nie przysyłając nic nowego, więc odczyt przerwano.',
     'service_answered_to' => ':service odpowiedział :status na :path.',
     'service_answered_token_refresh' => ':service odpowiedział :status na odświeżenie tokenu.',
     'simkl_did_not_say_what_changed' => 'Simkl nie podał, co zmieniło się od ostatniego importu; spróbuj później.',

@@ -188,6 +188,17 @@ test('an answered 4xx other than 401 is final', function () {
         ->and(requestsTo('/sync/watched'))->toBe(1);
 });
 
+test('a cursor MDBList sends twice ends the run instead of reading the same page forever', function () {
+    mdbListCatalog();
+    Http::fake(['api.mdblist.com/sync/watched*' => Http::response(jsonFixture('transfer/mdblist/watched-1'))]);
+
+    $taskRun = runConnectionImport(mdbListConnection(User::factory()->create()), MdbListSource::CODE);
+
+    expect($taskRun->status)->toBe(TaskRunStatus::Failure)
+        ->and($taskRun->summary)->toBe(__('import.service_sent_nothing_new', ['service' => MdbListService::NAME]))
+        ->and(requestsTo('/sync/watched'))->toBe(2);
+});
+
 test('a key MDBList no longer honours expires the connection, without asking again', function () {
     $connection = mdbListConnection(User::factory()->create());
     Http::fake(['api.mdblist.com/*' => Http::response(['error' => 'Invalid API key'], 401)]);
