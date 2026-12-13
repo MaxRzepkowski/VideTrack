@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { daysBetween } from '@/lib/dates';
 import { formatCalendarDate, formatNumber, todayDateKey } from '@/lib/format';
-import { daysBetween, rangeShortcuts } from '@/lib/statistics';
+import { rangeShortcuts } from '@/lib/statistics';
 import { CalendarClock } from '@lucide/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'radix-vue';

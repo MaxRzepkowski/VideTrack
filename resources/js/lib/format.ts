@@ -262,32 +262,6 @@ export function formatDayKey(day: string | null): string | null {
     }).format(new Date(`${day}T00:00:00Z`));
 }
 
-/** Localized relative time, e.g. "2 hours ago" / "2 godziny temu". */
-export function relativeTime(date: string | null): string | null {
-    if (!date) {
-        return null;
-    }
-
-    const seconds = Math.round((new Date(date).getTime() - Date.now()) / 1000);
-    const steps: [Intl.RelativeTimeFormatUnit, number][] = [
-        ['year', 60 * 60 * 24 * 365],
-        ['month', 60 * 60 * 24 * 30],
-        ['week', 60 * 60 * 24 * 7],
-        ['day', 60 * 60 * 24],
-        ['hour', 60 * 60],
-        ['minute', 60],
-    ];
-    const format = new Intl.RelativeTimeFormat(pageLocale(), { numeric: 'auto' });
-
-    for (const [unit, size] of steps) {
-        if (Math.abs(seconds) >= size) {
-            return format.format(Math.trunc(seconds / size), unit);
-        }
-    }
-
-    return format.format(0, 'minute');
-}
-
 /**
  * Duration terms side by side the language's way: "2h 16min", "3 days 7 hours";
  * a language that writes them with no space between says so in its keys.

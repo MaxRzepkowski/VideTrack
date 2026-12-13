@@ -1,9 +1,8 @@
+import { isLostAnswer, reportFailure } from '@/lib/failures';
 import { jsonFetch } from '@/lib/http';
 import type { WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary, PlayEntry } from '@/types/media';
-import { trans } from 'laravel-vue-i18n';
 import { ref } from 'vue';
-import { toast } from 'vue-sonner';
 
 /**
  * What the watched modal lists under a title: its plays (completions and
@@ -17,7 +16,7 @@ export function usePlayHistory(media: () => MediaSummary | null) {
 
     // An empty list here would read as "no history", so a failed read says so.
     function failed(): null {
-        toast.error(trans('common.something_went_wrong_please_try_again'));
+        reportFailure();
 
         return null;
     }
@@ -34,9 +33,7 @@ export function usePlayHistory(media: () => MediaSummary | null) {
         try {
             response = await jsonFetch(route(name, { type: current.type, ref: current.ref }));
         } catch (error) {
-            // Only a request that never got an answer (offline, the server
-            // down) is the user's news; anything else is a bug.
-            if (!(error instanceof TypeError)) {
+            if (!isLostAnswer(error)) {
                 throw error;
             }
 

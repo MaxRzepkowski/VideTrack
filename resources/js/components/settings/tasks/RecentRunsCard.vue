@@ -2,7 +2,8 @@
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import { Button } from '@/components/ui/button';
 import { confirm } from '@/composables/useConfirm';
-import { formatDateTime, relativeTime } from '@/lib/format';
+import { relativeTime } from '@/lib/dates';
+import { formatDateTime } from '@/lib/format';
 import { statusLook, type StatusLook } from '@/lib/tasks';
 import type { TaskRunItem } from '@/types/generated';
 import { router } from '@inertiajs/vue3';

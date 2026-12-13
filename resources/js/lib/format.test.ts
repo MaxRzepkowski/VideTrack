@@ -30,7 +30,6 @@ import {
     languageName,
     localDateKey,
     localDateTimeInput,
-    relativeTime,
     splitAtPlaceholder,
     splitLastWord,
     todayDateKey,
@@ -139,16 +138,6 @@ describe('dates and times', () => {
         prefer({ timezone: 'Asia/Tokyo' });
 
         expect(todayDateKey()).toBe('2026-10-11');
-    });
-
-    it('says how long ago in the largest whole unit', () => {
-        vi.useFakeTimers({ now: new Date('2026-10-10T12:00:00Z') });
-
-        expect(relativeTime('2026-10-10T10:00:00Z')).toBe('2 hours ago');
-        expect(relativeTime('2026-10-09T12:00:00Z')).toBe('yesterday');
-        expect(relativeTime('2026-10-10T11:59:40Z')).toBe('this minute');
-        expect(relativeTime('2026-10-24T12:00:00Z')).toBe('in 2 weeks');
-        expect(relativeTime(null)).toBeNull();
     });
 });
 

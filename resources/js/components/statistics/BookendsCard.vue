@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import PosterThumb from '@/components/statistics/PosterThumb.vue';
+import { daysBetween } from '@/lib/dates';
 import { leafCode, showTitleOf } from '@/lib/badges';
 import { formatNumber, formatTime, localDateKey } from '@/lib/format';
 import { mediaTypeMeta } from '@/lib/mediaTypes';
-import { daysBetween, typeAndYear, weekdayDate } from '@/lib/statistics';
+import { typeAndYear, weekdayDate } from '@/lib/statistics';
 import { mediaUrl } from '@/lib/urls';
 import type { Bookend, PeriodSpan } from '@/types/generated';
 import { Link } from '@inertiajs/vue3';

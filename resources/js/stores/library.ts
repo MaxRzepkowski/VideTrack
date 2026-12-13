@@ -1,4 +1,5 @@
 import { creatorKey, type Creator, type CreatorState, type CreatorStatesMap } from '@/lib/creators';
+import { isLostAnswer, reportFailure } from '@/lib/failures';
 import { failureOf } from '@/lib/http';
 import { followHistory, sendWrite } from '@/stores/historyReturn';
 import { forgetAskedProps, reloadPage } from '@/stores/pageReloads';
@@ -6,9 +7,7 @@ import type { SharedData } from '@/types';
 import type { UserMediaState } from '@/types/generated';
 import type { MediaPosition, MediaSummary, UserStatesMap } from '@/types/media';
 import { router, usePage } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref, toValue, watch, watchEffect, type ComputedRef, type MaybeRefOrGetter } from 'vue';
-import { toast } from 'vue-sonner';
 
 /*
  * The library as the page knows it: what the user has done with every title on
@@ -195,14 +194,6 @@ export function useCardBusy(media: MaybeRefOrGetter<MediaSummary>): ComputedRef<
 }
 
 /**
- * Every write either lands or tells the user it did not — never a silent
- * revert. A refusal says why in its own words: trying again would not help.
- */
-function failed(reason: string | null = null): void {
-    toast.error(reason ?? trans('common.something_went_wrong_please_try_again'));
-}
-
-/**
  * One write to the library: the request goes out, the states in the answer are
  * taken in, and the page reloads what depends on them (plus `reload`, props the
  * write itself knows it changed). Answers whether the write landed.
@@ -249,7 +240,7 @@ async function sent(
         }
 
         if (!response.ok) {
-            failed(await failureOf(response));
+            reportFailure(await failureOf(response));
 
             // A write of several requests may have landed the first ones (a
             // quick-created list the title then failed to join): what it names
@@ -273,8 +264,8 @@ async function sent(
     } catch (error) {
         // The request never got an answer (offline, the server down), or an
         // answer that is no JSON at all (a proxy's error page).
-        if (error instanceof TypeError || error instanceof SyntaxError) {
-            failed();
+        if (isLostAnswer(error)) {
+            reportFailure();
 
             return false;
         }

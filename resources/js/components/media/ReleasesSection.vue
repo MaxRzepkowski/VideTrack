@@ -2,7 +2,8 @@
 import MetaLine from '@/components/MetaLine.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { countryName, formatCalendarDate, relativeTime, todayDateKey, withCount } from '@/lib/format';
+import { relativeTime } from '@/lib/dates';
+import { countryName, formatCalendarDate, todayDateKey, withCount } from '@/lib/format';
 import type { ReleaseEntry } from '@/types/media';
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { Clapperboard, Disc, MonitorPlay } from '@lucide/vue';
