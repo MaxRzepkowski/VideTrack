@@ -4,6 +4,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Scrobble\ApplyScrobbleEvent;
 use App\Actions\Scrobble\SettleDelivery;
 use App\Catalog\MediaKind;
+use App\Catalog\ProviderKeyRejected;
 use App\Enums\PlayOutcome;
 use App\Enums\WebhookDeliveryStatus;
 use App\Integrations\Scrobble\Data\ScrobbleEvent;
@@ -26,6 +27,7 @@ use App\Tasks\Maintenance\MaintenanceChecks;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -521,4 +523,30 @@ test('a foreign id that could not be looked up is retried, not settled as unmatc
     expect(fn () => app()->call([$job, 'handle']))->toThrow(ExternalServiceException::class);
 
     expect($delivery->refresh()->status)->not->toBe(WebhookDeliveryStatus::Unmatched);
+});
+
+test('a title its provider no longer knows is logged as unmatched, without a retry or a failure on the card', function () {
+    Http::fake(['*' => Http::response(['status_code' => 34], 404)]);
+    $endpoint = fakeScrobbleEndpoint(User::factory()->create());
+    $delivery = $endpoint->deliveries()->create(['status' => WebhookDeliveryStatus::Received]);
+
+    app()->call([new ProcessScrobbleEvent($delivery->id, new ScrobbleEvent(ScrobbleEventKind::Complete, MediaKind::Movie, ['tmdb' => '603'])), 'handle']);
+
+    expect($delivery->refresh()->status)->toBe(WebhookDeliveryStatus::Unmatched)
+        ->and($delivery->message)->toBe('no_external_id_match')
+        ->and($endpoint->refresh()->last_error)->toBeNull();
+});
+
+test('a lookup the provider refuses is logged as failed once, without a retry, and reported', function () {
+    Exceptions::fake();
+    Http::fake(['*' => Http::response(['status_code' => 7], 401)]);
+    $endpoint = fakeScrobbleEndpoint(User::factory()->create());
+    $delivery = $endpoint->deliveries()->create(['status' => WebhookDeliveryStatus::Received]);
+
+    app()->call([new ProcessScrobbleEvent($delivery->id, new ScrobbleEvent(ScrobbleEventKind::Complete, MediaKind::Movie, ['tmdb' => '603'])), 'handle']);
+
+    expect($delivery->refresh()->status)->toBe(WebhookDeliveryStatus::Error)
+        ->and($endpoint->refresh()->last_error)->toBe(SettleDelivery::SAVE_FAILED);
+
+    Exceptions::assertReported(ProviderKeyRejected::class);
 });
