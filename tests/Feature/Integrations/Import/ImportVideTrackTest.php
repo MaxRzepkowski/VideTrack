@@ -17,7 +17,9 @@ use App\Models\CatalogEvent;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\HiddenEvent;
+use App\Models\ListItem;
 use App\Models\MediaItem;
+use App\Models\MediaList;
 use App\Models\MediaUserState;
 use App\Models\Person;
 use App\Models\Play;
@@ -136,6 +138,36 @@ test('a full export round-trips into a fresh account', function () {
 
     // No provider calls were needed: every position was already persisted.
     Storage::disk('local')->assertMissing('imports/test.json');
+});
+
+test('two lists of one title come back as two lists, each with its own titles, and a second restore adds nothing', function () {
+    $owner = User::factory()->create();
+    $first = MediaItem::factory()->movie()->create();
+    $second = MediaItem::factory()->movie()->create();
+    $third = MediaItem::factory()->movie()->create();
+    // The Backlog travels under its shown name; a custom list of that name is still the first of its title.
+    ListItem::factory()->for($owner->watchlist(), 'list')->for($first, 'mediaItem')->create();
+    $watched = MediaList::factory()->for($owner)->private()->create(['title' => '2024', 'description' => 'Watched', 'position' => 1]);
+    ListItem::factory()->for($watched, 'list')->for($first, 'mediaItem')->create();
+    $planned = MediaList::factory()->for($owner)->create(['title' => '2024', 'description' => 'Planned', 'position' => 2]);
+    ListItem::factory()->for($planned, 'list')->for($second, 'mediaItem')->create();
+    $named = MediaList::factory()->for($owner)->create(['title' => __('common.backlog'), 'position' => 3]);
+    ListItem::factory()->for($named, 'list')->for($third, 'mediaItem')->create();
+
+    $export = backupOf($owner);
+    $target = User::factory()->create();
+    runVideTrackImport($target, $export);
+    runVideTrackImport($target, $export);
+
+    $restored = $target->lists()->where('title', '2024')->orderBy('position')->orderBy('id')->get();
+
+    expect($restored)->toHaveCount(2)
+        ->and($restored[0]->description)->toBe('Watched')
+        ->and($restored[0]->items()->pluck('media_item_id')->all())->toBe([$first->id])
+        ->and($restored[1]->description)->toBe('Planned')
+        ->and($restored[1]->is_public)->toBeTrue()
+        ->and($restored[1]->items()->pluck('media_item_id')->all())->toBe([$second->id])
+        ->and($target->lists()->where('title', __('common.backlog'))->whereNull('system_key')->count())->toBe(1);
 });
 
 test('what the import writes is announced as coming from an import', function () {

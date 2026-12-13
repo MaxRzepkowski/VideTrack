@@ -8,7 +8,8 @@ use App\Models\MediaList;
 
 /**
  * A list with its positions in order. The watchlist travels by its system
- * key; a custom list by its title, which is what the restore matches on.
+ * key; a custom list by its title and its place among the lists of that
+ * title, which is what the restore matches on.
  */
 final readonly class BackupList implements BackupEntry
 {
@@ -38,9 +39,10 @@ final readonly class BackupList implements BackupEntry
         );
     }
 
-    public function ref(): ImportListRef
+    /** The list to restore into, as the $occurrence-th list of its title in the file. */
+    public function ref(int $occurrence): ImportListRef
     {
-        return new ImportListRef($this->title, $this->systemKey, $this->description, $this->isPublic);
+        return new ImportListRef($this->title, $this->systemKey, $this->description, $this->isPublic, $occurrence);
     }
 
     public function toArray(): array
