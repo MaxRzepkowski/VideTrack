@@ -51,7 +51,7 @@ final readonly class EpisodeReleases implements ReleaseSource
                 ->where('plays.user_id', $window->viewer->id)
                 ->where('plays.outcome', PlayOutcome::Dropped->value)
                 ->whereRaw('coalesce(plays.watch_cycle_id, 0) = '.WatchCycleResolver::activeCycleSql('plays.user_id', 'skipped_seasons.parent_id')))
-            ->whereBetween('release_date', $window->storedBounds())
+            ->datedWithin('release_date', $window->from, $window->to)
             ->orderBy('number')
             ->orderBy('id')
             ->get();

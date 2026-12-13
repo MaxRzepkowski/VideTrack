@@ -49,8 +49,8 @@ final readonly class FilmReleases implements ReleaseSource
         return MediaItem::query()
             ->whereIn('id', $rootIds)
             ->where(fn (Builder $dated) => $dated
-                ->when($mode->showsPremiere(), fn (Builder $query) => $query->orWhereBetween('release_date', $window->storedBounds()))
-                ->when($mode->showsDigital(), fn (Builder $query) => $query->orWhereBetween('home_release_date', $window->storedBounds())))
+                ->when($mode->showsPremiere(), fn (Builder $query) => $query->orWhere(fn (Builder $premiere) => $premiere->datedWithin('release_date', $window->from, $window->to)))
+                ->when($mode->showsDigital(), fn (Builder $query) => $query->orWhere(fn (Builder $home) => $home->datedWithin('home_release_date', $window->from, $window->to))))
             ->orderBy('id')
             ->get()
             ->toBase()
