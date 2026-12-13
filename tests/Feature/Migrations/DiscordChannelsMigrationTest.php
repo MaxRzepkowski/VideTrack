@@ -24,10 +24,7 @@ function channelMigrations(): int
 
 function scratchBeforeChannels(): ConnectionInterface
 {
-    $file = scratchPath('channels', '.sqlite');
-    config(['database.connections.scratch' => [...config()->array('database.connections.sqlite'), 'database' => $file]]);
-
-    Artisan::call('migrate', ['--database' => 'scratch', '--force' => true]);
+    migratedScratchDatabase('channels');
     Artisan::call('migrate:rollback', ['--database' => 'scratch', '--force' => true, '--step' => channelMigrations()]);
 
     return DB::connection('scratch');

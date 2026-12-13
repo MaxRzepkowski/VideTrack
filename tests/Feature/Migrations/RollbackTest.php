@@ -9,11 +9,9 @@ use Illuminate\Support\Facades\Schema;
  * migrated forward again.
  */
 test('the schema rolls back to nothing and migrates forward again', function () {
-    $file = scratchPath('rollback', '.sqlite');
-    config(['database.connections.scratch' => [...config()->array('database.connections.sqlite'), 'database' => $file]]);
+    migratedScratchDatabase('rollback');
 
-    expect(Artisan::call('migrate', ['--database' => 'scratch', '--force' => true]))->toBe(0)
-        ->and(Artisan::call('migrate:rollback', ['--database' => 'scratch', '--force' => true]))->toBe(0)
+    expect(Artisan::call('migrate:rollback', ['--database' => 'scratch', '--force' => true]))->toBe(0)
         ->and(Schema::connection('scratch')->getTableListing(schemaQualified: false))->toBe(['migrations'])
         ->and(Artisan::call('migrate', ['--database' => 'scratch', '--force' => true]))->toBe(0)
         ->and(Schema::connection('scratch')->hasTable('users'))->toBeTrue();
