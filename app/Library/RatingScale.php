@@ -27,9 +27,9 @@ final class RatingScale
      */
     public static function readStars(string $value): ?int
     {
-        $value = trim($value);
+        $number = self::written($value);
 
-        return is_numeric($value) ? self::stars((float) $value) : null;
+        return $number === null ? null : self::stars($number);
     }
 
     /**
@@ -48,13 +48,13 @@ final class RatingScale
     /** A score already on this scale as a file writes it ("8", "7.0"); null when it is off the scale. */
     public static function readPoints(string $value): ?int
     {
-        $value = trim($value);
+        $number = self::written($value);
 
-        if (! is_numeric($value)) {
+        if ($number === null) {
             return null;
         }
 
-        $rating = (int) round((float) $value);
+        $rating = (int) round($number);
 
         return self::holds($rating) ? $rating : null;
     }
@@ -66,9 +66,9 @@ final class RatingScale
      */
     public static function readPercent(string $value): ?int
     {
-        $value = trim($value);
+        $number = self::written($value);
 
-        return is_numeric($value) ? self::percent((float) $value) : null;
+        return $number === null ? null : self::percent($number);
     }
 
     /**
@@ -98,5 +98,21 @@ final class RatingScale
     public static function toStars(int $rating): int
     {
         return (int) ceil($rating / (self::MAX / self::STARS));
+    }
+
+    /**
+     * A score as a file writes it, with a decimal comma too ("4,25"), as a
+     * spreadsheet saving with `;` between fields does. A comma before three
+     * digits ("1,000") may be grouping thousands, so it is not read.
+     */
+    private static function written(string $value): ?float
+    {
+        $value = trim($value);
+
+        if (preg_match('/^\d+,\d{1,2}$/', $value) === 1) {
+            $value = str_replace(',', '.', $value);
+        }
+
+        return is_numeric($value) ? (float) $value : null;
     }
 }
