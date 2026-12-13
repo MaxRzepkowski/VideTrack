@@ -37,30 +37,44 @@ export function useNotificationFeed(paused: Ref<boolean>): {
     const viewerId = () => page.props.auth.user?.id ?? null;
     const recent = computed(() => (lastList.value !== null && lastList.value.userId === viewerId() ? lastList.value.entries : null));
 
+    // Which page render the counter stands on: an answer to a question asked
+    // before the latest one speaks of a count that render already replaced.
+    let generation = 0;
+
     watch(
         () => page.props.unreadNotifications,
         () => {
+            generation++;
             polledUnread.value = null;
         },
     );
 
     let inFlight = false;
+    let askAgain = false;
 
     function refresh(): void {
-        // Guests have no bell; a second request while one is out would only
-        // race it to the same answer.
         const userId = viewerId();
 
-        if (inFlight || page.props.unreadNotifications === null || userId === null) {
+        // Guests have no bell.
+        if (page.props.unreadNotifications === null || userId === null) {
+            return;
+        }
+
+        // One question at a time. One wanted meanwhile (a notification just
+        // read) goes out after it: the answer under way may predate the change.
+        if (inFlight) {
+            askAgain = true;
+
             return;
         }
 
         inFlight = true;
+        const sentAt = generation;
 
         void jsonFetch(route('notifications.feed'))
             .then((response) => (response.ok ? (response.json() as Promise<NotificationFeed>) : null))
             .then((fresh) => {
-                if (fresh) {
+                if (fresh && sentAt === generation) {
                     polledUnread.value = fresh.unread;
                     lastList.value = { userId, entries: fresh.recent };
                 }
@@ -70,6 +84,11 @@ export function useNotificationFeed(paused: Ref<boolean>): {
             .catch(() => undefined)
             .finally(() => {
                 inFlight = false;
+
+                if (askAgain) {
+                    askAgain = false;
+                    refresh();
+                }
             });
     }
 
@@ -91,6 +110,8 @@ export function useNotificationFeed(paused: Ref<boolean>): {
     document.addEventListener('visibilitychange', onVisibility);
 
     onUnmounted(() => {
+        // The next page's header asks for itself.
+        askAgain = false;
         window.clearInterval(timer);
         document.removeEventListener('visibilitychange', onVisibility);
     });

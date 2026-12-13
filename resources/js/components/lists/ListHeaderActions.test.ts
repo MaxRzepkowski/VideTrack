@@ -18,7 +18,7 @@ vi.mock('@/composables/useCreatorActions', () => ({
 }));
 
 const listWrites = {
-    update: vi.fn<(list: number, fields: unknown) => Promise<boolean>>(() => Promise.resolve(true)),
+    update: vi.fn<(list: number, fields: () => unknown) => Promise<boolean>>(() => Promise.resolve(true)),
     duplicate: vi.fn<(list: number) => Promise<boolean>>(() => Promise.resolve(true)),
     destroy: vi.fn<(list: number) => Promise<boolean>>(() => Promise.resolve(true)),
 };
@@ -180,7 +180,8 @@ describe("the owner's menu", () => {
     it('makes a private list public, keeping its name and line', async () => {
         await press(actions(), 'Make public');
 
-        expect(listWrites.update).toHaveBeenCalledWith(12, { title: 'Weekend', description: 'Films for a slow Sunday', is_public: true });
+        expect(listWrites.update.mock.lastCall?.[0]).toBe(12);
+        expect(listWrites.update.mock.lastCall?.[1]()).toEqual({ title: 'Weekend', description: 'Films for a slow Sunday', is_public: true });
     });
 
     it('saves edited details, an emptied line as none', async () => {
@@ -195,7 +196,8 @@ describe("the owner's menu", () => {
         await screen().find('form').trigger('submit');
         await flushPromises();
 
-        expect(listWrites.update).toHaveBeenCalledWith(12, { title: 'Sunday films', description: null, is_public: false });
+        expect(listWrites.update.mock.lastCall?.[0]).toBe(12);
+        expect(listWrites.update.mock.lastCall?.[1]()).toEqual({ title: 'Sunday films', description: null, is_public: false });
     });
 
     it('cannot save details without a name', async () => {

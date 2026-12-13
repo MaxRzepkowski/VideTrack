@@ -118,9 +118,10 @@ function cardMeta(item: ListItemEntry): string | null {
 // cards that have nothing to say there stay level with the rest.
 const showsCardMeta = computed(() => !props.filters.editing && props.items.some((item) => cardMeta(item) !== null));
 
-// The entry leaves the grid with the answer, not ahead of it.
+// The entry leaves the grid with the answer, not ahead of it; a second click
+// before then finds it gone and sends nothing.
 function removeItem(id: number): void {
-    void lists.removeItem(props.list.id, id);
+    void lists.removeItem(props.list.id, () => (props.items.some((item) => item.id === id) ? id : null));
 }
 </script>
 

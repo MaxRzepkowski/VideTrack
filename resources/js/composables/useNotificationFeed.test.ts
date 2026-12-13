@@ -3,6 +3,7 @@ import { notificationEntry, userPreferences } from '@/test/factories';
 import { setPageProps, testPage } from '@/test/page';
 import { withSetup } from '@/test/withSetup';
 import type { NotificationFeed } from '@/types/notifications';
+import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 
@@ -98,6 +99,41 @@ describe('useNotificationFeed', () => {
 
         expect(result.unread.value).toBe(1);
         expect(result.recent.value).toBeNull();
+        wrapper.unmount();
+    });
+
+    it('asks again once the answer under way lands, when asked meanwhile, and ends on the later count', async () => {
+        let answerFirst: (response: Response) => void = () => undefined;
+        fetchMock
+            .mockReturnValueOnce(new Promise<Response>((resolve) => (answerFirst = resolve)))
+            .mockResolvedValueOnce(new Response(JSON.stringify({ unread: 2, recent: [] })));
+        const { result, wrapper } = withSetup(() => useNotificationFeed(ref(false)));
+
+        result.refresh();
+        // A notification read while the first question is out.
+        result.refresh();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        answerFirst(new Response(JSON.stringify({ unread: 3, recent: [] })));
+        await flushPromises();
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(result.unread.value).toBe(2);
+        wrapper.unmount();
+    });
+
+    it('lets go of an answer asked before the page last rendered', async () => {
+        let answer: (response: Response) => void = () => undefined;
+        fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
+        const { result, wrapper } = withSetup(() => useNotificationFeed(ref(false)));
+
+        result.refresh();
+        testPage.props.unreadNotifications = 0;
+        await nextTick();
+        answer(new Response(JSON.stringify(fresh)));
+        await flushPromises();
+
+        expect(result.unread.value).toBe(0);
         wrapper.unmount();
     });
 

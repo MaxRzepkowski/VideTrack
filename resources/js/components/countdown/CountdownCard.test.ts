@@ -1,9 +1,9 @@
 import CountdownCard from '@/components/countdown/CountdownCard.vue';
 import { mediaSummary, useMediaTypes, userPreferences } from '@/test/factories';
-import { setPageProps } from '@/test/page';
+import { setPageProps, setPreferences } from '@/test/page';
 import type { CountdownEntry } from '@/types/generated';
 import { mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const Link = { props: ['href'], template: '<a :href="href"><slot /></a>' };
 
@@ -26,6 +26,18 @@ describe('CountdownCard', () => {
         expect(wrapper.text()).toContain('9');
         expect(wrapper.text()).toContain('Releases October 20, 2026');
         expect(wrapper.text()).not.toContain('Out now');
+    });
+
+    it("counts a day with no hour to the start of the viewer's day, not to midnight in UTC", () => {
+        // 16:00 on the 5th in Los Angeles is midnight of the 6th in UTC: hours to go for the viewer.
+        vi.setSystemTime(new Date('2026-12-06T00:00:00Z'));
+        setPreferences({ timezone: 'America/Los_Angeles' });
+        expect(card({ releaseDate: '2026-12-06' }).text()).not.toContain('Out now');
+
+        // 00:30 on the 6th in Warsaw is still the 5th in UTC: the day has come for the viewer.
+        vi.setSystemTime(new Date('2026-12-05T23:30:00Z'));
+        setPreferences({ timezone: 'Europe/Warsaw' });
+        expect(card({ releaseDate: '2026-12-06' }).text()).toContain('Out now');
     });
 
     it('names a year or a quarter instead of counting down to the day that stands in for it', () => {

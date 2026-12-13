@@ -4,7 +4,7 @@ import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { setPageProps, setPreferences } from '@/test/page';
 import type { MediaSummary } from '@/types/media';
 import { shallowMount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 beforeEach(() => useMediaTypes());
 
@@ -26,7 +26,7 @@ describe('AiringEpisodesSection', () => {
         const text = section(LAST, NEXT).text();
 
         expect(text).toMatch(
-            /Latest episode.*S02E04.*Episode 4.*October 3, 2026.*last week.*Next episode.*S02E05.*Episode 5.*October 17, 2026.*in 6 days/,
+            /Latest episode.*S02E04.*Episode 4.*October 3, 2026.*last week.*Next episode.*S02E05.*Episode 5.*October 17, 2026.*next week/,
         );
     });
 
@@ -37,6 +37,15 @@ describe('AiringEpisodesSection', () => {
 
     it('adds the hour of the broadcast once it is known', () => {
         expect(section(null, NEXT, { '95396:2:5': '2026-10-17T01:00:00Z' }).text()).toContain('1:00 AM');
+    });
+
+    it("counts to an episode with no hour in the viewer's own days, and to one with an hour by the hour", () => {
+        // 20:00 on the 16th in New York is already the 17th in UTC.
+        vi.setSystemTime(new Date('2026-10-17T00:00:00Z'));
+        setPreferences({ timezone: 'America/New_York' });
+
+        expect(section(null, NEXT).text()).toContain('tomorrow');
+        expect(section(null, NEXT, { '95396:2:5': '2026-10-17T03:00:00Z' }).text()).toContain('in 3 hours');
     });
 
     it("falls back to the show's backdrop for an episode without a still", () => {

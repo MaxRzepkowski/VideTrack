@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
+import { isLostAnswer } from '@/lib/failures';
 import { jsonFetch } from '@/lib/http';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
 import type { ImportManifest, ImportSourceDef } from '@/types/generated';
@@ -47,6 +48,8 @@ const source = computed(() => props.sources.find((candidate) => candidate.code =
 
 const dragging = ref(false);
 const analyzing = ref(false);
+// Which reading of a file is the current one; every reset (another file, another source, an import started) moves it on.
+let analyses = 0;
 const fileInput = ref<HTMLInputElement | null>(null);
 
 // The analysis of the dropped file: whether it is the chosen source's export
@@ -80,6 +83,10 @@ const canSubmit = computed(() => {
 });
 
 async function analyze(file: File, code: string): Promise<void> {
+    // The user may switch source or file while this is in flight: an answer
+    // about the one they left touches nothing, its failure and end included.
+    const reading = analyses;
+    const current = () => reading === analyses;
     analyzing.value = true;
 
     try {
@@ -91,8 +98,7 @@ async function analyze(file: File, code: string): Promise<void> {
         const result = response.ok ? ((await response.json()) as ImportManifest) : null;
         const failure = response.ok ? null : await analysisFailure(response);
 
-        // The user may have switched source or file while this was in flight.
-        if (form.source !== code || form.file !== file) {
+        if (!current()) {
             return;
         }
 
@@ -101,11 +107,19 @@ async function analyze(file: File, code: string): Promise<void> {
         selectedCategories.value = Object.fromEntries(
             (result?.categories ?? []).map((category) => [category.key, category.preselected && category.count > 0]),
         );
-    } catch {
-        manifest.value = null;
-        analysisError.value = trans('import.the_file_could_not_be_read');
+    } catch (error) {
+        if (!isLostAnswer(error)) {
+            throw error;
+        }
+
+        if (current()) {
+            manifest.value = null;
+            analysisError.value = trans('import.the_file_could_not_be_read');
+        }
     } finally {
-        analyzing.value = false;
+        if (current()) {
+            analyzing.value = false;
+        }
     }
 }
 
@@ -125,6 +139,8 @@ async function analysisFailure(response: Response): Promise<string> {
 }
 
 function resetAnalysis(): void {
+    analyses++;
+    analyzing.value = false;
     manifest.value = null;
     analysisError.value = null;
     selectedCategories.value = {};

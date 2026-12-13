@@ -1,9 +1,10 @@
 import ReleasesSection from '@/components/media/ReleasesSection.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, screen } from '@/test/dom';
+import { setPreferences } from '@/test/page';
 import type { ReleaseEntry } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const release = (region: string, kind: ReleaseEntry['kind'], date: string, note: string | null = null): ReleaseEntry => ({
     region,
@@ -71,6 +72,14 @@ describe('the tiles', () => {
 
         expect(text).toMatch(/Digital\s*October 20, 2026\s*next week/);
         expect(text).toMatch(/January 10, 2024\s*1 country/);
+    });
+
+    it("count a release with no hour in the viewer's own days, not to midnight in UTC", () => {
+        // 21:00 on the 19th in Warsaw: five hours short of the 20th in UTC, the next day for the viewer.
+        vi.setSystemTime(new Date('2026-10-19T19:00:00Z'));
+        setPreferences({ timezone: 'Europe/Warsaw' });
+
+        expect(section([release('US', 'digital', '2026-10-20')]).text()).toMatch(/October 20, 2026\s*tomorrow/);
     });
 
     it('say a film is out online where only the offers know it, naming where that comes from', () => {

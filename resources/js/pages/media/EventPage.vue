@@ -5,7 +5,8 @@ import MediaGrid from '@/components/media/MediaGrid.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { useNow } from '@/composables/useNow';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { jsonFetch } from '@/lib/http';
+import { isLostAnswer, reportFailure } from '@/lib/failures';
+import { failureOf, jsonFetch } from '@/lib/http';
 import { eventWhen, isLive } from '@/lib/liveEvents';
 import { safeUrl } from '@/lib/url';
 import type { EventPage } from '@/types/generated';
@@ -37,12 +38,23 @@ async function toggleHidden(): Promise<void> {
             method: hidden.value ? 'DELETE' : 'PUT',
         });
 
-        if (response.ok) {
-            const answer = (await response.json()) as { data: { hidden: boolean } };
-            hidden.value = answer.data.hidden;
-            // The "live" mark reads the shared events: one taken off goes from it too, now.
-            router.reload({ only: ['liveEvents'] });
+        if (!response.ok) {
+            reportFailure(await failureOf(response));
+
+            return;
         }
+
+        const answer = (await response.json()) as { data: { hidden: boolean } };
+        hidden.value = answer.data.hidden;
+        // The "live" mark reads the shared events: one taken off goes from it too, now.
+        router.reload({ only: ['liveEvents'] });
+    } catch (error) {
+        // The switch stays as it was, and says so.
+        if (!isLostAnswer(error)) {
+            throw error;
+        }
+
+        reportFailure();
     } finally {
         saving.value = false;
     }
