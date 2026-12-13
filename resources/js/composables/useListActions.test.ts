@@ -33,12 +33,44 @@ describe('useListActions', () => {
     });
 
     it('moves one position to a place in the manual order', async () => {
-        expect(await useListActions().moveItem(3, 40, 7)).toBe(true);
+        expect(await useListActions().moveItem(3, 40, () => 7)).toBe(true);
         expect(sent).toEqual([{ url: '/ui.lists.items.move/3/40', method: 'PUT', body: { position: 7 } }]);
     });
 
+    it("sends one list's writes in turn, each read from the page the one before it left", async () => {
+        const unregister = reloadAfterWrites(['items']);
+        // Where the card stands as the page last read it; the reload after a move brings its new place.
+        let at = 5;
+        vi.spyOn(router, 'reload').mockImplementation(((options: { onFinish: () => void }) => {
+            at = (sent.at(-1)?.body as { position: number }).position;
+            options.onFinish();
+        }) as never);
+        const lists = useListActions();
+
+        await Promise.all([lists.moveItem(3, 40, () => at + 1), lists.moveItem(3, 40, () => at + 1)]);
+        unregister();
+
+        expect(sent.map((request) => request.body)).toEqual([{ position: 6 }, { position: 7 }]);
+    });
+
+    it('sends nothing for a card the click before already took off the list', async () => {
+        const unregister = reloadAfterWrites(['items']);
+        let onList = true;
+        vi.spyOn(router, 'reload').mockImplementation(((options: { onFinish: () => void }) => {
+            onList = false;
+            options.onFinish();
+        }) as never);
+        const lists = useListActions();
+        const card = () => (onList ? 40 : null);
+
+        expect(await Promise.all([lists.removeItem(3, card), lists.removeItem(3, card)])).toEqual([true, true]);
+        unregister();
+
+        expect(sent).toEqual([{ url: '/ui.lists.items.destroy/3/40', method: 'DELETE', body: undefined }]);
+    });
+
     it('reads the list again after its details change', async () => {
-        await useListActions().update(3, { title: 'Renamed', description: null, is_public: true });
+        await useListActions().update(3, () => ({ title: 'Renamed', description: null, is_public: true }));
         await flushPromises();
 
         expect(reloads).toEqual([['list']]);

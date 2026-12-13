@@ -94,7 +94,8 @@ async function share(): Promise<void> {
 }
 
 function toggleVisibility(): void {
-    void lists.update(props.list.id, { title: props.list.title, description: props.list.description, is_public: !props.list.isPublic });
+    // Flipped from the list as the writes before it left it, so two quick clicks land where they started.
+    void lists.update(props.list.id, () => ({ title: props.list.title, description: props.list.description, is_public: !props.list.isPublic }));
 }
 
 function duplicate(): void {
@@ -121,7 +122,9 @@ async function saveEdit(): Promise<void> {
     saving.value = true;
 
     try {
-        if (await lists.update(props.list.id, { ...editForm, description: editForm.description === '' ? null : editForm.description })) {
+        const fields = { ...editForm, description: editForm.description === '' ? null : editForm.description };
+
+        if (await lists.update(props.list.id, () => fields)) {
             editOpen.value = false;
         }
     } finally {

@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { confirm } from '@/composables/useConfirm';
 import { relativeTime } from '@/lib/dates';
+import { isLostAnswer } from '@/lib/failures';
 import { formatDateTime } from '@/lib/format';
 import { jsonFetch } from '@/lib/http';
 import { importPace } from '@/lib/integrations';
@@ -35,12 +36,12 @@ interface Refusal {
 
 type Answer<T> = { ok: true; data: T } | { ok: false; data: Refusal };
 
+// No answer at all (offline, the server down) is our side failing, not the service, and the card says so.
 async function call<T>(method: 'GET' | 'POST' | 'DELETE', url: string, body?: unknown): Promise<Answer<T>> {
-    const response = await jsonFetch(url, { method, body });
+    const response = await jsonFetch(url, { method, body }).catch((error: unknown) => (isLostAnswer(error) ? null : Promise.reject(error)));
+    const data: unknown = (await response?.json().catch(() => ({}))) ?? { message: trans('common.something_went_wrong_please_try_again') };
 
-    const data: unknown = (await response.json().catch(() => ({}))) ?? {};
-
-    return response.ok ? { ok: true, data: data as T } : { ok: false, data: data as Refusal };
+    return response?.ok ? { ok: true, data: data as T } : { ok: false, data: data as Refusal };
 }
 
 const needsConnecting = computed(() => connection.value === null || connection.value.status === 'expired');
@@ -85,8 +86,7 @@ async function beginDevice(): Promise<void> {
         }>('POST', route('settings.connections.device.begin', { service: props.connect.service }), { values: values.value });
 
         if (!ok) {
-            readErrors(data);
-            failure.value ??= Object.keys(fieldErrors.value).length > 0 ? null : refusal(data, trans('import.the_service_could_not_start_the'));
+            readErrors(data, trans('import.the_service_could_not_start_the'));
 
             return;
         }
@@ -123,9 +123,9 @@ type PollAnswer =
 
 async function poll(): Promise<void> {
     const asked = attempt;
-    const answer = await call<PollAnswer>('POST', route('settings.connections.device.poll', { service: props.connect.service })).catch(() => null);
+    const answer = await call<PollAnswer>('POST', route('settings.connections.device.poll', { service: props.connect.service }));
     // A refused or lost poll is just another "not yet".
-    const data: PollAnswer = answer?.ok ? answer.data : { status: 'pending' };
+    const data: PollAnswer = answer.ok ? answer.data : { status: 'pending' };
 
     if (!device.value || asked !== attempt) {
         return;
@@ -158,14 +158,10 @@ async function beginRedirect(): Promise<void> {
     failure.value = null;
     busy.value = true;
 
-    const answer = await call<{ url: string }>('POST', route('settings.connections.redirect.begin', { service: props.connect.service })).catch(
-        () => null,
-    );
+    const answer = await call<{ url: string }>('POST', route('settings.connections.redirect.begin', { service: props.connect.service }));
 
-    if (!answer?.ok) {
-        failure.value = answer
-            ? refusal(answer.data, trans('import.the_service_could_not_start_the'))
-            : trans('import.the_service_could_not_start_the');
+    if (!answer.ok) {
+        failure.value = refusal(answer.data, trans('import.the_service_could_not_start_the'));
         busy.value = false;
 
         return;
@@ -188,15 +184,14 @@ const fieldErrors = ref<Record<string, string>>({});
 const choices = ref<{ id: string; label: string }[] | null>(null);
 const choice = ref('');
 
-function readErrors(data: Refusal): void {
-    const errors = data.errors ?? {};
-
-    failure.value = errors.connection?.[0] ?? null;
+/** A refusal under the fields it names, or on the card: in the server's words, else `fallback`. */
+function readErrors(data: Refusal, fallback: string): void {
     fieldErrors.value = Object.fromEntries(
-        Object.entries(errors)
+        Object.entries(data.errors ?? {})
             .filter(([key]) => key.startsWith('values.'))
             .flatMap(([key, [message]]) => (message === undefined ? [] : [[key.slice(7), message]])),
     );
+    failure.value = Object.keys(fieldErrors.value).length > 0 ? (data.errors?.connection?.[0] ?? null) : refusal(data, fallback);
 }
 
 async function verify(): Promise<void> {
@@ -214,7 +209,7 @@ async function verify(): Promise<void> {
         );
 
         if (!ok) {
-            readErrors(data);
+            readErrors(data, trans('common.something_went_wrong_please_try_again'));
 
             return;
         }
@@ -246,7 +241,7 @@ async function connectByForm(): Promise<void> {
         );
 
         if (!ok) {
-            readErrors(data);
+            readErrors(data, trans('common.something_went_wrong_please_try_again'));
 
             return;
         }

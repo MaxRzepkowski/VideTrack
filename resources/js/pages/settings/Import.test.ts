@@ -59,7 +59,7 @@ async function chooseFile(wrapper: VueWrapper): Promise<void> {
     // As a browser tags it, so the form keeps the file itself rather than a reactive copy.
     Object.defineProperty(file, Symbol.toStringTag, { value: 'File' });
     const input = wrapper.find('input[type="file"]');
-    Object.defineProperty(input.element, 'files', { value: [file] });
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true });
     await input.trigger('change');
     await flushPromises();
 }
@@ -211,6 +211,28 @@ describe('reading the export', () => {
             ['Second', 'unchecked'],
             ['Empty', 'unchecked'],
         ]);
+    });
+});
+
+describe('a file swapped while the first is read', () => {
+    it("keeps the first file's late failure and end off the second", async () => {
+        const answers: ((outcome: Response | Error) => void)[] = [];
+        answerWith(
+            () => new Promise((resolve, reject) => answers.push((outcome) => (outcome instanceof Error ? reject(outcome) : resolve(outcome)))),
+        );
+        const wrapper = mountImport();
+        await chooseFile(wrapper);
+        await chooseFile(wrapper);
+
+        answers[0]?.(new TypeError('Failed to fetch'));
+        await flushPromises();
+        expect(wrapper.text()).not.toContain('The file could not be read.');
+        expect(wrapper.text()).toContain('Reading the export');
+
+        answers[1]?.(new Response(JSON.stringify(manifest([true, false, false])), { status: 200 }));
+        await flushPromises();
+        expect(wrapper.text()).not.toContain('Reading the export');
+        expect(ticked(wrapper)[0]).toEqual(['First', 'checked']);
     });
 });
 

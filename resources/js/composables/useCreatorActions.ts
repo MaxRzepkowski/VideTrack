@@ -1,9 +1,8 @@
 import type { Creator, CreatorStatesMap } from '@/lib/creators';
+import { isLostAnswer, reportFailure } from '@/lib/failures';
 import { jsonFetch } from '@/lib/http';
 import { absorbCreatorStates, creatorState, writeCreator, writeLibrary } from '@/stores/library';
 import type { FollowMode } from '@/types/generated';
-import { trans } from 'laravel-vue-i18n';
-import { toast } from 'vue-sonner';
 
 export type { Creator } from '@/lib/creators';
 
@@ -51,13 +50,12 @@ export function useCreatorActions() {
                 return true;
             }
         } catch (error) {
-            // The request never got an answer (offline, the server down).
-            if (!(error instanceof TypeError)) {
+            if (!isLostAnswer(error)) {
                 throw error;
             }
         }
 
-        toast.error(trans('common.something_went_wrong_please_try_again'));
+        reportFailure();
 
         return false;
     };

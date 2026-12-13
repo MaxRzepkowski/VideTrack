@@ -7,7 +7,7 @@ import UserRatingBadge from '@/components/media/UserRatingBadge.vue';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { usePreferences } from '@/composables/usePreferences';
 import { episodeBadge } from '@/lib/badges';
-import { relativeTime } from '@/lib/dates';
+import { relativeDay, relativeTime } from '@/lib/dates';
 import { episodeCode, formatCalendarDate, formatTime } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { mediaUrl } from '@/lib/urls';
@@ -56,7 +56,7 @@ function still(episode: MediaSummary): string | null {
 
 // Exact broadcast instant (TVmaze) when known — carries the time, so both the
 // displayed hour and the "how far off" countdown account for it; otherwise the
-// date-only value is used and the countdown falls back to day granularity.
+// countdown counts the viewer's days to the air date.
 function airStamp(episode: MediaSummary): string | null {
     return props.episodeTimes?.[episode.ref] ?? null;
 }
@@ -66,7 +66,13 @@ function airTime(episode: MediaSummary): string | null {
 }
 
 function countdown(episode: MediaSummary): string | null {
-    return relativeTime(airStamp(episode) ?? episode.releaseDate);
+    const stamp = airStamp(episode);
+
+    if (stamp !== null) {
+        return relativeTime(stamp);
+    }
+
+    return episode.releaseDate === null ? null : relativeDay(episode.releaseDate);
 }
 
 // Spoiler protection: the still stays blurred until clicked; marking the

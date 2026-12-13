@@ -274,11 +274,12 @@ async function sent(
     }
 }
 
-// The last write queued per title and per creator. One thing's writes go one
+// The last write queued per title, per creator and per list. One thing's writes go one
 // after another, so a second click builds its request from what the first one
 // left behind, not from the picture held under the loader.
 const titleWrites = new Map<string, Promise<boolean>>();
 const creatorWrites = new Map<string, Promise<boolean>>();
+const listWrites = new Map<string, Promise<boolean>>();
 
 async function inTurn(queue: Map<string, Promise<boolean>>, key: string, write: () => Promise<boolean>): Promise<boolean> {
     const earlier = queue.get(key);
@@ -321,6 +322,15 @@ export async function writeState(media: MediaPosition, send: () => Promise<Respo
  */
 export function writeCreator(creator: Creator, send: () => Promise<Response>, reload: string[] = []): Promise<boolean> {
     return inTurn(creatorWrites, creatorKey(creator), () => writeLibrary(send, reload));
+}
+
+/**
+ * A write to one list: its details, its positions. `send` runs once the list's
+ * earlier writes have landed and the page has read them again, so it builds its
+ * request from the list as they left it (null: nothing left to send).
+ */
+export function writeList(list: number, send: () => Promise<Response | null>, reload: string[] = []): Promise<boolean> {
+    return inTurn(listWrites, String(list), () => writeLibrary(send, reload));
 }
 
 /** Leaving the page: the cards these states belonged to are gone. */

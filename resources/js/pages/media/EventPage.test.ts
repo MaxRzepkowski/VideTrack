@@ -1,22 +1,15 @@
-import type { JsonFetchOptions } from '@/lib/http';
 import EventPage from '@/pages/media/EventPage.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
+import { answerWith, sent } from '@/test/http';
 import { appLayoutStub } from '@/test/stubs';
 import type { EventPage as EventPageData } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 
-const calls: { url: string; method: string }[] = [];
-
-vi.mock('@/lib/http', () => ({
-    jsonFetch: (url: string, { method = 'GET' }: JsonFetchOptions = {}) => {
-        calls.push({ url, method });
-
-        return Promise.resolve(new Response(JSON.stringify({ data: { hidden: method === 'PUT' } }), { status: 200 }));
-    },
-}));
+vi.mock('@/lib/http', () => import('@/test/http'));
 
 function page(overrides: Partial<EventPageData> = {}, stream: string | null = 'https://www.youtube.com/watch?v=sgf') {
     return mount(EventPage, {
@@ -43,8 +36,8 @@ function page(overrides: Partial<EventPageData> = {}, stream: string | null = 'h
 }
 
 beforeEach(() => {
-    calls.length = 0;
     useMediaTypes();
+    answerWith(() => new Response(JSON.stringify({ data: { hidden: sent.at(-1)?.method === 'PUT' } }), { status: 200 }));
 });
 
 describe('EventPage', () => {
@@ -90,15 +83,31 @@ describe('EventPage', () => {
         await toggle().trigger('click');
         await flushPromises();
 
-        expect(calls).toEqual([{ url: '/ui.events.hidden.update/igdb/6045', method: 'PUT' }]);
+        expect(sent).toEqual([{ url: '/ui.events.hidden.update/igdb/6045', method: 'PUT', body: undefined }]);
         expect(toggle().text()).toBe('Show in my calendar');
 
         await toggle().trigger('click');
         await flushPromises();
 
-        expect(calls.at(-1)?.method).toBe('DELETE');
+        expect(sent.at(-1)?.method).toBe('DELETE');
         expect(toggle().text()).toBe('Hide from my calendar');
         expect(reload).toHaveBeenCalledWith({ only: ['liveEvents'] });
+    });
+
+    it.each([
+        ['an expired session', () => Promise.resolve(new Response('', { status: 419 })), 'Your session has expired'],
+        ['no answer at all', () => Promise.reject(new TypeError('Failed to fetch')), 'Something went wrong'],
+    ])('says so when the switch did not land: %s', async (_case, answer, told) => {
+        const error = vi.spyOn(toast, 'error').mockImplementation(() => 1);
+        answerWith(answer);
+        const wrapper = page();
+
+        await wrapper.find('button').trigger('click');
+        await flushPromises();
+
+        expect(error).toHaveBeenCalledWith(expect.stringContaining(told));
+        expect(wrapper.find('button').text()).toBe('Hide from my calendar');
+        expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
     });
 
     it('offers no calendar toggle for an event long past, read from its provider', () => {

@@ -2,7 +2,7 @@
 import MetaLine from '@/components/MetaLine.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { relativeTime } from '@/lib/dates';
+import { relativeDay } from '@/lib/dates';
 import { countryName, formatCalendarDate, todayDateKey, withCount } from '@/lib/format';
 import type { ReleaseEntry } from '@/types/media';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -125,7 +125,7 @@ const tiles = computed(() =>
             date: formatCalendarDate(date) ?? '',
             // Only what is still ahead gets a countdown — "8 years ago" on
             // every row of a 2017 film is noise, not information.
-            distance: future ? relativeTime(date) : null,
+            distance: future ? relativeDay(date) : null,
             icon: kindIcon[kind],
             tone: future ? 'text-status-onhold' : 'text-action-watched',
             countries: entries.length,

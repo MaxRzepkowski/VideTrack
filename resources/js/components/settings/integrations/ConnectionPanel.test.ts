@@ -235,6 +235,29 @@ describe('ConnectionPanel', () => {
         expect(panel.find('button[type="submit"]').attributes('disabled')).toBeUndefined();
     });
 
+    it.each([
+        ['starting a device code', simkl, [], 'Something went wrong.'],
+        ['checking a key', tracearr, [], 'Something went wrong.'],
+        ['connecting after a check with nothing to pick', tracearr, [json({ choices: [] })], 'Something went wrong.'],
+    ])('says so under the card when the server never answers %s', async (_step, connect, answered, told) => {
+        for (const answer of answered) {
+            fetchMock.mockResolvedValueOnce(answer);
+        }
+
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+        const panel = mountPanel(connect);
+
+        for (const field of panel.findAll('input')) {
+            await field.setValue('https://tracearr.example.test');
+        }
+
+        await panel.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(panel.text()).toContain(told);
+        expect(panel.find('button[type="submit"]').attributes('disabled')).toBeUndefined();
+    });
+
     it('lets go of a connection once the user confirms', async () => {
         const destroy = vi.spyOn(router, 'delete').mockImplementation(() => undefined);
         const panel = mountPanel(tracearr, card);

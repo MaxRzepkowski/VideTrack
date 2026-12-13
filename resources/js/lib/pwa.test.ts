@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'vue-sonner';
 
 const workbox = vi.hoisted(() => ({
-    listeners: new Map<string, () => void>(),
+    listeners: new Map<string, (() => void)[]>(),
     register: vi.fn(),
     messageSkipWaiting: vi.fn(),
 }));
@@ -14,7 +14,7 @@ vi.mock('workbox-window', () => ({
         messageSkipWaiting = workbox.messageSkipWaiting;
 
         addEventListener(name: string, listener: () => void): void {
-            workbox.listeners.set(name, listener);
+            workbox.listeners.set(name, [...(workbox.listeners.get(name) ?? []), listener]);
         }
     },
 }));
@@ -22,13 +22,13 @@ vi.mock('workbox-window', () => ({
 vi.mock('vue-sonner', () => ({ toast: vi.fn() }));
 
 function fire(name: string): void {
-    const listener = workbox.listeners.get(name);
+    const listeners = workbox.listeners.get(name);
 
-    if (listener === undefined) {
+    if (listeners === undefined) {
         throw new Error(`Nothing listens to ${name}.`);
     }
 
-    listener();
+    listeners.forEach((listener) => listener());
 }
 
 afterEach(() => {
@@ -49,7 +49,7 @@ describe('registerServiceWorker', () => {
         expect(toast).not.toHaveBeenCalled();
 
         fire('waiting');
-        expect(toast).toHaveBeenCalledWith('A new version is available.', expect.objectContaining({ duration: Infinity }));
+        expect(toast).toHaveBeenCalledWith('A new version is available.', expect.objectContaining({ id: 'app-update', duration: Infinity }));
 
         const action = vi.mocked(toast).mock.calls[0]?.[1]?.action;
         expect(action).toMatchObject({ label: 'Reload' });
@@ -58,16 +58,37 @@ describe('registerServiceWorker', () => {
         expect(reload).not.toHaveBeenCalled();
 
         fire('controlling');
-        expect(reload).toHaveBeenCalled();
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers one update and reloads once, however many versions came to wait', () => {
+        vi.stubGlobal('navigator', { serviceWorker: {} });
+        workbox.register.mockResolvedValue(undefined);
+        const reload = vi.fn();
+        vi.stubGlobal('location', { reload });
+
+        registerServiceWorker();
+        fire('waiting');
+        fire('waiting');
+
+        // The same toast id: the second offer takes the place of the first.
+        const ids = vi.mocked(toast).mock.calls.map(([, options]) => options?.id);
+        expect(ids).toEqual(['app-update', 'app-update']);
+
+        fire('controlling');
+        expect(reload).toHaveBeenCalledTimes(1);
     });
 
     it('does not reload when the first install takes control', () => {
         vi.stubGlobal('navigator', { serviceWorker: {} });
         workbox.register.mockResolvedValue(undefined);
+        const reload = vi.fn();
+        vi.stubGlobal('location', { reload });
 
         registerServiceWorker();
+        fire('controlling');
 
-        expect(workbox.listeners.has('controlling')).toBe(false);
+        expect(reload).not.toHaveBeenCalled();
     });
 
     it('asks the server for a new version on every interval', async () => {

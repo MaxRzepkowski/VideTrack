@@ -6,6 +6,7 @@ import MetaLine from '@/components/MetaLine.vue';
 import { useNow } from '@/composables/useNow';
 import { usePreferences } from '@/composables/usePreferences';
 import { cardBadge } from '@/lib/badges';
+import { startOfViewerDay } from '@/lib/dates';
 import { episodeCode, formatReleaseDate, formatTime } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { MEDIA_TYPE_META } from '@/lib/mediaTypes';
@@ -23,10 +24,8 @@ const props = defineProps<{ entry: CountdownEntry }>();
 const now = useNow();
 
 // The countdown target: the exact broadcast instant when TVmaze gave us one,
-// otherwise the release date at UTC midnight. Server dates are timezone-agnostic
-// calendar days — the rest of the app (relativeTime, the calendar day keys)
-// reads them in UTC, so the countdown must too, or a viewer ahead of UTC sees a
-// still-upcoming premiere as "Out now".
+// otherwise the start of the release day on the viewer's own clock — a day
+// with no hour comes when the viewer's calendar turns to it, not UTC's.
 const target = computed<number>(() => {
     const media = props.entry.media;
 
@@ -34,7 +33,7 @@ const target = computed<number>(() => {
         return new Date(media.releaseTime).getTime();
     }
 
-    return media.releaseDate ? new Date(`${media.releaseDate}T00:00:00Z`).getTime() : Number.POSITIVE_INFINITY;
+    return media.releaseDate === null ? Number.POSITIVE_INFINITY : startOfViewerDay(media.releaseDate).getTime();
 });
 
 // A release known only to its month, quarter or year ("2028") has no day to
