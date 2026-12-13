@@ -10,6 +10,7 @@ use App\Integrations\Connections\OwnServerNotFound;
 use App\Integrations\Connections\OwnServerRejected;
 use App\Integrations\Connections\OwnServerUnavailable;
 use App\Models\ServiceConnection;
+use App\Support\PageTrail;
 use App\Support\Payload;
 use App\Support\ServiceBusy;
 use Illuminate\Http\Client\PendingRequest;
@@ -56,6 +57,7 @@ class TracearrClient extends OwnServerApi
         }
 
         $users = [];
+        $trail = new PageTrail(self::NAME, ConnectionRejected::class);
         $cursor = null;
 
         do {
@@ -68,7 +70,9 @@ class TracearrClient extends OwnServerApi
                 throw new ConnectionRejected('import.service_could_not_be_read_at', ['service' => self::NAME]);
             }
 
-            foreach (Payload::list($body['data']) as $user) {
+            $page = Payload::list($body['data']);
+
+            foreach ($page as $user) {
                 $id = Payload::string($user, 'id');
 
                 if ($id !== null) {
@@ -77,7 +81,7 @@ class TracearrClient extends OwnServerApi
             }
 
             $cursor = Payload::string(Payload::map($body['meta'] ?? null), 'nextCursor');
-        } while ($cursor !== null);
+        } while ($trail->goesOn($cursor, count($page)));
 
         return $users;
     }

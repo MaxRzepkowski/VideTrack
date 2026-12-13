@@ -7,6 +7,7 @@ use App\Integrations\Connections\ConnectionRejected;
 use App\Integrations\ServiceHttpClient;
 use App\Models\ServiceConnection;
 use App\Support\HttpRetry;
+use App\Support\PageTrail;
 use App\Support\Payload;
 use App\Support\ServiceBusy;
 use Generator;
@@ -81,6 +82,7 @@ class MangaBakaClient
     public function libraryPages(ServiceConnection $connection): Generator
     {
         $token = $connection->credential('token') ?? throw new ConnectionExpired('import.mangabaka_stopped_accepting_this_connection');
+        $trail = new PageTrail(MangaBakaService::NAME, MangaBakaRejected::class);
         $page = 1;
 
         do {
@@ -103,9 +105,10 @@ class MangaBakaClient
             }
 
             $body = Payload::map($response->json());
+            $entries = Payload::list($body['data'] ?? null);
 
-            yield Payload::list($body['data'] ?? null);
-        } while (Payload::string(Payload::map($body['pagination'] ?? null), 'next') !== null);
+            yield $entries;
+        } while ($trail->goesOn(Payload::string(Payload::map($body['pagination'] ?? null), 'next'), count($entries)));
     }
 
     /**

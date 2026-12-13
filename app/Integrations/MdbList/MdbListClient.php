@@ -7,6 +7,7 @@ use App\Integrations\Connections\ConnectionRejected;
 use App\Integrations\ServiceHttpClient;
 use App\Models\ServiceConnection;
 use App\Support\HttpRetry;
+use App\Support\PageTrail;
 use App\Support\Payload;
 use App\Support\ServiceBusy;
 use Generator;
@@ -77,6 +78,7 @@ class MdbListClient
      */
     public function pages(ServiceConnection $connection, string $path, array $query = []): Generator
     {
+        $trail = new PageTrail(MdbListService::NAME, MdbListRejected::class);
         $cursor = null;
 
         do {
@@ -85,7 +87,19 @@ class MdbListClient
             yield $page;
 
             $cursor = Payload::string(Payload::map($page['pagination'] ?? null), 'next_cursor');
-        } while ($cursor !== null);
+        } while ($trail->goesOn($cursor, self::entriesOn($page)));
+    }
+
+    /**
+     * The entries a page holds, whichever lists it groups them in.
+     *
+     * @param  array<array-key, mixed>  $page
+     */
+    private static function entriesOn(array $page): int
+    {
+        unset($page['pagination']);
+
+        return array_sum(array_map(fn (mixed $group): int => count(Payload::list($group)), $page));
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Integrations\Anime;
 
 use App\Integrations\Export\ListStatus;
 use App\Integrations\Import\Data\SetupNote;
+use App\Support\PageTrail;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 
@@ -69,12 +70,14 @@ final class MalListSource extends AnimeProfileSource
     private function list(string $username, ListMedium $medium): array
     {
         $entries = [];
+        $trail = new PageTrail('MyAnimeList', AnimeListRefused::class);
         $offset = 0;
 
         do {
             $page = $this->page($username, $medium, $offset);
+            $items = Payload::list($page['data'] ?? null);
 
-            foreach (Payload::list($page['data'] ?? null) as $item) {
+            foreach ($items as $item) {
                 $entry = $this->entry($item, $medium);
 
                 if ($entry !== null) {
@@ -83,7 +86,7 @@ final class MalListSource extends AnimeProfileSource
             }
 
             $offset += self::PAGE;
-        } while (Payload::string(Payload::map($page['paging'] ?? null), 'next') !== null);
+        } while ($trail->goesOn(Payload::string(Payload::map($page['paging'] ?? null), 'next'), count($items)));
 
         return $entries;
     }

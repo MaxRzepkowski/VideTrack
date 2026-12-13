@@ -233,6 +233,33 @@ test('a revoked key expires the connection and is not retried', function () {
         ->and(requestsTo('/history'))->toBe(1);
 });
 
+test('a cursor Tracearr sends twice ends the run instead of reading the same page forever', function () {
+    Http::fake([
+        'tracearr.lan:3000/api/v2/public/history*' => Http::response(jsonFixture('transfer/tracearr/history-1')),
+        'tracearr.lan:3000/api/v2/public/media/*' => Http::response(jsonFixture('transfer/tracearr/media-show')),
+        ...providerDictionaryFakes(),
+    ]);
+    tracearrCatalog();
+
+    $taskRun = runConnectionImport(tracearrConnection(User::factory()->create()), TracearrSource::CODE);
+
+    expect($taskRun->status)->toBe(TaskRunStatus::Failure)
+        ->and($taskRun->summary)->toBe(__('import.service_sent_nothing_new', ['service' => app(TracearrSource::class)->label()]))
+        ->and(requestsTo('/history'))->toBe(2);
+});
+
+test('a list of people that keeps pointing to the same page is said under the form', function () {
+    $users = jsonFixture('transfer/tracearr/users');
+    Http::fake(['tracearr.lan:3000/api/v2/public/users*' => Http::response([...$users, 'meta' => ['nextCursor' => 'again', 'pageSize' => 100]])]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('settings.connections.verify', 'tracearr'), ['values' => ['url' => 'http://tracearr.lan:3000', 'key' => 'trr_pub_secret']])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['connection' => __('import.service_sent_nothing_new', ['service' => 'Tracearr'])]);
+
+    expect(requestsTo('/users'))->toBe(2);
+});
+
 test('a busy Tracearr is waited out', function () {
     $answers = [Http::response([], 429), Http::response(['data' => [], 'meta' => ['nextCursor' => null, 'pageSize' => 100]])];
     Http::fake(['tracearr.lan:3000/*' => function () use (&$answers) {
