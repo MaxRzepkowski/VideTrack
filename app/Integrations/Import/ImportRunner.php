@@ -347,7 +347,8 @@ final readonly class ImportRunner
 
     /**
      * The target for an imported list: the watchlist for its system key,
-     * otherwise the user's own list of the same title — made when missing,
+     * otherwise the user's own list of the same title (the n-th of that
+     * title for the source's n-th, in the user's order) — made when missing,
      * left as it is when present. Looked up once per run.
      */
     private function list(ImportRun $run, ImportListRef $ref): MediaList
@@ -360,7 +361,8 @@ final readonly class ImportRunner
             }
 
             /** @var MediaList|null $existing */
-            $existing = $user->lists()->where('title', $ref->title)->whereNull('system_key')->first();
+            $existing = $user->lists()->where('title', $ref->title)->whereNull('system_key')
+                ->orderBy('position')->orderBy('id')->skip($ref->occurrence - 1)->first();
 
             return $existing ?? $this->createList->execute($user, $ref->title, $ref->description, $ref->isPublic);
         });

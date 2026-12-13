@@ -125,11 +125,13 @@ final class VideTrackSource implements ReadsFile
     public function rows(ImportInput $input, ImportSelection $selection): Generator
     {
         $data = $this->data($input) ?? [];
+        // How many custom lists of each title the file has brought so far.
+        $listTitles = [];
 
         foreach (BackupSection::cases() as $section) {
             foreach ($this->entries($data, $section) as $index => $entry) {
                 try {
-                    foreach ($this->read($section, $entry) as $row) {
+                    foreach ($this->read($section, $entry, $listTitles) as $row) {
                         yield $row;
                     }
                 } catch (InvalidBackupEntry $e) {
@@ -143,9 +145,10 @@ final class VideTrackSource implements ReadsFile
      * The rows one entry of a section restores.
      *
      * @param  array<mixed>  $entry
+     * @param  array<string, int>  $listTitles  the custom lists of each title read so far
      * @return iterable<ImportRow>
      */
-    private function read(BackupSection $section, array $entry): iterable
+    private function read(BackupSection $section, array $entry, array &$listTitles): iterable
     {
         return match ($section) {
             BackupSection::Profile => [$this->profileField(BackupSetting::fromArray($entry))],
@@ -156,7 +159,7 @@ final class VideTrackSource implements ReadsFile
             BackupSection::Ratings => [$this->rating(BackupRating::fromArray($entry))],
             BackupSection::Favorites => [$this->favorite(BackupFavorite::fromArray($entry))],
             BackupSection::Statuses => $this->status(BackupStatus::fromArray($entry)),
-            BackupSection::Lists => $this->list(BackupList::fromArray($entry)),
+            BackupSection::Lists => $this->list(BackupList::fromArray($entry), $listTitles),
             BackupSection::HiddenEvents => [$this->hiddenEvent(BackupHiddenEvent::fromArray($entry))],
         };
     }
@@ -272,16 +275,33 @@ final class VideTrackSource implements ReadsFile
     }
 
     /**
-     * @return Generator<int, ImportRow>
+     * The list's rows, as the next list of its title in the file: counted
+     * here, when it is read, and only among custom lists, which are what
+     * the restore matches by title.
+     *
+     * @param  array<string, int>  $listTitles  the custom lists of each title read so far
+     * @return iterable<ImportRow>
      */
-    private function list(?BackupList $list): Generator
+    private function list(?BackupList $list, array &$listTitles): iterable
     {
         if ($list === null) {
-            return;
+            return [];
         }
 
-        $ref = $list->ref();
+        $occurrence = 1;
 
+        if ($list->systemKey === null) {
+            $occurrence = $listTitles[$list->title] = ($listTitles[$list->title] ?? 0) + 1;
+        }
+
+        return $this->listRows($list, $list->ref($occurrence));
+    }
+
+    /**
+     * @return Generator<int, ImportRow>
+     */
+    private function listRows(BackupList $list, ImportListRef $ref): Generator
+    {
         yield new ListRow($ref);
 
         foreach ($list->items as $item) {
