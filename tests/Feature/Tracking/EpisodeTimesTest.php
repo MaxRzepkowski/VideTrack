@@ -226,6 +226,16 @@ test('an episode near ahead still without a time is asked about, while the show 
     Bus::assertDispatchedTimes(EnrichShowSchedule::class, 1);
 });
 
+test('an episode without a time on the last day of the window is asked about', function () {
+    $this->travelTo(CarbonImmutable::parse('2011-04-24 12:00')->subDays(EpisodeTimes::AWAITED_DAYS));
+    $show = refreshableShow();
+    episodeOf($show, 1, 1)->update(['release_time' => '2011-04-18 01:00:00']);
+
+    app(RefreshTitle::class)->execute($show, 'en');
+
+    Bus::assertDispatchedTimes(EnrichShowSchedule::class, 1);
+});
+
 test('a show the schedule gives no slots is not asked about every day', function () {
     $this->travelTo(CarbonImmutable::parse('2011-04-22 12:00'));
     $show = refreshableShow();
