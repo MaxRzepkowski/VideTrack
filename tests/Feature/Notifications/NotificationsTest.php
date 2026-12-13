@@ -8,6 +8,7 @@ use App\Catalog\EpisodeBadge;
 use App\Catalog\ItemMetadata;
 use App\Catalog\TitleStatus;
 use App\Enums\FollowMode;
+use App\Enums\TaskRunStatus;
 use App\Jobs\NotifyTodaysReleases;
 use App\Library\WatchedAt;
 use App\Models\Follow;
@@ -28,8 +29,10 @@ use App\Tracking\Surface;
 use App\Tracking\Surfaces\TodaysReleases;
 use App\Tracking\TrackedAudience;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
 function runNotifyReleases(): void
@@ -232,6 +235,34 @@ test('the daily task notifies about a backlog premiere and an aired episode', fu
     runNotifyReleases();
 
     expect($user->notifications()->count())->toBe(2);
+});
+
+test('a user whose release pings break does not cut off the next ones, and the run is tried again', function () {
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+    $movie = MediaItem::factory()->movie()->create(['release_date' => today()->toDateString()]);
+
+    foreach ([$first, $second] as $user) {
+        app(SyncListMembership::class)->execute($user, $movie, [$user->watchlist()->id]);
+    }
+
+    $broken = true;
+    DB::listen(function (QueryExecuted $query) use (&$broken, $first): void {
+        if ($broken && str_contains($query->sql, '"dedup_key"') && in_array($first->id, $query->bindings, true)) {
+            throw new RuntimeException('Telling this user broke.');
+        }
+    });
+
+    expect(fn () => runNotifyReleases())->toThrow(RuntimeException::class);
+    expect($first->notifications()->count())->toBe(0)
+        ->and($second->notifications()->count())->toBe(1);
+
+    $broken = false;
+    runNotifyReleases();
+
+    expect(TaskRun::query()->latest('id')->firstOrFail()->status)->toBe(TaskRunStatus::Success)
+        ->and($first->notifications()->count())->toBe(1)
+        ->and($second->notifications()->count())->toBe(1);
 });
 
 test('the episode its provider marks as opening a season arrives as a season premiere, whatever its number', function () {

@@ -13,6 +13,7 @@ use App\Tracking\EpisodeTimes;
 use App\Tracking\MetadataChanges;
 use App\Tracking\Releases\OwnStances;
 use App\Tracking\TrackedAudience;
+use Throwable;
 
 /**
  * Brings a stored title up to what its provider says now — the parts it no
@@ -76,14 +77,21 @@ final readonly class RefreshTitle
         $own = $this->stances->ofEveryone($root->provider, $root->type, array_values(array_unique($related)));
 
         foreach ($this->audience->usersFor($root) as $user) {
-            foreach ($events as $index => $event) {
-                if (isset($related[$index], $own[$user->id][$related[$index]])) {
-                    continue;
-                }
+            // The change is stored before anyone is told, and the next refresh
+            // finds nothing new: one user's message breaking must not cost
+            // everyone after them theirs.
+            try {
+                foreach ($events as $index => $event) {
+                    if (isset($related[$index], $own[$user->id][$related[$index]])) {
+                        continue;
+                    }
 
-                if ($event->wantedBy($user) && $this->send->execute($user, $event)) {
-                    $sent++;
+                    if ($event->wantedBy($user) && $this->send->execute($user, $event)) {
+                        $sent++;
+                    }
                 }
+            } catch (Throwable $e) {
+                report($e);
             }
         }
 

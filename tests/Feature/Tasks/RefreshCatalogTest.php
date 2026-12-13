@@ -18,11 +18,13 @@ use App\Models\TitleRefresh;
 use App\Models\User;
 use App\Tasks\TaskName;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Request;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 /** @param  array<string, mixed>|null  $show  TMDB's answer for the show, the fixture by default */
@@ -321,16 +323,45 @@ test('a provider asking to be waited out is left alone until then, and the next 
         ->and($run->fresh()?->summary)->toContain('Refreshed 2 of 2');
 });
 
-test('a run broken midway loses nothing: the next run asks about what is left', function () {
-    [$first, $second, $third] = watchlistedFilms(3);
+test('titles that break their refresh wait a day, and the rest of the queue goes on', function () {
+    Exceptions::fake();
+    [$first, $second, $third, $fine] = watchlistedFilms(4);
+    $broken = [$first->provider_ref, $second->provider_ref, $third->provider_ref];
 
-    $broken = true;
-    fakeFilmDetails(function (string $ref) use (&$broken, $second) {
-        if ($broken && $ref === $second->provider_ref) {
-            throw new RuntimeException('The worker went down.');
+    fakeFilmDetails(function (string $ref) use ($broken) {
+        if (in_array($ref, $broken, true)) {
+            throw new LogicException('A shape the refresh cannot read.');
         }
 
         return null;
+    });
+
+    RefreshCatalog::queueTask();
+
+    $run = TaskRun::query()->sole();
+
+    // Our own code breaking is not the provider failing: it is still asked about the rest.
+    expect($run->status)->toBe(TaskRunStatus::Success)
+        ->and($run->summary)->toContain('Refreshed 1 of 4')
+        ->and($run->errors)->toHaveCount(3)
+        ->and($run->errors[0])->toContain('movie:')
+        ->and(waitsNow($fine))->toBeFalse()
+        ->and(TitleRefresh::query()->findOrFail($first->id)->due_at?->equalTo(now()->addHours(RefreshDueTitles::HOURS_AFTER_FAILURE)))->toBeTrue();
+
+    Exceptions::assertReported(LogicException::class);
+});
+
+test('a run broken midway loses nothing: the next run asks about what is left', function () {
+    [$first, $second, $third] = watchlistedFilms(3);
+
+    fakeFilmDetails();
+
+    // The worker goes down between two titles, as it names the second one.
+    $broken = true;
+    DB::listen(function (QueryExecuted $query) use (&$broken, $second): void {
+        if ($broken && str_starts_with($query->sql, 'update "task_runs"') && in_array(true, array_map(fn (mixed $binding): bool => is_string($binding) && str_contains($binding, $second->title), $query->bindings), true)) {
+            throw new RuntimeException('The worker went down.');
+        }
     });
 
     expect(fn () => RefreshCatalog::queueTask())->toThrow(RuntimeException::class);
