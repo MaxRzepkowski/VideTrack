@@ -1,6 +1,8 @@
 import { jsonFetch, type JsonFetchOptions } from '@/lib/http';
 import { backlogOf } from '@/lib/lists';
-import { isPlayable } from '@/lib/mediaTypes';
+import { isPlayable, mediaTypeDefinition } from '@/lib/mediaTypes';
+import { shownStatus } from '@/lib/status';
+import { episodeLeft } from '@/lib/statusWindow';
 import { nextFollowMode } from '@/lib/tracking';
 import { absorbUserStates, displayedState, isBusyKey, settledState, stateKey, writeState } from '@/stores/library';
 import type { SharedData } from '@/types';
@@ -39,33 +41,43 @@ export function useMediaActions() {
         void send(media, 'ui.media.plays.store', { method: 'POST', body: { watched_at: watchedAt, amount } });
     };
 
-    const watchedOrGivenStatus = (media: MediaPosition): boolean => {
+    /**
+     * What the right-click shortcut writes for the title as the server last
+     * saw it: nothing once it is watched or carries a status; the next
+     * episode of a show or a season under way, since marking the whole of it
+     * would also settle every episode the user skipped; the whole title
+     * otherwise.
+     */
+    const shortcutMark = (media: MediaPosition): { watched_at: 'now'; amount: null } | { watched_at: 'now'; next_episode: true } | null => {
         const state = settledState(stateKey(media));
 
-        return state.status !== null || state.watched;
+        if (state.status !== null || state.watched) {
+            return null;
+        }
+
+        if (!mediaTypeDefinition(media.type).playable && shownStatus(state, true) === 'underWay') {
+            return episodeLeft(state) ? { watched_at: 'now', next_episode: true } : null;
+        }
+
+        return { watched_at: 'now', amount: null };
     };
 
     /**
-     * The right-click shortcut: a title with no status that is not watched yet
-     * is marked watched now. Read when the request would go out, so a second
-     * quick click finds the first one landed and adds no extra viewing. With
+     * The right-click shortcut ({@see shortcutMark}). Read when the request
+     * would go out, so a second quick click finds the first one landed: no
+     * extra viewing of a title, the episode after the one just logged. With
      * nothing to send and no write under way, the click puts up no loader:
      * a card that spins and comes back unchanged reads as a failed save.
      */
-    const markWatchedIfUntouched = (media: MediaPosition): void => {
-        if (!isBusyKey(stateKey(media)) && watchedOrGivenStatus(media)) {
+    const markWatchedShortcut = (media: MediaPosition): void => {
+        if (!isBusyKey(stateKey(media)) && shortcutMark(media) === null) {
             return;
         }
 
         void writeState(media, async () => {
-            if (watchedOrGivenStatus(media)) {
-                return null;
-            }
+            const body = shortcutMark(media);
 
-            return jsonFetch(route('ui.media.plays.store', target(media)), {
-                method: 'POST',
-                body: { watched_at: 'now', amount: null },
-            });
+            return body === null ? null : jsonFetch(route('ui.media.plays.store', target(media)), { method: 'POST', body });
         });
     };
 
@@ -253,7 +265,7 @@ export function useMediaActions() {
         stateOf,
         isPlayable,
         markWatched,
-        markWatchedIfUntouched,
+        markWatchedShortcut,
         markNextEpisodeWatched,
         unmarkWatched,
         startRewatch,
