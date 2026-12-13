@@ -68,7 +68,9 @@ final readonly class DailyDigests
             return;
         }
 
-        $slot = $local->copy()->startOfDay()->addHours(self::HOUR);
+        // The hour on the clock, not hours since midnight: on the day the
+        // clocks move those are not the same hour.
+        $slot = $local->copy()->setTime(self::HOUR, 0);
         $due = $channels->filter(fn (NotificationChannel $channel): bool => $channel->digest_sent_at === null || $channel->digest_sent_at->lessThan($slot));
         $run->done += $channels->count() - $due->count();
 
@@ -77,10 +79,15 @@ final readonly class DailyDigests
         }
 
         // One read for every due channel of the user: from the earliest
-        // window, each channel then takes what falls in its own.
+        // window, each channel then takes what falls in its own. It reads up
+        // to the start of this second and claims that moment, so whatever is
+        // written while the digests go out opens the next window instead of
+        // falling between two.
+        $readAt = now()->startOfSecond();
         $notifications = $user->notifications()
             ->where('type', MediaEvent::class)
-            ->where('created_at', '>', $due->map($this->windowStart(...))->min())
+            ->where('created_at', '>=', $due->map($this->windowStart(...))->min())
+            ->where('created_at', '<', $readAt)
             // The relation reads newest first; a digest tells the day in order.
             ->reorder()
             ->oldest()
@@ -99,11 +106,10 @@ final readonly class DailyDigests
             }
 
             $window = $this->windowStart($channel);
-            $claimedAt = now();
 
             if (! array_key_exists($window->toIso8601String(), $digests)) {
                 $digests[$window->toIso8601String()] = $this->messages->digest(
-                    $notifications->filter(fn (DatabaseNotification $notification): bool => $notification->created_at?->greaterThan($window) === true)->values(),
+                    $notifications->filter(fn (DatabaseNotification $notification): bool => $notification->created_at?->greaterThanOrEqualTo($window) === true)->values(),
                     $user,
                 );
             }
@@ -113,7 +119,7 @@ final readonly class DailyDigests
             if ($digest === null) {
                 // Today's slot is claimed even with nothing to send, so the
                 // next window starts from today's digest.
-                $channel->update(['digest_sent_at' => $claimedAt]);
+                $channel->update(['digest_sent_at' => $readAt]);
                 $run->empty++;
 
                 continue;
@@ -130,7 +136,7 @@ final readonly class DailyDigests
 
             $channel->update([
                 'last_failure' => $last->failure(),
-                ...($retryable ? [] : ['digest_sent_at' => $claimedAt]),
+                ...($retryable ? [] : ['digest_sent_at' => $readAt]),
             ]);
 
             $last === DeliveryAnswer::Delivered ? $run->sent++ : $run->failed++;

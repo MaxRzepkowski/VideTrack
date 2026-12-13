@@ -13,6 +13,7 @@ use App\Support\Delivery\DeliveryAnswer;
 use App\Support\Delivery\DeliveryRetry;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
@@ -246,16 +247,60 @@ test('a digest the service refused is not sent again the same day', function () 
     expect($channel->refresh()->last_failure)->toBe(DeliveryAnswer::Gone);
 });
 
+test('a notification written while the digest goes out opens the next digest', function () {
+    $this->travelTo('2026-07-23 07:00:00');
+    $user = User::factory()->create(['preferences' => ['timezone' => 'UTC']]);
+    discordChannel($user);
+    app(SendMediaNotification::class)->execute($user, premiereEvent());
+
+    $written = false;
+    Http::fake(['discord.com/*' => function () use (&$written, $user) {
+        if (! $written) {
+            $written = true;
+            app(SendMediaNotification::class)->execute($user, premiereEvent('Arrival', 'tmdb:2'));
+        }
+
+        return Http::response(null, 204);
+    }]);
+
+    $this->travelTo('2026-07-23 09:00:00');
+    runChannelDigests();
+    $this->travelTo('2026-07-24 09:00:00');
+    runChannelDigests();
+
+    Http::assertSentCount(2);
+    Http::assertSent(fn (Request $request): bool => str_contains($request['content'], '[Dune]') && ! str_contains($request['content'], '[Arrival]'));
+    Http::assertSent(fn (Request $request): bool => str_contains($request['content'], '[Arrival]') && ! str_contains($request['content'], '[Dune]'));
+});
+
+test('the digest goes out once on the day the clocks move forward', function () {
+    Http::fake(['discord.com/*' => Http::response(null, 204)]);
+    $this->travelTo(Carbon::parse('2027-03-28 07:00', 'Europe/Warsaw'));
+    $user = User::factory()->create(['preferences' => ['timezone' => 'Europe/Warsaw']]);
+    discordChannel($user);
+    app(SendMediaNotification::class)->execute($user, premiereEvent());
+
+    $this->travelTo(Carbon::parse('2027-03-28 08:30', 'Europe/Warsaw'));
+    runChannelDigests();
+    $this->travelTo(Carbon::parse('2027-03-28 08:45', 'Europe/Warsaw'));
+    app(SendMediaNotification::class)->execute($user, premiereEvent('Arrival', 'tmdb:2'));
+    $this->travelTo(Carbon::parse('2027-03-28 09:00', 'Europe/Warsaw'));
+    runChannelDigests();
+
+    Http::assertSentCount(1);
+});
+
 test('the timezone the browser reported stands in for an unset preference', function () {
     Http::fake(['discord.com/*' => Http::response(null, 204)]);
 
     // 00:00 UTC = 09:00 in Tokyo. Only the reported zone puts the clock past
     // the digest slot; the instance timezone (UTC) would still read 00:00.
-    $this->travelTo('2026-07-23 00:00:00');
+    $this->travelTo('2026-07-22 23:59:00');
     $user = User::factory()->create(['preferences' => ['detected_timezone' => 'Asia/Tokyo']]);
     discordChannel($user);
     app(SendMediaNotification::class)->execute($user, premiereEvent());
 
+    $this->travelTo('2026-07-23 00:00:00');
     runChannelDigests();
 
     Http::assertSentCount(1);
