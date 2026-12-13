@@ -86,3 +86,19 @@ test('a score out of 100 a service sends as a number lands on the nearest point,
     'zero' => [0.0, null],
     'past a hundred' => [101.0, null],
 ]);
+
+test('a decimal comma reads as a point, a comma grouping thousands does not', function (string $value, string $scale, ?int $rating) {
+    $read = match ($scale) {
+        'stars' => RatingScale::readStars($value),
+        'points' => RatingScale::readPoints($value),
+        'percent' => RatingScale::readPercent($value),
+    };
+
+    expect($read)->toBe($rating);
+})->with([
+    'quarter stars' => ['4,25', 'stars', 9],
+    'half a point' => ['8,5', 'points', 9],
+    'percent with a decimal' => ['85,0', 'percent', 9],
+    'thousands' => ['1,000', 'points', null],
+    'a decimal point still' => ['4.25', 'stars', 9],
+]);
