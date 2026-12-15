@@ -62,10 +62,10 @@ final readonly class BuildStatisticsActivity
 
         foreach ($scope->completions as $entry) {
             $bucket = $this->bucketOf($size, $entry->day, $firstWeekday);
-            $series[$entry->rootType] ??= array_fill(0, count($buckets), 0);
 
             if (isset($index[$bucket])) {
-                $series[$entry->rootType][$index[$bucket]]++;
+                $column = $index[$bucket];
+                $series[$entry->rootType][$column] = ($series[$entry->rootType][$column] ?? 0) + 1;
             }
 
             $month = substr($entry->day, 0, 7);
@@ -78,7 +78,7 @@ final readonly class BuildStatisticsActivity
             bucket: $size,
             buckets: $buckets,
             series: array_map(
-                fn (string $code): TypeSeries => new TypeSeries($code, $series[$code] ?? array_fill(0, count($buckets), 0)),
+                fn (string $code): TypeSeries => new TypeSeries($code, array_map(fn (int $column): int => $series[$code][$column] ?? 0, array_keys($buckets))),
                 $this->seriesTypes($scope),
             ),
             completions: count($scope->completions),
