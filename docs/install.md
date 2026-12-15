@@ -79,7 +79,19 @@ location / {
 
 ### A home network without a proxy
 
-Change the port mapping to `"8080:80"` and open `http://<server-address>:8080`. Keep `APP_URL` on
+Change the port mapping to `"0.0.0.0:8080:80"` and open `http://<server-address>:8080`. A bare
+`"8080:80"` listens on IPv6 too, where Docker hands each connection on from its own private address:
+the app would take every IPv6 visitor for a proxy and believe the address it claims in
+`X-Forwarded-For`, so the login throttle could be dodged. To serve IPv6 as well, give the network IPv6
+instead (Docker 27 or newer), which keeps each visitor's own address:
+
+```yaml
+networks:
+  default:
+    enable_ipv6: true
+```
+
+Keep `APP_URL` on
 `http://`: with `https://` the session cookie would only travel over HTTPS and signing in over
 plain HTTP would not work.
 

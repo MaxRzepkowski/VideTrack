@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Catalog\ProviderCacheContext;
 use App\Catalog\ProviderHealth;
+use App\Http\ClientAddress;
 use App\Library\LibraryProjector;
 use App\Library\MutationContext;
 use App\Policies\PersonalAccessTokenPolicy;
@@ -103,22 +104,22 @@ class AppServiceProvider extends ServiceProvider
 
         // Everything a signed-in person clicks: pages, and the writes the
         // pages send through ui/v1. A ceiling for a runaway tab, not a pace
-        // a person reaches. 'auth' runs before this limiter; the IP only
+        // a person reaches. 'auth' runs before this limiter; the address only
         // stands in for the type.
         RateLimiter::for('web', fn (Request $request): Limit => Limit::perMinute(self::limit('web'))
-            ->by((string) ($request->user()->id ?? $request->ip())));
+            ->by((string) ($request->user()->id ?? ClientAddress::bucket($request))));
 
         // Search / discover / detail pages fan out to the upstream provider;
         // without a ceiling of their own a session could burn the provider's
         // rate limit and cost.
         RateLimiter::for('providers', fn (Request $request): Limit => Limit::perMinute(self::limit('provider_pages'))
-            ->by((string) ($request->user()->id ?? $request->ip())));
+            ->by((string) ($request->user()->id ?? ClientAddress::bucket($request))));
 
-        // The public iCal feed: per subscription, and per IP so that guessing
+        // The public iCal feed: per subscription, and per address so that guessing
         // tokens does not get a fresh budget with every guess.
         RateLimiter::for('ical', fn (Request $request): array => [
             Limit::perMinute(self::limit('ical_per_feed'))->by('t:'.(string) $request->route('token')),
-            Limit::perMinute(self::limit('ical_per_ip'))->by('ip:'.(string) $request->ip()),
+            Limit::perMinute(self::limit('ical_per_ip'))->by('ip:'.ClientAddress::bucket($request)),
         ]);
 
         // Ids in paths are numbers; anything else is a 404 at the router
@@ -134,27 +135,27 @@ class AppServiceProvider extends ServiceProvider
         // Scripts are allowed to be busier than a person clicking, but a
         // runaway loop still must not hammer the instance (or, through it,
         // the upstream providers). 'auth:sanctum' runs before this limiter,
-        // so the token's user is normally present; the IP is the fallback.
+        // so the token's user is normally present; the address is the fallback.
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(self::limit('api'))
-            ->by((string) (Auth::id() ?? $request->ip())));
+            ->by((string) (Auth::id() ?? ClientAddress::bucket($request))));
 
         // The MCP server's own calls (the handshake, the list of tools), on a
         // count apart: what its tools ask of API v1 counts under 'api'.
         RateLimiter::for('mcp', fn (Request $request): Limit => Limit::perMinute(self::limit('api'))
-            ->by((string) (Auth::id() ?? $request->ip())));
+            ->by((string) (Auth::id() ?? ClientAddress::bucket($request))));
 
         // Two ceilings, because the two abuses differ: one endpoint's token
-        // leaking (per token) and somebody spraying the instance (per IP).
+        // leaking (per token) and somebody spraying the instance (per address).
         RateLimiter::for('webhooks', fn (Request $request): array => [
             Limit::perMinute(self::limit('webhooks_per_endpoint'))->by('t:'.(string) $request->route('token')),
-            Limit::perMinute(self::limit('webhooks_per_ip'))->by('ip:'.(string) $request->ip()),
+            Limit::perMinute(self::limit('webhooks_per_ip'))->by('ip:'.ClientAddress::bucket($request)),
         ]);
 
         // Forms an anonymous visitor can submit in a loop: each attempt creates
-        // an account or sends an e-mail. Per IP; the login form has a limiter
+        // an account or sends an e-mail. Per address; the login form has a limiter
         // of its own below.
         RateLimiter::for('account-forms', fn (Request $request): Limit => Limit::perMinute(self::limit('account_forms'))
-            ->by((string) $request->ip()));
+            ->by(ClientAddress::bucket($request)));
 
         // Settings actions that read or write a whole library (import upload,
         // export, running a task). Generous for a person, a wall for a loop.
@@ -170,10 +171,10 @@ class AppServiceProvider extends ServiceProvider
         // The login form counts wrong passwords from an address; this caps
         // every attempt from it, a right password too.
         RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(self::limit('login_per_ip'))
-            ->by((string) $request->ip()));
+            ->by(ClientAddress::bucket($request)));
 
         RateLimiter::for('identity-sign-in', fn (Request $request): Limit => Limit::perMinute(self::limit('identity_sign_in'))
-            ->by((string) $request->ip()));
+            ->by(ClientAddress::bucket($request)));
 
         // The reset link goes into someone's mailbox, so it carries the
         // instance's address; the request's host is the sender's to choose.

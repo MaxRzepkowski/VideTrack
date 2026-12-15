@@ -64,6 +64,24 @@ test("guesses from other addresses never lock an account's owner out", function 
     $this->assertAuthenticatedAs($user);
 });
 
+test('wrong passwords from many addresses of one IPv6 network count together', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, LoginRequest::ATTEMPTS_PER_ADDRESS) as $attempt) {
+        $this->withServerVariables(['REMOTE_ADDR' => "2001:db8:1:2::{$attempt}"])
+            ->post(route('login'), ['login' => $user->email, 'password' => "wrong-{$attempt}"]);
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1:2:ffff::99'])
+        ->post(route('login'), ['login' => $user->email, 'password' => 'password'])
+        ->assertSessionHasErrors('login');
+    $this->assertGuest();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1:3::1'])
+        ->post(route('login'), ['login' => $user->email, 'password' => 'password']);
+    $this->assertAuthenticatedAs($user);
+});
+
 test('a wrong password signs nobody in', function () {
     $user = User::factory()->create();
 
@@ -106,6 +124,18 @@ test('one address trying every e-mail in turn is stopped', function () {
     }
 
     $this->post(route('login'), ['login' => 'one-more@example.com', 'password' => 'wrong'])->assertTooManyRequests();
+});
+
+test('one IPv6 network trying every e-mail in turn from a new address each time is stopped', function () {
+    $limit = config()->integer('tracker.rate_limits.login_per_ip');
+
+    foreach (range(1, $limit) as $attempt) {
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1:2::'.dechex($attempt)])
+            ->post(route('login'), ['login' => "guess{$attempt}@example.com", 'password' => 'wrong'])->assertSessionHasErrors('login');
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1:2::ffff'])
+        ->post(route('login'), ['login' => 'one-more@example.com', 'password' => 'wrong'])->assertTooManyRequests();
 });
 
 test('a visitor from the internet cannot pick a new address for each guess with X-Forwarded-For', function () {

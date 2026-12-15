@@ -17,7 +17,9 @@ services:
       APPRISE_API_URL: http://apprise:8000
     ports:
       # Loopback only: a reverse proxy on this machine serves it with TLS.
-      # Without a proxy (a home network), use "8080:80" instead.
+      # Without a proxy (a home network), use "0.0.0.0:8080:80" instead: a
+      # bare "8080:80" also takes IPv6, which Docker passes on from a private
+      # address the app trusts as a proxy.
       - "127.0.0.1:8080:80"
     volumes:
       # The database, its backups and the generated app key.
