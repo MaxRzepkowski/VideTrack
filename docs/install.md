@@ -85,9 +85,9 @@ plain HTTP would not work.
 
 Installing VideTrack as an app on a phone or computer also needs HTTPS: browsers offer it only over
 HTTPS or on `localhost`, and the same goes for [notifications in the browser](#notifications-in-the-browser).
-Over plain HTTP the site works as usual in the browser, except that a new API token or webhook secret
-stays readable in the browser's history after signing out: browsers encrypt it there only over HTTPS
-or on `localhost`.
+Over plain HTTP the site works as usual in the browser, except that a page with a secret (a new API
+token, a webhook secret, a calendar or integration address) stays readable in the browser's history
+after signing out: browsers encrypt it there only over HTTPS or on `localhost`.
 
 ## Accounts
 

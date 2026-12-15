@@ -46,7 +46,7 @@ test('an instant message is one embed with the headline, the facts, the air time
         'timestamp' => now()->toIso8601String(),
         'description' => 'S02E03 – Woe’s Hollow (09:00)',
         'thumbnail' => ['url' => 'https://image.tmdb.org/t/p/w500/poster.jpg'],
-    ]]]);
+    ]], 'allowed_mentions' => ['parse' => []]]);
 });
 
 test('a digest is plain text: a header, a section per kind of title, a closing line', function () {
@@ -71,5 +71,5 @@ test('a digest is plain text: a header, a section per kind of title, a closing l
         '• **[Dune \\[Part \\*Two\\*\\]](<'.route('movie.details', ['ref' => 'tmdb:1']).'>)**: Out today',
         '',
         'Enjoy your media!',
-    ])]);
+    ]), 'allowed_mentions' => ['parse' => []]]);
 });

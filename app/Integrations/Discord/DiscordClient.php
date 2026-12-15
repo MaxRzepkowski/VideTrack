@@ -23,10 +23,15 @@ final readonly class DiscordClient
     public function __construct(private DeliveryHttpClient $http) {}
 
     /**
+     * Titles and names come from the catalog, so a message never pings: an
+     * "@everyone" in a title stays text.
+     *
      * @param  array<string, mixed>  $message  a Discord webhook payload (content, embeds)
      */
     public function send(string $url, array $message): DeliveryAnswer
     {
+        $message['allowed_mentions'] = ['parse' => []];
+
         return $this->http->deliver(self::TIMEOUT_SECONDS, self::GONE, fn (PendingRequest $request): Response => $request->asJson()->post($url, $message));
     }
 }

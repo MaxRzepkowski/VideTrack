@@ -9,7 +9,8 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A page that carries a secret (a new token, a signing secret) keeps its
+ * A page that carries a secret (a new token, a signing secret, an address
+ * with a token in it) keeps its
  * props encrypted in the browser's history, unreadable once its owner signs
  * out. A browser encrypts only in a secure context: over HTTPS or on the
  * computer itself. Elsewhere Inertia's attempt fails inside its history queue
