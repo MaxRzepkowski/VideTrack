@@ -19,7 +19,7 @@ final class LoopbackAddress
      * context over plain HTTP too. Narrower than is(): `app` and `0.0.0.0`
      * lead to this computer from the server, never from a browser.
      */
-    public static function isBrowserOwn(string $url): bool
+    public static function isBrowserLoopback(string $url): bool
     {
         $host = self::host($url);
 

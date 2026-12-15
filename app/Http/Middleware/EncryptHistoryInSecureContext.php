@@ -21,7 +21,7 @@ final class EncryptHistoryInSecureContext
     /** @param  Closure(Request): Response  $next */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isSecure() || LoopbackAddress::isBrowserOwn($request->url())) {
+        if ($request->isSecure() || LoopbackAddress::isBrowserLoopback($request->url())) {
             Inertia::encryptHistory();
         }
 

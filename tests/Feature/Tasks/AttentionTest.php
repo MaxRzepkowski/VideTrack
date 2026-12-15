@@ -173,10 +173,10 @@ test('an APP_URL naming this computer warns only when the page is open from else
 
     expect(in_array(__('tasks.app_url_names_this_computer'), attentionTitles($visited), true))->toBe($warns);
 })->with([
-    'localhost, opened from the network' => ['http://localhost:8080', 'http://192.168.1.50:8080', true],
+    'localhost, opened from the network' => ['http://localhost:8080', 'http://192.168.1.20:8080', true],
     'the loopback address, opened by a name' => ['http://127.0.0.1', 'https://tracker.example.com', true],
     'localhost, opened here' => ['http://localhost:8080', 'http://localhost:8080', false],
-    'the network address, opened here through localhost' => ['http://192.168.1.50:8080', 'http://localhost:8080', false],
+    'the network address, opened here through localhost' => ['http://192.168.1.20:8080', 'http://localhost:8080', false],
     'a name, opened by another' => ['https://tracker.example.com', 'https://other.example.com', false],
 ]);
 
@@ -184,7 +184,7 @@ test('the overview tells the APP_URL against the address the page was opened at'
     config(['app.url' => 'http://localhost']);
 
     $this->actingAs(User::factory()->admin()->create())
-        ->get(str_replace('http://localhost', 'http://192.168.1.50', route('settings.instance.index')))
+        ->get(str_replace('http://localhost', 'http://192.168.1.20', route('settings.instance.index')))
         ->assertInertia(fn (Assert $page) => $page
             ->where('attention.0.level', CheckLevel::Warning->value)
             ->where('attention.0.title', __('tasks.app_url_names_this_computer')));
