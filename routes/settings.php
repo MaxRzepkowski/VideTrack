@@ -21,6 +21,7 @@ use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\PushDeviceController;
 use App\Http\Controllers\Settings\TasksController;
 use App\Http\Controllers\Settings\TrackingController;
+use App\Http\Middleware\EncryptHistoryInSecureContext;
 use App\Http\Middleware\EnsurePasswordLoginIsEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
@@ -111,11 +112,11 @@ Route::middleware(['auth', 'throttle:web'])->name('settings.')->group(function (
     Route::get('settings/export/nightly-backup', [ExportController::class, 'nightlyBackup'])->middleware('throttle:library-heavy')->name('export.nightly-backup');
     Route::get('settings/export/{format}', [ExportController::class, 'download'])->middleware('throttle:library-heavy')->name('export.download');
 
-    Route::get('settings/api', [ApiTokenController::class, 'index'])->name('api-tokens.index');
+    Route::get('settings/api', [ApiTokenController::class, 'index'])->middleware(EncryptHistoryInSecureContext::class)->name('api-tokens.index');
     Route::post('settings/api/tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
     Route::delete('settings/api/tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('api-tokens.destroy');
 
-    Route::get('settings/webhooks', [OutgoingWebhooksController::class, 'index'])->name('webhooks.index');
+    Route::get('settings/webhooks', [OutgoingWebhooksController::class, 'index'])->middleware(EncryptHistoryInSecureContext::class)->name('webhooks.index');
     Route::post('settings/webhooks', [OutgoingWebhooksController::class, 'store'])->name('webhooks.store');
     Route::patch('settings/webhooks/{webhook}', [OutgoingWebhooksController::class, 'update'])->name('webhooks.update');
     Route::delete('settings/webhooks/{webhook}', [OutgoingWebhooksController::class, 'destroy'])->name('webhooks.destroy');
