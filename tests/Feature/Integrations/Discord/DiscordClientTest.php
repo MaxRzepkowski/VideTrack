@@ -36,3 +36,12 @@ test('an answered refusal is asked once, an outage a few times', function () {
     app(DiscordClient::class)->send('https://discord.com/api/webhooks/2/b', ['content' => 'Hi']);
     expect(Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/2/')))->toHaveCount(DeliveryHttpClient::TRIES);
 });
+
+test('a message pings nobody, whatever a title from the catalog says', function () {
+    Http::fake(['discord.com/*' => Http::response(null, 204)]);
+
+    app(DiscordClient::class)->send(DISCORD_WEBHOOK, ['content' => 'Out today: @everyone <@&123> <@456>']);
+
+    Http::assertSent(fn (Request $request): bool => $request['allowed_mentions'] === ['parse' => []]
+        && $request['content'] === 'Out today: @everyone <@&123> <@456>');
+});

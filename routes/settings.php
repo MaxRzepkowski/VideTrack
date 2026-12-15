@@ -67,10 +67,10 @@ Route::middleware(['auth', 'throttle:web'])->name('settings.')->group(function (
         ->middleware('throttle:channel-test')
         ->name('channels.test');
 
-    Route::get('settings/calendar', [CalendarSubscriptionController::class, 'edit'])->name('calendar-subscription.edit');
+    Route::get('settings/calendar', [CalendarSubscriptionController::class, 'edit'])->middleware(EncryptHistoryInSecureContext::class)->name('calendar-subscription.edit');
     Route::post('settings/calendar-token', CalendarTokenController::class)->name('calendar-token.update');
 
-    Route::get('settings/integrations', [IntegrationsController::class, 'index'])->name('integrations.index');
+    Route::get('settings/integrations', [IntegrationsController::class, 'index'])->middleware(EncryptHistoryInSecureContext::class)->name('integrations.index');
     Route::post('settings/integrations/{source}', [IntegrationsController::class, 'store'])->name('integrations.store');
     Route::patch('settings/integrations/endpoints/{endpoint}', [IntegrationsController::class, 'update'])->name('integrations.update');
     Route::post('settings/integrations/endpoints/{endpoint}/rotate', [IntegrationsController::class, 'rotate'])->name('integrations.rotate');

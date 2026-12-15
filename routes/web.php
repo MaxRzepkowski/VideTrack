@@ -32,6 +32,7 @@ use App\Http\Controllers\Users\UserListsController;
 use App\Http\Controllers\Users\UserProfileController;
 use App\Http\Controllers\Users\UserProgressController;
 use App\Http\Controllers\Users\UserRatingsController;
+use App\Http\Middleware\EncryptHistoryInSecureContext;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -43,7 +44,7 @@ Route::redirect('/', '/dashboard')->name('home');
 Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::permanentRedirect('about', 'settings/about');
-    Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
+    Route::get('calendar', [CalendarController::class, 'index'])->middleware(EncryptHistoryInSecureContext::class)->name('calendar');
     Route::get('countdowns', [CountdownController::class, 'index'])->name('countdowns');
     Route::get('statistics', StatisticsController::class)->name('statistics');
     Route::get('suggestions', [SuggestionsController::class, 'index'])->name('suggestions.index');
