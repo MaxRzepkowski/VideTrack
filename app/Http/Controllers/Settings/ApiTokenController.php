@@ -22,10 +22,6 @@ class ApiTokenController extends Controller
 {
     public function index(#[CurrentUser] User $viewer): Response
     {
-        // The new token rides this page's props once, and the browser keeps
-        // props in its history: encrypted there, unreadable once signed out.
-        Inertia::encryptHistory();
-
         return Inertia::render('settings/Api', [
             'tokens' => $viewer->tokens()
                 ->latest()

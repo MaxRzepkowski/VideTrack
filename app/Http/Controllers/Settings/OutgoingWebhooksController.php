@@ -27,10 +27,6 @@ class OutgoingWebhooksController extends Controller
 {
     public function index(#[CurrentUser] User $viewer, BuildOutgoingWebhooksPage $page): Response
     {
-        // The page carries a fresh signing secret, and the browser keeps
-        // props in its history: encrypted there, unreadable once signed out.
-        Inertia::encryptHistory();
-
         return Inertia::render('settings/Webhooks', ['page' => $page->execute($viewer)]);
     }
 

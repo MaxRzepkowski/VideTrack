@@ -197,7 +197,7 @@ test('the delete command takes the tokens too', function () {
 test('the page that shows a new token keeps it encrypted in the browser history, and signing out clears it', function () {
     $user = User::factory()->create();
 
-    expect($this->actingAs($user)->get('/settings/api')->viewData('page')['encryptHistory'])->toBeTrue();
+    expect($this->actingAs($user)->get('https://tracker.example.com'.route('settings.api-tokens.index', absolute: false))->viewData('page')['encryptHistory'])->toBeTrue();
 
     // The next page the browser gets is told to forget what history holds.
     $this->actingAs($user)->post(route('logout'));
