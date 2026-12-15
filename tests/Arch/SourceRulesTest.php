@@ -173,6 +173,14 @@ test('a moment from an epoch is read by Payload, which tells it on the stored cl
     ]))->toBe([]);
 });
 
+test('a client is counted by ClientAddress, which takes an IPv6 network as one', function () {
+    expect(filesMatching('/->ip\(\)|::ip\(\)|getClientIps?\(/', [
+        'app/Http/ClientAddress.php',
+        // Hands the caller's address on to the API v1 request it makes, whose limits read it through ClientAddress.
+        'app/Http/Mcp/ApiV1.php',
+    ]))->toBe([]);
+});
+
 test('the library is written through its actions alone', function () {
     $models = 'Play|Rating|Favorite|Follow|ListItem|MediaUserState|WatchCycle|MediaList|UndoneDrop';
     $writes = 'create|forceCreate|insert|insertOrIgnore|upsert|firstOrCreate|updateOrCreate|update|delete|forceDelete|increment|decrement|createMany';

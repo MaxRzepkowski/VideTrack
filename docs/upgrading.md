@@ -45,6 +45,11 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
 - **`HTTP_USER_AGENT` is now `VIDETRACK_USER_AGENT`.** If you set it in `.env`, rename it. During a
   web request PHP fills `HTTP_USER_AGENT` with the visitor's browser header, so an instance running
   without a cached configuration sent that header to the services it talks to.
+- **`"0.0.0.0:8080:80"` instead of `"8080:80"` without a proxy.** A bare `"8080:80"` takes IPv6 too,
+  and Docker hands those connections on from a private address the app trusts as a proxy, so an IPv6
+  visitor can pick the address the login throttle counts. Change the line in your `compose.yaml`, or give
+  the network IPv6 as in [Installation](install.md#a-home-network-without-a-proxy). An instance behind a
+  reverse proxy on `127.0.0.1:8080` has nothing to change.
 
 - **`docker compose pull` updates images, not your `compose.yaml`.** The services next to VideTrack
   are in [`deploy/compose.yaml`](../deploy/compose.yaml): the `apprise` container, which sends

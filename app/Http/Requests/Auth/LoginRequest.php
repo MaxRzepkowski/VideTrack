@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Accounts\Username;
+use App\Http\ClientAddress;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -99,13 +100,14 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Get the rate limiting throttle key for the request: the address alone.
+     * Get the rate limiting throttle key for the request: the address alone,
+     * an IPv6 one as its whole /64 network.
      * A guess at any account counts, so naming many accounts from one address
      * buys no more tries, and guesses from elsewhere never lock an account's
      * owner out.
      */
     public function throttleKey(): string
     {
-        return 'login|'.$this->ip();
+        return 'login|'.ClientAddress::bucket($this);
     }
 }

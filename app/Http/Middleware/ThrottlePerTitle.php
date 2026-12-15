@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\ClientAddress;
 use App\Support\Numbers;
 use App\Support\Payload;
 use Closure;
@@ -32,7 +33,7 @@ class ThrottlePerTitle
         // A route written with a bad maximum must not switch its limit off.
         $cap = Numbers::int($most) ?? throw new InvalidArgumentException("Not a number of titles: [{$most}].");
         $titles = min(count(Payload::list($request->input($field))), $cap);
-        $bucket = $key.':'.(string) ($request->user()->id ?? $request->ip());
+        $bucket = $key.':'.(string) ($request->user()->id ?? ClientAddress::bucket($request));
         $budget = config()->integer('tracker.rate_limits.provider_pages');
 
         if ((Numbers::int(RateLimiter::attempts($bucket)) ?? 0) + $titles > $budget) {
