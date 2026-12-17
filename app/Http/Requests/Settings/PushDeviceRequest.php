@@ -5,6 +5,7 @@ namespace App\Http\Requests\Settings;
 use App\Integrations\Connections\UserAddresses;
 use App\Integrations\WebPush\Data\BrowserSubscription;
 use App\Integrations\WebPush\WebPushChannel;
+use App\Models\PushSubscription;
 use App\Models\User;
 use App\Notifications\Channels\ChannelRegistry;
 use Illuminate\Auth\Access\Response;
@@ -23,9 +24,6 @@ use Minishlink\WebPush\ContentEncoding;
  */
 class PushDeviceRequest extends FormRequest
 {
-    /** The longest push service addresses run to a few hundred characters. */
-    protected const ENDPOINT_MAX = 2048;
-
     /** The browser's keys are a few dozen characters of base64url. */
     private const KEY_MAX = 255;
 
@@ -44,7 +42,7 @@ class PushDeviceRequest extends FormRequest
     public function rules(#[CurrentUser] User $viewer): array
     {
         return [
-            'endpoint' => ['bail', 'required', 'string', 'url:https', 'max:'.self::ENDPOINT_MAX, app(UserAddresses::class)->rule($viewer)],
+            'endpoint' => ['bail', 'required', 'string', 'url:https', 'max:'.PushSubscription::ENDPOINT_MAX, app(UserAddresses::class)->rule($viewer)],
             'public_key' => ['required', 'string', 'max:'.self::KEY_MAX],
             'auth_token' => ['required', 'string', 'max:'.self::KEY_MAX],
             'content_encoding' => ['required', Rule::enum(ContentEncoding::class)],

@@ -24,7 +24,7 @@ final readonly class RenewDevice
     {
         $previous = PushSubscription::query()
             ->ofEndpoint($previousEndpoint)
-            ->whereRelation('channel', 'user_id', $user->id)
+            ->ofUser($user)
             ->first();
 
         if ($previous === null) {

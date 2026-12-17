@@ -32,6 +32,9 @@ class PushSubscription extends Model
     /** @use HasFactory<PushSubscriptionFactory> */
     use HasFactory;
 
+    /** The longest push service addresses run to a few hundred characters. */
+    public const ENDPOINT_MAX = 2048;
+
     protected $guarded = [];
 
     /** @var list<string> */
@@ -64,6 +67,16 @@ class PushSubscription extends Model
     public function scopeOfEndpoint(Builder $query, string $endpoint): void
     {
         $query->where('endpoint_hash', self::hashOf($endpoint));
+    }
+
+    /**
+     * The browsers of one user's account.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOfUser(Builder $query, User $user): void
+    {
+        $query->whereRelation('channel', 'user_id', $user->id);
     }
 
     /**

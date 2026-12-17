@@ -1,7 +1,10 @@
 import { allCommands, matchCommands } from '@/lib/commands';
+import { signOut } from '@/lib/signOut';
 import { router } from '@inertiajs/vue3';
 import { loadLanguageAsync } from 'laravel-vue-i18n';
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/signOut', () => ({ signOut: vi.fn(() => Promise.resolve()) }));
 
 describe('allCommands', () => {
     it('lists the menu, the app, your panels and settings, then logging out', () => {
@@ -33,6 +36,14 @@ describe('allCommands', () => {
             ?.perform();
 
         expect(visit).toHaveBeenCalledWith('/users.ratings/alex');
+    });
+
+    it('signs out as the user menu does, push included', () => {
+        allCommands()
+            .find((command) => command.id === 'action.logout')
+            ?.perform();
+
+        expect(signOut).toHaveBeenCalled();
     });
 });
 

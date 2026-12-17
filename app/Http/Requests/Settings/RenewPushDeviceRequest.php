@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Models\PushSubscription;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 
@@ -13,7 +14,7 @@ class RenewPushDeviceRequest extends PushDeviceRequest
      */
     public function rules(#[CurrentUser] User $viewer): array
     {
-        return [...parent::rules($viewer), 'previous_endpoint' => ['required', 'string', 'max:'.self::ENDPOINT_MAX]];
+        return [...parent::rules($viewer), 'previous_endpoint' => ['required', 'string', 'max:'.PushSubscription::ENDPOINT_MAX]];
     }
 
     public function previousEndpoint(): string

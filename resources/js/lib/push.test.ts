@@ -2,10 +2,12 @@ import { jsonFetch } from '@/lib/http';
 import {
     applicationServerKey,
     fingerprintOf,
+    leavePush,
     pageToOpen,
     pushSupport,
     readPushMessage,
     renewPushSubscription,
+    SIGN_OUT_PUSH_WAIT_MS,
     subscribedWith,
     subscriptionBody,
     type PushEnvironment,
@@ -34,6 +36,7 @@ function answer(status: number, body: unknown = {}): Response {
 }
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.mocked(jsonFetch).mockReset();
 });
@@ -189,5 +192,49 @@ describe('renewPushSubscription', () => {
 
         await renewPushSubscription(signedOut);
         expect(signedOut.pushManager.subscribe).not.toHaveBeenCalled();
+    });
+});
+
+describe('leavePush', () => {
+    function browserWith(current: PushSubscription | null) {
+        vi.stubGlobal('PushManager', {});
+        vi.stubGlobal('navigator', {
+            serviceWorker: { getRegistration: () => Promise.resolve({ pushManager: { getSubscription: () => Promise.resolve(current) } }) },
+        });
+    }
+
+    it("drops this browser's subscription and names its address", async () => {
+        const current = subscription('https://push.example.com/here');
+        browserWith(current);
+
+        await expect(leavePush()).resolves.toBe('https://push.example.com/here');
+        expect(current.unsubscribe).toHaveBeenCalled();
+    });
+
+    it('names the address when the push service refuses, or does not answer in time', async () => {
+        const refused = subscription('https://push.example.com/refused');
+        vi.mocked(refused.unsubscribe).mockRejectedValue(new DOMException('No answer', 'AbortError'));
+        browserWith(refused);
+
+        await expect(leavePush()).resolves.toBe('https://push.example.com/refused');
+
+        vi.useFakeTimers();
+        const silent = subscription('https://push.example.com/silent');
+        vi.mocked(silent.unsubscribe).mockReturnValue(new Promise(() => undefined));
+        browserWith(silent);
+
+        const left = leavePush();
+        await vi.advanceTimersByTimeAsync(SIGN_OUT_PUSH_WAIT_MS);
+
+        await expect(left).resolves.toBe('https://push.example.com/silent');
+    });
+
+    it('has nothing to drop without a subscription or without push', async () => {
+        browserWith(null);
+        await expect(leavePush()).resolves.toBeNull();
+
+        // happy-dom has no Push API.
+        vi.unstubAllGlobals();
+        await expect(leavePush()).resolves.toBeNull();
     });
 });
