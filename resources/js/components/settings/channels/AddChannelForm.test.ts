@@ -70,6 +70,24 @@ describe('AddChannelForm', () => {
         expect(form.find('.dialog').exists()).toBe(true);
     });
 
+    it('says what a picked service with nothing to fill in does', async () => {
+        const form = mountForm();
+
+        form.findComponent(DialogStub).vm.$emit(
+            'pick',
+            channelKind({
+                driver: 'mail',
+                code: 'mail',
+                label: 'E-mail',
+                fields: [],
+                note: "Sent by this instance to your account's e-mail address.",
+            }),
+        );
+        await form.vm.$nextTick();
+
+        expect(form.find('form').text()).toContain("Sent by this instance to your account's e-mail address.");
+    });
+
     it('adds the channel with its driver, kind, mode and fields', async () => {
         const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
         const form = mountForm();

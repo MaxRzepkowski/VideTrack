@@ -19,10 +19,11 @@ final readonly class ChannelKindData
         public array $fields,
         public ?string $setupUrl,
         public bool $popular,
+        public ?string $note,
     ) {}
 
     public static function of(string $driver, ChannelKind $kind): self
     {
-        return new self($driver, $kind->code, $kind->label, $kind->fields, $kind->setupUrl, $kind->popular);
+        return new self($driver, $kind->code, $kind->label, $kind->fields, $kind->setupUrl, $kind->popular, $kind->note);
     }
 }

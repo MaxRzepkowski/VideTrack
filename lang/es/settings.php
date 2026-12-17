@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => 'Esto no es un nombre ni una dirección de servidor. Quita https:// y cualquier ruta.',
     'this_service_is_not_offered' => 'Este servicio no está disponible en esta instancia.',
     'email_from_this_instance' => 'Correo electrónico',
-    'email_address' => 'Dirección de correo electrónico',
-    'sent_by_this_instance_no_password' => 'Lo envía esta instancia: no hace falta contraseña ni servidor de correo.',
     'search_services' => 'Buscar servicios',
     'popular_services' => 'Populares',
     'all_services' => 'Todos los servicios',

@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => 'Isto não é um nome ou endereço de servidor. Deixe de fora o https:// e qualquer caminho.',
     'this_service_is_not_offered' => 'Este serviço não é oferecido nesta instância.',
     'email_from_this_instance' => 'E-mail',
-    'email_address' => 'Endereço de e-mail',
-    'sent_by_this_instance_no_password' => 'Enviado por esta instância: não precisa de senha nem de servidor de e-mail.',
     'search_services' => 'Buscar serviços',
     'popular_services' => 'Populares',
     'all_services' => 'Todos os serviços',

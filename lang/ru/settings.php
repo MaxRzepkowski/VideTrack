@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => 'Это не имя и не адрес сервера. Убери https:// и путь.',
     'this_service_is_not_offered' => 'Этот сервис недоступен на этом экземпляре.',
     'email_from_this_instance' => 'E-mail',
-    'email_address' => 'Адрес e-mail',
-    'sent_by_this_instance_no_password' => 'Отправляет этот экземпляр: пароль и почтовый сервер не нужны.',
     'search_services' => 'Поиск сервиса',
     'popular_services' => 'Популярные',
     'all_services' => 'Все сервисы',

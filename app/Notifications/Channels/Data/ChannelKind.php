@@ -24,5 +24,7 @@ final readonly class ChannelKind
         public bool $popular = false,
         /** Made by the devices that subscribe to it, never by the form: the picker leaves it out. */
         public bool $fromDevices = false,
+        /** Worded in the reader's language: what the channel does without being told, such as where it delivers. */
+        public ?string $note = null,
     ) {}
 }

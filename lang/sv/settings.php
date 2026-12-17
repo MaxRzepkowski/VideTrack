@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => 'Det här är inte ett servernamn eller en serveradress. Utelämna https:// och eventuell sökväg.',
     'this_service_is_not_offered' => 'Den här tjänsten erbjuds inte på den här instansen.',
     'email_from_this_instance' => 'E-post',
-    'email_address' => 'E-postadress',
-    'sent_by_this_instance_no_password' => 'Skickas av den här instansen: inget lösenord eller e-postserver behövs.',
     'search_services' => 'Sök tjänster',
     'popular_services' => 'Populära',
     'all_services' => 'Alla tjänster',

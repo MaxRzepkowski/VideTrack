@@ -136,6 +136,7 @@ export function channelKind(overrides: Partial<ChannelKindData> = {}): ChannelKi
         fields: [credentialField({ secret: true })],
         setupUrl: null,
         popular: true,
+        note: null,
         ...overrides,
     };
 }

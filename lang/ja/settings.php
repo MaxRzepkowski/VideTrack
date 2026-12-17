@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => 'サーバー名やアドレスではありません。https://やパスは含めないでください。',
     'this_service_is_not_offered' => 'このサービスはこのインスタンスでは提供されていません。',
     'email_from_this_instance' => 'メール',
-    'email_address' => 'メールアドレス',
-    'sent_by_this_instance_no_password' => 'このインスタンスから送信します。パスワードやメールサーバーは不要です。',
     'search_services' => 'サービスを検索',
     'popular_services' => 'よく使われるサービス',
     'all_services' => 'すべてのサービス',

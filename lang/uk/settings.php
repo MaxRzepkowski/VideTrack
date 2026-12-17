@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => 'Це не назва й не адреса сервера. Пропусти https:// і будь-який шлях.',
     'this_service_is_not_offered' => 'Цей сервіс недоступний на цьому екземплярі.',
     'email_from_this_instance' => 'Ел. пошта',
-    'email_address' => 'Адреса електронної пошти',
-    'sent_by_this_instance_no_password' => 'Надсилає цей екземпляр: пароль і поштовий сервер не потрібні.',
     'search_services' => 'Шукати сервіс',
     'popular_services' => 'Популярні',
     'all_services' => 'Усі сервіси',

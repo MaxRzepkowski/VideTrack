@@ -110,6 +110,7 @@ export type ChannelKindData = {
     readonly fields: CredentialField[];
     readonly setupUrl: string | null;
     readonly popular: boolean;
+    readonly note: string | null;
 };
 export type ChannelMode = 'digest' | 'instant';
 export type ChannelsPage = {
