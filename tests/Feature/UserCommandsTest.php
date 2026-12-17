@@ -49,6 +49,31 @@ test('vide:user:reset-password revokes the account\'s API tokens', function () {
     expect($user->tokens()->count())->toBe(0);
 });
 
+test('vide:user:reset-password disconnects the identity providers', function () {
+    enableFakeIdentityProvider();
+    $user = User::factory()->create();
+    fakeIdentityOf($user);
+
+    $this->artisan('vide:user:reset-password', ['user' => $user->username, '--password' => 'new-secret-123'])
+        ->expectsOutputToContain('Disconnected 1 identity provider(s)')
+        ->assertSuccessful();
+
+    expect($user->identities()->exists())->toBeFalse();
+});
+
+test('vide:user:reset-password keeps the identity providers where no password logs in', function () {
+    config(['tracker.auth.password_login' => false]);
+    enableFakeIdentityProvider();
+    $user = User::factory()->create();
+    fakeIdentityOf($user);
+
+    $this->artisan('vide:user:reset-password', ['user' => $user->username, '--password' => 'new-secret-123'])
+        ->doesntExpectOutputToContain('Disconnected')
+        ->assertSuccessful();
+
+    expect($user->identities()->exists())->toBeTrue();
+});
+
 test('vide:user:reset-password without --password generates and prints one', function () {
     $user = User::factory()->create(['password' => 'old-password-123']);
 

@@ -40,6 +40,7 @@ Route::middleware(['auth', 'throttle:web'])->name('settings.')->group(function (
     });
 
     Route::get('settings/identities', [IdentitiesController::class, 'index'])->name('identities.index');
+    Route::post('settings/identities/{provider}', [IdentitiesController::class, 'connect'])->name('identities.connect');
     Route::delete('settings/identities/{identity}', [IdentitiesController::class, 'destroy'])->name('identities.destroy');
 
     Route::get('settings/preferences', [PreferencesController::class, 'edit'])->name('preferences.edit');

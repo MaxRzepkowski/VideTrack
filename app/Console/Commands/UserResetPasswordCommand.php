@@ -17,7 +17,7 @@ class UserResetPasswordCommand extends Command
         {user : Username or e-mail}
         {--password= : New password; omitted = a random one is generated and printed}';
 
-    protected $description = 'Reset a user\'s password, ending their sessions and revoking their API tokens';
+    protected $description = 'Reset a user\'s password, ending their sessions, revoking their API tokens and disconnecting identity providers';
 
     public function handle(RecoverAccount $recover): int
     {
@@ -38,12 +38,16 @@ class UserResetPasswordCommand extends Command
             return self::FAILURE;
         }
 
-        $recover->execute($user, $password);
+        $disconnected = $recover->execute($user, $password);
 
         if ($this->option('password')) {
             $this->info("Password of {$user->username} has been reset.");
         } else {
             $this->info("Password of {$user->username} has been reset to: {$password}");
+        }
+
+        if ($disconnected > 0) {
+            $this->info("Disconnected {$disconnected} identity provider(s) from {$user->username}; they connect theirs again in the settings.");
         }
 
         return self::SUCCESS;

@@ -35,20 +35,21 @@ class NewPasswordController extends Controller
     public function store(ResetPasswordRequest $request, RecoverAccount $recover): RedirectResponse
     {
         $credentials = $request->credentials();
+        $disconnected = 0;
 
         // Broker validates the token, then runs the callback to persist the new password.
         /** @var string $status the broker answers with a translation key */
         $status = Password::reset(
             $credentials,
-            function (User $user, string $password) use ($recover): void {
-                $recover->execute($user, $password);
+            function (User $user, string $password) use ($recover, &$disconnected): void {
+                $disconnected = $recover->execute($user, $password);
 
                 event(new PasswordReset($user));
             }
         );
 
         if ($status == Password::PasswordReset) {
-            return to_route('login')->with('status', __($status));
+            return to_route('login')->with('status', $disconnected > 0 ? __('account.password_reset_providers_disconnected') : __($status));
         }
 
         throw ValidationException::withMessages([

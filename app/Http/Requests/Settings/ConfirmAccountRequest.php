@@ -9,7 +9,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Someone confirming what cannot be undone (deleting the account, clearing
- * its data).
+ * its data) or what opens the account to another way in (connecting an
+ * identity provider).
  */
 class ConfirmAccountRequest extends FormRequest
 {

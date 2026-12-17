@@ -1,5 +1,7 @@
 <?php
 
+use App\Accounts\FreshConfirmation;
+use App\Accounts\Identity\IdentityProviderRegistry;
 use App\Accounts\Identity\IdentityRefusal;
 use App\Accounts\Identity\IdentityRefused;
 use App\Enums\UserRole;
@@ -12,6 +14,17 @@ use Tests\Fakes\FakeIdentityProvider;
 function signInWithFake(): TestResponse
 {
     return test()->get(route('identities.callback', FakeIdentityProvider::CODE, absolute: false).'?code=testing-code&state=testing-state');
+}
+
+/**
+ * $user signed in and confirmed it is them, as the Connect button asks before
+ * the trip to the fake provider; an account without a password types its username.
+ */
+function confirmConnecting(User $user): void
+{
+    test()->actingAs($user)
+        ->post(route('settings.identities.connect', FakeIdentityProvider::CODE), $user->hasPassword() ? ['password' => 'password'] : ['username' => $user->username])
+        ->assertSessionHasNoErrors();
 }
 
 test('without a configured provider the login page offers none', function () {
@@ -172,7 +185,7 @@ test('someone signed in comes back with the identity connected to their own acco
     $viewer = User::factory()->create();
     enableFakeIdentityProvider(identityClaims());
 
-    $this->actingAs($viewer);
+    confirmConnecting($viewer);
     signInWithFake()->assertRedirect(route('settings.identities.index'));
 
     $this->assertAuthenticatedAs($viewer);
@@ -185,7 +198,7 @@ test('someone signed in is never switched to the account an identity belongs to'
     $viewer = User::factory()->create();
     enableFakeIdentityProvider(identityClaims());
 
-    $this->actingAs($viewer);
+    confirmConnecting($viewer);
     signInWithFake()
         ->assertRedirect(route('settings.identities.index'))
         ->assertSessionHasErrors([IdentityRefused::FIELD => IdentityRefusal::LinkedElsewhere->reason()]);
@@ -199,7 +212,7 @@ test('an account connects one identity per provider', function () {
     fakeIdentityOf($viewer, 'subject-old');
     enableFakeIdentityProvider(identityClaims(subject: 'subject-new'));
 
-    $this->actingAs($viewer);
+    confirmConnecting($viewer);
     signInWithFake()->assertSessionHasErrors([IdentityRefused::FIELD => IdentityRefusal::AlreadyConnected->reason()]);
 
     expect($viewer->identities()->sole()->subject)->toBe('subject-old');
@@ -210,10 +223,95 @@ test('connecting the identity already connected changes nothing', function () {
     fakeIdentityOf($viewer);
     enableFakeIdentityProvider(identityClaims());
 
-    $this->actingAs($viewer);
+    confirmConnecting($viewer);
     signInWithFake()->assertSessionHasNoErrors();
 
     expect($viewer->identities()->count())->toBe(1);
+});
+
+test('someone signed in who did not confirm it was them connects nothing', function () {
+    $viewer = User::factory()->create();
+    enableFakeIdentityProvider(identityClaims());
+
+    $this->actingAs($viewer);
+    signInWithFake()
+        ->assertRedirect(route('settings.identities.index'))
+        ->assertSessionHasErrors([IdentityRefused::FIELD => IdentityRefusal::NotConfirmed->reason()]);
+
+    expect($viewer->identities()->exists())->toBeFalse();
+});
+
+test('a wrong password confirms nothing', function () {
+    $viewer = User::factory()->create();
+    enableFakeIdentityProvider(identityClaims());
+
+    $this->actingAs($viewer)
+        ->post(route('settings.identities.connect', FakeIdentityProvider::CODE), ['password' => 'not-the-password'])
+        ->assertSessionHasErrors('password');
+    signInWithFake()->assertSessionHasErrors([IdentityRefused::FIELD => IdentityRefusal::NotConfirmed->reason()]);
+
+    expect($viewer->identities()->exists())->toBeFalse();
+});
+
+test('a confirmation lets one trip through', function () {
+    $viewer = User::factory()->create();
+    enableFakeIdentityProvider(identityClaims());
+
+    confirmConnecting($viewer);
+    signInWithFake()->assertSessionHasNoErrors();
+    $viewer->identities()->delete();
+
+    signInWithFake()->assertSessionHasErrors([IdentityRefused::FIELD => IdentityRefusal::NotConfirmed->reason()]);
+    expect($viewer->identities()->exists())->toBeFalse();
+});
+
+test('a confirmation goes stale', function (int $minutes, bool $connects) {
+    $viewer = User::factory()->create();
+    enableFakeIdentityProvider(identityClaims());
+
+    confirmConnecting($viewer);
+    $this->travel($minutes)->minutes();
+    signInWithFake();
+
+    expect($viewer->identities()->exists())->toBe($connects);
+})->with([
+    'within its lifetime' => [FreshConfirmation::LIFETIME_MINUTES, true],
+    'past it' => [FreshConfirmation::LIFETIME_MINUTES + 1, false],
+]);
+
+test('a trip cancelled at the provider uses the confirmation up', function () {
+    $viewer = User::factory()->create();
+    enableFakeIdentityProvider(identityClaims());
+
+    confirmConnecting($viewer);
+    $this->get(route('identities.callback', ['provider' => FakeIdentityProvider::CODE, 'error' => 'access_denied']))
+        ->assertSessionHasErrors([IdentityRefused::FIELD => IdentityRefusal::Cancelled->reason()]);
+
+    signInWithFake()->assertSessionHasErrors([IdentityRefused::FIELD => IdentityRefusal::NotConfirmed->reason()]);
+    expect($viewer->identities()->exists())->toBeFalse();
+});
+
+test('a confirmation lets through only the provider it was given for', function () {
+    $viewer = User::factory()->create();
+    enableFakeIdentityProvider(identityClaims());
+    app(IdentityProviderRegistry::class)->register('another-provider', FakeIdentityProvider::class);
+
+    $this->actingAs($viewer)
+        ->post(route('settings.identities.connect', 'another-provider'), ['password' => 'password'])
+        ->assertSessionHasNoErrors();
+
+    signInWithFake()->assertSessionHasErrors([IdentityRefused::FIELD => IdentityRefusal::NotConfirmed->reason()]);
+    expect($viewer->identities()->exists())->toBeFalse();
+});
+
+test('a guest needs no confirmation to log in through a provider', function () {
+    $user = User::factory()->create();
+    fakeIdentityOf($user);
+    enableFakeIdentityProvider(identityClaims());
+
+    signInWithFake()->assertSessionHasNoErrors();
+
+    $this->assertAuthenticatedAs($user);
 });
 
 test('a person who said no at the provider is told so', function () {

@@ -1,3 +1,4 @@
+import { NOTICE_MS } from '@/lib/ui';
 import { trans } from 'laravel-vue-i18n';
 import { ref, type Ref } from 'vue';
 import { toast } from 'vue-sonner';
@@ -17,7 +18,7 @@ export function useCopyToClipboard(failureMessage?: string): { copied: Ref<boole
             await navigator.clipboard.writeText(text);
             copied.value = true;
             window.clearTimeout(timer);
-            timer = window.setTimeout(() => (copied.value = false), 2000);
+            timer = window.setTimeout(() => (copied.value = false), NOTICE_MS);
         } catch {
             toast.error(failureMessage ?? trans('app.could_not_copy_that'));
         }

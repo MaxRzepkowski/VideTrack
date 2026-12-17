@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Accounts\FreshConfirmation;
 use App\Accounts\Identity\Contracts\IdentityProvider;
 use App\Accounts\Identity\IdentityProviderRegistry;
 use App\Accounts\Identity\IdentityRefusal;
@@ -21,8 +22,10 @@ use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse
 /**
  * The trip to an identity provider and back. A guest comes back signed in;
  * someone already signed in comes back with the identity connected to their
- * own account, never switched to the account it belongs to. Whatever goes
- * wrong lands on the page the trip started from, with the reason.
+ * own account, never switched to the account it belongs to, and only if they
+ * confirmed it was them before leaving (settings.identities.connect): an
+ * identity connected is a way into the account. Whatever goes wrong lands on
+ * the page the trip started from, with the reason.
  */
 class IdentityController extends Controller
 {
@@ -47,13 +50,21 @@ class IdentityController extends Controller
         string $provider,
         SignInWithIdentity $signIn,
         LinkIdentity $link,
+        FreshConfirmation $confirmation,
     ): RedirectResponse {
         $identity = $this->provider($provider);
+
+        // Taken on every way back, a cancelled trip too, so it lets one trip through.
+        $confirmed = $viewer !== null && $confirmation->take($provider);
 
         try {
             // The person said no at the provider, which sends back why instead of a code.
             if ($request->filled('error')) {
                 throw new IdentityRefused(IdentityRefusal::Cancelled);
+            }
+
+            if ($viewer !== null && ! $confirmed) {
+                throw new IdentityRefused(IdentityRefusal::NotConfirmed);
             }
 
             $claims = $identity->identify($this->callbackUrl($provider));

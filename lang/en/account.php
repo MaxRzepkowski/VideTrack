@@ -28,6 +28,8 @@ return [
     'identity_last_sign_in_method' => 'This is your only way to log in, so it stays until you add another.',
     'identity_interrupted' => 'The login was interrupted. Try again.',
     'identity_cancelled' => 'The login was cancelled.',
+    'identity_not_confirmed' => 'Confirm it is you before connecting a login, then try again.',
+    'password_reset_providers_disconnected' => 'Your password has been reset. The logins connected to your account were disconnected; connect yours again in Settings.',
     'identity_server_unreachable' => 'The login service did not answer. Try again in a moment.',
     'identity_server_refused' => 'The login service refused this login. If it keeps happening, tell whoever runs this VideTrack.',
     'identity_server_misconfigured' => 'The login service is not set up correctly. Tell whoever runs this VideTrack.',

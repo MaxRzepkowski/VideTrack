@@ -87,6 +87,34 @@ test('a reset revokes the account\'s API tokens, since whoever held the account 
     expect($user->tokens()->count())->toBe(0);
 });
 
+test('a reset disconnects the identity providers, since whoever held the account could have connected one', function () {
+    enableFakeIdentityProvider();
+    $user = User::factory()->create();
+    fakeIdentityOf($user);
+    $token = requestResetToken($user);
+
+    $this->post(route('password.store'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'brand-new-secret',
+        'password_confirmation' => 'brand-new-secret',
+    ])->assertSessionHas('status', trans('account.password_reset_providers_disconnected'));
+
+    expect($user->identities()->exists())->toBeFalse();
+});
+
+test('a reset of an account with no identity says only that the password changed', function () {
+    $user = User::factory()->create();
+    $token = requestResetToken($user);
+
+    $this->post(route('password.store'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'brand-new-secret',
+        'password_confirmation' => 'brand-new-secret',
+    ])->assertSessionHas('status', trans('passwords.reset'));
+});
+
 test('a wrong token changes nothing', function () {
     $user = User::factory()->create();
     requestResetToken($user);

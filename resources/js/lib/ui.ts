@@ -107,6 +107,9 @@ export const SELECT_CLASS_ON_CARD = SELECT_CLASS.replace('bg-surface ', 'bg-surf
 export const SETTINGS_FIELD_CLASS =
     'border-line bg-surface-base focus:border-brand rounded-md border px-3 py-2 text-base shadow-sm focus:outline-none';
 
+/** How long a short "done" (copied, cleared) stays beside what was done: long enough to read, gone before it gets in the way. */
+export const NOTICE_MS = 2000;
+
 /** One setting's card on a settings page. */
 export const SETTINGS_CARD_CLASS = 'border-line-subtle bg-surface rounded-xl border px-5 py-4';
 

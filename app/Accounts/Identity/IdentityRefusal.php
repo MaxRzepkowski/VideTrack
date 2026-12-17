@@ -17,6 +17,8 @@ enum IdentityRefusal: string
     case LinkedElsewhere = 'linked_elsewhere';
     case AlreadyConnected = 'already_connected';
     case LastSignInMethod = 'last_sign_in_method';
+    /** Someone signed in came back from a provider without confirming it was them just before leaving. */
+    case NotConfirmed = 'not_confirmed';
     /** The way back carried no sign-in this session started (an old tab, an expired session). */
     case Interrupted = 'interrupted';
     case Cancelled = 'cancelled';
@@ -32,6 +34,7 @@ enum IdentityRefusal: string
             self::LinkedElsewhere => trans('account.identity_linked_elsewhere'),
             self::AlreadyConnected => trans('account.identity_already_connected'),
             self::LastSignInMethod => trans('account.identity_last_sign_in_method'),
+            self::NotConfirmed => trans('account.identity_not_confirmed'),
             self::Interrupted => trans('account.identity_interrupted'),
             self::Cancelled => trans('account.identity_cancelled'),
         };
