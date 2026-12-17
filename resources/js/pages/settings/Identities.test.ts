@@ -4,10 +4,18 @@ import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
 import type { LinkedIdentity } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
-import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
+
+let mounted: VueWrapper | null = null;
+
+// The dialog renders into the body, so each test takes its own away.
+afterEach(() => {
+    mounted?.unmount();
+    mounted = null;
+});
 
 function page(identities: LinkedIdentity[] = []) {
     setPageProps({
@@ -17,10 +25,13 @@ function page(identities: LinkedIdentity[] = []) {
         ],
     });
 
-    return mount(Identities, {
+    mounted = mount(Identities, {
         props: { identities },
         global: { stubs: { ...settingsPageStubs } },
+        attachTo: document.body,
     });
+
+    return mounted;
 }
 
 const connected: LinkedIdentity = { id: 7, provider: 'github', email: 'alex@example.com' };
@@ -34,17 +45,28 @@ describe('the connected accounts page', () => {
         const [sso, github] = page([connected]).findAll('li');
 
         expect(sso?.text()).toContain('Not connected');
-        expect(sso?.find('a').text()).toBe('Connect');
+        expect(sso?.find('button').text()).toBe('Connect');
         expect(github?.find('p').text()).toBe('Connected as alex@example.com');
         expect(github?.find('button').text()).toBe('Disconnect');
     });
 
-    it('connects through a plain link to the trip to the provider', () => {
-        const link = page()
-            .findAll('a')
-            .find((anchor) => anchor.text() === 'Connect');
+    it('asks the user to confirm it is them before the trip to the provider', async () => {
+        const submit = vi.spyOn(router, 'post').mockImplementation(() => undefined as never);
 
-        expect(link?.attributes('href')).toBe('/identities.redirect/oidc');
+        await page()
+            .findAll('button')
+            .find((button) => button.text() === 'Connect')
+            ?.trigger('click');
+        await flushPromises();
+
+        expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Connect Home SSO?');
+        const password = document.body.querySelector<HTMLInputElement>('#connect-oidc-password')!;
+        password.value = 'secret';
+        password.dispatchEvent(new Event('input'));
+        await flushPromises();
+        document.body.querySelector('[role="dialog"] form')!.dispatchEvent(new Event('submit'));
+
+        expect(submit).toHaveBeenCalledWith('/settings.identities.connect/oidc', { password: 'secret', username: '' }, expect.anything());
     });
 
     it('disconnects once the user confirms', async () => {

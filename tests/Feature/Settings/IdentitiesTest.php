@@ -31,6 +31,36 @@ test('the page lists the identities the user signs in with', function () {
             ]]));
 });
 
+test('connecting starts with confirming it is them, then leaves for the provider', function () {
+    enableFakeIdentityProvider();
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('settings.identities.connect', FakeIdentityProvider::CODE), ['password' => 'password'], ['X-Inertia' => 'true'])
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', route('identities.redirect', FakeIdentityProvider::CODE));
+});
+
+test('an account without a password confirms connecting with its username', function () {
+    enableFakeIdentityProvider();
+    $user = User::factory()->withoutPassword()->create(['username' => 'alex']);
+
+    $this->actingAs($user)
+        ->post(route('settings.identities.connect', FakeIdentityProvider::CODE), ['username' => 'someone_else'])
+        ->assertSessionHasErrors(['username' => trans('settings.username_does_not_match')]);
+
+    $this->post(route('settings.identities.connect', FakeIdentityProvider::CODE), ['username' => 'alex'])
+        ->assertRedirect(route('identities.redirect', FakeIdentityProvider::CODE));
+});
+
+test('connecting a provider this instance does not offer is not found', function () {
+    enableFakeIdentityProvider();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('settings.identities.connect', 'nowhere'), ['password' => 'password'])
+        ->assertNotFound();
+});
+
 test('an identity is disconnected while a password still signs in', function () {
     enableFakeIdentityProvider();
     $user = User::factory()->create();

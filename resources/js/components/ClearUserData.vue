@@ -1,50 +1,13 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
-import { ref } from 'vue';
-
+import ConfirmAccountDialog from '@/components/ConfirmAccountDialog.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
-import ConfirmAccountField from '@/components/ConfirmAccountField.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+import { NOTICE_MS } from '@/lib/ui';
+import { refAutoReset } from '@vueuse/core';
+import { trans } from 'laravel-vue-i18n';
 
-const confirmField = ref<InstanceType<typeof ConfirmAccountField> | null>(null);
-
-const open = ref(false);
-
-const form = useForm({
-    password: '',
-    username: '',
-});
-
-const onOpenChange = (value: boolean) => {
-    open.value = value;
-
-    if (!value) {
-        form.clearErrors();
-        form.reset();
-    }
-};
-
-const clearData = (e: Event) => {
-    e.preventDefault();
-
-    form.delete(route('settings.data.destroy'), {
-        preserveScroll: true,
-        onSuccess: () => onOpenChange(false),
-        onError: () => confirmField.value?.focus(),
-        onFinish: () => form.reset(),
-    });
-};
+// Said for a moment under the button, as a saved form says it.
+const cleared = refAutoReset(false, NOTICE_MS);
 </script>
 
 <template>
@@ -55,40 +18,19 @@ const clearData = (e: Event) => {
                 <p class="font-medium">{{ trans('settings.warning') }}</p>
                 <p class="text-sm">{{ trans('settings.your_account_stays_but_all_tracked') }}</p>
             </div>
-            <Dialog :open="open" @update:open="onOpenChange">
-                <DialogTrigger as-child>
-                    <Button variant="destructive" class="h-10 py-2">{{ trans('settings.clear_all_data') }}</Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <form class="space-y-6" @submit="clearData">
-                        <DialogHeader class="space-y-3">
-                            <DialogTitle>{{ trans('settings.are_you_sure_you_want_to') }}</DialogTitle>
-                            <DialogDescription>
-                                {{ trans('settings.your_entire_watch_history_ratings_favorites') }}
-                            </DialogDescription>
-                        </DialogHeader>
-
-                        <ConfirmAccountField
-                            ref="confirmField"
-                            v-model:password="form.password"
-                            v-model:username="form.username"
-                            :errors="form.errors"
-                            id-prefix="clear-data"
-                        />
-
-                        <DialogFooter>
-                            <DialogClose as-child>
-                                <Button type="button" variant="secondary" class="h-10 py-2">{{ trans('common.cancel') }}</Button>
-                            </DialogClose>
-
-                            <Button type="submit" variant="destructive" class="h-10 py-2" :disabled="form.processing">
-                                {{ trans('settings.clear_all_data') }}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <ConfirmAccountDialog
+                :title="trans('settings.are_you_sure_you_want_to')"
+                :description="trans('settings.your_entire_watch_history_ratings_favorites')"
+                :confirm-label="trans('settings.clear_all_data')"
+                method="delete"
+                :url="route('settings.data.destroy')"
+                id-prefix="clear-data"
+                tone="destructive"
+                @done="cleared = true"
+            >
+                <Button variant="destructive" class="h-10 py-2">{{ trans('settings.clear_all_data') }}</Button>
+            </ConfirmAccountDialog>
         </div>
-        <p v-if="form.recentlySuccessful" class="text-action-watched text-sm">{{ trans('settings.all_data_cleared') }}</p>
+        <p v-if="cleared" class="text-action-watched text-sm">{{ trans('settings.all_data_cleared') }}</p>
     </div>
 </template>

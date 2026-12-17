@@ -42,6 +42,8 @@ return [
     'identity_connected' => 'Connected',
     'identity_connected_as' => 'Connected as :email',
     'identity_not_connected' => 'Not connected',
+    'connect_identity' => 'Connect :provider?',
+    'connect_identity_description' => 'Confirm it is you, then log in with your :provider account.',
     'disconnect_identity' => 'Disconnect :provider? You won\'t be able to log in with it anymore.',
     'set_password' => 'Set password',
     'set_a_password_to_log_in' => 'Add a password to log in without a connected account',

@@ -42,6 +42,8 @@ return [
     'identity_connected' => 'Połączone',
     'identity_connected_as' => 'Połączone jako :email',
     'identity_not_connected' => 'Niepołączone',
+    'connect_identity' => 'Połączyć :provider?',
+    'connect_identity_description' => 'Potwierdź, że to Ty, a potem zaloguj się kontem :provider.',
     'disconnect_identity' => 'Odłączyć :provider? Nie zalogujesz się już w ten sposób.',
     'set_password' => 'Ustaw hasło',
     'set_a_password_to_log_in' => 'Dodaj hasło, aby logować się bez połączonego konta',

@@ -28,6 +28,8 @@ return [
     'identity_last_sign_in_method' => 'To Twój jedyny sposób logowania, więc zostaje, dopóki nie dodasz innego.',
     'identity_interrupted' => 'Logowanie zostało przerwane. Spróbuj ponownie.',
     'identity_cancelled' => 'Logowanie zostało anulowane.',
+    'identity_not_confirmed' => 'Przed podłączeniem logowania potwierdź, że to Ty, i spróbuj ponownie.',
+    'password_reset_providers_disconnected' => 'Hasło zostało zresetowane. Logowania podłączone do konta zostały odłączone; swoje podłączysz ponownie w ustawieniach.',
     'identity_server_unreachable' => 'Serwis logowania nie odpowiada. Spróbuj ponownie za chwilę.',
     'identity_server_refused' => 'Serwis logowania odrzucił to logowanie. Jeśli to się powtarza, daj znać osobie, która prowadzi ten VideTrack.',
     'identity_server_misconfigured' => 'Serwis logowania jest źle skonfigurowany. Daj znać osobie, która prowadzi ten VideTrack.',

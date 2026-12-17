@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrandGlyph from '@/components/BrandGlyph.vue';
+import ConfirmAccountDialog from '@/components/ConfirmAccountDialog.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -71,10 +72,19 @@ async function disconnect(provider: IdentityProviderOption, identity: LinkedIden
                         <Button v-if="row.identity" variant="secondary" size="sm" @click="disconnect(row.provider, row.identity)">
                             {{ trans('common.disconnect') }}
                         </Button>
-                        <!-- A plain link: connecting is the trip to the provider and back. -->
-                        <Button v-else variant="outline" size="sm" as-child>
-                            <a :href="route('identities.redirect', { provider: row.provider.code })">{{ trans('common.connect') }}</a>
-                        </Button>
+                        <!-- A connected identity is a way into the account, so the trip to the provider starts with confirming it is them. -->
+                        <ConfirmAccountDialog
+                            v-else
+                            :title="trans('settings.connect_identity', { provider: row.provider.label })"
+                            :description="trans('settings.connect_identity_description', { provider: row.provider.label })"
+                            :confirm-label="trans('common.connect')"
+                            method="post"
+                            :url="route('settings.identities.connect', { provider: row.provider.code })"
+                            :id-prefix="`connect-${row.provider.code}`"
+                            tone="default"
+                        >
+                            <Button variant="outline" size="sm">{{ trans('common.connect') }}</Button>
+                        </ConfirmAccountDialog>
                     </li>
                 </ul>
             </div>
