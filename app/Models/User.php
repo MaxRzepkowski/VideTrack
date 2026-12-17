@@ -156,7 +156,8 @@ class User extends Authenticatable implements HasLocalePreference
      */
     public function notificationChannels(): HasMany
     {
-        return $this->hasMany(NotificationChannel::class);
+        // Each channel knows its owner without a query: drivers deliver to the owner's devices or address.
+        return $this->hasMany(NotificationChannel::class)->chaperone();
     }
 
     /**

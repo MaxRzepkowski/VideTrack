@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => '这不是服务器名称或地址。不要包含 https:// 和任何路径。',
     'this_service_is_not_offered' => '这个实例不提供该服务。',
     'email_from_this_instance' => '邮件',
-    'email_address' => '邮箱地址',
-    'sent_by_this_instance_no_password' => '由这个实例发送：不需要密码或邮件服务器。',
     'search_services' => '搜索服务',
     'popular_services' => '常用',
     'all_services' => '全部服务',

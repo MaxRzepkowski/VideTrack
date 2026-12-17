@@ -32,6 +32,21 @@ describe('ChannelPanel', () => {
         expect(panel.find('#channel-4-webhook_url').exists()).toBe(false);
     });
 
+    it('says what a kind with nothing to fill in does, with no settings to edit', () => {
+        const mail = channelKind({
+            driver: 'mail',
+            code: 'mail',
+            label: 'E-mail',
+            fields: [],
+            note: "Sent by this instance to your account's e-mail address.",
+        });
+        const panel = mountPanel(channel({ driver: 'mail', kind: 'mail', kindLabel: 'E-mail', values: {} }), mail);
+
+        expect(panel.text()).toContain("Sent by this instance to your account's e-mail address.");
+        expect(panel.text()).not.toContain('Saved');
+        expect(button(panel, 'Edit settings')).toBeUndefined();
+    });
+
     it('opens the plain settings filled in and a secret empty, which keeps what is saved', async () => {
         const email = channelKind({
             driver: 'apprise',

@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => '서버 이름이나 주소가 아니에요. https://와 경로는 빼고 입력하세요.',
     'this_service_is_not_offered' => '이 인스턴스에서는 이 서비스를 제공하지 않아요.',
     'email_from_this_instance' => '이메일',
-    'email_address' => '이메일 주소',
-    'sent_by_this_instance_no_password' => '이 인스턴스가 보내요. 비밀번호나 메일 서버가 필요 없어요.',
     'search_services' => '서비스 검색',
     'popular_services' => '인기',
     'all_services' => '모든 서비스',

@@ -94,6 +94,7 @@ function add(): void {
             >
                 {{ trans('common.how_to_set_it_up') }}
             </a>
+            <p v-if="picked.note" class="text-ink-muted text-sm">{{ picked.note }}</p>
 
             <fieldset :disabled="form.processing" class="min-w-0 space-y-4">
                 <CredentialFields

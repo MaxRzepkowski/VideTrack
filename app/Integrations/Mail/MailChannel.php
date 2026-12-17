@@ -10,23 +10,20 @@ use App\Notifications\Channels\Data\ChannelDigest;
 use App\Notifications\Channels\Data\ChannelKind;
 use App\Notifications\Channels\Data\ChannelMessage;
 use App\Support\Delivery\DeliveryAnswer;
-use App\Support\Forms\CredentialField;
-use App\Support\Forms\CredentialFieldType;
-use App\Support\Payload;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
- * Notifications to an e-mail address, sent by the instance's own mail
- * settings (the ones the password reset uses): the user names an address and
- * nothing else. The headline is the subject, the facts and the link the text.
+ * Notifications by e-mail, sent by the instance's own mail settings (the ones
+ * the password reset uses) to the address of the channel's account, the one
+ * the reset goes to too. A channel names no address of its own, so it mails
+ * nobody the account itself would not. The headline is
+ * the subject, the facts and the link the text.
  */
 final readonly class MailChannel implements ChannelDriver
 {
     public const CODE = 'mail';
-
-    public const ADDRESS = 'address';
 
     public function __construct(private ChannelText $text) {}
 
@@ -35,29 +32,35 @@ final readonly class MailChannel implements ChannelDriver
         return [new ChannelKind(
             code: self::CODE,
             label: __('settings.email_from_this_instance'),
-            fields: [new CredentialField(self::ADDRESS, __('settings.email_address'), CredentialFieldType::Email, __('settings.sent_by_this_instance_no_password'))],
+            fields: [],
             popular: true,
+            note: __('settings.mail_goes_to_the_account_address'),
         )];
     }
 
     public function rules(string $kind): array
     {
-        return [self::ADDRESS => ['email']];
+        return [];
     }
 
     public function configure(string $kind, array $values, User $owner): array
     {
-        return [self::ADDRESS => Payload::text($values, self::ADDRESS)];
+        return [];
     }
 
     public function deliver(ChannelMessage $message, NotificationChannel $channel): DeliveryAnswer
     {
-        return $this->send(Payload::text($channel->config, self::ADDRESS), $message->title, $this->text->message($message));
+        return $this->send($this->address($channel), $message->title, $this->text->message($message));
     }
 
     public function deliverDigest(ChannelDigest $digest, NotificationChannel $channel): array
     {
-        return [$this->send(Payload::text($channel->config, self::ADDRESS), $digest->heading, $this->text->digest($digest))];
+        return [$this->send($this->address($channel), $digest->heading, $this->text->digest($digest))];
+    }
+
+    private function address(NotificationChannel $channel): string
+    {
+        return $channel->loadMissing('user')->user->email;
     }
 
     private function send(string $address, string $subject, string $body): DeliveryAnswer

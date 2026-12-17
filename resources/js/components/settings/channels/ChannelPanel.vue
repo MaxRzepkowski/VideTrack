@@ -111,7 +111,11 @@ async function remove(): Promise<void> {
                 <InputError class="mt-1" :message="form.errors.label" />
             </div>
 
-            <template v-if="props.kind">
+            <!-- A kind with nothing to fill in says what it does instead of offering settings to edit. -->
+            <template v-if="props.kind && props.kind.fields.length === 0">
+                <p v-if="props.kind.note" class="text-ink-muted text-sm">{{ props.kind.note }}</p>
+            </template>
+            <template v-else-if="props.kind">
                 <CredentialFields
                     v-if="editingSettings"
                     v-model="form.config"

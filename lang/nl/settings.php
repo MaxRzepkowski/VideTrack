@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => 'Dit is geen servernaam of -adres. Laat https:// en een eventueel pad weg.',
     'this_service_is_not_offered' => 'Deze dienst wordt op deze instantie niet aangeboden.',
     'email_from_this_instance' => 'E-mail',
-    'email_address' => 'E-mailadres',
-    'sent_by_this_instance_no_password' => 'Verstuurd door deze instantie: geen wachtwoord of mailserver nodig.',
     'search_services' => 'Diensten zoeken',
     'popular_services' => 'Populair',
     'all_services' => 'Alle diensten',

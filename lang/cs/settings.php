@@ -158,8 +158,6 @@ return [
     'this_is_not_a_server_name' => 'Tohle není název ani adresa serveru. Vynech https:// i jakoukoli cestu.',
     'this_service_is_not_offered' => 'Tato služba není na této instanci nabízena.',
     'email_from_this_instance' => 'E-mail',
-    'email_address' => 'E-mailová adresa',
-    'sent_by_this_instance_no_password' => 'Odesílá tato instance: bez hesla a bez poštovního serveru.',
     'search_services' => 'Hledat služby',
     'popular_services' => 'Populární',
     'all_services' => 'Všechny služby',
