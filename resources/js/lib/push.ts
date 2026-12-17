@@ -3,9 +3,12 @@ import type { WebPushMessage } from '@/types/generated';
 
 /**
  * Web push in the browser: whether it can be switched on here, the
- * subscription as the server takes it, and the renewal a browser does by
- * itself once the instance's key pair changed.
+ * subscription as the server takes it, the renewal a browser does by
+ * itself once the instance's key pair changed, and leaving on signing out.
  */
+
+/** How long signing out waits for the push service to drop this browser before it goes on without it. */
+export const SIGN_OUT_PUSH_WAIT_MS = 2000;
 
 /** Whether push can be switched on in this browser, or why not. */
 export type PushSupport =
@@ -193,4 +196,34 @@ export async function renewPushSubscription(registration: ServiceWorkerRegistrat
     if (!renewal.ok) {
         await renewed.unsubscribe();
     }
+}
+
+/**
+ * On signing out this browser stops hearing the account: it drops its
+ * subscription and hands back the address, so the server takes the row off
+ * even when the push service did not answer in time. Null when it had none.
+ */
+export async function leavePush(): Promise<string | null> {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        return null;
+    }
+
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+
+    if (!subscription) {
+        return null;
+    }
+
+    // The push service refusing is no reason to stay signed in: the server's row goes all the same.
+    const dropped = subscription.unsubscribe().catch((error: unknown) => {
+        if (error instanceof DOMException) {
+            return false;
+        }
+
+        throw error;
+    });
+    await Promise.race([dropped, new Promise((resolve) => setTimeout(resolve, SIGN_OUT_PUSH_WAIT_MS))]);
+
+    return subscription.endpoint;
 }

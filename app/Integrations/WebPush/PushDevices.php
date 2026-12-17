@@ -22,7 +22,7 @@ final readonly class PushDevices
         }
 
         $devices = PushSubscription::query()
-            ->whereRelation('channel', 'user_id', $user->id)
+            ->ofUser($user)
             ->orderBy('id')
             ->get()
             ->map(fn (PushSubscription $device): PushDeviceData => new PushDeviceData(

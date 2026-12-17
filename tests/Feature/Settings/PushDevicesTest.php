@@ -162,3 +162,39 @@ test('a renewal takes over no browser of another account', function () {
     expect(PushSubscription::query()->count())->toBe(1)
         ->and($user->notificationChannels()->exists())->toBeFalse();
 });
+
+test('signing out takes this browser off the list and leaves the account\'s other browsers', function () {
+    $vapid = withWebPushKeys();
+    $user = User::factory()->create();
+    pushDevice($user, $vapid, 'https://push.example.com/send/here');
+    $other = pushDevice($user, $vapid, 'https://push.example.com/send/phone');
+
+    $this->actingAs($user)->post(route('logout'), ['endpoint' => 'https://push.example.com/send/here'])->assertRedirect(route('home'));
+
+    $this->assertGuest();
+    expect(PushSubscription::query()->sole()->is($other))->toBeTrue();
+});
+
+test('the last browser signing out takes the channel with it', function () {
+    $vapid = withWebPushKeys();
+    $user = User::factory()->create();
+    pushDevice($user, $vapid);
+
+    $this->actingAs($user)->post(route('logout'), ['endpoint' => 'https://push.example.com/send/one']);
+
+    expect($user->notificationChannels()->exists())->toBeFalse();
+});
+
+test('signing out takes off no browser of another account, and one without push signs out all the same', function () {
+    $vapid = withWebPushKeys();
+    $device = pushDevice(User::factory()->create(), $vapid);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('logout'), ['endpoint' => 'https://push.example.com/send/one'])->assertRedirect(route('home'));
+    $this->assertGuest();
+
+    $this->actingAs($user)->post(route('logout'))->assertRedirect(route('home'));
+    $this->assertGuest();
+
+    expect($device->fresh())->not->toBeNull();
+});

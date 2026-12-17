@@ -1,6 +1,7 @@
 import { menuPlaces, navHref, OTHER_PLACES, USER_PANELS, type NavEntry } from '@/lib/navigation';
 import { viewerUsername } from '@/lib/pageContext';
 import { settingsNav } from '@/lib/settingsNavigation';
+import { signOut } from '@/lib/signOut';
 import { router } from '@inertiajs/vue3';
 import { LogOut, type LucideIcon } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
@@ -59,7 +60,7 @@ export function allCommands(): Command[] {
             label: () => trans('palette.log_out'),
             icon: LogOut,
             keywords: () => trans('palette.keywords_log_out'),
-            perform: () => router.post(route('logout')),
+            perform: () => void signOut(),
         },
     ];
 }

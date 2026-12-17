@@ -3,6 +3,7 @@ import MenuRow from '@/components/MenuRow.vue';
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { navHref, userPanel } from '@/lib/navigation';
 import { SETTINGS_NAV } from '@/lib/settingsNavigation';
+import { signOut } from '@/lib/signOut';
 import { rowTint } from '@/lib/ui';
 import type { User } from '@/types';
 import { trans } from 'laravel-vue-i18n';
@@ -36,8 +37,8 @@ const settingsHref = navHref(SETTINGS_NAV[0]);
             <MenuRow :href="settingsHref" :icon="Settings" :label="trans('common.settings')" :description="trans('app.nav_settings_description')" />
         </DropdownMenuItem>
         <DropdownMenuSeparator class="bg-line mx-0 my-2" />
-        <DropdownMenuItem as-child>
-            <MenuRow :href="route('logout')" method="post" as="button" :icon="LogOut" :label="trans('app.sign_out')" :style="rowTint('danger')" />
+        <DropdownMenuItem as-child @select="signOut">
+            <MenuRow :icon="LogOut" :label="trans('app.sign_out')" :style="rowTint('danger')" />
         </DropdownMenuItem>
     </div>
 </template>

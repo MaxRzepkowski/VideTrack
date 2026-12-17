@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Accounts\PasswordLogin;
+use App\Actions\Users\ForgetSignedOutBrowser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\PushSubscription;
+use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,8 +44,15 @@ class AuthenticatedSessionController extends Controller
     /**
      * Destroy an authenticated session.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, #[CurrentUser] User $viewer, ForgetSignedOutBrowser $forget): RedirectResponse
     {
+        // The browser names its push subscription: the row goes even when the push service never heard it drop.
+        $request->validate(['endpoint' => ['nullable', 'string', 'max:'.PushSubscription::ENDPOINT_MAX]]);
+
+        if ($request->filled('endpoint')) {
+            $forget->execute($viewer, $request->string('endpoint')->value());
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
