@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Accounts\AccountEmail;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
@@ -28,7 +29,7 @@ class ResetPasswordRequest extends FormRequest
     {
         return [
             'token' => $this->string('token')->toString(),
-            'email' => $this->string('email')->toString(),
+            'email' => AccountEmail::normalize($this->string('email')->value()),
             'password' => $this->string('password')->toString(),
         ];
     }

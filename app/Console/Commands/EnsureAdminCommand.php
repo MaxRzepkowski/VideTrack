@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Accounts\AccountEmail;
 use App\Accounts\PasswordLogin;
 use App\Accounts\Username;
 use App\Actions\Users\CreateAccount;
@@ -34,6 +35,7 @@ class EnsureAdminCommand extends Command
             return self::SUCCESS;
         }
 
+        $email = AccountEmail::normalize($email);
         $user = User::where('email', $email)->first();
 
         if ($user === null) {

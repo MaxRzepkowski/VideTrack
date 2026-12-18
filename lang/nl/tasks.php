@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => 'Oude webhookberichten',
     'expired_recent_views' => 'Oude items uit “Recent bekeken”',
     'expired_import_uploads' => 'Bestanden van onafgemaakte imports',
-    'removed_expired_data' => 'Verlopen gegevens verwijderd: taakuitvoeringen :runs, cache :cache, mislukte jobs :jobs, meldingen :notifications, webhookberichten :deliveries, recent bekeken :views, importbestanden :uploads.',
     'health_snapshot' => 'Omvang van de instantie',
     'health_database_size' => 'Database',
     'health_used_by_instance' => 'Gebruikt door de instantie',

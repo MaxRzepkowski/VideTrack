@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => '오래된 웹훅 전송 기록',
     'expired_recent_views' => '오래된 ‘최근 열어 본 항목’',
     'expired_import_uploads' => '끝나지 않은 가져오기의 파일',
-    'removed_expired_data' => '만료된 데이터를 삭제했어요: 작업 실행 기록 :runs, 캐시 :cache, 실패한 작업 :jobs, 알림 :notifications, 웹훅 전송 기록 :deliveries, 최근 열어 본 항목 :views, 가져오기 파일 :uploads.',
     'health_snapshot' => '인스턴스 크기',
     'health_database_size' => '데이터베이스',
     'health_used_by_instance' => '인스턴스 사용량',

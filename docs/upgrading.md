@@ -25,6 +25,12 @@ On start the container:
 
 `docker compose ps` shows `healthy` once the app answers.
 
+Account addresses are kept in lower case, so signing in and resetting a password work whatever the case
+typed. If the log says the start stopped on **account addresses that differ only by case**, two accounts
+share one address in different case; the log names them. Go back to the version you came from as in
+[Going back](#going-back), keep one account per address (change the others' address in their Settings →
+Profile, or delete them with `vide:user:delete`), and upgrade again.
+
 ## Choosing when to upgrade
 
 `compose.yaml` follows `latest`, the newest release. To upgrade only when you decide, pin a

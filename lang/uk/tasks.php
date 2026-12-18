@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => 'Старі запити вебхуків',
     'expired_recent_views' => 'Старі «Нещодавно відкриті»',
     'expired_import_uploads' => 'Файли незавершених імпортів',
-    'removed_expired_data' => 'Видалено застаріле: запуски завдань :runs, кеш :cache, невдалі завдання :jobs, сповіщення :notifications, запити вебхуків :deliveries, нещодавно відкриті :views, файли імпорту :uploads.',
     'health_snapshot' => 'Розмір екземпляра',
     'health_database_size' => 'База даних',
     'health_used_by_instance' => 'Використовує екземпляр',

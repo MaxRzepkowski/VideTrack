@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => '古いWebhookの配信記録',
     'expired_recent_views' => '古い「最近閲覧した作品」',
     'expired_import_uploads' => '完了していないインポートのファイル',
-    'removed_expired_data' => '期限切れのデータを削除しました：タスクの実行記録:runs件、キャッシュ:cache件、失敗したジョブ:jobs件、通知:notifications件、Webhookの配信記録:deliveries件、最近閲覧した作品:views件、インポートのファイル:uploads件。',
     'health_snapshot' => 'インスタンスのサイズ',
     'health_database_size' => 'データベース',
     'health_used_by_instance' => 'インスタンスの使用量',

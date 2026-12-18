@@ -160,3 +160,24 @@ test('the mailed link points at the instance, whatever host the request named', 
         return $link === 'https://tracker.example.com'.route('password.reset', ['token' => $notification->token, 'email' => $user->email], absolute: false);
     });
 });
+
+test('an address typed in any case resets the account it names', function () {
+    $user = User::factory()->create(['email' => 'alex@example.com']);
+
+    $this->post(route('password.email'), ['email' => 'Alex@Example.com'])->assertSessionHasNoErrors();
+    $token = null;
+    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token) {
+        $token = $notification->token;
+
+        return true;
+    });
+
+    $this->post(route('password.store'), [
+        'token' => $token,
+        'email' => 'ALEX@example.com',
+        'password' => 'brand-new-secret',
+        'password_confirmation' => 'brand-new-secret',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+
+    expect(Hash::check('brand-new-secret', $user->refresh()->password))->toBeTrue();
+});

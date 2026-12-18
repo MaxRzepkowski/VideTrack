@@ -25,6 +25,15 @@ test('it creates the admin account when missing', function () {
         ->and(User::query()->withCalendarToken($user->calendarToken())->value('id'))->toBe($user->id);
 });
 
+test('ADMIN_EMAIL in capitals makes the account in lower case and finds it on the next start', function () {
+    config(['tracker.admin_email' => 'Admin@Example.com', 'tracker.admin_password' => 'secret-password']);
+
+    $this->artisan('app:ensure-admin')->assertSuccessful();
+    $this->artisan('app:ensure-admin')->expectsOutputToContain('already present')->assertSuccessful();
+
+    expect(User::query()->sole()->email)->toBe('admin@example.com');
+});
+
 test('it fails when creating without ADMIN_PASSWORD', function () {
     config(['tracker.admin_email' => 'admin@example.com', 'tracker.admin_password' => null]);
 

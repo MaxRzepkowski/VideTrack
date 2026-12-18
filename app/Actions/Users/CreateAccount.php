@@ -2,6 +2,7 @@
 
 namespace App\Actions\Users;
 
+use App\Accounts\AccountEmail;
 use App\Enums\UserRole;
 use App\Models\MediaList;
 use App\Models\User;
@@ -19,7 +20,7 @@ final readonly class CreateAccount
     public function execute(string $name, string $username, string $email, ?string $password, UserRole $role = UserRole::User): User
     {
         return DB::transaction(function () use ($name, $username, $email, $password, $role): User {
-            $user = new User(['name' => $name, 'username' => $username, 'email' => $email, 'password' => $password]);
+            $user = new User(['name' => $name, 'username' => $username, 'email' => AccountEmail::normalize($email), 'password' => $password]);
             $user->role = $role;
             $user->save();
 

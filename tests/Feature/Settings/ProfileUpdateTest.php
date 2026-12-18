@@ -59,6 +59,17 @@ test('a new address takes the password, an unchanged one nothing', function () {
         ->and($user->bio)->toBe('Only the bio');
 });
 
+test('the address typed in other case is the same address: kept in lower case, with nothing to confirm', function () {
+    $user = User::factory()->create(['email' => 'alex@example.com']);
+
+    $this->actingAs($user)->patch(route('settings.profile.update'), [
+        'name' => 'Alex', 'username' => $user->username, 'email' => 'Alex@Example.com',
+    ])->assertSessionHasNoErrors();
+
+    expect($user->refresh()->name)->toBe('Alex')
+        ->and($user->email)->toBe('alex@example.com');
+});
+
 test('an account without a password confirms a new address with its username', function () {
     $user = User::factory()->withoutPassword()->create(['email' => 'alex@example.com', 'username' => 'alex']);
     $this->actingAs($user)->from(route('settings.profile.edit'));
