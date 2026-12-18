@@ -8,9 +8,9 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Someone confirming what cannot be undone (deleting the account, clearing
- * its data) or what opens the account to another way in (connecting an
- * identity provider).
+ * Someone confirming what cannot be undone (clearing the account's data) or
+ * what opens the account to another way in (connecting an identity
+ * provider). Deleting the account has its own request.
  */
 class ConfirmAccountRequest extends FormRequest
 {

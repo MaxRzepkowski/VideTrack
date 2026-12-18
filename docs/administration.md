@@ -15,7 +15,8 @@ docker compose exec -u www-data videtrack php artisan vide:user:promote <user> [
 
 `<user>` is a username or an e-mail address. A password reset ends the account's sessions,
 revokes its API tokens and disconnects the identity providers it logs in with,
-unless the instance has password login turned off. `-u www-data` runs the command as the user the app runs as, so the files
+unless the instance has password login turned off. The instance's only administrator who can sign in is
+not deleted, demoted or blocked unless the command is given `--force`; make another account an administrator first. `-u www-data` runs the command as the user the app runs as, so the files
 it leaves in storage stay writable for it.
 
 The status of a user's own background jobs (imports and so on) is visible to them under

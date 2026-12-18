@@ -2,25 +2,32 @@
 
 namespace App\Console\Commands;
 
+use App\Accounts\Administrators;
 use App\Actions\Users\DeleteAccount;
+use App\Console\Commands\Concerns\KeepsAnAdministrator;
 use App\Console\Commands\Concerns\ResolvesUsers;
 use Illuminate\Console\Command;
 
 class UserDeleteCommand extends Command
 {
+    use KeepsAnAdministrator;
     use ResolvesUsers;
 
     protected $signature = 'vide:user:delete
         {user : Username or e-mail}
-        {--force : Skip the confirmation prompt}';
+        {--force : Skip the confirmation prompt, and delete the only administrator who can sign in too}';
 
     protected $description = 'Delete a user account with all their plays, ratings, favorites and lists';
 
-    public function handle(DeleteAccount $deleteAccount): int
+    public function handle(DeleteAccount $deleteAccount, Administrators $administrators): int
     {
         $user = $this->resolveUser((string) $this->argument('user'));
 
         if ($user === null) {
+            return self::FAILURE;
+        }
+
+        if (! $this->mayLoseAdministrator($administrators, $user)) {
             return self::FAILURE;
         }
 

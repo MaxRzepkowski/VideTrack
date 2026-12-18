@@ -23,6 +23,7 @@ test('commands fail cleanly for an unknown user', function () {
 
 test('commands find a user by username in any case, or by e-mail', function () {
     $user = User::factory()->create(['username' => 'alex']);
+    User::factory()->admin()->create();
 
     $this->artisan('vide:user:promote', ['user' => 'Alex'])->assertSuccessful();
     $this->artisan('vide:user:promote', ['user' => $user->email, '--demote' => true])->assertSuccessful();
@@ -193,10 +194,63 @@ test('vide:user:delete aborts without confirmation', function () {
 
 test('vide:user:promote grants and --demote revokes the admin role', function () {
     $user = User::factory()->create();
+    User::factory()->admin()->create();
 
     $this->artisan('vide:user:promote', ['user' => $user->username])->assertSuccessful();
     expect($user->refresh()->role)->toBe(UserRole::Admin);
 
     $this->artisan('vide:user:promote', ['user' => $user->username, '--demote' => true])->assertSuccessful();
     expect($user->refresh()->role)->toBe(UserRole::User);
+});
+
+test('the only administrator who can sign in is not deleted, demoted or blocked without --force', function () {
+    $admin = User::factory()->admin()->create();
+    User::factory()->admin()->blocked()->create();
+
+    $this->artisan('vide:user:delete', ['user' => $admin->username])
+        ->expectsOutputToContain('vide:user:promote')
+        ->assertFailed();
+    $this->artisan('vide:user:promote', ['user' => $admin->username, '--demote' => true])
+        ->expectsOutputToContain('vide:user:promote')
+        ->assertFailed();
+    $this->artisan('vide:user:block', ['user' => $admin->username])
+        ->expectsOutputToContain('vide:user:promote')
+        ->assertFailed();
+
+    expect($admin->refresh()->isAdmin())->toBeTrue()
+        ->and($admin->isBlocked())->toBeFalse();
+});
+
+test('--force blocks, demotes and deletes the only administrator, with a warning', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->artisan('vide:user:block', ['user' => $admin->username, '--force' => true])
+        ->expectsOutputToContain('left without one')
+        ->assertSuccessful();
+    expect($admin->refresh()->isBlocked())->toBeTrue();
+    $admin->forceFill(['blocked_at' => null])->save();
+
+    $this->artisan('vide:user:promote', ['user' => $admin->username, '--demote' => true, '--force' => true])
+        ->expectsOutputToContain('left without one')
+        ->assertSuccessful();
+    expect($admin->refresh()->isAdmin())->toBeFalse();
+
+    $admin->forceFill(['role' => UserRole::Admin])->save();
+    $this->artisan('vide:user:delete', ['user' => $admin->username, '--force' => true])
+        ->expectsOutputToContain('left without one')
+        ->assertSuccessful();
+    expect(User::find($admin->id))->toBeNull();
+});
+
+test('beside another administrator one is demoted or deleted as before', function () {
+    [$demoted, $deleted] = User::factory()->admin()->count(2)->create()->all();
+    User::factory()->admin()->create();
+
+    $this->artisan('vide:user:promote', ['user' => $demoted->username, '--demote' => true])->assertSuccessful();
+    $this->artisan('vide:user:delete', ['user' => $deleted->username])
+        ->expectsConfirmation("Delete {$deleted->username} <{$deleted->email}> and all their data? This cannot be undone.", 'yes')
+        ->assertSuccessful();
+
+    expect($demoted->refresh()->isAdmin())->toBeFalse()
+        ->and(User::find($deleted->id))->toBeNull();
 });

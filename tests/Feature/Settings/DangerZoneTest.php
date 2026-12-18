@@ -191,3 +191,36 @@ test('deleting the account drops the reset link it asked for, kept by its addres
 
     expect(DB::table(config()->string('auth.passwords.users.table'))->pluck('email')->all())->toBe([$kept->email]);
 });
+
+test('the only administrator is refused, under the field they confirmed with, and keeps the account', function (bool $withPassword) {
+    $admin = User::factory()->admin()->create(['password' => $withPassword ? 'secret-password' : null]);
+    $confirmation = $withPassword ? ['password' => 'secret-password'] : ['username' => $admin->username];
+
+    $this->actingAs($admin)
+        ->from(route('settings.danger.index'))
+        ->delete(route('settings.profile.destroy'), $confirmation)
+        ->assertSessionHasErrors([array_key_first($confirmation) => __('settings.only_administrator_cannot_delete')]);
+
+    expect(User::find($admin->id))->not->toBeNull();
+    $this->assertAuthenticatedAs($admin);
+})->with(['with a password' => [true], 'signing in through a provider' => [false]]);
+
+test('a wrong password is what the only administrator hears first', function () {
+    $admin = User::factory()->admin()->create(['password' => 'secret-password']);
+
+    $this->actingAs($admin)
+        ->delete(route('settings.profile.destroy'), ['password' => 'not it'])
+        ->assertSessionHasErrors('password')
+        ->assertSessionDoesntHaveErrors(['password' => __('settings.only_administrator_cannot_delete')]);
+});
+
+test('an administrator beside another one deletes the account', function () {
+    $admin = User::factory()->admin()->create(['password' => 'secret-password']);
+    User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->delete(route('settings.profile.destroy'), ['password' => 'secret-password'])
+        ->assertRedirect(route('home'));
+
+    expect(User::find($admin->id))->toBeNull();
+});

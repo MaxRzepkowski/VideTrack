@@ -310,4 +310,5 @@ return [
     'license' => 'License',
     'version_checked_at' => 'Checked :time',
     'contact_your_administrator' => 'Contact your administrator',
+    'only_administrator_cannot_delete' => "You are this instance's only administrator. Make another account an administrator first (vide:user:promote).",
 ];
