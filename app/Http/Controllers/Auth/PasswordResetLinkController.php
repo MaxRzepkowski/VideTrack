@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Accounts\AccountEmail;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,9 +39,7 @@ class PasswordResetLinkController extends Controller
             'email' => 'required|email',
         ]);
 
-        Password::sendResetLink(
-            $request->only('email')
-        );
+        Password::sendResetLink(['email' => AccountEmail::normalize($request->string('email')->value())]);
 
         return back()->with('status', __('account.a_reset_link_will_be_sent'));
     }

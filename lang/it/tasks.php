@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => 'Vecchi invii dei webhook',
     'expired_recent_views' => 'Vecchi «Aperti di recente»',
     'expired_import_uploads' => 'File di importazioni non completate',
-    'removed_expired_data' => 'Rimossi i dati scaduti: esecuzioni delle attività :runs, cache :cache, job non riusciti :jobs, notifiche :notifications, invii dei webhook :deliveries, aperti di recente :views, file di importazione :uploads.',
     'health_snapshot' => 'Dimensioni dell’istanza',
     'health_database_size' => 'Database',
     'health_used_by_instance' => 'Usato dall’istanza',

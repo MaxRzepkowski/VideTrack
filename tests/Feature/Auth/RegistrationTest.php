@@ -73,3 +73,13 @@ test('the operator decides either way once REGISTRATION_ENABLED is set', functio
     config(['tracker.registration_enabled' => false]);
     $this->get(route('register'))->assertNotFound();
 });
+
+test('an address typed with capitals is kept in lower case, and the same address in other case is taken', function () {
+    $this->post(route('register'), registrationForm(['email' => 'Alex@Example.com']))->assertSessionHasNoErrors();
+
+    expect(User::query()->sole()->email)->toBe('alex@example.com');
+
+    auth()->logout();
+    $this->post(route('register'), registrationForm(['username' => 'sam', 'email' => 'ALEX@example.com']))
+        ->assertSessionHasErrors('email');
+});

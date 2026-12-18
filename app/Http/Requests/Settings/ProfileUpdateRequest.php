@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Accounts\AccountEmail;
 use App\Accounts\ProfileField;
 use App\Accounts\Username;
 use App\Http\Requests\Settings\Concerns\ConfirmsAccount;
@@ -39,7 +40,6 @@ class ProfileUpdateRequest extends FormRequest
             'email' => [
                 'required',
                 'string',
-                'lowercase',
                 'email',
                 'max:255',
                 Rule::unique(User::class)->ignore($viewer->id),
@@ -59,6 +59,14 @@ class ProfileUpdateRequest extends FormRequest
         return $this->confirmationMessages(self::CONFIRM_USERNAME);
     }
 
+    /** An address in capitals names the same account, so it is taken in the account's form rather than refused. */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($email = $this->input('email'))) {
+            $this->merge(['email' => AccountEmail::normalize($email)]);
+        }
+    }
+
     /**
      * The account's own fields as validated; the avatar is stored apart.
      *
@@ -71,6 +79,6 @@ class ProfileUpdateRequest extends FormRequest
 
     private function changesEmail(User $viewer): bool
     {
-        return $this->string('email')->trim()->lower()->value() !== $viewer->email;
+        return $this->string('email')->value() !== $viewer->email;
     }
 }

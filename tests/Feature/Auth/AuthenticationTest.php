@@ -165,3 +165,12 @@ test('a proxy on a private address passes on the client address and the scheme',
 
     expect($seen)->toBe(['203.0.113.7', true]);
 });
+
+test('a user signs in with their address typed in any case', function () {
+    $user = User::factory()->create(['email' => 'alex@example.com']);
+
+    $this->post(route('login'), ['login' => 'Alex@Example.COM', 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+});

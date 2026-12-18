@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => 'Stará hlášení webhooků',
     'expired_recent_views' => 'Staré „Naposledy prohlížené“',
     'expired_import_uploads' => 'Soubory nedokončených importů',
-    'removed_expired_data' => 'Odstraněna prošlá data: běhy úloh :runs, mezipaměť :cache, selhané úlohy fronty :jobs, oznámení :notifications, hlášení webhooků :deliveries, naposledy prohlížené :views, soubory importů :uploads.',
     'health_snapshot' => 'Velikost instance',
     'health_database_size' => 'Databáze',
     'health_used_by_instance' => 'Využito instancí',

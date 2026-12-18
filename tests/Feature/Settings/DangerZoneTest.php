@@ -22,6 +22,7 @@ use App\Tasks\Backups\AccountBackups;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -176,4 +177,17 @@ test('every table keyed by a user is either wiped with the library or named as t
         ->sort()->values()->all();
 
     expect(collect([...ClearUserData::CLEARED, ...ClearUserData::KEPT])->sort()->values()->all())->toBe($keyed);
+});
+
+test('deleting the account drops the reset link it asked for, kept by its address', function () {
+    $user = User::factory()->create(['password' => 'secret-password']);
+    $kept = User::factory()->create();
+    Password::createToken($user);
+    Password::createToken($kept);
+
+    $this->actingAs($user)
+        ->delete(route('settings.profile.destroy'), ['password' => 'secret-password'])
+        ->assertRedirect(route('home'));
+
+    expect(DB::table(config()->string('auth.passwords.users.table'))->pluck('email')->all())->toBe([$kept->email]);
 });

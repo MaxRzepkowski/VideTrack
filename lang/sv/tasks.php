@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => 'Gamla webhook-leveranser',
     'expired_recent_views' => 'Gamla ”Senast visade”',
     'expired_import_uploads' => 'Filer från oavslutade importer',
-    'removed_expired_data' => 'Tog bort det som gått ut: uppgiftskörningar :runs, cache :cache, misslyckade jobb :jobs, notiser :notifications, webhook-leveranser :deliveries, senast visade :views, importfiler :uploads.',
     'health_snapshot' => 'Instansens storlek',
     'health_database_size' => 'Databas',
     'health_used_by_instance' => 'Används av instansen',

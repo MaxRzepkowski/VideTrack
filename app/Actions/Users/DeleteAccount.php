@@ -7,6 +7,7 @@ use App\Models\ServiceConnection;
 use App\Models\User;
 use App\Tasks\Backups\AccountBackups;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -14,10 +15,11 @@ use Illuminate\Support\Facades\Storage;
  * from the settings Danger Zone and from `vide:user:delete` alike. The
  * library leaves on foreign-key cascades; what cannot is removed here: API
  * tokens and notifications (both polymorphic, with no constraint pointing
- * back), sessions, the avatar — a public file reachable by URL until it is
- * removed — and the grants of connected services, which live on at the
- * service until it is told. Its nightly backups go too: a copy of an account
- * that is gone is data nobody asked to keep.
+ * back), a pending password reset (kept by address), sessions, the avatar —
+ * a public file reachable by URL until it is removed — and the grants of
+ * connected services, which live on at the service until it is told. Its
+ * nightly backups go too: a copy of an account that is gone is data nobody
+ * asked to keep.
  */
 final readonly class DeleteAccount
 {
@@ -36,6 +38,7 @@ final readonly class DeleteAccount
         DB::transaction(function () use ($user): void {
             $user->tokens()->delete();
             $user->notifications()->delete();
+            Password::deleteToken($user);
             $this->terminateSessions->execute($user);
             $user->delete();
         });

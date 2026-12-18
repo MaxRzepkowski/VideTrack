@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => '旧的 webhook 推送记录',
     'expired_recent_views' => '旧的最近浏览记录',
     'expired_import_uploads' => '未完成导入的文件',
-    'removed_expired_data' => '已删除过期数据：任务运行记录 :runs，缓存 :cache，失败任务 :jobs，通知 :notifications，webhook 推送 :deliveries，最近浏览 :views，导入文件 :uploads。',
     'health_snapshot' => '实例规模',
     'health_database_size' => '数据库',
     'health_used_by_instance' => '实例占用',

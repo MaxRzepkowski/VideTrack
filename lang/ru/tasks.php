@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => 'Старые запросы вебхуков',
     'expired_recent_views' => 'Старые «Недавно открытые»',
     'expired_import_uploads' => 'Файлы незавершённых импортов',
-    'removed_expired_data' => 'Удалены устаревшие данные – запусков задач: :runs, записей кеша: :cache, неудачных заданий: :jobs, уведомлений: :notifications, запросов вебхуков: :deliveries, недавно открытых: :views, файлов импорта: :uploads.',
     'health_snapshot' => 'Размер экземпляра',
     'health_database_size' => 'База данных',
     'health_used_by_instance' => 'Занято экземпляром',

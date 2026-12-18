@@ -2,6 +2,7 @@
 
 namespace App\Actions\Users;
 
+use App\Accounts\AccountEmail;
 use App\Accounts\Identity\Data\IdentityClaims;
 use App\Accounts\Identity\IdentityRefusal;
 use App\Accounts\Identity\IdentityRefused;
@@ -11,7 +12,6 @@ use App\Accounts\Username;
 use App\Models\Identity;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * The account a person the provider vouches for signs in to: the one the
@@ -49,9 +49,8 @@ final readonly class SignInWithIdentity
                 return $this->admitted($known->user);
             }
 
-            // Accounts keep their address in lower case (the sign-up form asks
-            // for it), and a provider may send it as the person typed it.
-            $address = $claims->email === null ? null : Str::lower($claims->email);
+            // A provider may send the address as the person typed it.
+            $address = $claims->email === null ? null : AccountEmail::normalize($claims->email);
             $owner = $address === null ? null : User::query()->where('email', $address)->first();
 
             if ($owner !== null) {

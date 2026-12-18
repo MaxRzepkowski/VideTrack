@@ -32,14 +32,14 @@ final class Username
 
     /**
      * What names the account $typed stands for: its e-mail when it holds an
-     * "@", which no username does, otherwise its username, kept in lower
-     * case. A `where` for the users table, or credentials for a sign-in.
+     * "@", which no username does, otherwise its username; both kept in
+     * lower case. A `where` for the users table, or credentials for a sign-in.
      *
      * @return array{email: string}|array{username: string}
      */
     public static function lookup(string $typed): array
     {
-        return str_contains($typed, '@') ? ['email' => $typed] : ['username' => Str::lower($typed)];
+        return str_contains($typed, '@') ? ['email' => AccountEmail::normalize($typed)] : ['username' => Str::lower($typed)];
     }
 
     /**

@@ -27,7 +27,8 @@ use SplFileInfo;
  * Nightly housekeeping, by `tracker.retention`: old task runs and
  * notifications, expired entries of the database and file caches, stale failed jobs,
  * webhook deliveries past their age or their cap, the tail of each
- * user's browsing history, and the files of imports that never finished.
+ * user's browsing history, the files of imports that never finished, and
+ * password reset links once they expire.
  */
 final readonly class ExpiredDataCleanup implements MaintenanceCheck
 {
@@ -82,6 +83,11 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
             // Trimmed here, not on every page view: a GET should not delete.
             ExpiredKind::RecentViews->value => $this->recentViews->prune(),
             ExpiredKind::ImportUploads->value => $this->uploads->prune(),
+            // Kept by the address it went to, a link nobody used would outlive
+            // an address the account has changed since.
+            ExpiredKind::PasswordResets->value => DB::table(config()->string('auth.passwords.users.table'))
+                ->where('created_at', '<', now()->subMinutes(config()->integer('auth.passwords.users.expire')))
+                ->delete(),
         ];
 
         $report->measure(HealthMetric::ExpiredRemoved, array_sum($removed));
@@ -103,6 +109,7 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
                 'deliveries' => $removed[ExpiredKind::WebhookDeliveries->value],
                 'views' => $removed[ExpiredKind::RecentViews->value],
                 'uploads' => $removed[ExpiredKind::ImportUploads->value],
+                'resets' => $removed[ExpiredKind::PasswordResets->value],
             ]);
         }
     }

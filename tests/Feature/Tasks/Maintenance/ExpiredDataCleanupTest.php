@@ -69,7 +69,22 @@ test('old task runs go, and the run that removed something says so in the histor
     expect(TaskRun::query()->whereKey($old->id)->exists())->toBeFalse()
         ->and(TaskRun::query()->whereKey($fresh->id)->exists())->toBeTrue()
         ->and(TaskRun::query()->where('name', MaintenanceChecks::historyName(ExpiredDataCleanup::CODE))->sole()->summary)
-        ->toBe(__('tasks.removed_expired_data', ['runs' => 1, 'cache' => 0, 'jobs' => 0, 'notifications' => 0, 'deliveries' => 0, 'views' => 0, 'uploads' => 0]));
+        ->toBe(__('tasks.removed_expired_data', ['runs' => 1, 'cache' => 0, 'jobs' => 0, 'notifications' => 0, 'deliveries' => 0, 'views' => 0, 'uploads' => 0, 'resets' => 0]));
+});
+
+test('a reset link past its hour goes, one still open stays', function () {
+    $table = config()->string('auth.passwords.users.table');
+    $hour = config()->integer('auth.passwords.users.expire');
+    DB::table($table)->insert([
+        ['email' => 'alex@example.com', 'token' => 'hash-of-alex', 'created_at' => now()->subMinutes($hour + 1)],
+        ['email' => 'sam@example.com', 'token' => 'hash-of-sam', 'created_at' => now()->subMinutes($hour - 1)],
+    ]);
+
+    $state = cleanExpired();
+
+    expect(DB::table($table)->pluck('email')->all())->toBe(['sam@example.com'])
+        ->and(collect(CheckLine::listFromStored($state->result))->firstWhere('subject', ExpiredKind::PasswordResets->value)->state->wording())
+        ->toBe(__('tasks.removed_count', ['count' => 1]));
 });
 
 test('a quiet night leaves no history', function () {
@@ -106,7 +121,7 @@ test('a file left behind by an import that never finished goes once nothing coul
         ->and(collect(CheckLine::listFromStored($state->result))->firstWhere('subject', ExpiredKind::ImportUploads->value)->state->wording())
         ->toBe(__('tasks.removed_count', ['count' => 1]))
         ->and(TaskRun::query()->where('name', MaintenanceChecks::historyName(ExpiredDataCleanup::CODE))->sole()->summary)
-        ->toBe(__('tasks.removed_expired_data', ['runs' => 0, 'cache' => 0, 'jobs' => 0, 'notifications' => 0, 'deliveries' => 0, 'views' => 0, 'uploads' => 1]));
+        ->toBe(__('tasks.removed_expired_data', ['runs' => 0, 'cache' => 0, 'jobs' => 0, 'notifications' => 0, 'deliveries' => 0, 'views' => 0, 'uploads' => 1, 'resets' => 0]));
 });
 
 test('an import still waiting in the queue keeps every file stashed since it was queued', function () {

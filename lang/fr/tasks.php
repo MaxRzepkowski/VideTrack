@@ -161,7 +161,6 @@ return [
     'expired_webhook_deliveries' => 'Anciens envois de webhooks',
     'expired_recent_views' => 'Anciens « Consultés récemment »',
     'expired_import_uploads' => 'Fichiers d’imports inachevés',
-    'removed_expired_data' => 'Supprimé ce qui avait expiré : exécutions de tâches :runs, cache :cache, tâches échouées :jobs, notifications :notifications, envois de webhooks :deliveries, consultés récemment :views, fichiers d’import :uploads.',
     'health_snapshot' => 'Taille de l’instance',
     'health_database_size' => 'Base de données',
     'health_used_by_instance' => 'Utilisé par l’instance',
