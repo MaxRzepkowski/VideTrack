@@ -310,4 +310,5 @@ return [
     'license' => 'Licencja',
     'version_checked_at' => 'Sprawdzono :time',
     'contact_your_administrator' => 'Skontaktuj się z administratorem',
+    'only_administrator_cannot_delete' => 'Jesteś jedynym administratorem tej instancji. Najpierw nadaj rolę administratora innemu kontu (vide:user:promote).',
 ];

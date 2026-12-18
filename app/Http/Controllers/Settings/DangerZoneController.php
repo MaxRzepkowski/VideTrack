@@ -13,8 +13,8 @@ use Inertia\Response;
 
 /**
  * The "Danger zone" settings section: clearing all
- * profile data and deleting the account. Both are confirmed (ConfirmAccountRequest);
- * account deletion itself stays in ProfileController::destroy.
+ * profile data and deleting the account. Both are confirmed (ConfirmAccountRequest,
+ * DeleteAccountRequest); account deletion itself stays in ProfileController::destroy.
  */
 class DangerZoneController extends Controller
 {

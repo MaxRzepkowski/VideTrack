@@ -18,9 +18,15 @@ trait ConfirmsAccount
      */
     private function confirmationRules(User $user, string $passwordField, string $usernameField): array
     {
-        return app(PasswordLogin::class)->isWayInFor($user)
+        return $this->confirmationField($user, $passwordField, $usernameField) === $passwordField
             ? [$passwordField => ['required', 'current_password']]
             : [$usernameField => ['required', 'string', Rule::in([$user->username])]];
+    }
+
+    /** Which of the two fields confirms it is $user: the one the form shows. */
+    private function confirmationField(User $user, string $passwordField, string $usernameField): string
+    {
+        return app(PasswordLogin::class)->isWayInFor($user) ? $passwordField : $usernameField;
     }
 
     /**

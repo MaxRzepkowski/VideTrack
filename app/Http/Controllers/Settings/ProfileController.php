@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Users\DeleteAccount;
 use App\Actions\Users\SetAvatar;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Settings\ConfirmAccountRequest;
+use App\Http\Requests\Settings\DeleteAccountRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
 use App\Support\Locales;
@@ -48,7 +48,7 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(#[CurrentUser] User $viewer, ConfirmAccountRequest $request, DeleteAccount $deleteAccount): RedirectResponse
+    public function destroy(#[CurrentUser] User $viewer, DeleteAccountRequest $request, DeleteAccount $deleteAccount): RedirectResponse
     {
         Auth::logout();
 
