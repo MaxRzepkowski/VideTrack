@@ -46,11 +46,11 @@ const submit = () => {
                     <Input
                         id="password"
                         v-model="form.password"
+                        v-autofocus
                         type="password"
                         name="password"
                         autocomplete="new-password"
                         class="mt-1 block w-full"
-                        autofocus
                         :placeholder="trans('common.password')"
                     />
                     <InputError :message="form.errors.password" />

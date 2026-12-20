@@ -13,7 +13,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
 import { trans } from 'laravel-vue-i18n';
 import { Search as SearchIcon, X } from '@lucide/vue';
-import { onMounted, ref, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 
 const props = defineProps<{
     query: string;
@@ -70,9 +70,8 @@ const search = useDebounceFn(visit, 400);
 
 watch(input, (value) => search(value.trim()));
 
-// `autofocus` only counts on a full page load; the menu reaches this page by an
-// Inertia visit, so the box takes the cursor itself.
-onMounted(() => field.value?.focus());
+// A search still waiting must not pull the reader back here from the page they went on to.
+onBeforeUnmount(() => search.cancel());
 
 function clear(): void {
     input.value = '';
@@ -119,6 +118,7 @@ function setScope(scope: string): void {
                     <input
                         ref="field"
                         v-model="input"
+                        v-autofocus
                         type="text"
                         :placeholder="trans('media.search_titles_and_people')"
                         :aria-label="trans('media.search_titles_and_people')"

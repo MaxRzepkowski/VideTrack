@@ -62,6 +62,17 @@ describe('Search', () => {
         await expectAccessible(wrapper);
     });
 
+    it('drops a search still waiting when the reader has left the page', async () => {
+        holdSearchTimers();
+        const wrapper = page();
+
+        await wrapper.find('input').setValue('dune 2');
+        wrapper.unmount();
+        vi.advanceTimersByTime(1000);
+
+        expect(router.get).not.toHaveBeenCalled();
+    });
+
     it('takes the cursor as it opens', () => {
         const wrapper = page();
 

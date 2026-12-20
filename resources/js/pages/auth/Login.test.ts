@@ -23,6 +23,17 @@ describe('the login page', () => {
         expect(wrapper.findAll('span.bg-line')).toHaveLength(0);
     });
 
+    it('puts the cursor in the sign-in field, also when reached by a link', () => {
+        const wrapper = mount(Login, {
+            props: { canResetPassword: true },
+            attachTo: document.body,
+            global: { stubs: { Link: { template: '<a><slot /></a>' } } },
+        });
+
+        expect(document.activeElement).toBe(wrapper.find('input').element);
+        wrapper.unmount();
+    });
+
     it('takes the e-mail or the username in one field a password manager fills', () => {
         const field = page().find('#login');
 

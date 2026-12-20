@@ -3,6 +3,7 @@ import '../css/app.css';
 
 import { holdVisit, installHistoryGuard } from '@/composables/useHistoryGuard';
 import { closeDialogsWithPage } from '@/composables/useMediaModals';
+import { vAutofocus } from '@/directives/autofocus';
 import { vTooltip } from '@/directives/tooltip';
 import { registerMediaTypes } from '@/lib/mediaTypes';
 import { registerServiceWorker, removeServiceWorker } from '@/lib/pwa';
@@ -46,7 +47,8 @@ createInertiaApp({
                 lang: props.initialPage.props.locale,
                 resolve: textsOf,
             })
-            .directive('tooltip', vTooltip);
+            .directive('tooltip', vTooltip)
+            .directive('autofocus', vAutofocus);
 
         // In place before the first render: the plugin alone would apply the
         // language a tick later, and a text read in a component's setup would

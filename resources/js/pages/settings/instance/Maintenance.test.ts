@@ -7,7 +7,7 @@ import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/http', () => ({ jsonFetch: vi.fn() }));
+vi.mock('@/lib/http', async (actual) => ({ ...(await actual<typeof import('@/lib/http')>()), jsonFetch: vi.fn() }));
 
 function check(overrides: Partial<MaintenanceCheckEntry> = {}): MaintenanceCheckEntry {
     return {

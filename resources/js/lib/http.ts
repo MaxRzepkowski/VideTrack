@@ -39,6 +39,11 @@ export function jsonFetch(url: string, { method = 'GET', body, signal }: JsonFet
     });
 }
 
+/** Whether the server turned the request down for an expired session or a stale form token (401, 419). */
+export function sessionEnded(response: Response): boolean {
+    return response.status === 401 || response.status === 419;
+}
+
 /**
  * What to tell the user about a request the server turned down, in its own
  * words where it gave any: a refusal (422) names its reason, an expired
@@ -46,7 +51,7 @@ export function jsonFetch(url: string, { method = 'GET', body, signal }: JsonFet
  * on the same page would fail the same way. Null where only a generic word fits.
  */
 export async function failureOf(response: Response): Promise<string | null> {
-    if (response.status === 401 || response.status === 419) {
+    if (sessionEnded(response)) {
         return trans('common.session_expired_reload');
     }
 
