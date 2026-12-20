@@ -207,17 +207,4 @@ class Follow extends Model
     {
         return $this->belongsToMany(MediaList::class, 'follow_list', 'follow_id', 'list_id');
     }
-
-    /**
-     * Who rang this bell for the user — every followed person, company and
-     * collection behind it, in one line; empty for the user's own bell. Reads
-     * the three sponsor relations, so load them first.
-     */
-    public function sponsorNames(): string
-    {
-        return $this->viaPeople->pluck('name')
-            ->concat($this->viaCompanies->pluck('name'))
-            ->concat($this->viaLists->pluck('title'))
-            ->implode(', ');
-    }
 }

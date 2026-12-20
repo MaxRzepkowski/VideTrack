@@ -48,7 +48,7 @@ final readonly class ChangeFeeds
                 $roots = [];
 
                 foreach (MediaItem::query()->whereNull('parent_id')->where('provider', $code)->where('type', $type)->pluck('id', 'provider_ref') as $ref => $id) {
-                    $roots[(string) $ref] = Numbers::int($id) ?? 0;
+                    $roots[(string) $ref] = Numbers::intOrFail($id);
                 }
 
                 try {

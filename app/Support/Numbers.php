@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use UnexpectedValueException;
+
 /**
  * Reads one value whose type PHP cannot know: an aggregate or a column a
  * query answers (`max('id')`, `sum('minutes')`, `pluck('id')`), which the
@@ -22,6 +24,15 @@ final class Numbers
             is_string($value) => preg_match('/^\s*-?\d+\s*$/', $value) === 1 ? (int) $value : null,
             default => null,
         };
+    }
+
+    /**
+     * A whole number the query must answer (an id, a count grouped by a
+     * column): anything else is a broken query, not a zero.
+     */
+    public static function intOrFail(mixed $value): int
+    {
+        return self::int($value) ?? throw new UnexpectedValueException('The query answered no whole number.');
     }
 
     /** A number with or without a fraction, also when sent as text. */

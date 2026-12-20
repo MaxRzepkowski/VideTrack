@@ -6,6 +6,7 @@ use App\Catalog\Data\TypeCount;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\CountdownSort;
 use App\Enums\SortDirection;
+use App\Support\TitleOrder;
 use App\Tracking\Data\CountdownEntry;
 use App\Tracking\Data\CountdownFilters;
 use App\Tracking\Data\EventCountdown;
@@ -24,7 +25,11 @@ final readonly class CountdownSet
     /**
      * @param  list<array{type: string, title: string, names: list<string|null>, card: CountdownEntry|EventCountdown}>  $rows  soonest first
      */
-    public function __construct(private array $rows) {}
+    public function __construct(
+        private array $rows,
+        /** The reader's language, which orders the titles. */
+        private string $locale,
+    ) {}
 
     /**
      * How many count down per kind: a root type, or events.
@@ -87,7 +92,7 @@ final readonly class CountdownSet
 
         // The set is soonest-first, so only the other axis re-sorts.
         if ($filters->sort === CountdownSort::Title) {
-            usort($rows, fn (array $a, array $b) => strcasecmp($a['title'], $b['title']));
+            usort($rows, fn (array $a, array $b) => TitleOrder::key($a['title'], $this->locale) <=> TitleOrder::key($b['title'], $this->locale));
         }
 
         if ($filters->dir === SortDirection::Desc) {

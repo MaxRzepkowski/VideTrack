@@ -118,3 +118,19 @@ test('the run reads a chart page by page, in the provider\'s order, down to its 
     expect($set->titles->map(fn ($title) => [$title->position, $title->ref, $title->votes])->all())->toBe([[1, '11', 8989], [2, '12', 8988], [3, '21', 8979]])
         ->and($asked->map(fn ($request) => [$request->data()['sort_by'], $request->data()['page']])->values()->all())->toBe([['vote_count.desc', 1], ['vote_count.desc', 2]]);
 });
+
+test('a year counts only what is out, and a title without a poster stays off the shelf', function () {
+    $user = User::factory()->create();
+    $year = today()->year;
+    $chart = new ChartRef('movie', ChartOrder::MostVoted, config('tracker.suggestions.chart_depth.per_year'), $year, $year);
+    app(MarkWatched::class)->execute($user, MediaItem::factory()->movie()->create(['provider_ref' => '50']), WatchedAt::now());
+    $set = chartSet($chart, ['50', '51', '52']);
+    CatalogSetTitle::query()->where('catalog_set_id', $set->id)->where('ref', '51')->update(['release_date' => today()->addMonth()->toDateString()]);
+    CatalogSetTitle::query()->where('catalog_set_id', $set->id)->where('ref', '52')->update(['card' => ['year' => $year]]);
+    CatalogSetTitle::factory()->create(['catalog_set_id' => $set->id, 'position' => 4, 'type' => 'movie', 'ref' => '53', 'title' => 'movie 53']);
+
+    $groups = app(BiggestByYear::class)->groups($user, 'en');
+
+    expect($groups[0]->caption)->toBe('1 of 3 watched')
+        ->and(array_map(fn (Suggestion $suggestion): string => $suggestion->media->ref, $groups[0]->suggestions))->toBe(['53']);
+});

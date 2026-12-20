@@ -6,6 +6,7 @@ use App\Enums\SortDirection;
 use App\Suggestions\Data\ShelfQuery;
 use App\Suggestions\Data\Suggestion;
 use App\Suggestions\Data\SuggestionGroup;
+use App\Support\TitleOrder;
 
 /**
  * Narrows a shelf to what its controls ask for and puts it in the order
@@ -42,7 +43,7 @@ final readonly class ShelfArranger
      * @param  list<SuggestionGroup>  $subjects
      * @return list<SuggestionGroup>
      */
-    public function sortSubjects(array $subjects, ShelfSort $sort, SortDirection $dir): array
+    public function sortSubjects(array $subjects, ShelfSort $sort, SortDirection $dir, string $locale): array
     {
         return $this->sorted($subjects, $dir, match ($sort) {
             ShelfSort::Remaining => fn (SuggestionGroup $group): int => count($group->suggestions),
@@ -52,7 +53,7 @@ final readonly class ShelfArranger
                 fn (string $latest, Suggestion $suggestion): string => max($latest, (string) $suggestion->media->releaseDate),
                 '',
             ),
-            ShelfSort::Title => fn (SuggestionGroup $group): string => mb_strtolower((string) $group->title),
+            ShelfSort::Title => fn (SuggestionGroup $group): string => TitleOrder::key((string) $group->title, $locale),
             default => null,
         });
     }
@@ -61,13 +62,13 @@ final readonly class ShelfArranger
      * @param  list<Suggestion>  $titles
      * @return list<Suggestion>
      */
-    public function sortTitles(array $titles, ShelfSort $sort, SortDirection $dir): array
+    public function sortTitles(array $titles, ShelfSort $sort, SortDirection $dir, string $locale): array
     {
         return $this->sorted($titles, $dir, match ($sort) {
             ShelfSort::Release => fn (Suggestion $suggestion): string => (string) $suggestion->media->releaseDate,
             ShelfSort::Added => fn (Suggestion $suggestion): string => (string) $suggestion->addedOn,
             ShelfSort::Rating => fn (Suggestion $suggestion): float => $suggestion->media->communityRating ?? 0.0,
-            ShelfSort::Title => fn (Suggestion $suggestion): string => mb_strtolower($suggestion->media->title),
+            ShelfSort::Title => fn (Suggestion $suggestion): string => TitleOrder::key($suggestion->media->title, $locale),
             default => null,
         });
     }

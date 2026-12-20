@@ -11,6 +11,7 @@ use App\Integrations\Export\CsvExport;
 use App\Integrations\Export\ExportShelf;
 use App\Integrations\Export\ExportStandings;
 use App\Integrations\Export\ListStatus;
+use App\Library\ListTitles;
 use App\Library\RatingScale;
 use App\Models\ListItem;
 use App\Models\User;
@@ -145,7 +146,7 @@ final class GoodreadsExport extends CsvExport
 
         foreach ($memberships as $item) {
             $list = $item->list;
-            $shelf = $list === null || $list->isSystem() ? '' : Str::slug($list->displayTitle());
+            $shelf = $list === null || $list->isSystem() ? '' : Str::slug(ListTitles::shown($list));
 
             if ($shelf !== '') {
                 $shelves[$shelf] = $shelf;

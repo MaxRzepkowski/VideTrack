@@ -43,7 +43,7 @@ abstract readonly class ChartUnseen implements SuggestionSource
         $suggestions = [];
 
         foreach ($ranked as $entry) {
-            if ($standings->isOpen($entry['title'])) {
+            if ($standings->isSuggestible($entry['title'])) {
                 $suggestions[] = new Suggestion($entry['title'], [__('suggestions.place_in_chart', ['rank' => $entry['rank']])]);
             }
         }

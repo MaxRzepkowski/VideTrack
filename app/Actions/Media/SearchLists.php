@@ -3,9 +3,11 @@
 namespace App\Actions\Media;
 
 use App\Library\Data\PaletteList;
+use App\Library\ListTitles;
 use App\Models\MediaList;
 use App\Models\User;
 use App\Support\QueryRow;
+use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 
 /**
@@ -20,7 +22,7 @@ final readonly class SearchLists
     public function execute(User $viewer, string $term, int $limit): array
     {
         $own = $viewer->lists()
-            ->named($term)
+            ->where(fn (Builder $named) => ListTitles::matching($named, $term))
             ->withCount('items')
             ->inManualOrder()
             ->limit($limit)
@@ -35,7 +37,7 @@ final readonly class SearchLists
 
         $collections = MediaList::query()
             ->collections()
-            ->named($term)
+            ->where(fn (Builder $named) => ListTitles::matching($named, $term))
             ->withCount('items')
             ->orderBy('title')
             ->limit($room)
@@ -50,7 +52,7 @@ final readonly class SearchLists
     {
         return new PaletteList(
             id: $list->id,
-            title: $list->displayTitle(),
+            title: ListTitles::shown($list),
             href: $href,
             itemCount: QueryRow::int($list, 'items_count'),
             isCollection: $list->isCollection(),

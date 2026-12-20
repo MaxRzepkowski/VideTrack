@@ -13,6 +13,7 @@ use App\Library\Data\ListItemEntry;
 use App\Library\LibraryStates;
 use App\Library\ListBrowsing;
 use App\Library\ListPositionCards;
+use App\Library\ListTitles;
 use App\Models\ListItem;
 use App\Models\MediaList;
 use App\Models\User;
@@ -65,7 +66,7 @@ final readonly class BuildListPage
                 title: $list->title,
                 description: $list->description,
                 systemKey: $list->system_key,
-                displayTitle: $list->displayTitle(),
+                displayTitle: ListTitles::shown($list),
                 collection: $list->collectionSource(),
                 isPublic: $list->is_public,
                 backdropPath: $list->backdrop_path,

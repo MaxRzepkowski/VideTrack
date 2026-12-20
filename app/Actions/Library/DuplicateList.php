@@ -6,6 +6,7 @@ use App\Library\Data\ListTarget;
 use App\Library\Events\ListCreated;
 use App\Library\Events\ListItemAdded;
 use App\Library\ListPositions;
+use App\Library\ListTitles;
 use App\Library\MutationContext;
 use App\Models\ListItem;
 use App\Models\MediaList;
@@ -31,7 +32,7 @@ final readonly class DuplicateList
         return DB::transaction(function () use ($user, $source): MediaList {
             /** @var MediaList $copy */
             $copy = $user->lists()->create([
-                'title' => __('media.title_copy', ['title' => $source->displayTitle()]),
+                'title' => __('media.title_copy', ['title' => ListTitles::shown($source)]),
                 'description' => $source->description,
                 'position' => $this->positions->nextListPosition($user),
             ]);

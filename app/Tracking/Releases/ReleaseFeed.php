@@ -7,6 +7,7 @@ use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ReleaseRegion;
 use App\Catalog\ViewerRegion;
 use App\Enums\FollowMode;
+use App\Library\BellSponsors;
 use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\User;
@@ -15,6 +16,7 @@ use App\Tracking\Surface;
 use App\Tracking\TrackedTitles;
 use App\Tracking\TrackingSource;
 use Illuminate\Support\Collection;
+use LogicException;
 
 /**
  * Every release in a window of the titles a surface carries for a user:
@@ -78,16 +80,15 @@ final readonly class ReleaseFeed
             }
         }
 
-        /** @var Collection<int, ReleaseEntry> $entries */
-        $entries = collect();
+        $entries = [];
 
         foreach ($sources as $index => $source) {
             if (isset($titles[$index])) {
-                $entries = $entries->concat($source->releases($titles[$index], $window));
+                $entries = [...$entries, ...$source->releases($titles[$index], $window)->values()->all()];
             }
         }
 
-        return $entries->values();
+        return new Collection($entries);
     }
 
     /**
@@ -126,7 +127,7 @@ final readonly class ReleaseFeed
             ->sponsored()
             ->with(['viaPeople', 'viaCompanies', 'viaLists'])
             ->get()
-            ->mapWithKeys(fn (Follow $follow) => [(int) $follow->media_item_id => $follow->sponsorNames()])
+            ->mapWithKeys(fn (Follow $follow) => [$follow->media_item_id ?? throw new LogicException('Asked by the titles they ring for.') => BellSponsors::names($follow)])
             ->filter()
             ->all();
     }

@@ -4,6 +4,7 @@ namespace App\Integrations\VideTrack\Backup;
 
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
+use App\Library\ListTitles;
 use App\Models\Company;
 use App\Models\MediaList;
 use App\Models\Person;
@@ -31,7 +32,7 @@ final readonly class BackupCreator
         if ($row instanceof MediaList) {
             $source = $row->collectionSource() ?? throw new LogicException("List [{$row->id}] is not a collection.");
 
-            return new self(CreatorKind::Collection, $source['provider'], $source['ref'], $row->displayTitle());
+            return new self(CreatorKind::Collection, $source['provider'], $source['ref'], ListTitles::shown($row));
         }
 
         return $row instanceof Person

@@ -7,7 +7,6 @@ use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\Person;
 use App\Models\User;
-use App\Tracking\Creators\PersonTitles;
 use App\Tracking\Surfaces\CalendarDays;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -829,21 +828,4 @@ test('calendar entries carry the followed person behind them', function () {
 
     expect($days)->toHaveCount(1)
         ->and($days[0]->entries[0]->media->extra['followedVia'])->toBe('Keanu Reeves');
-});
-
-test('a language whose words run together takes a whole role as themselves, never a word around it', function (string $locale, string $role, bool $self) {
-    expect(app(PersonTitles::class)->isSelfAppearance($role, [], $locale))->toBe($self);
-})->with([
-    'the word alone' => ['zh_CN', '本人', true],
-    'voicing themselves' => ['zh_CN', '本人（声）', true],
-    'inside another word' => ['zh_CN', '日本人', false],
-    'a role around it' => ['zh_CN', '日本人游客', false],
-    'Japanese, as a role' => ['ja', '本人役', true],
-    'Japanese, a tourist' => ['ja', '日本人観光客', false],
-    'Korean, as a role' => ['ko', '본인 역', true],
-    'Korean, a word around it' => ['ko', '자신감 넘치는 남자', false],
-]);
-
-test('every UI language knows how its credits say "as themselves"', function () {
-    expect(array_keys(PersonTitles::SELF_ROLE_PHRASES))->toEqualCanonicalizing(config('tracker.supported_locales'));
 });

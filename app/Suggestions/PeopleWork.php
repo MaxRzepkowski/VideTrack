@@ -3,17 +3,19 @@
 namespace App\Suggestions;
 
 use App\Catalog\CardSnapshot;
+use App\Catalog\Creators\PersonMetadata;
+use App\Catalog\Creators\SelfAppearance;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\MediaKind;
 use App\Catalog\Sets\SetStore;
 use App\Models\CatalogSetTitle;
 use App\Models\LibraryEntry;
+use App\Models\Person;
 use App\Models\User;
 use App\Suggestions\Data\Craft;
 use App\Suggestions\Data\PersonStanding;
 use App\Suggestions\Data\PersonWork;
 use App\Support\QueryRow;
-use App\Tracking\Creators\PersonTitles;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
@@ -28,7 +30,6 @@ final readonly class PeopleWork
     public function __construct(
         private SetStore $sets,
         private SuggestionFilter $filter,
-        private PersonTitles $personTitles,
     ) {}
 
     /**
@@ -114,6 +115,7 @@ final readonly class PeopleWork
                 ->where('department', $craft->department->value)
                 ->where('votes', '>=', $minVotes),
         );
+        $aliases = $this->aliases($people);
         $films = [];
 
         foreach ($people as $person) {
@@ -126,7 +128,7 @@ final readonly class PeopleWork
             $own = [];
 
             foreach ($set->titles as $credit) {
-                if ($this->counts($credit, $craft, $minVotes) && ! $this->personTitles->isSelfAppearance($credit->role, [$set->name], $locale)) {
+                if ($this->counts($credit, $craft, $minVotes) && ! SelfAppearance::is($credit->role, [$set->name, ...($aliases["{$person->provider}:{$person->ref}"] ?? [])], $locale)) {
                     $own[$credit->ref] = CardSnapshot::of($credit);
                 }
             }
@@ -146,11 +148,38 @@ final readonly class PeopleWork
                 photoPath: $photo,
                 finished: count(array_filter($out, $standings->hasFinished(...))),
                 total: count($out),
-                missing: array_values(array_filter($out, $standings->isOpen(...))),
+                missing: array_values(array_filter($out, $standings->isSuggestible(...))),
             );
         }
 
         return $work;
+    }
+
+    /**
+     * The other names each person goes by, where their page was stored: a
+     * credit under one of them is the person as themselves, as the bell on
+     * a followed person reads it.
+     *
+     * @param  list<PersonStanding>  $people
+     * @return array<string, list<string>> provider:ref => names
+     */
+    private function aliases(array $people): array
+    {
+        $refsByProvider = [];
+
+        foreach ($people as $person) {
+            $refsByProvider[$person->provider][] = $person->ref;
+        }
+
+        $aliases = [];
+
+        foreach ($refsByProvider as $provider => $refs) {
+            foreach (Person::query()->where('provider', $provider)->whereIn('provider_ref', $refs)->get(['provider_ref', 'metadata']) as $row) {
+                $aliases["{$provider}:{$row->provider_ref}"] = PersonMetadata::fromStored($row->metadata)->alsoKnownAs;
+            }
+        }
+
+        return $aliases;
     }
 
     private function counts(CatalogSetTitle $credit, Craft $craft, int $minVotes): bool

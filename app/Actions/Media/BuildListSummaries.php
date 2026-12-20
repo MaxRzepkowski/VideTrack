@@ -3,6 +3,7 @@
 namespace App\Actions\Media;
 
 use App\Library\Data\ListOverview;
+use App\Library\ListTitles;
 use App\Models\ListItem;
 use App\Models\MediaList;
 use App\Models\User;
@@ -35,7 +36,7 @@ final readonly class BuildListSummaries
                 id: $list->id,
                 title: $list->title,
                 systemKey: $list->system_key,
-                displayTitle: $list->displayTitle(),
+                displayTitle: ListTitles::shown($list),
                 isPublic: $list->is_public,
                 itemCount: $list->items_count ?? throw new LogicException('The lists are counted by withCount above.'),
                 createdAt: $list->created_at?->toIso8601String(),

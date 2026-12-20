@@ -3,6 +3,7 @@
 use App\Actions\Library\MarkWatched;
 use App\Catalog\Sets\SetKind;
 use App\Library\WatchedAt;
+use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\User;
 use App\Suggestions\Data\Suggestion;
@@ -96,4 +97,27 @@ test('a reader of another language reads the copy fetched in theirs', function (
 
     expect(missingFromCollections($user))->toBe([])
         ->and(app(MissingFromCollections::class)->groups($user, 'pl'))->toHaveCount(1);
+});
+
+test('a part whose stored date moved ahead is not put forward on the strength of an older copy', function () {
+    $user = User::factory()->create();
+    app(MarkWatched::class)->execute($user, filmOfCollection('10', ['provider_ref' => '1']), WatchedAt::now());
+    // The set was fetched when part 2 was due last year; the refresh since moved it to next year.
+    collectionSet('10', ['1' => '2001-01-01', '2' => today()->subYear()->toDateString(), '3' => '2005-01-01']);
+    MediaItem::factory()->movie()->create(['provider_ref' => '2', 'release_date' => today()->addYear()->toDateString()]);
+
+    $groups = missingFromCollections($user);
+
+    expect(array_map(fn (Suggestion $suggestion): string => $suggestion->media->ref, $groups[0]->suggestions))->toBe(['3'])
+        ->and($groups[0]->caption)->toBe('1 of 2 watched');
+});
+
+test('collections level on parts left and progress keep one order, by name', function () {
+    $user = User::factory()->create();
+    app(MarkWatched::class)->execute($user, filmOfCollection('20', ['provider_ref' => '5']), WatchedAt::now());
+    app(MarkWatched::class)->execute($user, filmOfCollection('10', ['provider_ref' => '1']), WatchedAt::now());
+    collectionSet('20', ['5' => '2001-01-01', '6' => '2002-01-01'], 'Bravo');
+    collectionSet('10', ['1' => '2001-01-01', '2' => '2002-01-01'], 'Alpha');
+
+    expect(array_map(fn ($group) => $group->title, missingFromCollections($user)))->toBe(['Alpha', 'Bravo']);
 });

@@ -27,7 +27,12 @@ final readonly class UpcomingTitleWindow
 
     public function __construct(private MediaTypeRegistry $types) {}
 
-    /** A dated title still ahead, or a film that opened within the grace window. */
+    /**
+     * A dated title still ahead, or a film that opened within the grace
+     * window. A date known only to its year, quarter or month is ahead while
+     * any day it may mean is: "2027" stamped on 1 January is still to come
+     * in March.
+     */
     public function admits(MediaSummary $media): bool
     {
         if ($media->releaseDate === null) {
@@ -36,8 +41,8 @@ final readonly class UpcomingTitleWindow
 
         $graceFloor = today()->subDays(self::HOME_RELEASE_GRACE_DAYS)->toDateString();
 
-        return $media->releaseDate > today()->toDateString()
-            || ($this->comesHomeLater($media->type) && $media->releaseDate > $graceFloor);
+        return $this->isAhead($media)
+            || ($this->comesHomeLater($media->type) && $media->releasePrecision->isAheadOf($media->releaseDate, $graceFloor));
     }
 
     /**
@@ -64,17 +69,16 @@ final readonly class UpcomingTitleWindow
      */
     public function compare(MediaSummary $a, MediaSummary $b): int
     {
-        $today = today()->toDateString();
-        $aAhead = $a->releaseDate > $today;
-        $bAhead = $b->releaseDate > $today;
+        $aAhead = $this->isAhead($a);
+        $bAhead = $this->isAhead($b);
 
         if ($aAhead !== $bAhead) {
             return $aAhead ? -1 : 1;
         }
 
         return $aAhead
-            ? $a->releaseDate <=> $b->releaseDate
-            : $b->releaseDate <=> $a->releaseDate;
+            ? $this->lastDay($a) <=> $this->lastDay($b)
+            : $this->lastDay($b) <=> $this->lastDay($a);
     }
 
     /**
@@ -89,9 +93,20 @@ final readonly class UpcomingTitleWindow
         $today = today();
 
         return $credit->releaseDate !== null
-            && $credit->releaseDate <= $today->toDateString()
+            && ! $this->isAhead($credit)
             && $item->release_date !== null
-            && $item->release_date->lte($today)
+            && ! $item->release_date_precision->isAheadOf($item->release_date->toDateString(), $today->toDateString())
             && ($item->home_release_date === null || $item->home_release_date->lte($today));
+    }
+
+    private function isAhead(MediaSummary $media): bool
+    {
+        return $media->releaseDate !== null && $media->releasePrecision->isAheadOf($media->releaseDate, today()->toDateString());
+    }
+
+    /** The latest day a title's date may mean; an undated one has none. */
+    private function lastDay(MediaSummary $media): string
+    {
+        return $media->releaseDate === null ? '' : $media->releasePrecision->lastDay($media->releaseDate);
     }
 }

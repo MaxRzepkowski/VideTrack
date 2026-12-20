@@ -3,6 +3,7 @@
 namespace App\Integrations\VideTrack\Backup;
 
 use App\Integrations\Import\Data\ImportListRef;
+use App\Library\ListTitles;
 use App\Models\ListItem;
 use App\Models\MediaList;
 
@@ -31,7 +32,7 @@ final readonly class BackupList implements BackupEntry
     {
         return new self(
             // The watchlist stores no title; the restore needs one.
-            $list->displayTitle(),
+            ListTitles::shown($list),
             $list->description,
             $list->is_public,
             $list->system_key,

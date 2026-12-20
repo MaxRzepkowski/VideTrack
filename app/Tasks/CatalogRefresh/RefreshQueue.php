@@ -126,7 +126,7 @@ final readonly class RefreshQueue
         $due = [];
 
         foreach ($waiting as $reason => $count) {
-            $due[(string) $reason] = Numbers::int($count) ?? 0;
+            $due[(string) $reason] = Numbers::intOrFail($count);
         }
 
         return $due;

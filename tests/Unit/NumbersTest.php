@@ -35,3 +35,9 @@ test('a column keeps its whole numbers in order', function () {
     expect(Numbers::ints([3, '7', null, 'x', 2.0, 1.5]))->toBe([3, 7, 2])
         ->and(Numbers::ints(collect([1, 2])))->toBe([1, 2]);
 });
+
+test('a whole number the query must answer is read, anything else stops', function () {
+    expect(Numbers::intOrFail('42'))->toBe(42)
+        ->and(fn () => Numbers::intOrFail(null))->toThrow(UnexpectedValueException::class)
+        ->and(fn () => Numbers::intOrFail(1.5))->toThrow(UnexpectedValueException::class);
+});

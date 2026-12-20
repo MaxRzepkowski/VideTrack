@@ -2,6 +2,7 @@
 
 namespace App\Library\Data;
 
+use App\Library\BellSponsors;
 use App\Models\Follow;
 use App\Tracking\TrackingSource;
 
@@ -29,7 +30,8 @@ final readonly class PositionMarks
 
     public function stateOf(int $itemId, HistoryState $history, bool $canStartOver): UserMediaState
     {
-        $names = ($this->follows[$itemId] ?? null)?->sponsorNames();
+        $follow = $this->follows[$itemId] ?? null;
+        $names = $follow === null ? null : BellSponsors::names($follow);
 
         return new UserMediaState(
             watched: $history->watched,

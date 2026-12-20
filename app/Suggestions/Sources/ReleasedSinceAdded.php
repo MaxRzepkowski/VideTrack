@@ -3,6 +3,8 @@
 namespace App\Suggestions\Sources;
 
 use App\Accounts\UserCalendar;
+use App\Catalog\Data\MediaSummary;
+use App\Catalog\DatePrecision;
 use App\Catalog\MediaItemSummaries;
 use App\Enums\FollowMode;
 use App\Models\Follow;
@@ -72,8 +74,10 @@ final readonly class ReleasedSinceAdded implements SuggestionSource
 
         foreach ($items as $item) {
             // Only what was reached for while it was still to come: on an
-            // earlier day than its release.
-            $before = array_filter($added[$item->id], fn (string $day): bool => $item->release_date?->toDateString() > $day);
+            // earlier day than any its date may mean ("2025" reached for in
+            // March 2025 counts).
+            $date = (string) $item->release_date?->toDateString();
+            $before = array_filter($added[$item->id], fn (string $day): bool => $item->release_date_precision->isAheadOf($date, $day));
 
             if ($before !== []) {
                 $cards[$item->id] = MediaItemSummaries::summary($item);
@@ -85,9 +89,9 @@ final readonly class ReleasedSinceAdded implements SuggestionSource
         $suggestions = [];
 
         foreach ($cards as $id => $card) {
-            if ($standings->isOpen($card)) {
+            if ($standings->isSuggestible($card)) {
                 $suggestions[] = new Suggestion($card, [
-                    __('suggestions.released_on', ['date' => $this->date((string) $card->releaseDate, $locale)]),
+                    $this->released($card, $locale),
                     __('suggestions.added_on', ['date' => $this->date(min($origins[$id]), $locale)]),
                 ], array_keys($origins[$id]), min($origins[$id]));
             }
@@ -137,6 +141,22 @@ final readonly class ReleasedSinceAdded implements SuggestionSource
         }
 
         return $added;
+    }
+
+    /**
+     * When it came out, as far as that is known: a day ("Released Dec 31,
+     * 2025"), or the month, quarter or year alone ("Released in 2025"), never
+     * a day that only stands in for the period.
+     */
+    private function released(MediaSummary $card, string $locale): string
+    {
+        $date = (string) $card->releaseDate;
+
+        return match ($card->releasePrecision) {
+            DatePrecision::Day => __('suggestions.released_on', ['date' => $this->date($date, $locale)]),
+            DatePrecision::Month, DatePrecision::Quarter => __('suggestions.released_in_period', ['period' => $card->releasePrecision->text($date, $locale)]),
+            DatePrecision::Year => __('suggestions.released_in_year', ['year' => $card->releasePrecision->text($date, $locale)]),
+        };
     }
 
     /** Localized date with a short month, so the two of them fit under a poster. */
