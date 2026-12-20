@@ -155,7 +155,7 @@ test('a refresh whose news breaks for one user still tells the others', function
     }
 
     DB::listen(function (QueryExecuted $query) use ($first): void {
-        if (str_contains($query->sql, '"dedup_key"') && in_array($first->id, $query->bindings, true)) {
+        if (str_contains($query->sql, '"notification_memory"') && in_array($first->id, $query->bindings, true)) {
             throw new RuntimeException('Telling this user broke.');
         }
     });

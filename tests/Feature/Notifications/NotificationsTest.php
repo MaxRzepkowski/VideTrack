@@ -19,8 +19,8 @@ use App\Models\User;
 use App\Notifications\Events\CollectionParts;
 use App\Notifications\Events\CreatorNewTitle;
 use App\Notifications\Events\DateChanged;
+use App\Notifications\Events\ShowStatus;
 use App\Notifications\Events\TitlesRemoved;
-use App\Notifications\MediaEvent;
 use App\Notifications\MediaEventPayload;
 use App\Notifications\MediaEventType;
 use App\Tracking\MetadataChanges;
@@ -30,7 +30,6 @@ use App\Tracking\Surfaces\TodaysReleases;
 use App\Tracking\TrackedAudience;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -248,7 +247,7 @@ test('a user whose release pings break does not cut off the next ones, and the r
 
     $broken = true;
     DB::listen(function (QueryExecuted $query) use (&$broken, $first): void {
-        if ($broken && str_contains($query->sql, '"dedup_key"') && in_array($first->id, $query->bindings, true)) {
+        if ($broken && str_contains($query->sql, '"notification_memory"') && in_array($first->id, $query->bindings, true)) {
             throw new RuntimeException('Telling this user broke.');
         }
     });
@@ -415,8 +414,12 @@ test('a new season takes in the show coming back from the same refresh, not a da
     $show->update(['status' => TitleStatus::ReturningSeries]);
     MediaItem::factory()->season($show, 2)->create();
 
-    expect(array_map(fn (MediaEventPayload $event): ?MediaEventType => $event->type, $detect->diff($show->refresh(), $before)))
-        ->toBe([MediaEventType::SeasonAnnounced]);
+    $events = $detect->diff($show->refresh(), $before);
+
+    expect(array_map(fn (MediaEventPayload $event): ?MediaEventType => $event->type, $events))
+        ->toBe([MediaEventType::SeasonAnnounced])
+        // The season settles the status as running, so the show ending again later is a change.
+        ->and($events[0]->settles)->toBe([ShowStatus::topicOf($show) => ShowStatus::keyOf($show, TitleStatus::ReturningSeries->value)]);
 
     // The status alone, with no season, is still said.
     $quiet = makeShowTree([1 => ['2020-01-01']]);
@@ -435,8 +438,11 @@ test('a new season takes in the show coming back from the same refresh, not a da
     $cut->update(['status' => TitleStatus::Canceled, 'release_date' => today()->addMonth()->toDateString()]);
     MediaItem::factory()->season($cut, 2)->create();
 
-    expect(array_map(fn (MediaEventPayload $event): ?MediaEventType => $event->type, $detect->diff($cut->refresh(), $cutBefore)))
-        ->toBe([MediaEventType::DateChanged, MediaEventType::ShowStatus, MediaEventType::SeasonAnnounced]);
+    $cutEvents = $detect->diff($cut->refresh(), $cutBefore);
+
+    expect(array_map(fn (MediaEventPayload $event): ?MediaEventType => $event->type, $cutEvents))
+        ->toBe([MediaEventType::DateChanged, MediaEventType::ShowStatus, MediaEventType::SeasonAnnounced])
+        ->and($cutEvents[2]->settles)->toBe([]);
 });
 
 test('a date correction on something already out is not an announcement', function () {
@@ -650,15 +656,20 @@ test('the bell feed answers as JSON, scoped to the acting user', function () {
         ->assertJsonCount(0, 'recent');
 });
 
-test('the same event cannot be written twice for one user, even past the check', function () {
+test('an event is said once to each user, also once its notification is gone', function () {
     $user = User::factory()->create();
-    $user->notify(new MediaEvent(premiereEvent()));
+    $send = app(SendMediaNotification::class);
 
-    expect(fn () => $user->notify(new MediaEvent(premiereEvent())))->toThrow(UniqueConstraintViolationException::class)
-        ->and(app(SendMediaNotification::class)->execute($user, premiereEvent()))->toBeFalse()
-        ->and($user->notifications()->count())->toBe(1)
+    expect($send->execute($user, premiereEvent()))->toBeTrue()
+        ->and($send->execute($user, premiereEvent()))->toBeFalse()
+        ->and($user->notifications()->count())->toBe(1);
+
+    $user->notifications()->delete();
+
+    expect($send->execute($user, premiereEvent()))->toBeFalse()
+        ->and($user->notifications()->count())->toBe(0)
         // Another user takes the same event for themselves.
-        ->and(app(SendMediaNotification::class)->execute(User::factory()->create(), premiereEvent()))->toBeTrue();
+        ->and($send->execute(User::factory()->create(), premiereEvent()))->toBeTrue();
 });
 
 test('the bell, the notifications page and the API carry the copy, worded in the language of the request', function () {

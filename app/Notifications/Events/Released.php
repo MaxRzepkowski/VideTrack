@@ -39,6 +39,8 @@ final readonly class Released
             showTitle: $entry->showTitle,
             date: $today,
             season: $media->seasonNumber,
+            // Keyed by its day: nothing to remember once the day is over.
+            forgottenWithInbox: true,
         );
     }
 }

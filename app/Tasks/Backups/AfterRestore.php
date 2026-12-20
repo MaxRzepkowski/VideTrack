@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
  * to a moment that has passed (an import of a file long gone, the backup run
  * itself). The task runs it shows at work end as cut off, and the checks at
  * work go back to unchecked, so the start runs them again. And what the
- * replaced database knows went out (notifications and the channels' digests)
- * is carried over, so the instance does not send it again.
+ * replaced database knows went out (notifications, what they said and the
+ * channels' digests) is carried over, so the instance does not send it again.
  */
 final readonly class AfterRestore
 {
@@ -99,12 +99,30 @@ final readonly class AfterRestore
         try {
             $sameAccount = 'JOIN users u ON u.id = %s JOIN replaced.users r ON r.id = u.id AND r.created_at IS u.created_at';
 
+            // A backup from before the notification memory keeps each key on
+            // its notification: the key the notification holds goes there,
+            // and the backup's own migration remembers it.
+            [$keyColumn, $key] = $schema->hasColumn('notifications', 'dedup_key') ? [', dedup_key', ", json_extract(n.data, '$.key')"] : ['', ''];
+
             $carried = $database->affectingStatement(
-                'INSERT OR IGNORE INTO notifications (id, type, dedup_key, notifiable_type, notifiable_id, data, read_at, created_at, updated_at) '
-                .'SELECT n.id, n.type, n.dedup_key, n.notifiable_type, n.notifiable_id, n.data, n.read_at, n.created_at, n.updated_at '
+                "INSERT OR IGNORE INTO notifications (id, type{$keyColumn}, notifiable_type, notifiable_id, data, read_at, created_at, updated_at) "
+                ."SELECT n.id, n.type{$key}, n.notifiable_type, n.notifiable_id, n.data, n.read_at, n.created_at, n.updated_at "
                 .'FROM replaced.notifications n '.sprintf($sameAccount, 'n.notifiable_id').' WHERE n.notifiable_type = ?',
                 [(new User)->getMorphClass()],
             );
+
+            // A replaced database from before the memory (a backup of a newer
+            // version put back on an older one's data) has none to carry: its
+            // notifications come over, what they said does not.
+            if ($schema->hasTable('notification_memory') && $this->replacedHas($database, 'notification_memory')) {
+                // What was said since the backup, a later value on a topic over an earlier one.
+                $database->statement(
+                    'INSERT INTO notification_memory (user_id, key, value, said_at, forget_at) '
+                    .'SELECT m.user_id, m.key, m.value, m.said_at, m.forget_at FROM replaced.notification_memory m '.sprintf($sameAccount, 'm.user_id').' WHERE true '
+                    .'ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value, said_at = excluded.said_at, forget_at = excluded.forget_at '
+                    .'WHERE excluded.said_at > notification_memory.said_at',
+                );
+            }
 
             $database->update(
                 'UPDATE notification_channels SET digest_sent_at = ('
@@ -118,5 +136,10 @@ final readonly class AfterRestore
         }
 
         return $carried;
+    }
+
+    private function replacedHas(Connection $database, string $table): bool
+    {
+        return $database->table('replaced.sqlite_master')->where('type', 'table')->where('name', $table)->exists();
     }
 }

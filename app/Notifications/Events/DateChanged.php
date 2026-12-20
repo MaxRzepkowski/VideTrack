@@ -29,8 +29,8 @@ final readonly class DateChanged implements EventKind
 
     /**
      * The date of a tracked game's DLC, remake or remaster moved. Keyed as
-     * the release's own move, so a user who also tracks it directly hears of
-     * it once.
+     * the release's own move, on the release's topic, so a user who also
+     * tracks it directly hears of it once, whichever day each refreshes.
      */
     public static function ofRelated(MediaItem $game, RelatedRelease $release, string $oldDate, DatePrecision $oldPrecision): MediaEventPayload
     {
@@ -71,14 +71,18 @@ final readonly class DateChanged implements EventKind
 
     private static function moved(MediaSummary $card, string $date, DatePrecision $precision, ?string $oldDate, DatePrecision $oldPrecision): MediaEventPayload
     {
+        $topic = "date_changed:{$card->type}:{$card->ref}";
+
         return new MediaEventPayload(
             type: MediaEventType::DateChanged,
             // An exact day keeps the plain key.
-            key: "date_changed:{$card->type}:{$card->ref}:{$date}".($precision === DatePrecision::Day ? '' : ":{$precision->value}"),
+            key: "{$topic}:{$date}".($precision === DatePrecision::Day ? '' : ":{$precision->value}"),
             media: $card->jsonSerialize(),
             date: $date,
             oldDate: $oldDate,
             oldDatePrecision: $oldDate === null || $oldPrecision === DatePrecision::Day ? null : $oldPrecision,
+            // A date moved back to one said before is news again: the topic is the release, not the day.
+            topic: $topic,
         );
     }
 }

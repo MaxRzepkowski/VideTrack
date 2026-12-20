@@ -212,19 +212,21 @@ test('the command finds a nightly backup by its name and says what its manifest 
 /** A database file with the tables a restore tidies, as the test database's migrations made them. */
 function tidiedTables(string $connection): void
 {
-    $tables = ['users', 'lists', 'jobs', 'task_runs', 'maintenance_checks', 'notifications', 'notification_channels', 'migrations'];
+    $tables = ['users', 'lists', 'jobs', 'task_runs', 'maintenance_checks', 'notifications', 'notification_memory', 'notification_channels', 'migrations'];
 
     foreach (DB::table('sqlite_master')->whereIn('tbl_name', $tables)->whereNotNull('sql')->pluck('sql') as $sql) {
         DB::connection($connection)->statement((string) $sql);
     }
 }
 
+/** A notification as the instance writes it, and what it said remembered beside it. */
 function sentNotification(User $user, string $key): void
 {
     DB::connection('instance')->table('notifications')->insert([
-        'id' => (string) Str::uuid(), 'type' => 'media-event', 'dedup_key' => $key, 'notifiable_type' => $user->getMorphClass(),
-        'notifiable_id' => $user->id, 'data' => '{}', 'created_at' => now(), 'updated_at' => now(),
+        'id' => (string) Str::uuid(), 'type' => 'media-event', 'notifiable_type' => $user->getMorphClass(),
+        'notifiable_id' => $user->id, 'data' => json_encode(['key' => $key]), 'created_at' => now(), 'updated_at' => now(),
     ]);
+    DB::connection('instance')->table('notification_memory')->insert(['user_id' => $user->id, 'key' => $key, 'said_at' => now()]);
 }
 
 test('a restored database drops the work its queue held, ends the runs it showed at work and keeps what went out since', function () {
@@ -256,8 +258,34 @@ test('a restored database drops the work its queue held, ends the runs it showed
         ->and($restored->table('task_runs')->value('status'))->toBe(TaskRunStatus::Failure->value)
         ->and($restored->table('task_runs')->value('summary'))->toBe(__('tasks.run_cut_off_by_restore'))
         ->and(MaintenanceCheckState::on('instance')->count())->toBe(0)
-        ->and($restored->table('notifications')->pluck('dedup_key')->all())->toBe(['premiere:movie:603'])
+        ->and($restored->table('notifications')->pluck('data')->all())->toBe([json_encode(['key' => 'premiere:movie:603'])])
+        ->and($restored->table('notification_memory')->pluck('key')->all())->toBe(['premiere:movie:603'])
         ->and($restored->table('notification_channels')->value('digest_sent_at'))->toBe('2026-10-10 08:00:00');
+});
+
+test('a backup from before the notification memory gets each carried notification its key back, for its migration to remember', function () {
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
+    touch($this->database);
+    tidiedTables('instance');
+    $user = User::factory()->connection('instance')->create();
+
+    // The backup is of the schema before: the key on the notification, no memory.
+    $instance = DB::connection('instance');
+    $memorySchema = (string) $instance->table('sqlite_master')->where('name', 'notification_memory')->where('type', 'table')->value('sql');
+    $instance->statement('ALTER TABLE notifications ADD COLUMN dedup_key varchar');
+    $instance->statement('DROP TABLE notification_memory');
+    $instance->statement('VACUUM INTO ?', ["{$this->volume}/backups/last-night.sqlite"]);
+    $instance->statement('ALTER TABLE notifications DROP COLUMN dedup_key');
+    $instance->statement($memorySchema);
+
+    sentNotification($user, 'premiere:movie:603');
+    DB::purge('instance');
+
+    $this->artisan('vide:backup:restore', ['backup' => 'last-night.sqlite', '--database' => 'instance'])
+        ->expectsOutput('Carried over 1 notifications sent after the backup, so none goes out twice.')
+        ->assertSuccessful();
+
+    expect(DB::connection('instance')->table('notifications')->pluck('dedup_key')->all())->toBe(['premiere:movie:603']);
 });
 
 test('a replaced database that cannot be read leaves nothing to carry over, and the operator hears so', function () {
@@ -272,4 +300,22 @@ test('a replaced database that cannot be read leaves nothing to carry over, and 
         ->expectsOutput('The restored database was not tidied up: its queue may run work from the time of the backup, and notifications sent since may go out again.')
         ->expectsOutput('The database is restored; start VideTrack again.')
         ->assertSuccessful();
+});
+
+test('a topic said again since the backup comes over with its later value', function () {
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
+    touch($this->database);
+    tidiedTables('instance');
+    $user = User::factory()->connection('instance')->create();
+    $topic = ['user_id' => $user->id, 'key' => 'date_changed:movie:603'];
+    DB::connection('instance')->table('notification_memory')->insert([...$topic, 'value' => 'date_changed:movie:603:2027-03-01', 'said_at' => '2026-10-01 08:00:00']);
+    DB::connection('instance')->statement('VACUUM INTO ?', ["{$this->volume}/backups/last-night.sqlite"]);
+
+    // After the backup the date moved, and that was said.
+    DB::connection('instance')->table('notification_memory')->where('key', $topic['key'])->update(['value' => 'date_changed:movie:603:2027-05-01', 'said_at' => '2026-10-09 08:00:00']);
+    DB::purge('instance');
+
+    $this->artisan('vide:backup:restore', ['backup' => 'last-night.sqlite', '--database' => 'instance'])->assertSuccessful();
+
+    expect(DB::connection('instance')->table('notification_memory')->where($topic)->value('value'))->toBe('date_changed:movie:603:2027-05-01');
 });
