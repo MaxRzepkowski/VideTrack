@@ -316,7 +316,7 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
                                     <span class="text-ink-muted w-44 text-sm">{{ pace.perHour() }}</span>
                                 </div>
                             </div>
-                            <InputError class="mt-2" :message="form.errors[pace.field]" />
+                            <InputError class="mt-2" :field="pace.field" :message="form.errors[pace.field]" />
                         </div>
                     </SettingsCard>
                 </fieldset>

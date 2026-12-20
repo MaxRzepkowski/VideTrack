@@ -231,6 +231,8 @@ return [
     'trakt_tv_export_zip' => 'Eksport z Trakt.tv (ZIP)',
     'videtrack_backup_json' => 'Kopia zapasowa VideTrack (JSON)',
     'waiting_for_approval_the_code_is' => 'Czekam na zatwierdzenie. Kod jest ważny jeszcze :time.',
+    'waiting_for_approval' => 'Czekam na zatwierdzenie.',
+    'the_code_is_valid_for_one_more_minute' => 'Kod jest ważny jeszcze minutę.',
     'watchlist' => 'Watchlista',
     'what_to_import' => 'Co zaimportować',
     'which_user_are_you' => 'Którym użytkownikiem jesteś?',

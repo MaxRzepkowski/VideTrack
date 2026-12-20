@@ -6,6 +6,7 @@ import { closeDialogsWithPage } from '@/composables/useMediaModals';
 import { vAutofocus } from '@/directives/autofocus';
 import { vTooltip } from '@/directives/tooltip';
 import { registerMediaTypes } from '@/lib/mediaTypes';
+import { focusContent, pageFocus } from '@/lib/pageFocus';
 import { registerServiceWorker, removeServiceWorker } from '@/lib/pwa';
 import { pageTranslations, rememberLanguage, switchLanguage, textsOf } from '@/lib/translations';
 import { followPage } from '@/stores/library';
@@ -90,6 +91,10 @@ router.on('navigate', () => {
         }
     });
 });
+
+const newPage = pageFocus(window.location.pathname, () => requestAnimationFrame(focusContent));
+
+router.on('navigate', (event) => newPage(event.detail.page.url));
 
 // A visit leaving the page while a dialog or a draft holds a history entry
 // waits for the entries to come off (and for the draft's yes), then goes.

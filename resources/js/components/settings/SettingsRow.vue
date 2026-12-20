@@ -25,11 +25,11 @@ const props = withDefaults(
             <slot name="description">
                 <p v-if="description" class="text-ink-muted mt-0.5 text-sm">{{ description }}</p>
             </slot>
-            <InputError v-if="layout === 'inline'" class="mt-1" :message="error" />
+            <InputError v-if="layout === 'inline'" class="mt-1" :field="props.for" :message="error" />
         </div>
         <div :class="layout === 'inline' ? 'flex shrink-0 items-center gap-3' : 'mt-3 min-w-0'">
             <slot />
-            <InputError v-if="layout === 'stacked'" class="mt-2" :message="error" />
+            <InputError v-if="layout === 'stacked'" class="mt-2" :field="props.for" :message="error" />
         </div>
     </div>
 </template>

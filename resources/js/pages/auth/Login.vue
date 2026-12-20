@@ -59,7 +59,7 @@ const submit = () => {
                         spellcheck="false"
                     />
                     <!-- The form's own answer, or why a session elsewhere was ended: a blocked account lands here. -->
-                    <InputError :message="form.errors.login ?? page.props.errors.login" />
+                    <InputError field="login" :message="form.errors.login ?? page.props.errors.login" />
                 </div>
 
                 <div class="grid gap-2">
@@ -77,7 +77,7 @@ const submit = () => {
                         autocomplete="current-password"
                         :placeholder="trans('common.password')"
                     />
-                    <InputError :message="form.errors.password" />
+                    <InputError field="password" :message="form.errors.password" />
                 </div>
 
                 <div class="flex items-center justify-between">

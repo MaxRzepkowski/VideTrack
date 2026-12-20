@@ -54,7 +54,7 @@ function tick(group: WebhookGroupOption, ticked: boolean): void {
             autocomplete="off"
         />
         <p class="text-ink-muted text-sm">{{ trans('settings.webhook_address_help') }}</p>
-        <InputError :message="props.errors.url" />
+        <InputError :field="`${props.idPrefix}-url`" :message="props.errors.url" />
     </div>
 
     <div class="grid gap-2">
@@ -72,7 +72,7 @@ function tick(group: WebhookGroupOption, ticked: boolean): void {
             </button>
         </div>
         <p class="text-ink-muted text-sm">{{ trans('settings.signing_secret_help', { button: trans('settings.generate') }) }}</p>
-        <InputError :message="props.errors.secret" />
+        <InputError :field="`${props.idPrefix}-secret`" :message="props.errors.secret" />
     </div>
 
     <fieldset class="min-w-0 space-y-3">
@@ -96,6 +96,6 @@ function tick(group: WebhookGroupOption, ticked: boolean): void {
             :maxlength="props.labelMax"
             :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']"
         />
-        <InputError class="mt-1" :message="props.errors.label" />
+        <InputError class="mt-1" :field="`${props.idPrefix}-label`" :message="props.errors.label" />
     </div>
 </template>

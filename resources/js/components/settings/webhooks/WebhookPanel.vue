@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import InputError from '@/components/InputError.vue';
+import LiveMessage from '@/components/LiveMessage.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import WebhookFields from '@/components/settings/webhooks/WebhookFields.vue';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
@@ -101,8 +101,8 @@ async function remove(): Promise<void> {
         </fieldset>
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <span v-if="testSent" class="text-ink-muted text-sm" role="status">{{ trans('settings.test_message_sent') }}</span>
-            <InputError v-else :message="testError" />
+            <LiveMessage class="text-ink-muted text-sm" :message="testSent ? trans('settings.test_message_sent') : null" />
+            <LiveMessage class="text-danger text-sm" :message="testSent ? null : testError" urgent />
             <div class="ml-auto flex flex-wrap gap-4">
                 <button
                     type="button"

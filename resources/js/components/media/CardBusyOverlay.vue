@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useCardBusy } from '@/composables/useMediaActions';
 import type { MediaSummary } from '@/types/media';
-import { trans } from 'laravel-vue-i18n';
 import { LoaderCircle } from '@lucide/vue';
 
 // Veils a card's poster / still while a write for that item is on its way to
@@ -26,8 +25,7 @@ const busy = useCardBusy(() => props.media);
         <div
             v-if="busy"
             class="bg-scrim/40 pointer-events-none absolute inset-0 z-30 flex items-center justify-center backdrop-blur-sm"
-            role="status"
-            :aria-label="trans('common.saving')"
+            aria-hidden="true"
         >
             <LoaderCircle class="text-ink size-9 animate-spin" :stroke-width="2.2" />
         </div>

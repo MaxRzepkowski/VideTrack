@@ -17,6 +17,8 @@ import AppHeader from '@/components/AppHeader.vue';
 import AppTooltip from '@/components/AppTooltip.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import LiveEventsButton from '@/components/LiveEventsButton.vue';
+import LiveMessage from '@/components/LiveMessage.vue';
+import { writesInFlight } from '@/stores/library';
 import Toaster from '@/components/Toaster.vue';
 import { useAskedOnce } from '@/composables/useAskedOnce';
 import { useCommandPalette } from '@/composables/useCommandPalette';
@@ -70,6 +72,8 @@ function skipToContent(): void {
         <CreatorListsModal v-if="creatorListsAsked" />
         <ConfirmDialog />
         <Toaster />
+        <!-- A write on its way, said once for the whole page: each card shows it only to the eye. -->
+        <LiveMessage class="sr-only" :message="writesInFlight ? trans('common.saving') : null" />
         <!-- A showcase on the air: the button switches itself by the events' times. -->
         <LiveEventsButton />
         <!-- One bubble for the whole app; triggers opt in with `v-tooltip`. -->

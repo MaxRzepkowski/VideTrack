@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LiveMessage from '@/components/LiveMessage.vue';
 import InputError from '@/components/InputError.vue';
 import ServiceLogo from '@/components/ServiceLogo.vue';
 import CredentialFields from '@/components/settings/CredentialFields.vue';
@@ -14,7 +15,7 @@ import type { ChannelData, ChannelKindData } from '@/types/generated';
 import { router, useForm } from '@inertiajs/vue3';
 import { Check, Bell } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
-import { ref } from 'vue';
+import { nextTick, ref, useTemplateRef } from 'vue';
 import { toast } from 'vue-sonner';
 
 /**
@@ -35,6 +36,14 @@ useUnsavedChanges(() => form.isDirty);
 
 // The fields open on request: the plain values filled in, the secrets empty.
 const editingSettings = ref(false);
+
+const settingsFields = useTemplateRef<InstanceType<typeof CredentialFields>>('settingsFields');
+
+// The button goes away with the fields it opens: the cursor goes to the first of them.
+function editSettings(): void {
+    editingSettings.value = true;
+    void nextTick(() => settingsFields.value?.focus());
+}
 
 function save(): void {
     // A new address goes whole, and only when the user opened the fields for one.
@@ -108,7 +117,7 @@ async function remove(): Promise<void> {
                     :placeholder="props.channel.kindLabel ?? ''"
                     :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']"
                 />
-                <InputError class="mt-1" :message="form.errors.label" />
+                <InputError class="mt-1" :field="`channel-${props.channel.id}-label`" :message="form.errors.label" />
             </div>
 
             <!-- A kind with nothing to fill in says what it does instead of offering settings to edit. -->
@@ -118,6 +127,7 @@ async function remove(): Promise<void> {
             <template v-else-if="props.kind">
                 <CredentialFields
                     v-if="editingSettings"
+                    ref="settingsFields"
                     v-model="form.config"
                     keeps-secrets
                     :fields="props.kind.fields"
@@ -141,7 +151,7 @@ async function remove(): Promise<void> {
                         >
                             {{ trans('common.how_to_set_it_up') }}
                         </a>
-                        <button type="button" class="text-brand-soft text-sm font-medium hover:underline" @click="editingSettings = true">
+                        <button type="button" class="text-brand-soft text-sm font-medium hover:underline" @click="editSettings">
                             {{ trans('settings.edit_settings') }}
                         </button>
                     </div>
@@ -153,13 +163,13 @@ async function remove(): Promise<void> {
                 <select :id="`channel-${props.channel.id}-mode`" v-model="form.mode" :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']">
                     <option v-for="choice in channelModes(props.digestHour)" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
                 </select>
-                <InputError class="mt-1" :message="form.errors.mode" />
+                <InputError class="mt-1" :field="`channel-${props.channel.id}-mode`" :message="form.errors.mode" />
             </div>
         </fieldset>
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <span v-if="testSent" class="text-ink-muted text-sm" role="status">{{ trans('settings.test_message_sent') }}</span>
-            <InputError v-else :message="testError" />
+            <LiveMessage class="text-ink-muted text-sm" :message="testSent ? trans('settings.test_message_sent') : null" />
+            <LiveMessage class="text-danger text-sm" :message="testSent ? null : testError" urgent />
             <div class="ml-auto flex flex-wrap gap-4">
                 <button
                     type="button"

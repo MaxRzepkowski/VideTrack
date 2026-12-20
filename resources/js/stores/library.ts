@@ -90,6 +90,7 @@ const frozen = reactive(new Map<string, UserMediaState>());
 // Titles with a write on screen: one still in flight (`busyWrites`), or one
 // that has landed and is serving out the minimum (`busyTail`).
 const busyWrites = reactive(new Map<string, number>());
+export const writesInFlight = computed(() => busyWrites.size > 0);
 const busyTail = reactive(new Set<string>());
 const busyStarted = new Map<string, number>();
 const busyTimers = new Map<string, ReturnType<typeof setTimeout>>();

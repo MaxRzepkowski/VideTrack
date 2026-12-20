@@ -22,6 +22,11 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: [] }>();
 
 const values = defineModel<Record<string, string>>({ required: true });
+
+const fieldId = (key: string): string => `${props.idPrefix}-${key}`;
+
+// The panel that opens these fields gives the first of them the cursor.
+defineExpose({ focus: () => (props.fields[0] ? document.getElementById(fieldId(props.fields[0].key))?.focus() : undefined) });
 </script>
 
 <template>
@@ -43,12 +48,12 @@ const values = defineModel<Record<string, string>>({ required: true });
             </span>
         </label>
         <div v-else class="grid gap-2">
-            <Label :for="`${props.idPrefix}-${field.key}`">
+            <Label :for="fieldId(field.key)">
                 {{ field.label }}
                 <span v-if="field.optional" class="text-ink-muted font-normal">{{ trans('common.optional_field') }}</span>
             </Label>
             <Input
-                :id="`${props.idPrefix}-${field.key}`"
+                :id="fieldId(field.key)"
                 v-model="values[field.key]"
                 :type="field.type"
                 :placeholder="props.keepsSecrets && field.secret ? trans('settings.saved_leave_empty_to_keep') : undefined"
@@ -56,7 +61,7 @@ const values = defineModel<Record<string, string>>({ required: true });
                 @input="emit('edit')"
             />
             <p v-if="field.help" class="text-ink-muted text-sm">{{ field.help }}</p>
-            <InputError :message="props.errorOf(field.key)" />
+            <InputError :field="fieldId(field.key)" :message="props.errorOf(field.key)" />
         </div>
     </template>
 </template>

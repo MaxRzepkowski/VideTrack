@@ -231,6 +231,8 @@ return [
     'trakt_tv_export_zip' => 'Trakt.tv export (ZIP)',
     'videtrack_backup_json' => 'VideTrack backup (JSON)',
     'waiting_for_approval_the_code_is' => 'Waiting for approval. The code is valid for :time.',
+    'waiting_for_approval' => 'Waiting for approval.',
+    'the_code_is_valid_for_one_more_minute' => 'The code is valid for one more minute.',
     'watchlist' => 'Watchlist',
     'what_to_import' => 'What to import',
     'which_user_are_you' => 'Which user are you?',

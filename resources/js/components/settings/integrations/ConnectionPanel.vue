@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LiveMessage from '@/components/LiveMessage.vue';
 import CredentialFields from '@/components/settings/CredentialFields.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import { relativeTime } from '@/lib/dates';
 import { isLostAnswer } from '@/lib/failures';
 import { formatDateTime } from '@/lib/format';
 import { jsonFetch } from '@/lib/http';
-import { importPace } from '@/lib/integrations';
+import { deviceCodeNotice, importPace } from '@/lib/integrations';
 import { displayUrl } from '@/lib/urls';
 import { SETTINGS_FIELD_CLASS } from '@/lib/ui';
 import type { ConnectAttemptStatus } from '@/types/generated';
@@ -177,6 +178,8 @@ const countdown = computed(() => {
     return `${minutes}:${seconds}`;
 });
 
+const deviceNotice = computed(() => (device.value ? deviceCodeNotice(remaining.value) : null));
+
 // What the card asks for: an address and key checked once, then the account
 // to be picked; or what a device code is asked with.
 const values = ref<Record<string, string>>({});
@@ -342,7 +345,7 @@ async function disconnect(): Promise<void> {
                     >
                         {{ displayUrl(device.url) }}
                     </a>
-                    <p class="text-ink-muted text-sm" role="status" aria-live="polite">
+                    <p class="text-ink-muted text-sm" aria-hidden="true">
                         {{ trans('import.waiting_for_approval_the_code_is', { time: countdown }) }}
                     </p>
                     <button type="button" class="text-brand-soft text-sm font-medium hover:underline" @click="cancelDevice">
@@ -389,7 +392,8 @@ async function disconnect(): Promise<void> {
                 </Button>
             </form>
 
-            <p v-if="failure" class="text-danger text-sm">{{ failure }}</p>
+            <LiveMessage class="text-danger text-sm" :message="failure" urgent />
+            <LiveMessage class="sr-only" :message="deviceNotice" />
         </template>
     </div>
 </template>
