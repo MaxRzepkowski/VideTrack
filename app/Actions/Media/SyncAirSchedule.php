@@ -5,15 +5,16 @@ namespace App\Actions\Media;
 use App\Catalog\AirSchedule;
 use App\Catalog\MediaKind;
 use App\Models\MediaItem;
-use App\Support\Payload;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Backfills episode broadcast times from the air schedule onto the persisted
  * rows the calendar reads. Runs only from the background job, one show at a
- * time, and sets `release_time` on episode rows whose airing has a real slot.
- * Streaming premieres are deliberately left without a time.
+ * time. An episode takes the schedule's slot only when it belongs to its air
+ * date (`AirSchedule::slotOn`); a slot that does not, or that the schedule
+ * took away, clears the time. Streaming premieres are left without a time,
+ * and an episode the schedule does not list is not touched.
  */
 final readonly class SyncAirSchedule
 {
@@ -33,7 +34,7 @@ final readonly class SyncAirSchedule
     }
 
     /**
-     * @param  array<string, string>  $times  season:number => ISO airstamp
+     * @param  array<string, string|null>  $times  season:number => ISO airstamp, null without a slot
      */
     private function applyTimes(MediaItem $show, array $times): void
     {
@@ -48,14 +49,15 @@ final readonly class SyncAirSchedule
         DB::transaction(function () use ($episodes, $seasonNumbers, $times) {
             foreach ($episodes as $episode) {
                 $key = $seasonNumbers[$episode->parent_id].':'.$episode->number;
-                $instant = Payload::instant($times[$key] ?? null);
 
-                if ($instant === null) {
+                if (! array_key_exists($key, $times)) {
                     continue;
                 }
 
+                $instant = AirSchedule::slotOn($times[$key], $episode->release_date?->toDateString());
+
                 // Skip no-op writes so untouched episodes keep their timestamps.
-                if ($episode->release_time?->equalTo($instant)) {
+                if ($instant === null ? $episode->release_time === null : $episode->release_time?->equalTo($instant)) {
                     continue;
                 }
 

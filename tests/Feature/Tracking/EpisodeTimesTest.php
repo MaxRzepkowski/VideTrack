@@ -21,10 +21,10 @@ function warmTvmazeCache(int $tvmazeId): void
 {
     Http::fake([
         "api.tvmaze.com/shows/{$tvmazeId}/episodes" => Http::response([
-            ['season' => 1, 'number' => 1, 'airtime' => '21:00', 'airstamp' => '2026-07-20T01:00:00+00:00'],
+            ['season' => 1, 'number' => 1, 'airtime' => '21:00', 'airstamp' => '2011-04-18T01:00:00+00:00'],
             // Empty airtime = streaming placeholder — never surfaced.
-            ['season' => 1, 'number' => 2, 'airtime' => '', 'airstamp' => '2026-07-27T12:00:00+00:00'],
-            ['season' => 2, 'number' => 5, 'airtime' => '21:00', 'airstamp' => '2026-08-03T01:00:00+00:00'],
+            ['season' => 1, 'number' => 2, 'airtime' => '', 'airstamp' => '2011-04-24T12:00:00+00:00'],
+            ['season' => 2, 'number' => 5, 'airtime' => '21:00', 'airstamp' => '2012-04-02T01:00:00+00:00'],
         ]),
     ]);
 
@@ -33,7 +33,10 @@ function warmTvmazeCache(int $tvmazeId): void
 
 function airingEpisode(int $season, int $number): MediaSummary
 {
-    return new MediaSummary(type: 'episode', ref: "1399:{$season}:{$number}", provider: 'tmdb', title: 'Episode', number: $number, seasonNumber: $season);
+    // Air dates as the warmed schedule has them: each slot is 21:00 in New York, the next day in UTC.
+    $airDates = ['1:1' => '2011-04-17', '1:2' => '2011-04-24', '2:5' => '2012-04-01'];
+
+    return new MediaSummary(type: 'episode', ref: "1399:{$season}:{$number}", provider: 'tmdb', title: 'Episode', releaseDate: $airDates["{$season}:{$number}"], number: $number, seasonNumber: $season);
 }
 
 test('times of particular episodes come keyed by episode ref, across seasons', function () {
@@ -43,8 +46,8 @@ test('times of particular episodes come keyed by episode ref, across seasons', f
     $times = app(EpisodeTimes::class)->ofEpisodes('1399', [airingEpisode(1, 1), airingEpisode(2, 5)]);
 
     expect($times)->toBe([
-        '1399:1:1' => '2026-07-20T01:00:00+00:00',
-        '1399:2:5' => '2026-08-03T01:00:00+00:00',
+        '1399:1:1' => '2011-04-18T01:00:00+00:00',
+        '1399:2:5' => '2012-04-02T01:00:00+00:00',
     ]);
 });
 
@@ -53,8 +56,8 @@ test('a season\'s times come keyed by episode number', function () {
     warmTvmazeCache(42);
 
     // Season 1: only episode 1 has a real airtime (episode 2 is a placeholder).
-    expect(app(EpisodeTimes::class)->ofSeason('1399', 1))
-        ->toBe([1 => '2026-07-20T01:00:00+00:00']);
+    expect(app(EpisodeTimes::class)->ofSeason('1399', 1, [airingEpisode(1, 1), airingEpisode(1, 2)]))
+        ->toBe([1 => '2011-04-18T01:00:00+00:00']);
 });
 
 test('a cold episode-list cache yields no times, and warming it queues a backfill', function () {
@@ -129,11 +132,11 @@ test('the season and episode pages get their broadcast times in the follow-up re
 
     deferredProp('/show/1399/season/1', 'media/SeasonDetails', 'episodeTimes')
         ->assertOk()
-        ->assertJsonPath('props.episodeTimes', [1 => '2026-07-20T01:00:00+00:00']);
+        ->assertJsonPath('props.episodeTimes', [1 => '2011-04-18T01:00:00+00:00']);
 
     deferredProp('/show/1399/season/1/episode/1', 'media/EpisodeDetails', 'airTime')
         ->assertOk()
-        ->assertJsonPath('props.airTime', '2026-07-20T01:00:00+00:00');
+        ->assertJsonPath('props.airTime', '2011-04-18T01:00:00+00:00');
 });
 
 test('a show new to the library gets its air times in the background, a film does not', function () {
@@ -243,4 +246,26 @@ test('a show the schedule gives no slots is not asked about every day', function
     app(RefreshTitle::class)->execute($show, 'en');
 
     Bus::assertNotDispatched(EnrichShowSchedule::class);
+});
+
+test('a cached slot that does not belong to the episode\'s air date is left off the pages', function () {
+    MediaItem::factory()->show()->create(['provider_ref' => '1399', 'metadata' => ['modules' => ['tvmazeId' => 42]]]);
+    warmTvmazeCache(42);
+    // The provider puts S01E01 in another month than the schedule's slot under the same numbers.
+    $elsewhere = new MediaSummary(type: 'episode', ref: '1399:1:1', provider: 'tmdb', title: 'Episode', releaseDate: '2011-06-05', number: 1, seasonNumber: 1);
+    $times = app(EpisodeTimes::class);
+
+    expect($times->ofSeason('1399', 1, [$elsewhere]))->toBe([])
+        ->and($times->ofEpisodes('1399', [$elsewhere]))->toBe([])
+        ->and($times->ofEpisode('1399', 1, 1, '2011-06-05'))->toBeNull()
+        ->and($times->ofEpisode('1399', 1, 1, '2011-04-17'))->toBe('2011-04-18T01:00:00+00:00');
+});
+
+test('a refresh that moved an air date asks for the air times', function () {
+    $show = refreshableShow();
+    episodeOf($show, 1, 1)->update(['release_date' => '2011-04-24']);
+
+    app(RefreshTitle::class)->execute($show, 'en');
+
+    Bus::assertDispatched(EnrichShowSchedule::class);
 });

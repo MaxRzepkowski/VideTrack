@@ -329,12 +329,18 @@ final readonly class TitleStore
         MediaItem $parent,
         ?int $totalRuntime,
     ): MediaItem {
+        // A broadcast time belongs to the day it details: an air date moved
+        // away from it drops it until the air schedule is asked again.
+        $timeLeftBehind = $item->release_time !== null
+            && AirSchedule::slotOn($item->release_time->toIso8601String(), $summary->releaseDate) === null;
+
         return $this->persistItem($item, [
             'parent_id' => $parent->id,
             'number' => $summary->number,
             'title' => $summary->title,
             'year' => $summary->year,
             'release_date' => $summary->releaseDate,
+            ...($timeLeftBehind ? ['release_time' => null] : []),
             'release_date_precision' => $summary->releasePrecision,
             'runtime' => $summary->runtime,
             'total_runtime' => $totalRuntime,

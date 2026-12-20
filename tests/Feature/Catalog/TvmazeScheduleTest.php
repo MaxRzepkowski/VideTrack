@@ -128,3 +128,66 @@ test('a refresh of the show keeps the tvmaze id the schedule remembered', functi
 
     expect(ItemMetadata::fromStored($show->refresh()->metadata)->module('tvmazeId'))->toBe(82);
 });
+
+/** A show matched to TVmaze id 999, whose episode list answers with the given episodes. */
+function tvmazeAnswers(array $episodes): MediaItem
+{
+    Http::fake([
+        'api.tvmaze.com/lookup/shows*' => Http::response(['id' => 999, 'name' => 'Test']),
+        'api.tvmaze.com/shows/999/episodes' => Http::response($episodes),
+    ]);
+
+    return MediaItem::factory()->show()->create(['metadata' => ['tvdbId' => 12345]]);
+}
+
+test('a slot from another season numbering stays off the episode and clears its old time', function () {
+    // TVmaze files the show's second season as 2026, the provider as season 1 airing in March.
+    $show = tvmazeAnswers([
+        ['season' => 1, 'number' => 1, 'airtime' => '21:00', 'airstamp' => '2025-11-04T01:00:00+00:00'],
+    ]);
+    $season = MediaItem::factory()->season($show, 1)->create();
+    $episode = MediaItem::factory()->episode($season, 1, '2026-03-09')->create(['release_time' => '2025-11-04 01:00:00']);
+
+    app(SyncAirSchedule::class)->execute($show);
+
+    expect($episode->refresh()->release_time)->toBeNull();
+});
+
+test('an evening slot in New York, the next day in UTC, is kept', function () {
+    $show = tvmazeAnswers([
+        ['season' => 1, 'number' => 1, 'airtime' => '21:00', 'airstamp' => '2026-03-10T01:00:00+00:00'],
+    ]);
+    $season = MediaItem::factory()->season($show, 1)->create();
+    $episode = MediaItem::factory()->episode($season, 1, '2026-03-09')->create();
+
+    app(SyncAirSchedule::class)->execute($show);
+
+    expect($episode->refresh()->release_time?->toIso8601String())->toBe('2026-03-10T01:00:00+00:00');
+});
+
+test('a slot tvmaze took away clears the time, and an episode it does not list keeps its own', function () {
+    $show = tvmazeAnswers([
+        ['season' => 1, 'number' => 1, 'airtime' => '', 'airstamp' => '2026-03-09T12:00:00+00:00'],
+    ]);
+    $season = MediaItem::factory()->season($show, 1)->create();
+    $dropped = MediaItem::factory()->episode($season, 1, '2026-03-09')->create(['release_time' => '2026-03-10 01:00:00']);
+    $unlisted = MediaItem::factory()->episode($season, 2, '2026-03-16')->create(['release_time' => '2026-03-17 01:00:00']);
+
+    app(SyncAirSchedule::class)->execute($show);
+
+    expect($dropped->refresh()->release_time)->toBeNull()
+        ->and($unlisted->refresh()->release_time?->toIso8601String())->toBe('2026-03-17T01:00:00+00:00');
+});
+
+test('a special tvmaze lists without a number takes no slot of its own', function () {
+    $show = tvmazeAnswers([
+        ['season' => 1, 'number' => 0, 'airtime' => '21:00', 'airstamp' => '2026-03-10T01:00:00+00:00'],
+        ['season' => 1, 'number' => null, 'airtime' => '', 'airstamp' => '2026-03-09T12:00:00+00:00'],
+    ]);
+    $season = MediaItem::factory()->season($show, 1)->create();
+    $pilot = MediaItem::factory()->episode($season, 0, '2026-03-09')->create();
+
+    app(SyncAirSchedule::class)->execute($show);
+
+    expect($pilot->refresh()->release_time?->toIso8601String())->toBe('2026-03-10T01:00:00+00:00');
+});

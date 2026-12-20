@@ -34,17 +34,21 @@ final readonly class EpisodeTimes
     ) {}
 
     /**
+     * Times of a season's episodes (the season page), keyed by number.
+     *
+     * @param  list<MediaSummary>  $episodes  the season's episodes, with their air dates
      * @return array<int, string> episode number => ISO-8601 airstamp
      */
-    public function ofSeason(string $showRef, int $seasonNumber): array
+    public function ofSeason(string $showRef, int $seasonNumber, array $episodes): array
     {
+        $cached = $this->cached($showRef);
         $times = [];
 
-        foreach ($this->cached($showRef) as $key => $airstamp) {
-            [$season, $number] = array_map('intval', explode(':', $key));
+        foreach ($episodes as $episode) {
+            $airstamp = $this->slot($cached, $seasonNumber, $episode->number, $episode->releaseDate);
 
-            if ($season === $seasonNumber) {
-                $times[$number] = $airstamp;
+            if ($airstamp !== null && $episode->number !== null) {
+                $times[$episode->number] = $airstamp;
             }
         }
 
@@ -68,7 +72,7 @@ final readonly class EpisodeTimes
         $times = [];
 
         foreach ($episodes as $episode) {
-            $airstamp = $cached["{$episode->seasonNumber}:{$episode->number}"] ?? null;
+            $airstamp = $this->slot($cached, $episode->seasonNumber, $episode->number, $episode->releaseDate);
 
             if ($airstamp !== null) {
                 $times[$episode->ref] = $airstamp;
@@ -76,6 +80,25 @@ final readonly class EpisodeTimes
         }
 
         return $times;
+    }
+
+    /** The time of one episode (the episode page), by the numbers its address carries. */
+    public function ofEpisode(string $showRef, int $season, int $number, ?string $releaseDate): ?string
+    {
+        return $this->slot($this->cached($showRef), $season, $number, $releaseDate);
+    }
+
+    /**
+     * The cached slot under the episode's numbers, when it belongs to its air
+     * date (`AirSchedule::slotOn`).
+     *
+     * @param  array<string, string|null>  $cached
+     */
+    private function slot(array $cached, ?int $season, ?int $number, ?string $releaseDate): ?string
+    {
+        $airstamp = $cached["{$season}:{$number}"] ?? null;
+
+        return AirSchedule::slotOn($airstamp, $releaseDate) === null ? null : $airstamp;
     }
 
     /**
@@ -124,7 +147,7 @@ final readonly class EpisodeTimes
     }
 
     /**
-     * @return array<string, string> season:number => ISO-8601 airstamp
+     * @return array<string, string|null> season:number => ISO-8601 airstamp, null without a slot
      */
     private function cached(string $showRef): array
     {

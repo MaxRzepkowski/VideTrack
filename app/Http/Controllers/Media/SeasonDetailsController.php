@@ -63,10 +63,10 @@ class SeasonDetailsController extends Controller
             // Deferred so TVmaze never blocks the render: the page paints with
             // TMDB air dates, then Inertia fetches the exact broadcast times in
             // a follow-up request (empty for streaming / unmatched shows).
-            'episodeTimes' => Inertia::defer(function () use ($episodeTimes, $ref, $number): array {
+            'episodeTimes' => Inertia::defer(function () use ($episodeTimes, $ref, $number, $details): array {
                 $episodeTimes->warmIfCold($ref);
 
-                return $episodeTimes->ofSeason($ref, $number);
+                return $episodeTimes->ofSeason($ref, $number, $details->children);
             }),
             'userStates' => fn (): array => $states->resolveForDetails($viewer, $details),
         ]);
