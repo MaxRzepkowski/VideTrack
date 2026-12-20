@@ -47,6 +47,17 @@ describe('ChannelPanel', () => {
         expect(button(panel, 'Edit settings')).toBeUndefined();
     });
 
+    it('gives the first settings field the cursor once its button has gone', async () => {
+        const email = channelKind({ fields: [credentialField({ key: 'host', label: 'Domain', type: 'text' })] });
+        const panel = mount(ChannelPanel, { props: { channel: channel(), kind: email, labelMax: 60, digestHour: 8 }, attachTo: document.body });
+
+        await button(panel, 'Edit settings')?.trigger('click');
+        await panel.vm.$nextTick();
+
+        expect(document.activeElement).toBe(panel.find('#channel-4-host').element);
+        panel.unmount();
+    });
+
     it('opens the plain settings filled in and a secret empty, which keeps what is saved', async () => {
         const email = channelKind({
             driver: 'apprise',

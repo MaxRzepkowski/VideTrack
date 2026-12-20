@@ -129,7 +129,7 @@ describe('reordering the lists', () => {
 
         expect(backlog?.attributes('draggable')).toBe('false');
         expect(backlog?.find('[aria-label="Move to top"]').exists()).toBe(false);
-        expect(weekend?.find('[aria-label="Move to top"]').attributes('disabled')).toBeDefined();
+        expect(weekend?.find('[aria-label="Move to top"]').attributes('aria-disabled')).toBe('true');
     });
 
     it('saves the new order of the custom lists alone, the backlog staying where it is', async () => {

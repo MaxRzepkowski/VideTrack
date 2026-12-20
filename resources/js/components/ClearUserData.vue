@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LiveMessage from '@/components/LiveMessage.vue';
 import ConfirmAccountDialog from '@/components/ConfirmAccountDialog.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,6 @@ const cleared = refAutoReset(false, NOTICE_MS);
                 <Button variant="destructive" class="h-10 py-2">{{ trans('settings.clear_all_data') }}</Button>
             </ConfirmAccountDialog>
         </div>
-        <p v-if="cleared" class="text-action-watched text-sm">{{ trans('settings.all_data_cleared') }}</p>
+        <LiveMessage class="text-action-watched text-sm" :message="cleared ? trans('settings.all_data_cleared') : null" />
     </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { focusContent } from '@/lib/pageFocus';
 import { scrollMotion } from '@/lib/motion';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { splitAtPlaceholder } from '@/lib/format';
@@ -33,8 +34,11 @@ const backdrop = computed(() => mediaImage(props.backdropPath, 'w1280'));
 const logo = computed(() => mediaImage(props.logoPath, 'w342'));
 const fallbackColor = computed(() => props.color ?? MEDIA_TYPE_META[props.type]?.color ?? 'var(--color-line)');
 
+// The cursor goes up with the page: from the start of the content, the next
+// Tab is the first thing there, not the next thing below the button.
 function backToTop(): void {
     window.scrollTo({ top: 0, behavior: scrollMotion() });
+    focusContent();
 }
 
 // One sentence for the translator, split where the title sits.

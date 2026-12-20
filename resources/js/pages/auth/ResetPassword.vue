@@ -38,7 +38,7 @@ const submit = () => {
                 <div class="grid gap-2">
                     <Label for="email">{{ trans('common.email_address') }}</Label>
                     <Input id="email" v-model="form.email" type="email" name="email" autocomplete="email" class="mt-1 block w-full" readonly />
-                    <InputError :message="form.errors.email" class="mt-2" />
+                    <InputError field="email" :message="form.errors.email" class="mt-2" />
                 </div>
 
                 <div class="grid gap-2">
@@ -53,7 +53,7 @@ const submit = () => {
                         class="mt-1 block w-full"
                         :placeholder="trans('common.password')"
                     />
-                    <InputError :message="form.errors.password" />
+                    <InputError field="password" :message="form.errors.password" />
                 </div>
 
                 <div class="grid gap-2">
@@ -67,7 +67,7 @@ const submit = () => {
                         class="mt-1 block w-full"
                         :placeholder="trans('common.confirm_password')"
                     />
-                    <InputError :message="form.errors.password_confirmation" />
+                    <InputError field="password_confirmation" :message="form.errors.password_confirmation" />
                 </div>
 
                 <Button type="submit" class="mt-4 w-full" :disabled="form.processing">

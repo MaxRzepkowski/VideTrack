@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LiveMessage from '@/components/LiveMessage.vue';
 import InputError from '@/components/InputError.vue';
 import ServiceLogo from '@/components/ServiceLogo.vue';
 import SetupNotes from '@/components/settings/SetupNotes.vue';
@@ -46,10 +47,9 @@ function importNow(): void {
                 <Button type="button" variant="outline" class="h-10 py-2" :disabled="run.processing" @click="importNow">
                     {{ trans('integrations.import_now') }}
                 </Button>
-                <p v-if="run.recentlySuccessful" class="text-action-watched text-sm">
-                    {{ trans('import.import_queued') }}
+                <LiveMessage class="text-action-watched text-sm" :message="run.recentlySuccessful ? trans('import.import_queued') : null">
                     <Link :href="route('settings.tasks.index')" class="underline">{{ trans('import.track_it_in_tasks') }}</Link>
-                </p>
+                </LiveMessage>
                 <InputError :message="run.errors.source" />
             </div>
         </div>

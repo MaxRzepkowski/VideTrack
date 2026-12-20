@@ -2,6 +2,7 @@
 import { scrollMotion } from '@/lib/motion';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
+import LiveMessage from '@/components/LiveMessage.vue';
 import ServiceLogo from '@/components/ServiceLogo.vue';
 import ServiceTile from '@/components/settings/ServiceTile.vue';
 import CredentialFields from '@/components/settings/CredentialFields.vue';
@@ -61,6 +62,16 @@ const manifest = ref<ImportManifest | null>(null);
 // Why the file could not be analyzed at all (too large, unreadable, network),
 // as opposed to a readable file that is not this source's export.
 const analysisError = ref<string | null>(null);
+
+// What reading a picked file says, for the eye and for a screen reader alike.
+const readingNotice = computed<string | null>(() => (form.file && analyzing.value ? trans('import.reading_the_export') : null));
+const readingFailure = computed<string | null>(() => {
+    if (!form.file || analyzing.value) {
+        return null;
+    }
+
+    return analysisError.value ?? (manifest.value && !manifest.value.valid ? manifest.value.error : null);
+});
 const selectedCategories = ref<Record<string, boolean>>({});
 const selectedLists = ref<Set<string>>(new Set());
 
@@ -298,15 +309,13 @@ function submit(): void {
                             <InputError :message="form.errors.file" />
                         </div>
 
+                        <!-- Always in the page, so reading the export and what went wrong are heard. -->
+                        <LiveMessage class="text-ink-muted text-sm" :message="readingNotice" />
+                        <LiveMessage class="text-danger text-sm" :message="readingFailure" urgent />
+
                         <template v-if="source?.inputKind === 'file' && form.file">
-                            <p v-if="analyzing" class="text-ink-muted text-sm">{{ trans('import.reading_the_export') }}</p>
-
-                            <p v-else-if="analysisError" class="text-danger text-sm">{{ analysisError }}</p>
-
-                            <p v-else-if="manifest && !manifest.valid" class="text-danger text-sm">{{ manifest.error }}</p>
-
                             <!-- Pick what to import once the export has been read. -->
-                            <div v-else-if="manifest?.supportsSelection" class="space-y-6">
+                            <div v-if="readingNotice === null && readingFailure === null && manifest?.supportsSelection" class="space-y-6">
                                 <div class="space-y-3">
                                     <p class="text-ink text-sm font-semibold">{{ trans('import.what_to_import') }}</p>
                                     <label
@@ -348,10 +357,12 @@ function submit(): void {
 
                         <div class="flex flex-wrap items-center gap-4">
                             <Button type="submit" class="h-10 py-2" :disabled="!canSubmit">{{ trans('import.start_import') }}</Button>
-                            <p v-if="form.recentlySuccessful" class="text-action-watched text-sm">
-                                {{ trans('import.import_queued') }}
+                            <LiveMessage
+                                class="text-action-watched text-sm"
+                                :message="form.recentlySuccessful ? trans('import.import_queued') : null"
+                            >
                                 <Link :href="route('settings.tasks.index')" class="underline">{{ trans('import.track_it_in_tasks') }}</Link>
-                            </p>
+                            </LiveMessage>
                         </div>
                     </section>
                 </form>

@@ -54,7 +54,7 @@ const backToLogin = computed(() => splitAtPlaceholder(trans('account.or_return_t
                         autocomplete="email"
                         placeholder="email@example.com"
                     />
-                    <InputError :message="form.errors.email" />
+                    <InputError field="email" :message="form.errors.email" />
                 </div>
 
                 <div class="my-6 flex items-center justify-start">

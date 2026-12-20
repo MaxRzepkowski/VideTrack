@@ -38,7 +38,7 @@ defineExpose({ focus: () => (input.value?.$el as HTMLInputElement | undefined)?.
             name="password"
             :placeholder="trans('common.password')"
         />
-        <InputError :message="props.errors.password" />
+        <InputError :field="`${props.idPrefix}-password`" :message="props.errors.password" />
     </div>
     <div v-else class="grid gap-2">
         <Label :for="`${props.idPrefix}-username`">{{ trans('settings.type_your_username_to_confirm', { username: viewer.username }) }}</Label>
@@ -52,6 +52,6 @@ defineExpose({ focus: () => (input.value?.$el as HTMLInputElement | undefined)?.
             autocapitalize="none"
             spellcheck="false"
         />
-        <InputError :message="props.errors.username" />
+        <InputError :field="`${props.idPrefix}-username`" :message="props.errors.username" />
     </div>
 </template>

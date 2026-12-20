@@ -115,7 +115,7 @@ function add(): void {
                         :placeholder="picked.label"
                         :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']"
                     />
-                    <InputError class="mt-1" :message="form.errors.label" />
+                    <InputError class="mt-1" field="new-channel-label" :message="form.errors.label" />
                 </div>
 
                 <div>
@@ -123,7 +123,7 @@ function add(): void {
                     <select id="new-channel-mode" v-model="form.mode" :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']">
                         <option v-for="choice in channelModes(props.digestHour)" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
                     </select>
-                    <InputError class="mt-1" :message="form.errors.mode" />
+                    <InputError class="mt-1" field="new-channel-mode" :message="form.errors.mode" />
                 </div>
             </fieldset>
 

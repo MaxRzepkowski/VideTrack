@@ -1,4 +1,4 @@
-import { MINUTES_IN_DAY, MINUTES_IN_HOUR, heldAccounts, importPace, integrationKey, integrationSections } from '@/lib/integrations';
+import { MINUTES_IN_DAY, MINUTES_IN_HOUR, deviceCodeNotice, heldAccounts, importPace, integrationKey, integrationSections } from '@/lib/integrations';
 import type { ConnectionCard, ConnectionSourceData, IntegrationsPage } from '@/types/integrations';
 import { describe, expect, it } from 'vitest';
 
@@ -68,5 +68,13 @@ describe('importPace', () => {
         expect(importPace(MINUTES_IN_DAY)).toBe('Daily');
         expect(importPace(MINUTES_IN_HOUR)).toBe('Hourly');
         expect(importPace(15)).toBe('Every 15 minutes');
+    });
+});
+
+describe('deviceCodeNotice', () => {
+    it('says the code is waited on, then only once the last minute begins', () => {
+        expect(deviceCodeNotice(600)).toBe('Waiting for approval.');
+        expect(deviceCodeNotice(61)).toBe('Waiting for approval.');
+        expect(deviceCodeNotice(60)).toBe('The code is valid for one more minute.');
     });
 });

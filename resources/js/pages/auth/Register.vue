@@ -41,7 +41,7 @@ const submit = () => {
                         autocomplete="name"
                         :placeholder="trans('account.full_name')"
                     />
-                    <InputError :message="form.errors.name" />
+                    <InputError field="name" :message="form.errors.name" />
                 </div>
 
                 <div class="grid gap-2">
@@ -54,13 +54,13 @@ const submit = () => {
                         autocomplete="username"
                         :placeholder="trans('account.username_a_z_0_9')"
                     />
-                    <InputError :message="form.errors.username" />
+                    <InputError field="username" :message="form.errors.username" />
                 </div>
 
                 <div class="grid gap-2">
                     <Label for="email">{{ trans('common.email_address') }}</Label>
                     <Input id="email" v-model="form.email" type="email" required autocomplete="email" placeholder="email@example.com" />
-                    <InputError :message="form.errors.email" />
+                    <InputError field="email" :message="form.errors.email" />
                 </div>
 
                 <div class="grid gap-2">
@@ -73,7 +73,7 @@ const submit = () => {
                         autocomplete="new-password"
                         :placeholder="trans('common.password')"
                     />
-                    <InputError :message="form.errors.password" />
+                    <InputError field="password" :message="form.errors.password" />
                 </div>
 
                 <div class="grid gap-2">
@@ -86,7 +86,7 @@ const submit = () => {
                         autocomplete="new-password"
                         :placeholder="trans('common.confirm_password')"
                     />
-                    <InputError :message="form.errors.password_confirmation" />
+                    <InputError field="password_confirmation" :message="form.errors.password_confirmation" />
                 </div>
 
                 <Button type="submit" class="mt-2 w-full" :disabled="form.processing">

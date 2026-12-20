@@ -39,3 +39,15 @@ export function importPace(minutes: number): string {
 
     return minutes >= MINUTES_IN_HOUR ? trans('common.hourly') : transChoice('common.every_count_minutes', minutes, { count: String(minutes) });
 }
+
+/** Seconds left on a device code when a screen reader is told it is running out. */
+const LAST_MINUTE = 60;
+
+/**
+ * What a screen reader hears of a device code being waited on. The clock
+ * ticks every second on screen; read out, it would talk over everything, so
+ * it says only where it stands: waiting, then the last minute.
+ */
+export function deviceCodeNotice(secondsLeft: number): string {
+    return secondsLeft > LAST_MINUTE ? trans('import.waiting_for_approval') : trans('import.the_code_is_valid_for_one_more_minute');
+}
