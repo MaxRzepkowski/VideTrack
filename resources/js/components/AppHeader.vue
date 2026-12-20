@@ -9,8 +9,7 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useNotificationFeed } from '@/composables/useNotificationFeed';
 import { formatBadgeCount, getInitials } from '@/lib/format';
 import { FOLLOWING, navHref } from '@/lib/navigation';
-import { jsonFetch } from '@/lib/http';
-import { clickTarget, markRead } from '@/lib/notifications';
+import { clickTarget, markAllRead, markRead } from '@/lib/notifications';
 import { signedInUser } from '@/lib/pageContext';
 import type { NotificationEntry } from '@/types/notifications';
 import { Link, router } from '@inertiajs/vue3';
@@ -63,10 +62,8 @@ function closeBell(): void {
 
 // Read marks go through the JSON endpoints: a POST answered with `back()`
 // would re-render the whole page under the bell for a counter.
-function markAllRead(): void {
-    void jsonFetch(route('ui.notifications.read-all'), { method: 'POST' })
-        .then(refreshNotifications)
-        .catch(() => undefined);
+function markEveryRead(): void {
+    void markAllRead().then((landed) => landed && refreshNotifications());
 }
 
 /** Open a notification: mark an unread one read first, then go to its page; a new tab goes on its own. */
@@ -155,7 +152,7 @@ async function openNotification(item: NotificationEntry, event: MouseEvent): Pro
                                     :unread="unread"
                                     :recent="recent"
                                     :following-href="followingHref"
-                                    @mark-all-read="markAllRead"
+                                    @mark-all-read="markEveryRead"
                                     @open="openNotification"
                                     @leave="closeBell"
                                 />
@@ -172,7 +169,7 @@ async function openNotification(item: NotificationEntry, event: MouseEvent): Pro
                             :unread="unread"
                             :recent="recent"
                             :following-href="followingHref"
-                            @mark-all-read="markAllRead"
+                            @mark-all-read="markEveryRead"
                             @open="openNotification"
                             @leave="closeBell"
                         >

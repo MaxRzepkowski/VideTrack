@@ -121,7 +121,7 @@ const viewing = computed(() => splitAtPlaceholder(trans('media.currently_viewing
                             :src="mediaImage(item.posterPath, 'w342') ?? undefined"
                             :srcset="mediaImageSrcSet(item.posterPath, [185, 342])"
                             sizes="(min-width: 768px) 12vw, (min-width: 640px) 25vw, 33vw"
-                            :alt="item.title"
+                            alt=""
                             width="342"
                             height="513"
                             loading="lazy"

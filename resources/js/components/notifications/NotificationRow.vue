@@ -35,7 +35,7 @@ const poster = computed(() => mediaImage(props.item.imagePath, 'w342'));
         <img
             v-if="poster"
             :src="poster"
-            :alt="item.mediaTitle"
+            alt=""
             width="48"
             height="72"
             loading="lazy"

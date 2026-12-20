@@ -5,8 +5,8 @@ import MediaGrid from '@/components/media/MediaGrid.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { useNow } from '@/composables/useNow';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { isLostAnswer, reportFailure } from '@/lib/failures';
-import { failureOf, jsonFetch } from '@/lib/http';
+import { landed } from '@/lib/failures';
+import { jsonFetch } from '@/lib/http';
 import { eventWhen, isLive } from '@/lib/liveEvents';
 import { safeUrl } from '@/lib/url';
 import type { EventPage } from '@/types/generated';
@@ -33,30 +33,20 @@ const saving = ref(false);
 async function toggleHidden(): Promise<void> {
     saving.value = true;
 
-    try {
-        const response = await jsonFetch(route('ui.events.hidden.update', { provider: event.value.provider, ref: event.value.ref }), {
-            method: hidden.value ? 'DELETE' : 'PUT',
-        });
+    // The switch stays as it was when the write did not land, and says so.
+    const answer = await landed(
+        () =>
+            jsonFetch(route('ui.events.hidden.update', { provider: event.value.provider, ref: event.value.ref }), {
+                method: hidden.value ? 'DELETE' : 'PUT',
+            }),
+        (response) => response.json() as Promise<{ data: { hidden: boolean } }>,
+    );
+    saving.value = false;
 
-        if (!response.ok) {
-            reportFailure(await failureOf(response));
-
-            return;
-        }
-
-        const answer = (await response.json()) as { data: { hidden: boolean } };
+    if (answer !== null) {
         hidden.value = answer.data.hidden;
         // The "live" mark reads the shared events: one taken off goes from it too, now.
         router.reload({ only: ['liveEvents'] });
-    } catch (error) {
-        // The switch stays as it was, and says so.
-        if (!isLostAnswer(error)) {
-            throw error;
-        }
-
-        reportFailure();
-    } finally {
-        saving.value = false;
     }
 }
 </script>

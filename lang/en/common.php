@@ -28,6 +28,8 @@ return [
     'count_episode' => ':count episode|:count episodes',
     'count_issue' => ':count issue|:count issues',
     'count_item' => ':count item|:count items',
+    'count_result' => ':count result|:count results',
+    'searching' => 'Searching…',
     'count_movie' => ':count movie|:count movies',
     'count_page' => ':count page|:count pages',
     'count_title' => ':count title|:count titles',

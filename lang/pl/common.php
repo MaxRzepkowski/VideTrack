@@ -28,6 +28,8 @@ return [
     'count_episode' => ':count odcinek|:count odcinki|:count odcinków',
     'count_issue' => ':count zeszyt|:count zeszyty|:count zeszytów',
     'count_item' => ':count pozycja|:count pozycje|:count pozycji',
+    'count_result' => ':count wynik|:count wyniki|:count wyników',
+    'searching' => 'Wyszukiwanie…',
     'count_movie' => ':count film|:count filmy|:count filmów',
     'count_page' => ':count strona|:count strony|:count stron',
     'count_title' => ':count tytuł|:count tytuły|:count tytułów',

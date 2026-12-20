@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'community_rating_rate_it' => 'Community rating :score, rate it',
     'absolute_cinema' => 'Absolute Cinema',
     'add_session' => 'Add session',
     'add_to_favorites' => 'Add to favorites',

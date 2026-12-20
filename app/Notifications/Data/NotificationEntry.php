@@ -24,7 +24,6 @@ final readonly class NotificationEntry implements JsonSerializable
      * @param  ValueChange|null  $change  the value it moved, old and new apart
      * @param  string  $href  the title's page, or the notification's own page when it lists several titles
      * @param  string|null  $imagePath  a provider image path
-     * @param  string  $mediaTitle  the title the notification is about: its picture's alt text
      * @param  array<array-key, mixed>  $data  the event as stored
      */
     public function __construct(
@@ -40,7 +39,6 @@ final readonly class NotificationEntry implements JsonSerializable
         public ?ValueChange $change,
         public string $href,
         public ?string $imagePath,
-        public string $mediaTitle,
         public array $data,
     ) {}
 
@@ -58,7 +56,6 @@ final readonly class NotificationEntry implements JsonSerializable
      *     change: ValueChange|null,
      *     href: string,
      *     imagePath: string|null,
-     *     mediaTitle: string,
      *     data: array<array-key, mixed>
      * }
      */
@@ -77,7 +74,6 @@ final readonly class NotificationEntry implements JsonSerializable
             'change' => $this->change,
             'href' => $this->href,
             'imagePath' => $this->imagePath,
-            'mediaTitle' => $this->mediaTitle,
             'data' => $this->data,
         ];
     }

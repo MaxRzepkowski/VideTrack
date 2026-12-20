@@ -168,14 +168,21 @@ function label(el: HTMLElement, text: string): void {
     }
 
     // Already said out loud — by the element's own name, or by text it renders
-    // (an `sr-only` label counts). A description repeating it is noise.
-    if (own === text || visible.includes(text)) {
+    // (an `sr-only` label counts). A description repeating it is noise, and so
+    // is a line of it that only repeats the name (a bubble with where a title
+    // stands above the action the button is named by).
+    const rest = text
+        .split('\n')
+        .filter((line) => line.trim() !== own)
+        .join('\n');
+
+    if (rest === '' || visible.includes(text)) {
         undescribe(el);
 
         return;
     }
 
-    describe(el, text);
+    describe(el, rest);
 }
 
 function sync(el: HTMLElement, value: TooltipContent | null | undefined): void {

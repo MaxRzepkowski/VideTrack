@@ -198,7 +198,6 @@ export function notificationEntry(overrides: Partial<NotificationEntry> = {}): N
         change: null,
         href: '/episode/1/2/5',
         imagePath: '/still.jpg',
-        mediaTitle: 'The Return',
         data: {},
         ...overrides,
     };

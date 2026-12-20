@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'community_rating_rate_it' => 'Ocena społeczności :score, oceń',
     'absolute_cinema' => 'Absolute Cinema',
     'add_session' => 'Dodaj sesję',
     'add_to_favorites' => 'Dodaj do ulubionych',

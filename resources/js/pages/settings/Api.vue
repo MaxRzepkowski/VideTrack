@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InputError from '@/components/InputError.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import MetaLine from '@/components/MetaLine.vue';
 import { confirm } from '@/composables/useConfirm';
@@ -87,6 +88,7 @@ function abilityLabel(abilities: TokenAbility[]): string {
                     {{ trans('integrations.api_documentation') }}
                 </a>
 
+                <!-- The cursor goes to its field, which says what it is: it is shown only this once. -->
                 <div v-if="props.createdToken" class="border-brand bg-surface rounded-xl border px-5 py-4">
                     <div class="text-ink text-base font-semibold">{{ trans('integrations.your_new_token') }}</div>
                     <p class="text-ink-muted mt-0.5 mb-3 text-sm">
@@ -96,6 +98,7 @@ function abilityLabel(abilities: TokenAbility[]): string {
                         <label for="created-token" class="sr-only">{{ trans('integrations.your_new_token') }}</label>
                         <input
                             id="created-token"
+                            v-autofocus
                             readonly
                             :value="props.createdToken"
                             class="border-line-subtle bg-surface-base text-ink-secondary focus:border-brand min-w-0 flex-1 rounded-md border px-3 py-2 font-mono text-sm focus:outline-none"
@@ -128,7 +131,7 @@ function abilityLabel(abilities: TokenAbility[]): string {
                                 :placeholder="trans('integrations.laptop_script')"
                                 :class="[SETTINGS_FIELD_CLASS, 'block w-full']"
                             />
-                            <p v-if="form.errors.name" class="text-danger mt-1 text-sm">{{ form.errors.name }}</p>
+                            <InputError class="mt-1" field="token-name" :message="form.errors.name" />
                         </div>
 
                         <div>
@@ -136,7 +139,7 @@ function abilityLabel(abilities: TokenAbility[]): string {
                                 trans('integrations.expires_on_optional')
                             }}</label>
                             <input id="token-expires" v-model="form.expires_at" type="date" :class="[SETTINGS_FIELD_CLASS, 'block w-full']" />
-                            <p v-if="form.errors.expires_at" class="text-danger mt-1 text-sm">{{ form.errors.expires_at }}</p>
+                            <InputError class="mt-1" field="token-expires" :message="form.errors.expires_at" />
                         </div>
 
                         <label class="flex items-start gap-2">

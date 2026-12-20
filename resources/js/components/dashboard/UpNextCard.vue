@@ -90,7 +90,7 @@ const badge = computed(() => (entry.value.badge === null ? null : episodeBadgeVi
                     :src="poster"
                     :srcset="mediaImageSrcSet(entry.poster, [185, 342, 500])"
                     :sizes="POSTER_CARD_SIZES"
-                    :alt="entry.show.title"
+                    alt=""
                     width="500"
                     height="750"
                     loading="lazy"

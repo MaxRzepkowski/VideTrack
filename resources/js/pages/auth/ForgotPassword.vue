@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LiveMessage from '@/components/LiveMessage.vue';
 import InputError from '@/components/InputError.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,8 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.post(route('password.email'));
+    // The page stays, so the status line it answers with lands in a region already there and is heard.
+    form.post(route('password.email'), { preserveState: true });
 };
 
 // One sentence for the translator, split where the link goes, so each
@@ -33,9 +35,7 @@ const backToLogin = computed(() => splitAtPlaceholder(trans('account.or_return_t
     <AuthLayout :title="trans('account.forgot_password')" :description="trans('account.enter_your_email_to_receive_a')">
         <Head :title="trans('account.forgot_password')" />
 
-        <div v-if="status" class="text-success mb-4 text-center text-sm font-medium">
-            {{ status }}
-        </div>
+        <LiveMessage class="text-success mb-4 text-center text-sm font-medium" :message="status" />
 
         <p v-if="!sendsMail" class="border-line bg-surface text-ink-secondary mb-6 rounded-xl border p-4 text-sm">
             {{ trans('account.this_server_sends_no_mail') }}

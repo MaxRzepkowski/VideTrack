@@ -7,7 +7,7 @@ import { onListsText } from '@/lib/lists';
 import { mediaTypeDefinition } from '@/lib/mediaTypes';
 import { finishedOn, playActionLabels } from '@/lib/progress';
 import { ratingPercent, ratingScore } from '@/lib/ratings';
-import { shownStatus, shownStatusVisual, STATUS_VISUALS } from '@/lib/status';
+import { shownStatus, shownStatusLabel, shownStatusVisual, STATUS_VISUALS } from '@/lib/status';
 import { rowTint } from '@/lib/ui';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -44,11 +44,9 @@ function openModal(): void {
 
 // In the status card's order: a status outranks being watched, so a finished
 // game started again reads as in progress, not as done.
-const watchedVisual = computed(() => {
-    const shown = shownStatus(state.value, !mediaTypeDefinition(props.media.type).playable);
+const shown = computed(() => shownStatus(state.value, !mediaTypeDefinition(props.media.type).playable));
 
-    return shown === null ? null : shownStatusVisual(shown);
-});
+const watchedVisual = computed(() => (shown.value === null ? null : shownStatusVisual(shown.value)));
 
 const watchedIcon = computed(() => (watchedVisual.value ?? STATUS_VISUALS.watched).icon);
 
@@ -57,18 +55,24 @@ const watchedBackground = computed(() => watchedVisual.value?.color);
 // Every label names the action the click performs, never the state the cell is
 // already in ("Watched", "On 3 lists"). The state is carried by the colour and
 // the icon; a name that describes it would leave both sighted and screen-reader
-// users guessing what pressing the button actually does. A finished title adds
-// when, above the action: the colour says done, not since when.
-const watchedTitle = computed(() => {
+// users guessing what pressing the button actually does.
+const watchedAction = computed(() => {
     if (status.value !== null || state.value.watched || partiallyWatched.value) {
-        const finished = status.value === null ? finishedOn(props.media, state.value) : null;
-
-        return finished === null ? trans('media.change_status') : `${finished}\n${trans('media.change_status')}`;
+        return trans('media.change_status');
     }
 
     const labels = playActionLabels(props.media);
 
     return labels.start ?? labels.mark;
+});
+
+// The bubble, and so the button's description, says where the title stands
+// above the action: a status by its name, a finish by its day (the colour says
+// done, not since when). The name stays the action alone.
+const watchedTitle = computed(() => {
+    const standing = status.value === null ? finishedOn(props.media, state.value) : shown.value === null ? null : shownStatusLabel(shown.value);
+
+    return standing === null ? watchedAction.value : `${standing}\n${watchedAction.value}`;
 });
 
 // The rating cell always shows the community average — the user's own rating
@@ -80,8 +84,11 @@ const listsTitle = computed(() => (inList.value ? trans('media.manage_lists') : 
 const favoriteTitle = computed(() => (state.value.favorite ? trans('common.remove_from_favorites') : trans('media.add_to_favorites')));
 
 // The cell shows the community average, but clicking it opens the rate modal —
-// so the label is the action, in both the rated and the unrated state.
-const ratingTitle = computed(() => trans('media.rate'));
+// so the bubble and the name say both, the number first: a reader who sees
+// "85%" and says it to their speech input finds the button.
+const ratingTitle = computed(() =>
+    props.media.communityRating === null ? trans('media.rate') : trans('media.community_rating_rate_it', { score: ratingLabel.value }),
+);
 
 // Under each row of the narrow card's menu, where the title stands with it: the marks it sets are folded away there.
 const ratingState = computed(() =>
@@ -92,8 +99,10 @@ const listsState = computed(() => onListsText(state.value.listIds.length) ?? tra
 </script>
 
 <template>
-    <!-- `v-tooltip` doubles as the accessible name on the three icon-only
-         cells; the rating cell already shows a number, so it names itself.
+    <!-- `v-tooltip` doubles as the accessible name on the lists and favourite
+         cells; the status and rating cells are named by their action (the
+         rating with the score it shows), the bubble adding where the title
+         stands.
          Three of the four open a dialog rather than toggling anything, so
          they carry `aria-haspopup` instead of `aria-pressed`; favourite
          toggles for real, but its name already flips add/remove, and pairing
@@ -109,6 +118,7 @@ const listsState = computed(() => onListsText(state.value.listIds.length) ?? tra
             <button
                 v-tooltip="watchedTitle"
                 type="button"
+                :aria-label="watchedAction"
                 aria-haspopup="dialog"
                 class="border-surface-overlay hover:bg-highlight/5 flex min-w-0 items-center justify-center border-r py-2.5 transition-colors duration-150"
                 :style="watchedBackground ? { backgroundColor: watchedBackground } : undefined"
@@ -164,6 +174,7 @@ const listsState = computed(() => onListsText(state.value.listIds.length) ?? tra
             <button
                 v-tooltip="watchedTitle"
                 type="button"
+                :aria-label="watchedAction"
                 aria-haspopup="dialog"
                 class="hover:bg-highlight/5 flex min-w-0 flex-1 items-center justify-center py-2.5 transition-colors duration-150"
                 :style="watchedBackground ? { backgroundColor: watchedBackground } : undefined"

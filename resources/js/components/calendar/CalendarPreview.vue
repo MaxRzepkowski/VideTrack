@@ -44,7 +44,7 @@ const wide = computed<boolean>(() => props.preview.image.shape === 'wide');
                     :src="preview.image.src"
                     :srcset="preview.image.srcset"
                     :sizes="wide ? '(min-width: 768px) 416px, calc(100vw - 1.5rem)' : '(min-width: 768px) 128px, 104px'"
-                    :alt="preview.title"
+                    alt=""
                     :width="wide ? 889 : 342"
                     :height="wide ? 500 : 513"
                     loading="lazy"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LiveMessage from '@/components/LiveMessage.vue';
 import BrandGlyph from '@/components/BrandGlyph.vue';
 import InputError from '@/components/InputError.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -40,9 +41,7 @@ const submit = () => {
     >
         <Head :title="trans('account.log_in')" />
 
-        <div v-if="status" class="text-success mb-4 text-center text-sm font-medium">
-            {{ status }}
-        </div>
+        <LiveMessage class="text-success mb-4 text-center text-sm font-medium" :message="status" />
 
         <form v-if="passwordLogin" class="flex flex-col gap-6" @submit.prevent="submit">
             <div class="grid gap-6">

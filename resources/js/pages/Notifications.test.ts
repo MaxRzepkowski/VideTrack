@@ -39,7 +39,8 @@ describe('Notifications', () => {
         expect(wrapper.text()).toContain('New episode');
         expect(wrapper.text()).toContain('S02E05');
         expect(wrapper.text()).toContain('The Return');
-        expect(wrapper.find('img').attributes('alt')).toBe('The Return');
+        // The title stands beside the picture: it is not said twice.
+        expect(wrapper.find('img').attributes('alt')).toBe('');
         expect(wrapper.find('img').attributes('src')).toContain('/still.jpg');
     });
 
