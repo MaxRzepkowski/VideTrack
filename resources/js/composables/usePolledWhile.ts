@@ -1,4 +1,4 @@
-import { jsonFetch } from '@/lib/http';
+import { jsonFetch, sessionEnded } from '@/lib/http';
 import { onUnmounted, shallowRef, watch, type Ref } from 'vue';
 
 /** How often a list under way asks again. */
@@ -11,7 +11,8 @@ export const POLL_MS = 3000;
  * `router`: a visit would repaint the page under whoever is reading it. One
  * question at a time, so a slow server does not stack them up; an answer to
  * one asked before the props last changed speaks of a list already replaced
- * and is dropped.
+ * and is dropped. A hidden tab asks nothing and asks at once when it is back;
+ * an ended session stops the asking, as every answer would be the same no.
  */
 export function usePolledWhile<T>(fresh: () => T, url: () => string, underWay: (value: T) => boolean): Ref<T> {
     const value = shallowRef(fresh()) as Ref<T>;
@@ -30,6 +31,12 @@ export function usePolledWhile<T>(fresh: () => T, url: () => string, underWay: (
         try {
             const response = await jsonFetch(url());
 
+            if (sessionEnded(response)) {
+                stop();
+
+                return;
+            }
+
             if (response.ok) {
                 const answer = (await response.json()) as T;
 
@@ -37,20 +44,32 @@ export function usePolledWhile<T>(fresh: () => T, url: () => string, underWay: (
                     value.value = answer;
                 }
             }
-        } catch {
-            // Offline for a moment: the next tick asks again.
+        } catch (error) {
+            // Offline for a moment, or an answer cut short: the next tick asks again.
+            if (!(error instanceof TypeError) && !(error instanceof SyntaxError)) {
+                throw error;
+            }
         } finally {
             asking = false;
         }
     }
 
-    const timer = window.setInterval(() => {
-        if (underWay(value.value) && !asking) {
+    function tick(): void {
+        if (!document.hidden && underWay(value.value) && !asking) {
             void ask();
         }
-    }, POLL_MS);
+    }
 
-    onUnmounted(() => window.clearInterval(timer));
+    const timer = window.setInterval(tick, POLL_MS);
+
+    document.addEventListener('visibilitychange', tick);
+
+    function stop(): void {
+        window.clearInterval(timer);
+        document.removeEventListener('visibilitychange', tick);
+    }
+
+    onUnmounted(stop);
 
     return value;
 }

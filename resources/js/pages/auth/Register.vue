@@ -35,9 +35,9 @@ const submit = () => {
                     <Input
                         id="name"
                         v-model="form.name"
+                        v-autofocus
                         type="text"
                         required
-                        autofocus
                         autocomplete="name"
                         :placeholder="trans('account.full_name')"
                     />

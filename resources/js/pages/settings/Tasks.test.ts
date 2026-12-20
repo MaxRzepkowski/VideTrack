@@ -7,7 +7,7 @@ import { settingsPageStubs } from '@/test/stubs';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/http', () => ({ jsonFetch: vi.fn() }));
+vi.mock('@/lib/http', async (actual) => ({ ...(await actual<typeof import('@/lib/http')>()), jsonFetch: vi.fn() }));
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
 describe('the tasks page', () => {

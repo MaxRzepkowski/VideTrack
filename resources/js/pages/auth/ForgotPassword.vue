@@ -45,7 +45,15 @@ const backToLogin = computed(() => splitAtPlaceholder(trans('account.or_return_t
             <form @submit.prevent="submit">
                 <div class="grid gap-2">
                     <Label for="email">{{ trans('common.email_address') }}</Label>
-                    <Input id="email" v-model="form.email" type="email" name="email" autocomplete="email" autofocus placeholder="email@example.com" />
+                    <Input
+                        id="email"
+                        v-model="form.email"
+                        v-autofocus
+                        type="email"
+                        name="email"
+                        autocomplete="email"
+                        placeholder="email@example.com"
+                    />
                     <InputError :message="form.errors.email" />
                 </div>
 

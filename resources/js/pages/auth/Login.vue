@@ -51,9 +51,9 @@ const submit = () => {
                     <Input
                         id="login"
                         v-model="form.login"
+                        v-autofocus
                         type="text"
                         required
-                        autofocus
                         autocomplete="username"
                         autocapitalize="none"
                         spellcheck="false"

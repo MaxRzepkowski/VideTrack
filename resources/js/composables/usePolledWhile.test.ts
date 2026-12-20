@@ -1,10 +1,10 @@
-import { usePolledWhile } from '@/composables/usePolledWhile';
+import { POLL_MS, usePolledWhile } from '@/composables/usePolledWhile';
 import { jsonFetch } from '@/lib/http';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref, type Ref } from 'vue';
 
-vi.mock('@/lib/http', () => ({ jsonFetch: vi.fn() }));
+vi.mock('@/lib/http', async (actual) => ({ ...(await actual<typeof import('@/lib/http')>()), jsonFetch: vi.fn() }));
 
 type List = { busy: boolean; label: string };
 
@@ -66,5 +66,86 @@ describe('usePolledWhile', () => {
         await flushPromises();
 
         expect(wrapper.text()).toBe('cleared');
+    });
+});
+
+describe('usePolledWhile in a hidden tab and past the session', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => {
+        vi.mocked(jsonFetch).mockReset();
+        Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    });
+
+    const hide = (hidden: boolean) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+        document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    it('asks nothing while the tab is hidden, and asks at once when it comes back', async () => {
+        vi.mocked(jsonFetch).mockResolvedValue(new Response(JSON.stringify({ busy: true, label: 'working' })));
+        const wrapper = host(ref({ busy: true, label: 'working' }));
+
+        hide(true);
+        vi.advanceTimersByTime(POLL_MS * 3);
+        expect(jsonFetch).not.toHaveBeenCalled();
+
+        hide(false);
+        await flushPromises();
+        expect(jsonFetch).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    it.each([401, 419])('stops asking once the session has ended (%i)', async (status) => {
+        vi.mocked(jsonFetch).mockResolvedValue(new Response('', { status }));
+        const wrapper = host(ref({ busy: true, label: 'working' }));
+
+        vi.advanceTimersByTime(POLL_MS);
+        await flushPromises();
+        vi.advanceTimersByTime(POLL_MS * 3);
+        await flushPromises();
+
+        expect(jsonFetch).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    it('keeps asking after the connection drops for a moment', async () => {
+        vi.mocked(jsonFetch)
+            .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+            .mockResolvedValue(new Response(JSON.stringify({ busy: true, label: 'working' })));
+        const wrapper = host(ref({ busy: true, label: 'working' }));
+
+        vi.advanceTimersByTime(POLL_MS);
+        await flushPromises();
+        vi.advanceTimersByTime(POLL_MS);
+        await flushPromises();
+
+        expect(jsonFetch).toHaveBeenCalledTimes(2);
+        wrapper.unmount();
+    });
+
+    it('lets an error other than a dropped connection out, and asks again after it', async () => {
+        const broken = new RangeError('a bug');
+        const unhandled: unknown[] = [];
+        const onRejection = (reason: unknown) => unhandled.push(reason);
+        process.on('unhandledRejection', onRejection);
+        vi.mocked(jsonFetch)
+            .mockRejectedValueOnce(broken)
+            .mockResolvedValue(new Response(JSON.stringify({ busy: true, label: 'working' })));
+        const wrapper = host(ref({ busy: true, label: 'working' }));
+
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+        // The rejection is reported once the real event loop turns.
+        vi.useRealTimers();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        process.off('unhandledRejection', onRejection);
+        vi.useFakeTimers();
+
+        expect(unhandled).toEqual([broken]);
+
+        // Not stuck on the question that failed: the next one goes out.
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flushPromises();
+        expect(jsonFetch).toHaveBeenCalledTimes(2);
+        wrapper.unmount();
     });
 });
