@@ -69,6 +69,7 @@ require_once __DIR__.'/Support/anime.php';
 require_once __DIR__.'/Support/channels.php';
 require_once __DIR__.'/Support/collections.php';
 require_once __DIR__.'/Support/fakes.php';
+require_once __DIR__.'/Support/feeds.php';
 require_once __DIR__.'/Support/files.php';
 require_once __DIR__.'/Support/fixtures.php';
 require_once __DIR__.'/Support/golden.php';

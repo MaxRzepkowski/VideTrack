@@ -15,7 +15,8 @@ import { useMediaActions } from '@/composables/useMediaActions';
 import { usePreferences } from '@/composables/usePreferences';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { episodeBadge } from '@/lib/badges';
-import { episodeCode, formatCalendarDate, formatRuntime, formatTime } from '@/lib/format';
+import { episodeCode, formatRuntime, formatTime } from '@/lib/format';
+import { episodeAirDate } from '@/lib/releases';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { ratingPercent } from '@/lib/ratings';
 import type { EpisodeExtra, EpisodeNeighbour } from '@/types/extras';
@@ -49,8 +50,11 @@ const code = computed(() => episodeCode(seasonNumber.value, props.episode.number
 const still = computed(() => mediaImage(props.episode.backdropPath, 'w780'));
 const badge = computed(() => episodeBadge(props.episode));
 
-const airDate = computed(() => formatCalendarDate(props.episode.releaseDate) ?? trans('media.air_date_unknown'));
-const airInstant = computed(() => (props.airTime ? formatTime(props.airTime) : null));
+// The broadcast slot, the stored one until the deferred time arrives.
+const airSlot = computed(() => props.airTime ?? props.episode.releaseTime);
+const airDay = computed(() => episodeAirDate(props.episode.releaseDate, airSlot.value));
+const airDate = computed(() => airDay.value ?? trans('media.air_date_unknown'));
+const airInstant = computed(() => (airSlot.value ? formatTime(airSlot.value) : null));
 
 const prev = computed(() => props.episode.extra.prev ?? null);
 const next = computed(() => props.episode.extra.next ?? null);
@@ -60,7 +64,7 @@ function neighbourHref(neighbour: EpisodeNeighbour): string {
 }
 
 const detailRows = computed<DetailRow[]>(() => [
-    { label: trans('media.air_date'), value: formatCalendarDate(props.episode.releaseDate) },
+    { label: trans('media.air_date'), value: airDay.value },
     { label: trans('common.runtime'), value: formatRuntime(props.episode.runtime) },
     // Only for the handful of episodes that played in cinemas — a row saying
     // "no" on every other episode of every series would be noise.

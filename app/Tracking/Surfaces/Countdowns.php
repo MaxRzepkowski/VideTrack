@@ -37,11 +37,12 @@ final readonly class Countdowns
 
     public function of(User $user): CountdownSet
     {
+        $calendar = UserCalendar::of($user);
         $rows = [];
 
-        foreach ($this->premieres($user) as $entry) {
+        foreach ($this->premieres($user, $calendar) as $entry) {
             $rows[] = [
-                'key' => $this->sortKey($entry),
+                'key' => $this->sortKey($entry, $calendar),
                 'type' => $entry->rootType,
                 'title' => $entry->showTitle ?? $entry->media->title,
                 // A search hits the show's title as well as the episode's own,
@@ -53,8 +54,6 @@ final readonly class Countdowns
 
         // An event stands on the day it starts in the viewer's zone, by its
         // hour among that day's premieres; it stays until the show is over.
-        $calendar = UserCalendar::of($user);
-
         foreach ($this->events->ahead($user, now()) as $event) {
             $rows[] = [
                 'key' => [$calendar->day($event->starts_at), $event->starts_at->toIso8601String(), $event->name, 0, 0],
@@ -79,9 +78,10 @@ final readonly class Countdowns
      *
      * @return list<ReleaseEntry>
      */
-    private function premieres(User $user): array
+    private function premieres(User $user, UserCalendar $calendar): array
     {
-        $today = UserCalendar::of($user)->today();
+        $today = $calendar->today();
+        $soonest = fn (ReleaseEntry $a, ReleaseEntry $b): int => $this->sortKey($a, $calendar) <=> $this->sortKey($b, $calendar);
         $from = $today->toDateString();
         $to = $today->addDays(self::HORIZON_DAYS)->toDateString();
 
@@ -89,7 +89,7 @@ final readonly class Countdowns
             // A game may legitimately appear per platform / release status; the
             // key keeps those apart while dropping true duplicates. Sorted
             // first, so a film with both moments ahead keeps the nearer one.
-            ->sort($this->compareSoonest(...))
+            ->sort($soonest)
             ->unique(fn (ReleaseEntry $entry) => implode(':', [
                 $entry->media->type,
                 $entry->media->ref,
@@ -107,35 +107,30 @@ final readonly class Countdowns
         $nextPerShow = $entries
             ->filter(fn (ReleaseEntry $entry) => $entry->isPart())
             ->reject(fn (ReleaseEntry $entry) => $this->hierarchy->isSpecialsChild($entry->rootType, $entry->media->seasonNumber))
-            ->sort($this->compareSoonest(...))
+            ->sort($soonest)
             ->unique(fn (ReleaseEntry $entry) => $entry->rootId);
 
         return array_values($titles
             ->concat($nextPerShow)
-            ->sort($this->compareSoonest(...))
+            ->sort($soonest)
             ->all());
     }
 
     /**
-     * Orders entries by the soonest premiere instant — by date, then the exact
-     * airtime when known, then title / season / episode for a stable order. A
-     * date known only to its year (or quarter, or month) stands after every
-     * exact day it may still be: "2028" comes once 2028's known days are done.
-     */
-    private function compareSoonest(ReleaseEntry $a, ReleaseEntry $b): int
-    {
-        return $this->sortKey($a) <=> $this->sortKey($b);
-    }
-
-    /**
+     * Orders entries by the soonest premiere: by the day it comes out for the
+     * viewer, then the exact airtime when known, then title / season /
+     * episode for a stable order. A date known only to its year (or quarter,
+     * or month) stands after every exact day it may still be: "2028" comes
+     * once 2028's known days are done.
+     *
      * @return array{string, string, string, int, int}
      */
-    private function sortKey(ReleaseEntry $entry): array
+    private function sortKey(ReleaseEntry $entry, UserCalendar $calendar): array
     {
         $media = $entry->media;
 
         return [
-            $media->releasePrecision->lastDay((string) $media->releaseDate),
+            $media->releasePrecision->lastDay((string) $entry->dayFor($calendar)),
             (string) ($media->releaseTime ?? ''),
             $entry->showTitle ?? $media->title,
             $media->seasonNumber ?? 0,

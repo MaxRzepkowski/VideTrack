@@ -100,6 +100,22 @@ describe('when it airs', () => {
         expect(page(episode(), '2025-01-17T02:00:00Z').text()).toContain('2:00 AM');
     });
 
+    it("dates a broadcast on the viewer's day of it, the day the calendar shows", () => {
+        setPreferences({ timezone: 'Europe/Warsaw' });
+        const wrapper = page(episode({ releaseDate: '2025-01-16' }), '2025-01-17T02:00:00Z');
+
+        expect(wrapper.text()).toContain('January 17, 2025');
+        expect(wrapper.text()).not.toContain('January 16, 2025');
+    });
+
+    it('takes the stored slot until the broadcast time arrives', () => {
+        setPreferences({ timezone: 'Europe/Warsaw' });
+        const wrapper = page(episode({ releaseDate: '2025-01-16', releaseTime: '2025-01-17T02:00:00Z' }));
+
+        expect(wrapper.text()).toContain('January 17, 2025');
+        expect(wrapper.text()).toContain('3:00 AM');
+    });
+
     it('says the air date is unknown rather than leaving a gap', () => {
         expect(page(episode({ releaseDate: null })).text()).toContain('Air date unknown');
     });

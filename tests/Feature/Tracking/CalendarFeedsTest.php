@@ -158,16 +158,6 @@ test('a source switched off on the tracking page leaves the feeds at once, not w
         ->and(rssItems($this->get(route('calendar.rss', ['token' => $token]))->getContent()))->toBe([]);
 });
 
-/** @return list<SimpleXMLElement> */
-function rssItems(string $xml): array
-{
-    $channel = simplexml_load_string($xml);
-
-    expect($channel)->not->toBeFalse();
-
-    return iterator_to_array($channel->channel->item, false);
-}
-
 test('the RSS channel names its language as a tag a reader understands', function () {
     $user = User::factory()->create(['locale' => 'pt_BR']);
 

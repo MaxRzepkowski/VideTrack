@@ -15,7 +15,11 @@ use Throwable;
 
 /**
  * The daily date-reached events: today's releases of every user's tracked
- * titles, announced by {@see TodaysReleases}.
+ * titles, announced by {@see TodaysReleases}. "Today" is the instance's day,
+ * one morning run for every account: a household shares one zone. An episode
+ * with a broadcast slot counts on the day it airs on the account's clock, as
+ * the calendar shows it; an account in another zone may hear of it the
+ * evening before its own morning.
  */
 class NotifyTodaysReleases implements CarriesTaskRun, ShouldQueue
 {

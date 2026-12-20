@@ -1,4 +1,4 @@
-import { formatNumber, todayDateKey } from '@/lib/format';
+import { formatCalendarDate, formatNumber, localDateKey, todayDateKey } from '@/lib/format';
 import { showRefOf } from '@/lib/hierarchy';
 import { MEDIA_TYPE_META } from '@/lib/mediaTypes';
 import type { EpisodeImage, NonEmpty } from '@/types';
@@ -99,4 +99,18 @@ export function awaitedLabel(media: MediaSummary): string | null {
     }
 
     return transChoice('discover.count_awaiting', count, { amount: formatNumber(count) });
+}
+
+/**
+ * The day a release comes out for the viewer: a broadcast slot's day on their
+ * clock (21:00 on Monday in New York is Tuesday in Warsaw), otherwise the
+ * release's own date. The server places calendar days by the same rule.
+ */
+export function releaseDayOf(releaseDate: string | null, releaseTime: string | null | undefined): string | null {
+    return releaseTime ? localDateKey(releaseTime) : releaseDate;
+}
+
+/** An episode's air date as its pages write it: on the viewer's day of its broadcast slot when there is one. */
+export function episodeAirDate(releaseDate: string | null, slot: string | null | undefined): string | null {
+    return formatCalendarDate(releaseDayOf(releaseDate, slot));
 }

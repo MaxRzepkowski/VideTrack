@@ -8,7 +8,8 @@ import { useMediaActions } from '@/composables/useMediaActions';
 import { usePreferences } from '@/composables/usePreferences';
 import { episodeBadge } from '@/lib/badges';
 import { relativeDay, relativeTime } from '@/lib/dates';
-import { episodeCode, formatCalendarDate, formatTime } from '@/lib/format';
+import { episodeCode, formatTime } from '@/lib/format';
+import { episodeAirDate } from '@/lib/releases';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { mediaUrl } from '@/lib/urls';
 import type { MediaSummary } from '@/types/media';
@@ -56,13 +57,18 @@ function still(episode: MediaSummary): string | null {
 
 // Exact broadcast instant (TVmaze) when known — carries the time, so both the
 // displayed hour and the "how far off" countdown account for it; otherwise the
-// countdown counts the viewer's days to the air date.
+// countdown counts the viewer's days to the air date. The stored slot stands in
+// until the deferred times arrive.
 function airStamp(episode: MediaSummary): string | null {
-    return props.episodeTimes?.[episode.ref] ?? null;
+    return props.episodeTimes?.[episode.ref] ?? episode.releaseTime;
 }
 
 function airTime(episode: MediaSummary): string | null {
     return formatTime(airStamp(episode));
+}
+
+function airDate(episode: MediaSummary): string {
+    return episodeAirDate(episode.releaseDate, airStamp(episode)) ?? trans('media.air_date_unknown');
 }
 
 function countdown(episode: MediaSummary): string | null {
@@ -143,10 +149,7 @@ function isBlurred(episode: MediaSummary): boolean {
                             {{ episode.title }}
                         </Link>
                     </h4>
-                    <MetaLine
-                        :parts="[formatCalendarDate(episode.releaseDate) ?? trans('media.air_date_unknown'), airTime(episode), countdown(episode)]"
-                        class="text-ink-muted mt-0.5 text-sm font-semibold"
-                    />
+                    <MetaLine :parts="[airDate(episode), airTime(episode), countdown(episode)]" class="text-ink-muted mt-0.5 text-sm font-semibold" />
                 </div>
                 <MediaActionBar :media="episode" class="mt-auto" />
             </article>

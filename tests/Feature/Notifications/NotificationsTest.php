@@ -9,7 +9,6 @@ use App\Catalog\ItemMetadata;
 use App\Catalog\TitleStatus;
 use App\Enums\FollowMode;
 use App\Enums\TaskRunStatus;
-use App\Jobs\NotifyTodaysReleases;
 use App\Library\WatchedAt;
 use App\Models\Follow;
 use App\Models\MediaItem;
@@ -26,7 +25,6 @@ use App\Notifications\MediaEventType;
 use App\Tracking\MetadataChanges;
 use App\Tracking\Releases\ReleaseFeed;
 use App\Tracking\Surface;
-use App\Tracking\Surfaces\TodaysReleases;
 use App\Tracking\TrackedAudience;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
@@ -34,12 +32,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-
-function runNotifyReleases(): void
-{
-    (new NotifyTodaysReleases(TaskRun::queueTask('notify-releases')))
-        ->handle(app(TodaysReleases::class));
-}
 
 test('a film leaving cinemas today gets its own notification', function () {
     $user = User::factory()->create();

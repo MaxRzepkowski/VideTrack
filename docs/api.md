@@ -36,7 +36,8 @@ only what you rated at least so high; `history` of shows or seasons lists the sh
 watched episodes of, and `by=title` lists each title once, a show for all its episodes), the next
 episode of every show you watch (`up-next`), your lists (one list's positions a page at a time, searched,
 filtered and sorted as on its page), the release calendar (from a day, to a day or
-for a number of `days`), every premiere you count down to, years ahead (`countdowns`), your statistics for a year, a range of
+for a number of `days`; an episode with a broadcast time stands on the day it airs in your time zone, which may
+be a day off its `releaseDate`), every premiere you count down to, years ahead (`countdowns`), your statistics for a year, a range of
 days or the whole history (`statistics`, each section of the statistics page on its own), what is
 trending, popular and coming up in a type (`discover`), suggestions and notifications, and the titles of a
 person, a company or a network, each once with your state and what they did on it (`credits`), and the

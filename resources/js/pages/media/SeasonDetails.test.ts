@@ -90,9 +90,10 @@ describe('the episodes', () => {
     });
 
     it('says when an episode airs, at what time where the broadcast slot is known, and how long it runs', () => {
+        // Thursday 21:00 in New York; in UTC the slot is already Friday, and so is its date.
         const wrapper = page(season(), { episodeTimes: { 1: '2022-02-19T02:00:00Z' } });
 
-        expect(wrapper.text()).toContain('February 18, 2022');
+        expect(wrapper.text()).toContain('February 19, 2022');
         expect(wrapper.text()).toContain('2:00 AM');
         expect(wrapper.text()).toContain('57min');
         expect(wrapper.text()).toContain('Air date unknown');

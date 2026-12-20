@@ -106,9 +106,11 @@ final readonly class FeedItems
      * platform and the release status keep a game's several releases apart,
      * as the calendar page does. (A film's two releases differ by date; on
      * one day they arrive merged.) A feed's variant never enters it: the same
-     * release is the same item in every subscription that carries it.
+     * release is the same item in every subscription that carries it. The
+     * release's own date, not the viewer's day of it: a slot that moves to
+     * the next day in their zone is still the item already handed out.
      */
-    public function uid(string $date, ReleaseEntry $entry): string
+    public function uid(ReleaseEntry $entry): string
     {
         $media = $entry->media;
 
@@ -119,7 +121,7 @@ final readonly class FeedItems
             $media->ref,
             $media->platform,
             ...($media->releaseStatus === null ? [] : [$media->releaseStatus]),
-            $date,
+            $media->releaseDate,
         ]).'@videtrack';
     }
 }

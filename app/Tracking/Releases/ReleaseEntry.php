@@ -2,7 +2,9 @@
 
 namespace App\Tracking\Releases;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Data\MediaSummary;
+use Carbon\CarbonImmutable;
 use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -38,6 +40,19 @@ final readonly class ReleaseEntry implements JsonSerializable
     public function opensSeason(): bool
     {
         return $this->isPart() && $this->media->episodeBadge?->isPremiere() === true;
+    }
+
+    /**
+     * The day it comes out for the viewer: a broadcast slot's day on their
+     * clock (21:00 on Monday in New York is Tuesday in Warsaw), otherwise the
+     * release's own date. Every surface places a release on this day; a feed
+     * item's identity stays on the release's own date.
+     */
+    public function dayFor(UserCalendar $calendar): ?string
+    {
+        $time = $this->media->releaseTime;
+
+        return $time === null ? $this->media->releaseDate : $calendar->day(CarbonImmutable::parse($time));
     }
 
     /**
