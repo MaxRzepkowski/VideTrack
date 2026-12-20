@@ -123,6 +123,34 @@ describe('Notifications', () => {
         expect(remove).toHaveBeenCalledWith('/notifications.destroy/n1', expect.anything());
     });
 
+    it('gives the cursor to the next notification once one is deleted, and keeps it in place when the delete fails', async () => {
+        let succeed = true;
+        vi.spyOn(router, 'delete').mockImplementation((_url, options) => {
+            if (succeed) {
+                options?.onSuccess?.({} as never);
+            }
+        });
+        const wrapper = mount(Notifications, {
+            props: {
+                entries: [notification(), notification({ id: 'n2', subject: 'Arrival' })],
+                pagination: { currentPage: 1, totalPages: 1, total: 2, perPage: 20 },
+            },
+            global: { stubs: { AppLayout: appLayoutStub } },
+            attachTo: document.body,
+        });
+        const deletes = wrapper.findAll('button[aria-label="Delete notification"]');
+
+        succeed = false;
+        (deletes[0]?.element as HTMLElement).focus();
+        await deletes[0]?.trigger('click');
+        expect(document.activeElement).toBe(deletes[0]?.element);
+
+        succeed = true;
+        await deletes[0]?.trigger('click');
+        expect(document.activeElement?.textContent).toContain('Arrival');
+        wrapper.unmount();
+    });
+
     it('asks for another page of a long feed', async () => {
         const get = vi.spyOn(router, 'get').mockImplementation(() => undefined);
         const wrapper = mount(Notifications, {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cursorAfterRemoval } from '@/lib/removalFocus';
 import { scrollMotion } from '@/lib/motion';
 import EmptyState from '@/components/EmptyState.vue';
 import CollectionFacts from '@/components/lists/CollectionFacts.vue';
@@ -120,8 +121,11 @@ const showsCardMeta = computed(() => !props.filters.editing && props.items.some(
 
 // The entry leaves the grid with the answer, not ahead of it; a second click
 // before then finds it gone and sends nothing.
-function removeItem(id: number): void {
-    void lists.removeItem(props.list.id, () => (props.items.some((item) => item.id === id) ? id : null));
+function removeItem(id: number, event: MouseEvent): void {
+    // The cursor goes on to the next card's own remove, not to the top of the page with the card removed.
+    const after = cursorAfterRemoval(event.currentTarget as Element, '[data-list-position]', (row) => row.querySelector('[data-remove]'));
+
+    void lists.removeItem(props.list.id, () => (props.items.some((item) => item.id === id) ? id : null)).then((landed) => landed && after());
 }
 </script>
 
@@ -223,6 +227,7 @@ function removeItem(id: number): void {
                 <div
                     v-for="item in items"
                     :key="item.id"
+                    data-list-position
                     draggable="true"
                     class="flex flex-col"
                     :class="{ 'opacity-40': dragId === item.id }"
@@ -240,9 +245,10 @@ function removeItem(id: number): void {
                                 <button
                                     v-tooltip="trans('lists.remove_from_list')"
                                     :aria-label="trans('lists.remove_from_list')"
+                                    data-remove
                                     type="button"
                                     class="text-danger hover:bg-danger hover:text-danger-surface bg-scrim/70 flex size-7 items-center justify-center rounded-md transition-colors duration-150"
-                                    @click="removeItem(item.id)"
+                                    @click="removeItem(item.id, $event)"
                                 >
                                     <X class="size-3.5" :stroke-width="2.4" />
                                 </button>

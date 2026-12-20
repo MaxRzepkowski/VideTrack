@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import ConfirmAccountField from '@/components/ConfirmAccountField.vue';
 import MetaLine from '@/components/MetaLine.vue';
 import { getInitials } from '@/lib/format';
@@ -134,7 +135,7 @@ function submit(): void {
 
         <SettingsLayout>
             <form class="space-y-6" @submit.prevent="submit">
-                <fieldset :disabled="form.processing" class="min-w-0 space-y-6">
+                <SavingFieldset :processing="form.processing" class="min-w-0 space-y-6">
                     <HeadingSmall
                         :title="trans('settings.profile_information')"
                         :description="trans('settings.update_your_profile_and_account_details')"
@@ -244,7 +245,7 @@ function submit(): void {
                             <ToggleSwitch v-model="form.is_private" :label="trans('settings.private_profile')" />
                         </SettingsRow>
                     </SettingsCard>
-                </fieldset>
+                </SavingFieldset>
                 <SettingsSaveBar :dirty="form.isDirty" :processing="form.processing" @save="submit" @discard="discard" />
             </form>
         </SettingsLayout>

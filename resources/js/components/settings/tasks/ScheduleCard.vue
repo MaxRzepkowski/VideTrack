@@ -83,7 +83,7 @@ function runNow(name: string): void {
                         <span v-else class="text-ink-faint">{{ trans('tasks.never_run_yet') }}</span>
                     </div>
                 </div>
-                <Button type="button" variant="outline" size="sm" class="shrink-0" :disabled="busy(entry)" @click="runNow(entry.name)">
+                <Button type="button" variant="outline" size="sm" class="shrink-0" :busy="busy(entry)" @click="runNow(entry.name)">
                     <LoaderCircle v-if="busy(entry)" class="animate-spin" aria-hidden="true" />
                     <Play v-else aria-hidden="true" />
                     {{ busy(entry) ? trans('tasks.running') : trans('tasks.run_now') }}

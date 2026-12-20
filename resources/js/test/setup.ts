@@ -4,6 +4,7 @@
 import { installHistoryGuard } from '@/composables/useHistoryGuard';
 import { closeDialogsWithPage } from '@/composables/useMediaModals';
 import { vAutofocus } from '@/directives/autofocus';
+import { vBusy } from '@/directives/busy';
 import { vTooltip } from '@/directives/tooltip';
 import { followPage } from '@/stores/library';
 import { config } from '@vue/test-utils';
@@ -74,7 +75,7 @@ window.requestIdleCallback = () => 0;
 config.global.mocks.route = route;
 // Registered for every component, as the app registers it: a component a test
 // mounts may carry a hint without the test having to know.
-config.global.directives = { ...config.global.directives, tooltip: vTooltip, autofocus: vAutofocus };
+config.global.directives = { ...config.global.directives, tooltip: vTooltip, autofocus: vAutofocus, busy: vBusy };
 // usePage() and <Head> are stand-ins, the rest of Inertia is real: usePage()
 // answers from the test's page, and <Head> writes through the head manager
 // the Inertia app sets up, which a mounted page has none of.

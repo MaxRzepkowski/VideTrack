@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import InputError from '@/components/InputError.vue';
 import ChannelKindDialog from '@/components/settings/channels/ChannelKindDialog.vue';
 import ServiceLogo from '@/components/ServiceLogo.vue';
@@ -96,7 +97,7 @@ function add(): void {
             </a>
             <p v-if="picked.note" class="text-ink-muted text-sm">{{ picked.note }}</p>
 
-            <fieldset :disabled="form.processing" class="min-w-0 space-y-4">
+            <SavingFieldset :processing="form.processing" class="min-w-0 space-y-4">
                 <CredentialFields
                     v-model="form.config"
                     :fields="picked.fields"
@@ -125,12 +126,12 @@ function add(): void {
                     </select>
                     <InputError class="mt-1" field="new-channel-mode" :message="form.errors.mode" />
                 </div>
-            </fieldset>
+            </SavingFieldset>
 
             <button
+                v-busy="form.processing"
                 type="submit"
-                class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-50"
-                :disabled="form.processing"
+                class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold aria-busy:opacity-50"
             >
                 {{ trans('settings.add_channel') }}
             </button>

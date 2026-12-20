@@ -154,9 +154,9 @@ async function remove(device: PushDeviceData, current: boolean): Promise<void> {
 
         <button
             v-if="offersButton"
+            v-busy="busy"
             type="button"
-            class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            :disabled="busy"
+            class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold aria-busy:opacity-50"
             @click="turnOn"
         >
             {{ busy ? trans('settings.turning_on') : currentRow ? trans('settings.turn_on_again') : trans('settings.turn_on_for_this_device') }}

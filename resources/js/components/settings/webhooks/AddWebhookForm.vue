@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import WebhookFields from '@/components/settings/webhooks/WebhookFields.vue';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
@@ -30,7 +31,7 @@ function add(): void {
     <form :class="[SETTINGS_CARD_CLASS, 'space-y-4']" @submit.prevent="add">
         <div class="text-ink text-base font-semibold">{{ trans('settings.add_a_webhook') }}</div>
 
-        <fieldset :disabled="form.processing" class="min-w-0 space-y-4">
+        <SavingFieldset :processing="form.processing" class="min-w-0 space-y-4">
             <WebhookFields
                 v-model="form"
                 id-prefix="new-webhook"
@@ -40,12 +41,12 @@ function add(): void {
                 :url-max="props.urlMax"
                 :errors="form.errors"
             />
-        </fieldset>
+        </SavingFieldset>
 
         <button
+            v-busy="form.processing"
             type="submit"
-            class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            :disabled="form.processing"
+            class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold aria-busy:opacity-50"
         >
             {{ trans('settings.add_webhook') }}
         </button>

@@ -48,10 +48,10 @@ const wrapperClass = computed(() => cn('mt-6 flex justify-center', attrs.class))
 <template>
     <div v-bind="{ ...$attrs, class: undefined }" :class="wrapperClass">
         <button
+            v-busy="loading"
             type="button"
-            :disabled="loading"
             :aria-expanded="expanded"
-            class="border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink flex items-center gap-2 rounded-full border px-6 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:opacity-60"
+            class="border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink flex items-center gap-2 rounded-full border px-6 py-2.5 text-sm font-semibold transition-colors duration-150 aria-busy:opacity-60"
             @click="press(hiddenCount, canLoadMore ?? false)"
         >
             <!-- Cards still hidden under the fold: reveal them first. -->

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import LiveMessage from '@/components/LiveMessage.vue';
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import InputError from '@/components/InputError.vue';
 import ServiceLogo from '@/components/ServiceLogo.vue';
 import CredentialFields from '@/components/settings/CredentialFields.vue';
@@ -106,7 +107,7 @@ async function remove(): Promise<void> {
 
         <p v-if="props.channel.lastFailure" class="text-danger text-sm">{{ props.channel.lastFailure }}</p>
 
-        <fieldset :disabled="form.processing" class="min-w-0 space-y-4">
+        <SavingFieldset :processing="form.processing" class="min-w-0 space-y-4">
             <div>
                 <Label :for="`channel-${props.channel.id}-label`" class="text-ink text-sm font-medium">{{ trans('common.name') }}</Label>
                 <input
@@ -165,16 +166,16 @@ async function remove(): Promise<void> {
                 </select>
                 <InputError class="mt-1" :field="`channel-${props.channel.id}-mode`" :message="form.errors.mode" />
             </div>
-        </fieldset>
+        </SavingFieldset>
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <LiveMessage class="text-ink-muted text-sm" :message="testSent ? trans('settings.test_message_sent') : null" />
             <LiveMessage class="text-danger text-sm" :message="testSent ? null : testError" urgent />
             <div class="ml-auto flex flex-wrap gap-4">
                 <button
+                    v-busy="testing"
                     type="button"
-                    class="text-brand-soft text-sm font-medium hover:underline disabled:opacity-50"
-                    :disabled="testing"
+                    class="text-brand-soft text-sm font-medium hover:underline aria-busy:opacity-50"
                     @click="sendTest"
                 >
                     {{ testing ? trans('settings.sending') : trans('settings.send_a_test_message') }}

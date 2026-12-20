@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import SettingsRow from '@/components/settings/SettingsRow.vue';
@@ -263,7 +264,7 @@ const inGroup = (group: string, setting: string): string => trans('settings.sett
                     </button>
                 </div>
 
-                <fieldset :disabled="form.processing" class="min-w-0">
+                <SavingFieldset :processing="form.processing" class="min-w-0">
                     <div v-show="tab === 'views'" id="tracking-panel-views" role="tabpanel" aria-labelledby="tracking-tab-views" class="space-y-8">
                         <SettingsCard
                             :title="trans('settings.by_default')"
@@ -384,7 +385,7 @@ const inGroup = (group: string, setting: string): string => trans('settings.sett
                             </SettingsRow>
                         </SettingsCard>
                     </div>
-                </fieldset>
+                </SavingFieldset>
                 <SettingsSaveBar :dirty="form.isDirty" :processing="form.processing" @save="submit" @discard="discard" />
             </form>
         </SettingsLayout>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cursorAfterRemoval } from '@/lib/removalFocus';
 import EmptyState from '@/components/EmptyState.vue';
 import NotificationRow from '@/components/notifications/NotificationRow.vue';
 import PageHeading from '@/components/PageHeading.vue';
@@ -47,8 +48,11 @@ async function open(item: NotificationEntry, event: MouseEvent): Promise<void> {
     router.visit(item.href);
 }
 
-function destroy(item: NotificationEntry): void {
-    router.delete(route('notifications.destroy', { notification: item.id }), { preserveScroll: true });
+function destroy(item: NotificationEntry, event: MouseEvent): void {
+    // The cursor goes on to the next notification, not to the top of the page with the one removed.
+    const after = cursorAfterRemoval(event.currentTarget as Element, '[data-notification]', (row) => row.querySelector('a'));
+
+    router.delete(route('notifications.destroy', { notification: item.id }), { preserveScroll: true, onSuccess: after });
 }
 
 async function destroyAll(): Promise<void> {
@@ -110,14 +114,14 @@ function goto(page: number): void {
             <div v-if="entries.length" class="border-line bg-surface overflow-hidden rounded-xl border pb-2">
                 <section v-for="day in days" :key="day.key" :aria-label="day.heading">
                     <h2 class="text-ink-muted px-5 pt-4 pb-0.5 text-sm font-medium">{{ day.heading }}</h2>
-                    <NotificationRow v-for="item in day.items" :key="item.id" :item="item" @open="open(item, $event)">
+                    <NotificationRow v-for="item in day.items" :key="item.id" data-notification :item="item" @open="open(item, $event)">
                         <template #actions>
                             <button
                                 v-tooltip="trans('notifications.delete_notification')"
                                 type="button"
                                 :aria-label="trans('notifications.delete_notification')"
                                 class="text-ink-muted hover:text-danger hover:bg-surface-raised flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors duration-150"
-                                @click="destroy(item)"
+                                @click="destroy(item, $event)"
                             >
                                 <Trash2 class="size-4" />
                             </button>

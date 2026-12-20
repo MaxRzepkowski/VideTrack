@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import SettingsRow from '@/components/settings/SettingsRow.vue';
@@ -68,7 +69,7 @@ function submit(): void {
 
         <SettingsLayout>
             <form class="space-y-6" @submit.prevent="submit">
-                <fieldset :disabled="form.processing" class="min-w-0 space-y-6">
+                <SavingFieldset :processing="form.processing" class="min-w-0 space-y-6">
                     <HeadingSmall
                         :title="hasPassword ? trans('settings.update_password') : trans('settings.set_password')"
                         :description="hasPassword ? trans('settings.ensure_your_account_is_using_a') : trans('settings.set_a_password_to_log_in')"
@@ -107,7 +108,7 @@ function submit(): void {
                             />
                         </SettingsRow>
                     </SettingsCard>
-                </fieldset>
+                </SavingFieldset>
                 <SettingsSaveBar :dirty="form.isDirty" :processing="form.processing" @save="submit" @discard="discard" />
             </form>
         </SettingsLayout>

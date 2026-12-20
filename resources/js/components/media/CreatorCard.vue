@@ -148,8 +148,8 @@ const kindBadge = computed(() => {
                 <div class="bg-surface-overlay w-px"></div>
                 <button
                     v-tooltip="followTitle"
+                    v-busy="followBusy"
                     type="button"
-                    :disabled="followBusy"
                     :aria-pressed="followed"
                     class="flex min-w-0 flex-1 items-center justify-center py-2.5 transition-colors duration-150"
                     :class="followed ? 'bg-brand' : 'hover:bg-highlight/5'"

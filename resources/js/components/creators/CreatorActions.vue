@@ -45,8 +45,8 @@ const { followed, busy, toggle } = useEntityFollow(() => props.creator);
             </span>
         </button>
         <button
+            v-busy="busy"
             type="button"
-            :disabled="busy"
             :aria-pressed="followed"
             class="flex items-center gap-3 rounded-xl px-4 py-3.5 transition-colors duration-150"
             :class="followed ? 'bg-brand' : 'hover:bg-highlight/5'"

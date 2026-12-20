@@ -44,7 +44,7 @@ function importNow(): void {
             <ConnectionPanel v-model:connection="connection" :connect="props.source.connect" />
 
             <div v-if="connection?.status === 'active'" class="flex flex-wrap items-center gap-4">
-                <Button type="button" variant="outline" class="h-10 py-2" :disabled="run.processing" @click="importNow">
+                <Button type="button" variant="outline" class="h-10 py-2" :busy="run.processing" @click="importNow">
                     {{ trans('integrations.import_now') }}
                 </Button>
                 <LiveMessage class="text-action-watched text-sm" :message="run.recentlySuccessful ? trans('import.import_queued') : null">
