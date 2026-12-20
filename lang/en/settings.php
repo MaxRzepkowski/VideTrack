@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'settings_navigation' => 'Settings sections',
     '12_hour_9_00_pm' => '12-hour (9:00 PM)',
     '24_hour_21_00' => '24-hour (21:00)',
     'a_collection_you_follow_with_the' => 'A collection you follow with the bell gains a new part.',

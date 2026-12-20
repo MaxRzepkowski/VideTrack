@@ -5,6 +5,7 @@ import { signedInUser } from '@/lib/pageContext';
 import { NAV_WORD_CLASS, navWordState, rowTint } from '@/lib/ui';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronDown } from '@lucide/vue';
+import { trans } from 'laravel-vue-i18n';
 import {
     NavigationMenuContent,
     NavigationMenuItem,
@@ -44,7 +45,7 @@ function goToFirst(group: NavGroup, event: MouseEvent): void {
 </script>
 
 <template>
-    <NavigationMenuRoot v-model="open" :delay-duration="80" disable-click-trigger class="relative">
+    <NavigationMenuRoot v-model="open" :aria-label="trans('app.main_navigation')" :delay-duration="80" disable-click-trigger class="relative">
         <NavigationMenuList class="flex items-center gap-2">
             <NavigationMenuItem>
                 <NavigationMenuLink as-child :active="active === 'dashboard'">

@@ -39,7 +39,7 @@ const services = onShelf('service');
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
                         <ServiceLogo code="videtrack" :fallback="DatabaseBackup" class="h-12" />
                         <div class="min-w-0 flex-1 basis-64">
-                            <h4 class="text-ink text-base font-semibold">{{ trans('import.full_backup_json') }}</h4>
+                            <h3 class="text-ink text-base font-semibold">{{ trans('import.full_backup_json') }}</h3>
                             <p class="text-ink-muted mt-0.5 text-sm">{{ trans('import.everything_in_one_file_history_ratings') }}</p>
                         </div>
                         <div class="flex flex-wrap gap-2">

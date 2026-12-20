@@ -1,4 +1,4 @@
-import { hideTooltip, hideTooltipOf, showTooltip, showTooltipImmediately, tooltip, tooltipText } from '@/lib/tooltip';
+import { hideTooltip, hideTooltipOf, keepTooltip, leaveTooltip, showTooltip, showTooltipImmediately, tooltip, tooltipText } from '@/lib/tooltip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 function trigger(group?: HTMLElement): HTMLElement {
@@ -96,5 +96,36 @@ describe('the bubble', () => {
 
         hideTooltip();
         expect(tooltip.value).toBeNull();
+    });
+});
+
+describe('leaving the trigger', () => {
+    it('keeps the bubble a moment for the pointer to reach it, and while it is read there', () => {
+        const trigger = document.createElement('button');
+        showTooltipImmediately(trigger, 'A long title cut short');
+
+        leaveTooltip();
+        vi.advanceTimersByTime(100);
+        keepTooltip();
+        vi.advanceTimersByTime(1000);
+        expect(tooltip.value).not.toBeNull();
+
+        leaveTooltip();
+        vi.advanceTimersByTime(200);
+        expect(tooltip.value).toBeNull();
+    });
+});
+
+describe('going on to the next trigger', () => {
+    it('opens the next bubble though the last one was still closing', () => {
+        const first = document.createElement('button');
+        const second = document.createElement('button');
+        showTooltipImmediately(first, 'Rate');
+
+        leaveTooltip();
+        showTooltip(second, 'Add to list');
+        vi.advanceTimersByTime(1000);
+
+        expect(tooltip.value?.trigger).toBe(second);
     });
 });

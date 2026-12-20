@@ -184,6 +184,7 @@ function openGallery(): void {
                 <DialogOverlay class="bg-scrim/90 fixed inset-0 z-50" />
                 <DialogContentRaw
                     class="fixed inset-0 z-50 flex items-center justify-center p-4 focus:outline-none sm:p-10"
+                    :aria-describedby="undefined"
                     @click.self="lightbox.close()"
                     @keydown.left="lightbox.step(-1)"
                     @keydown.right="lightbox.step(1)"

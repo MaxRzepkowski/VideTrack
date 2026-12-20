@@ -18,6 +18,7 @@ return [
     'game_metadata_and_images_are_provided' => 'Game metadata and images are provided by IGDB.',
     'manga_metadata_and_covers_are_provided' => 'Manga metadata and covers are provided by MyAnimeList.',
     'menu' => 'Menu',
+    'main_navigation' => 'Main navigation',
     'open_menu' => 'Open menu',
     'pagination' => 'Pagination',
     'pick_a_valid_date_no_later' => 'Pick a valid date no later than today.',

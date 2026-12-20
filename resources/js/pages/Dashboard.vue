@@ -98,6 +98,8 @@ const statKinds = computed(() => inRegistryOrder(Object.keys(props.stats)));
 <template>
     <AppLayout>
         <Head :title="trans('common.dashboard')" />
+        <!-- A page read by its headings starts with its name; the eye has the header for it. -->
+        <h1 class="sr-only">{{ trans('common.dashboard') }}</h1>
 
         <!-- The page is a list of full-width bands; each one holds its own
              container, so a band's background reaches both screen edges. -->

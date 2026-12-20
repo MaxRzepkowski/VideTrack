@@ -59,6 +59,9 @@ let shownGroup: Element | null = null;
 /** The trigger whose bubble is waiting out its delay. */
 let pending: HTMLElement | null = null;
 
+/** The bubble closing a moment after the pointer left its trigger (`leaveTooltip`). */
+let leaving: ReturnType<typeof setTimeout> | undefined;
+
 /**
  * Opens the bubble after the hover delay. `stillWanted`, when given, is asked
  * at that moment rather than now: what it measures (a title cut short) may
@@ -66,6 +69,8 @@ let pending: HTMLElement | null = null;
  */
 export function showTooltip(el: HTMLElement, content: TooltipContent, stillWanted: () => boolean = () => true): void {
     clearTimeout(timer);
+    // The pointer went on from another trigger: that one's bubble hands over instead of closing this one.
+    clearTimeout(leaving);
     pending = el;
 
     const group = el.closest(GROUP_SELECTOR);
@@ -90,6 +95,7 @@ export function showTooltip(el: HTMLElement, content: TooltipContent, stillWante
  * reads as a missed interaction on touch screens. */
 export function showTooltipImmediately(el: HTMLElement, content: TooltipContent): void {
     clearTimeout(timer);
+    clearTimeout(leaving);
     pending = null;
     shownGroup = el.closest(GROUP_SELECTOR);
     tooltip.value = { content, rect: el.getBoundingClientRect(), trigger: el };
@@ -97,12 +103,31 @@ export function showTooltipImmediately(el: HTMLElement, content: TooltipContent)
 
 export function hideTooltip(): void {
     clearTimeout(timer);
+    clearTimeout(leaving);
     pending = null;
 
     if (tooltip.value) {
         closedAt = Date.now();
         tooltip.value = null;
     }
+}
+
+/**
+ * How long a bubble stays once the pointer has left its trigger: long enough
+ * to move onto the bubble and read it to the end (a long title, a table of
+ * numbers), which keeps it open.
+ */
+const LEAVE_GRACE = 150;
+
+/** The pointer left the trigger: the bubble goes unless the pointer reaches it first. */
+export function leaveTooltip(): void {
+    clearTimeout(leaving);
+    leaving = setTimeout(hideTooltip, LEAVE_GRACE);
+}
+
+/** The pointer is on the bubble: it stays while it is read. */
+export function keepTooltip(): void {
+    clearTimeout(leaving);
 }
 
 /**

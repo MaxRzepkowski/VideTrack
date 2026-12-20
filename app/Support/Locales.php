@@ -48,12 +48,13 @@ final class Locales
      * language picker lists them — a reader finds theirs whatever the page
      * is in.
      *
-     * @return list<array{value: string, label: string}>
+     * @return list<array{value: string, lang: string, label: string}>
      */
     public static function choices(): array
     {
         return array_map(fn (string $locale): array => [
             'value' => $locale,
+            'lang' => self::declaredLanguage($locale),
             // intl answers false only for a malformed tag; the code itself then names it.
             'label' => mb_convert_case(\Locale::getDisplayLanguage($locale, $locale) ?: $locale, MB_CASE_TITLE),
         ], self::supported());

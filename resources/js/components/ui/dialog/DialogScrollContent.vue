@@ -10,7 +10,7 @@ import {
     type DialogContentEmits,
     type DialogContentProps,
 } from 'radix-vue';
-import { computed, type HTMLAttributes } from 'vue';
+import { computed, useAttrs, type HTMLAttributes } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps<DialogContentProps & { class?: HTMLAttributes['class'] }>();
@@ -23,6 +23,10 @@ const delegatedProps = computed(() => {
 });
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
+
+// As in DialogContent: no description unless the dialog passes the id of its own.
+const attrs: Record<string, unknown> = useAttrs();
+const describedBy = computed(() => attrs['aria-describedby'] as string | undefined);
 </script>
 
 <template>
@@ -38,6 +42,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
                     )
                 "
                 v-bind="forwarded"
+                :aria-describedby="describedBy"
                 @pointer-down-outside="
                     (event) => {
                         const originalEvent = event.detail.originalEvent;

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'settings_navigation' => 'Sekcje ustawień',
     '12_hour_9_00_pm' => '12-godzinny (9:00 PM)',
     '24_hour_21_00' => '24-godzinny (21:00)',
     'a_collection_you_follow_with_the' => 'Śledzona dzwonkiem kolekcja dostaje nową część.',
