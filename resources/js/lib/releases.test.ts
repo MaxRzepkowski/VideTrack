@@ -1,5 +1,15 @@
-import { awaitedLabel, batchHref, compactFollowedVia, releaseBackdrop, releaseFacts, releaseStatusChip } from '@/lib/releases';
+import {
+    awaitedLabel,
+    batchHref,
+    compactFollowedVia,
+    episodeAirDate,
+    releaseBackdrop,
+    releaseDayOf,
+    releaseFacts,
+    releaseStatusChip,
+} from '@/lib/releases';
 import { mediaSummary } from '@/test/factories';
+import { setPreferences } from '@/test/page';
 import type { CalendarEntry } from '@/types/media';
 import { describe, expect, it } from 'vitest';
 
@@ -83,5 +93,34 @@ describe('awaitedLabel', () => {
         expect(awaitedLabel(mediaSummary({ releaseDate: null, extra: { awaitedBy: 1 } }))).toBe('1 waiting');
         expect(awaitedLabel(mediaSummary({ releaseDate: '2020-01-01', extra: { awaitedBy: 900 } }))).toBeNull();
         expect(awaitedLabel(mediaSummary({ releaseDate: '2028-12-31' }))).toBeNull();
+    });
+});
+
+describe('releaseDayOf', () => {
+    const viewerIn = (timezone: string) => setPreferences({ timezone });
+
+    it("puts a broadcast slot on the viewer's day of it", () => {
+        // Monday 21:00 in New York.
+        viewerIn('Europe/Warsaw');
+        expect(releaseDayOf('2026-03-09', '2026-03-10T01:00:00+00:00')).toBe('2026-03-10');
+
+        viewerIn('America/New_York');
+        expect(releaseDayOf('2026-03-09', '2026-03-10T01:00:00+00:00')).toBe('2026-03-09');
+    });
+
+    it('keeps a release without a slot on its own date', () => {
+        viewerIn('Europe/Warsaw');
+        expect(releaseDayOf('2026-03-09', null)).toBe('2026-03-09');
+        expect(releaseDayOf(null, undefined)).toBeNull();
+    });
+});
+
+describe('episodeAirDate', () => {
+    it("writes the air date on the viewer's day of the slot, or the date alone", () => {
+        setPreferences({ timezone: 'Europe/Warsaw' });
+
+        expect(episodeAirDate('2026-03-09', '2026-03-10T01:00:00+00:00')).toBe('March 10, 2026');
+        expect(episodeAirDate('2026-03-09', null)).toBe('March 9, 2026');
+        expect(episodeAirDate(null, null)).toBeNull();
     });
 });

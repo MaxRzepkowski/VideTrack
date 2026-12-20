@@ -90,7 +90,7 @@ final readonly class RssFeed
                 'date' => CarbonImmutable::parse($date)->settings(['locale' => App::getLocale()])->isoFormat('LL'),
             ]),
             'link' => $this->items->url($entry),
-            'guid' => $this->items->uid($date, $entry),
+            'guid' => $this->items->uid($entry),
             'instant' => $published,
             'published' => $published->toRfc2822String(),
             'cover' => $this->items->cover($entry),

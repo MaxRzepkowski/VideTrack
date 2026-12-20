@@ -9,12 +9,10 @@ use App\Catalog\GameKind;
 use App\Catalog\ReleaseRegion;
 use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
-use App\Jobs\NotifyTodaysReleases;
 use App\Library\WatchedAt;
 use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\Person;
-use App\Models\TaskRun;
 use App\Models\User;
 use App\Notifications\MediaEventPayload;
 use App\Notifications\MediaEventType;
@@ -23,7 +21,6 @@ use App\Tracking\Releases\ReleaseFeed;
 use App\Tracking\Surface;
 use App\Tracking\Surfaces\FeedFilter;
 use App\Tracking\Surfaces\IcsFeed;
-use App\Tracking\Surfaces\TodaysReleases;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -180,7 +177,7 @@ test('the subscription feed says what a release is and whose', function () {
 test('a dlc out today is a premiere, while premieres and its kind ping on the notifications', function () {
     $user = User::factory()->create();
     backloggedGameWith($user, [storedRelatedRelease('5000', 'The Master Trials', GameKind::Dlc, today()->toDateString())]);
-    $run = fn () => (new NotifyTodaysReleases(TaskRun::queueTask('notify-releases')))->handle(app(TodaysReleases::class));
+    $run = runNotifyReleases(...);
 
     $user->preferences = ['notifications_game_addons' => false];
     $user->save();

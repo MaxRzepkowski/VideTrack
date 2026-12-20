@@ -69,7 +69,7 @@ final readonly class IcsFeed
         $media = $entry->media;
 
         $event = Event::create($this->items->title($entry))
-            ->uniqueIdentifier($this->items->uid($date, $entry))
+            ->uniqueIdentifier($this->items->uid($entry))
             ->url($this->items->url($entry));
 
         $facts = $this->items->facts($entry);

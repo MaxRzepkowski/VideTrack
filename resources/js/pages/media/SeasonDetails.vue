@@ -22,6 +22,7 @@ import { usePreferences } from '@/composables/usePreferences';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import { episodeBadge } from '@/lib/badges';
 import { episodeCode, formatCalendarDate, formatRuntime, formatTime, formatTotalRuntime } from '@/lib/format';
+import { episodeAirDate } from '@/lib/releases';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { mediaUrl } from '@/lib/urls';
 import type { SeasonExtra, SeasonNeighbour } from '@/types/extras';
@@ -89,11 +90,20 @@ function episodeStill(episode: MediaSummary): string | null {
 }
 
 // Exact broadcast time (viewer's timezone) when TVmaze reports a real airing
-// slot; streaming premieres and unmatched shows show only the date.
+// slot, the stored one until the deferred times arrive; streaming premieres
+// and unmatched shows show only the date.
+function airStamp(episode: MediaSummary): string | null {
+    return (episode.number === null ? undefined : props.episodeTimes?.[episode.number]) ?? episode.releaseTime;
+}
+
 function airTime(episode: MediaSummary): string | null {
-    const stamp = episode.number === null ? undefined : props.episodeTimes?.[episode.number];
+    const stamp = airStamp(episode);
 
     return stamp ? formatTime(stamp) : null;
+}
+
+function airDate(episode: MediaSummary): string {
+    return episodeAirDate(episode.releaseDate, airStamp(episode)) ?? trans('media.air_date_unknown');
 }
 
 // Spoiler protection: stills and overviews of unwatched episodes stay
@@ -256,11 +266,7 @@ const episodeRows = computed(() =>
                             </span>
                         </h3>
                         <MetaLine
-                            :parts="[
-                                formatCalendarDate(episode.releaseDate) ?? trans('media.air_date_unknown'),
-                                airTime(episode),
-                                episode.extra.runtime ? formatRuntime(Number(episode.extra.runtime)) : null,
-                            ]"
+                            :parts="[airDate(episode), airTime(episode), episode.extra.runtime ? formatRuntime(Number(episode.extra.runtime)) : null]"
                             class="text-ink-muted mb-3 font-semibold"
                         />
                         <EpisodeOverview

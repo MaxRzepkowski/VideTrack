@@ -40,6 +40,15 @@ describe('CountdownCard', () => {
         expect(card({ releaseDate: '2026-12-06' }).text()).toContain('Out now');
     });
 
+    it("dates a broadcast slot on the viewer's day of it", () => {
+        // Monday 21:00 in New York is Tuesday in Warsaw.
+        setPreferences({ timezone: 'Europe/Warsaw' });
+        expect(card({ releaseDate: '2026-10-19', releaseTime: '2026-10-20T01:00:00Z' }).text()).toContain('Releases October 20, 2026');
+
+        setPreferences({ timezone: 'America/New_York' });
+        expect(card({ releaseDate: '2026-10-19', releaseTime: '2026-10-20T01:00:00Z' }).text()).toContain('Releases October 19, 2026');
+    });
+
     it('names a year or a quarter instead of counting down to the day that stands in for it', () => {
         const year = card({ releaseDate: '2028-12-31', extra: { releasePrecision: 'year' } });
 

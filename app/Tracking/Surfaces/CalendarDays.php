@@ -37,12 +37,13 @@ final readonly class CalendarDays
      */
     public function nearest(User $user): array
     {
-        $today = UserCalendar::of($user)->today();
+        $calendar = UserCalendar::of($user);
+        $today = $calendar->today();
         $entries = $this->feed->entries($user, Surface::Calendar, $today->toDateString(), $today->addDays(self::HORIZON_DAYS)->toDateString());
 
         // Releases alone: some fifteen showcases a month would take the few
         // days the dashboard shows from the releases it is there for.
-        return $this->days($entries, limit: self::MAX_DAYS);
+        return $this->days($entries, $calendar, limit: self::MAX_DAYS);
     }
 
     /**
@@ -53,7 +54,9 @@ final readonly class CalendarDays
      */
     public function range(User $user, string $from, string $to): array
     {
-        return $this->days($this->feed->entries($user, Surface::Calendar, $from, $to), $this->eventsOn($user, $from, $to));
+        $calendar = UserCalendar::of($user);
+
+        return $this->days($this->feed->entries($user, Surface::Calendar, $from, $to), $calendar, $this->eventsOn($user, $calendar, $from, $to));
     }
 
     /**
@@ -61,9 +64,8 @@ final readonly class CalendarDays
      *
      * @return array<string, list<CalendarEvent>>
      */
-    private function eventsOn(User $user, string $from, string $to): array
+    private function eventsOn(User $user, UserCalendar $calendar, string $from, string $to): array
     {
-        $calendar = UserCalendar::of($user);
         $byDay = [];
 
         foreach ($this->events->between($user, $calendar->startOf($from), $calendar->endOf($to)) as $event) {
@@ -74,14 +76,14 @@ final readonly class CalendarDays
     }
 
     /**
-     * Deduped and grouped by release date, chronologically; a day with an
-     * event and nothing released is a day too.
+     * Deduped and grouped by the day each comes out for the viewer,
+     * chronologically; a day with an event and nothing released is a day too.
      *
      * @param  Collection<int, ReleaseEntry>  $entries
      * @param  array<string, list<CalendarEvent>>  $events
      * @return list<CalendarDay>
      */
-    private function days(Collection $entries, array $events = [], ?int $limit = null): array
+    private function days(Collection $entries, UserCalendar $calendar, array $events = [], ?int $limit = null): array
     {
         $days = $entries
             // A game may legitimately appear several times (per platform /
@@ -95,7 +97,7 @@ final readonly class CalendarDays
                 // it left cinemas are two different events about one title.
                 $entry->media->releaseKind?->value,
             ]))
-            ->groupBy(fn (ReleaseEntry $entry) => (string) $entry->media->releaseDate);
+            ->groupBy(fn (ReleaseEntry $entry) => (string) $entry->dayFor($calendar));
 
         $dates = array_values(array_unique([...array_map('strval', $days->keys()->all()), ...array_map('strval', array_keys($events))]));
         sort($dates);

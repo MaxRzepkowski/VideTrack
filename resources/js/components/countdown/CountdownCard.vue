@@ -10,7 +10,7 @@ import { startOfViewerDay } from '@/lib/dates';
 import { episodeCode, formatReleaseDate, formatTime } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { MEDIA_TYPE_META } from '@/lib/mediaTypes';
-import { compactFollowedVia, releaseBackdrop, releaseFacts, releaseStatusChip } from '@/lib/releases';
+import { compactFollowedVia, releaseBackdrop, releaseDayOf, releaseFacts, releaseStatusChip } from '@/lib/releases';
 import { mediaUrl } from '@/lib/urls';
 import type { EpisodeImage } from '@/types';
 import type { CountdownEntry } from '@/types/media';
@@ -88,7 +88,9 @@ const releaseStatus = computed<string | null>(() => releaseStatusChip(props.entr
 
 const followedVia = computed(() => compactFollowedVia(props.entry.media));
 
-const releaseDay = computed(() => formatReleaseDate(props.entry.media.releaseDate, props.entry.media.extra.releasePrecision));
+const releaseDay = computed(() =>
+    formatReleaseDate(releaseDayOf(props.entry.media.releaseDate, props.entry.media.releaseTime), props.entry.media.extra.releasePrecision),
+);
 </script>
 
 <template>

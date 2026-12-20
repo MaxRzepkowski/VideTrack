@@ -4,6 +4,7 @@ namespace App\Tracking\Releases;
 
 use App\Accounts\Preferences\NotificationEvent;
 use App\Accounts\Preferences\PreferenceKeys;
+use App\Accounts\UserCalendar;
 use App\Catalog\ItemMetadata;
 use App\Catalog\MediaItemSummaries;
 use App\Catalog\MediaTypeDefinition;
@@ -13,6 +14,7 @@ use App\Models\MediaItem;
 use App\Models\Play;
 use App\Tracking\Settings\TypeOption;
 use App\Tracking\Surface;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 
@@ -51,7 +53,9 @@ final readonly class EpisodeReleases implements ReleaseSource
                 ->where('plays.user_id', $window->viewer->id)
                 ->where('plays.outcome', PlayOutcome::Dropped->value)
                 ->whereRaw('coalesce(plays.watch_cycle_id, 0) = '.WatchCycleResolver::activeCycleSql('plays.user_id', 'skipped_seasons.parent_id')))
-            ->datedWithin('release_date', $window->from, $window->to)
+            // A day wider on each side: an episode with a broadcast slot stands
+            // on the viewer's day of it, up to a day off its air date.
+            ->datedWithin('release_date', $this->dayBefore($window->from), $this->dayAfter($window->to))
             ->orderBy('number')
             ->orderBy('id')
             ->get();
@@ -60,6 +64,7 @@ final readonly class EpisodeReleases implements ReleaseSource
             return new Collection;
         }
 
+        $calendar = UserCalendar::of($window->viewer);
         $seasons = MediaItem::query()
             ->whereIn('id', $episodes->pluck('parent_id')->unique()->values())
             ->get(['id', 'parent_id', 'number'])
@@ -94,6 +99,17 @@ final readonly class EpisodeReleases implements ReleaseSource
                     showTitle: $showTitle,
                 );
             })
+            ->filter(fn (ReleaseEntry $entry): bool => ($day = $entry->dayFor($calendar)) !== null && $window->contains($day))
             ->values();
+    }
+
+    private function dayBefore(string $day): string
+    {
+        return CarbonImmutable::parse($day)->subDay()->toDateString();
+    }
+
+    private function dayAfter(string $day): string
+    {
+        return CarbonImmutable::parse($day)->addDay()->toDateString();
     }
 }
