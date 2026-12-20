@@ -3,6 +3,7 @@
 namespace App\Suggestions;
 
 use App\Catalog\CardSnapshot;
+use App\Catalog\Creators\SelfAppearance;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\MediaKind;
 use App\Catalog\Sets\SetStore;
@@ -13,7 +14,6 @@ use App\Suggestions\Data\Craft;
 use App\Suggestions\Data\PersonStanding;
 use App\Suggestions\Data\PersonWork;
 use App\Support\QueryRow;
-use App\Tracking\Creators\PersonTitles;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
@@ -28,7 +28,6 @@ final readonly class PeopleWork
     public function __construct(
         private SetStore $sets,
         private SuggestionFilter $filter,
-        private PersonTitles $personTitles,
     ) {}
 
     /**
@@ -126,7 +125,7 @@ final readonly class PeopleWork
             $own = [];
 
             foreach ($set->titles as $credit) {
-                if ($this->counts($credit, $craft, $minVotes) && ! $this->personTitles->isSelfAppearance($credit->role, [$set->name], $locale)) {
+                if ($this->counts($credit, $craft, $minVotes) && ! SelfAppearance::is($credit->role, [$set->name], $locale)) {
                     $own[$credit->ref] = CardSnapshot::of($credit);
                 }
             }

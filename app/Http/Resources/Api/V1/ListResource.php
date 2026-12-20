@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Catalog\MediaItemSummaries;
+use App\Library\ListTitles;
 use App\Models\ListItem;
 use App\Models\MediaList;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -49,7 +50,7 @@ class ListResource extends ApiResource
         return [
             'id' => $this->id,
             // The watchlist stores no title; a client gets the name the app shows.
-            'title' => $this->displayTitle(),
+            'title' => ListTitles::shown($this->list()),
             'description' => $this->description,
             'isPublic' => (bool) $this->is_public,
             'systemKey' => $this->system_key,
@@ -65,5 +66,10 @@ class ListResource extends ApiResource
                 ListItemResource::class,
             )),
         ];
+    }
+
+    private function list(): MediaList
+    {
+        return $this->resource instanceof MediaList ? $this->resource : throw new LogicException('A list resource wraps a list.');
     }
 }

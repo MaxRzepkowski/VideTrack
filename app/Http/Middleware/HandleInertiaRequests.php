@@ -13,6 +13,7 @@ use App\Catalog\MediaTypeRegistry;
 use App\Http\TitlePages;
 use App\Library\Data\UserList;
 use App\Library\Data\UserMediaState;
+use App\Library\ListTitles;
 use App\Models\MediaList;
 use App\Models\User;
 use App\Support\FrontTranslations;
@@ -131,7 +132,7 @@ class HandleInertiaRequests extends Middleware
                     ->inManualOrder()
                     ->withCount('items')
                     ->get()
-                    ->map(fn (MediaList $list) => new UserList($list->id, $list->displayTitle(), $list->system_key, QueryRow::int($list, 'items_count')))
+                    ->map(fn (MediaList $list) => new UserList($list->id, ListTitles::shown($list), $list->system_key, QueryRow::int($list, 'items_count')))
                     ->all();
             },
         ];

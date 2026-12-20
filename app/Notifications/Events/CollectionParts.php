@@ -3,6 +3,7 @@
 namespace App\Notifications\Events;
 
 use App\Catalog\MediaItemSummaries;
+use App\Library\ListTitles;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Notifications\Copy\CopyFormat;
@@ -41,7 +42,7 @@ final readonly class CollectionParts implements EventKind
             media: $summaries[0],
             date: $several ? null : $first->release_date?->toDateString(),
             items: $several ? $summaries : null,
-            collectionTitle: $collection->displayTitle(),
+            collectionTitle: ListTitles::shown($collection),
             collectionProvider: $source['provider'],
             collectionRef: $source['ref'],
         );

@@ -7,6 +7,7 @@ use App\Http\Requests\Lists\ListPageRequest;
 use App\Library\ListBrowsing;
 use App\Library\ListFile;
 use App\Library\ListFileFormat;
+use App\Library\ListTitles;
 use App\Models\MediaList;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -40,6 +41,6 @@ class ListDownloadController extends Controller
             }
 
             fclose($out);
-        }, ListFile::fileName($list->displayTitle(), $format, __('lists.file_name_fallback')), ['Content-Type' => $format->contentType()]);
+        }, ListFile::fileName(ListTitles::shown($list), $format, __('lists.file_name_fallback')), ['Content-Type' => $format->contentType()]);
     }
 }

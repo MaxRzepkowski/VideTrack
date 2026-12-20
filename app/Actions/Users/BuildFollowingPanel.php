@@ -8,6 +8,8 @@ use App\Catalog\Data\TypeCount;
 use App\Catalog\MediaItemSummaries;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\FollowMode;
+use App\Library\BellSponsors;
+use App\Library\ListTitles;
 use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\User;
@@ -171,7 +173,7 @@ final readonly class BuildFollowingPanel
                             type: BellEntryKind::Collection->value,
                             ref: $source['ref'],
                             provider: $source['provider'],
-                            title: $follow->list->displayTitle(),
+                            title: ListTitles::shown($follow->list),
                             posterPath: $cover['posterPath'],
                             extra: ['itemCount' => $cover['count']],
                         ),
@@ -184,7 +186,7 @@ final readonly class BuildFollowingPanel
                     return null;
                 }
 
-                $viaNames = $follow->sponsorNames();
+                $viaNames = BellSponsors::names($follow);
 
                 return new FollowEntry(
                     media: $this->cards->inContext($follow->mediaItem),

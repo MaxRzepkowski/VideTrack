@@ -3,6 +3,7 @@
 namespace App\Notifications\Events;
 
 use App\Catalog\MediaItemSummaries;
+use App\Library\ListTitles;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Notifications\Copy\CopyFormat;
@@ -37,7 +38,7 @@ final readonly class CollectionRemoved implements EventKind
             key: "collection_removed:{$source['provider']}:{$source['ref']}",
             media: $summaries[0],
             items: $summaries,
-            collectionTitle: $collection->displayTitle(),
+            collectionTitle: ListTitles::shown($collection),
             collectionProvider: $source['provider'],
             collectionRef: $source['ref'],
         );

@@ -17,6 +17,7 @@ use App\Library\Events\ProgressLogged;
 use App\Library\Events\RatingChanged;
 use App\Library\Events\RatingRemoved;
 use App\Library\Events\RewatchStarted;
+use App\Library\ListTitles;
 use App\Models\Company;
 use App\Models\MediaItem;
 use App\Models\MediaList;
@@ -128,7 +129,7 @@ final readonly class WebhookMessages
 
         return [
             // The list by what names it; its entries are the API's to list.
-            'list' => $list === null ? null : ['id' => $list->id, 'title' => $list->displayTitle()],
+            'list' => $list === null ? null : ['id' => $list->id, 'title' => ListTitles::shown($list)],
             'media' => $target->itemId === null ? null : $this->card($target->itemId),
             'person' => $person === null ? null : PublicShapes::person($person),
             'company' => $company === null ? null : PublicShapes::company($company),

@@ -2,14 +2,12 @@
 
 namespace App\Models;
 
-use App\Support\LikePattern;
 use Database\Factories\MediaListFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use LogicException;
 
 /**
  * A user list of mixed-type media positions. The watchlist is a system list
@@ -73,21 +71,6 @@ class MediaList extends Model
     }
 
     /**
-     * Lists a typed term names by the title they show: their own, or the
-     * Backlog's, which has none and shows a translated name instead
-     * ({@see displayTitle()}).
-     *
-     * @param  Builder<MediaList>  $query
-     * @return Builder<MediaList>
-     */
-    public function scopeNamed(Builder $query, string $term): Builder
-    {
-        return $query->where(fn (Builder $named) => $named
-            ->whereRaw('title like ? escape ?', [LikePattern::containing($term), LikePattern::ESCAPE])
-            ->when(mb_stripos(__('common.backlog'), $term) !== false, fn (Builder $backlog) => $backlog->orWhere('system_key', self::SYSTEM_WATCHLIST)));
-    }
-
-    /**
      * @return array{provider: string, ref: string}|null
      */
     public function collectionSource(): ?array
@@ -120,18 +103,6 @@ class MediaList extends Model
     public function isSystem(): bool
     {
         return $this->system_key !== null;
-    }
-
-    /**
-     * System list titles render translated; custom titles are user content.
-     */
-    public function displayTitle(): string
-    {
-        if ($this->system_key === self::SYSTEM_WATCHLIST) {
-            return __('common.backlog');
-        }
-
-        return $this->title ?? throw new LogicException('Only the watchlist goes without a title.');
     }
 
     /**

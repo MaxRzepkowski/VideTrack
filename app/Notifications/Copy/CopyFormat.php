@@ -158,23 +158,9 @@ final readonly class CopyFormat
         return EpisodeCode::of($season ?? Payload::positiveInt(Payload::map($card['extra'] ?? null), 'seasonNumber') ?? 0, Payload::positiveInt($card, 'number') ?? 0);
     }
 
-    /**
-     * Long localized date, as the client's `formatReleaseDate` writes it: the
-     * day when it is known, else only as much as is ("March 2028", "2028").
-     */
+    /** Long localized date, as far as it is known ({@see DatePrecision::text()}); none without a date. */
     public function date(?string $date, DatePrecision $precision, string $locale): ?string
     {
-        if ($date === null) {
-            return null;
-        }
-
-        $day = Carbon::parse($date)->settings(['locale' => $locale]);
-
-        return match ($precision) {
-            DatePrecision::Day => $day->isoFormat('LL'),
-            DatePrecision::Month => $day->isoFormat('MMMM YYYY'),
-            DatePrecision::Quarter => __('common.date_quarter', ['quarter' => (string) $day->quarter, 'year' => (string) $day->year], $locale),
-            DatePrecision::Year => (string) $day->year,
-        };
+        return $date === null ? null : $precision->text($date, $locale);
     }
 }

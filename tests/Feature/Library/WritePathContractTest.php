@@ -35,6 +35,7 @@ use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\ProgressLogged;
 use App\Library\Events\RewatchStarted;
 use App\Library\LibraryStates;
+use App\Library\ListTitles;
 use App\Library\PlayDating;
 use App\Library\Sponsorships;
 use App\Library\WatchedAt;
@@ -69,7 +70,7 @@ use Illuminate\Support\Facades\Storage;
 function librarySnapshot(User $user, array $items): array
 {
     $key = fn (MediaItem $item): string => "{$item->type}:{$item->provider}:{$item->provider_ref}";
-    $listTitles = $user->lists()->get()->mapWithKeys(fn (MediaList $list) => [$list->id => $list->displayTitle()]);
+    $listTitles = $user->lists()->get()->mapWithKeys(fn (MediaList $list) => [$list->id => ListTitles::shown($list)]);
     $library = app(LibraryStates::class);
 
     $states = [];
@@ -104,7 +105,7 @@ function librarySnapshot(User $user, array $items): array
             ->sortBy(0)->values()->all(),
         'lists' => $user->lists()->with(['items.mediaItem', 'items.person', 'items.company'])->orderBy('position')->get()
             ->map(fn (MediaList $list) => [
-                'title' => $list->displayTitle(),
+                'title' => ListTitles::shown($list),
                 'systemKey' => $list->system_key,
                 'description' => $list->description,
                 'isPublic' => $list->is_public,

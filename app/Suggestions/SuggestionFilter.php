@@ -49,7 +49,7 @@ final readonly class SuggestionFilter
 
                     if ((bool) $entry->watched) {
                         $finished[$key] = true;
-                    } elseif ((bool) $entry->played || $entry->dropped_at !== null) {
+                    } elseif ((bool) $entry->played || QueryRow::textOrNull($entry, 'dropped_at') !== null) {
                         $touched[$key] = true;
                     }
                 }
