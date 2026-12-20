@@ -68,7 +68,7 @@ function visit(params: { type?: string | null; kind?: string | null; page?: numb
     router.get(
         route('follows.index'),
         { ...(type ? { type } : {}), ...(kind ? { kind } : {}), ...(page > 1 ? { page } : {}) },
-        { preserveScroll: false, preserveState: false },
+        { preserveScroll: false, preserveState: true },
     );
 }
 
@@ -161,7 +161,7 @@ function act(entry: FollowEntry): void {
             </template>
         </PageToolbar>
 
-        <div class="max-w-content mx-auto w-full flex-1 px-4 pb-20 md:px-10">
+        <div data-results tabindex="-1" class="max-w-content mx-auto w-full flex-1 px-4 pb-20 outline-none md:px-10">
             <MediaGrid v-if="entries.length">
                 <div
                     v-for="entry in entries"

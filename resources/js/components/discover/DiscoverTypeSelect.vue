@@ -17,7 +17,7 @@ const options = computed(() => props.availableTypes.map((type) => ({ value: type
 
 function onChange(event: Event): void {
     // Switching type resets the filters — they belong to the provider.
-    router.get(route('discover', { type: (event.target as HTMLSelectElement).value }), {}, { preserveScroll: false });
+    router.get(route('discover', { type: (event.target as HTMLSelectElement).value }), {}, { preserveScroll: false, preserveState: true });
 }
 </script>
 

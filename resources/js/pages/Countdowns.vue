@@ -109,7 +109,7 @@ const typeOptions = computed(() =>
             </template>
         </PageToolbar>
 
-        <div class="max-w-content mx-auto w-full flex-1 px-4 pb-20 md:px-10">
+        <div data-results tabindex="-1" class="max-w-content mx-auto w-full flex-1 px-4 pb-20 outline-none md:px-10">
             <!-- Premieres and events in one soonest-first grid; a show stays,
                  marked live, until it is over. -->
             <div v-if="entries.length" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

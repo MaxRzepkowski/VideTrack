@@ -224,7 +224,9 @@ describe('the filters', () => {
     it('send what is picked, leaving out what is empty and starting from the first page', async () => {
         const wrapper = panel({ filters: filters({ q: 'heat', genre: 'Crime' }), genreOptions: ['Crime', 'Drama'] });
 
-        await wrapper.find('input[type="date"]').setValue('2026-01-01');
+        const from = wrapper.find('input[type="date"]');
+        await from.setValue('2026-01-01');
+        await from.trigger('keydown', { key: 'Enter' });
 
         expect(lastVisit()).toEqual({ sort: 'activity', dir: 'desc', group: 'grid', q: 'heat', genre: 'Crime', from: '2026-01-01' });
     });
