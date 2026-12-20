@@ -34,7 +34,7 @@ const posterColumns = usePosterColumns(props.columns);
 
 <template>
     <!-- Each section is an anchor (the menu's "Trending" lands on its own), clear of the sticky header. -->
-    <section v-for="section in sections" :id="section.key" :key="section.key" class="mb-12 scroll-mt-24 last:mb-0">
+    <section v-for="section in sections" :id="section.key" :key="section.key" class="mb-12 last:mb-0">
         <SectionHeading :title="section.heading" />
         <MediaGrid :columns="columns">
             <MediaCard

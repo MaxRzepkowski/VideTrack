@@ -248,7 +248,7 @@ function applyDraft(): void {
                 <p v-else class="text-ink-faint m-0 text-base">{{ trans('discover.temporarily_unavailable') }}</p>
             </aside>
 
-            <div>
+            <div data-results tabindex="-1" class="outline-none">
                 <template v-if="resultsMode">
                     <MediaGrid v-if="loading" :columns="4">
                         <MediaCardSkeleton v-for="n in 20" :key="n" />

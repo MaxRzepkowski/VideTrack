@@ -41,4 +41,22 @@ describe('Pagination', () => {
 
         expect(wrapper.emitted('goto')).toEqual([[2], [3]]);
     });
+
+    it('takes the cursor to the start of the results once the asked-for page is in', async () => {
+        const wrapper = mount(
+            {
+                components: { Pagination },
+                template: '<div data-results tabindex="-1"><Pagination :current-page="page" :total-pages="5" @goto="page = $event" /></div>',
+                data: () => ({ page: 1 }),
+            },
+            { attachTo: document.body },
+        );
+
+        await wrapper.find('button[aria-label="Next"]').trigger('click');
+        await wrapper.vm.$nextTick();
+        await wrapper.vm.$nextTick();
+
+        expect(document.activeElement).toBe(wrapper.find('[data-results]').element);
+        wrapper.unmount();
+    });
 });

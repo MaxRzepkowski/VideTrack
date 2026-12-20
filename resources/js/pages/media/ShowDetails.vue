@@ -161,7 +161,7 @@ function episodeCountOf(season: MediaSummary): string {
         <PhotosSection :backdrops="show.backdrops" :posters="show.posters" :logos="show.logos" />
 
         <template #below>
-            <section v-if="show.children.length" id="seasons" class="scroll-mt-24 pt-16">
+            <section v-if="show.children.length" id="seasons" class="pt-16">
                 <SectionHeading :title="trans('media.seasons')" />
                 <MediaGrid>
                     <MediaCard

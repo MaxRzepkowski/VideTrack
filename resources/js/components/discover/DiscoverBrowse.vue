@@ -38,13 +38,13 @@ const isEmpty = computed(
 );
 
 function clearGenre(): void {
-    router.get(route('discover', { type: props.type }), {}, { preserveScroll: false });
+    router.get(route('discover', { type: props.type }), {}, { preserveScroll: false, preserveState: true });
 }
 
 function onGenreChange(event: Event): void {
     const ref = (event.target as HTMLSelectElement).value;
 
-    router.get(route('discover', ref ? { type: props.type, genre: ref } : { type: props.type }), {}, { preserveScroll: false });
+    router.get(route('discover', ref ? { type: props.type, genre: ref } : { type: props.type }), {}, { preserveScroll: false, preserveState: true });
 }
 
 const loading = ref(false);
@@ -86,7 +86,7 @@ function gotoPage(page: number): void {
 
         <EmptyState v-if="isEmpty && !failed && genre === null" :message="trans('discover.nothing_to_show_right_now_please')" />
 
-        <section v-if="genre !== null">
+        <section v-if="genre !== null" data-results tabindex="-1" class="outline-none">
             <MediaGrid v-if="loading">
                 <MediaCardSkeleton v-for="n in 20" :key="n" />
             </MediaGrid>

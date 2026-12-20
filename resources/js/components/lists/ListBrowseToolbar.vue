@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FilterDateField from '@/components/FilterDateField.vue';
 import PageToolbar from '@/components/PageToolbar.vue';
 import SearchInput from '@/components/SearchInput.vue';
 import SortControl from '@/components/SortControl.vue';
@@ -64,10 +65,6 @@ function clearFilters(): void {
     emit('browse', { type: undefined, genre: undefined, from: undefined, to: undefined, hide_rated: undefined, hide_completed: undefined });
 }
 
-function dateChanged(key: 'from' | 'to', event: Event): void {
-    emit('browse', { [key]: (event.target as HTMLInputElement).value || undefined });
-}
-
 function toggled(key: 'hide_rated' | 'hide_completed', event: Event): void {
     emit('browse', { [key]: (event.target as HTMLInputElement).checked ? 1 : undefined });
 }
@@ -100,14 +97,12 @@ function toggled(key: 'hide_rated' | 'hide_completed', event: Event): void {
 
             <!-- The date range runs on when the position was added,
                  the only date a list has of its own. -->
-            <label class="flex flex-col gap-1.5">
-                <span class="text-ink-muted text-base font-bold">{{ trans('common.date_from') }}</span>
-                <input :value="filters.from ?? ''" data-toolbar-control type="date" :class="SELECT_CLASS" @change="dateChanged('from', $event)" />
-            </label>
-            <label class="flex flex-col gap-1.5">
-                <span class="text-ink-muted text-base font-bold">{{ trans('common.date_to') }}</span>
-                <input :value="filters.to ?? ''" data-toolbar-control type="date" :class="SELECT_CLASS" @change="dateChanged('to', $event)" />
-            </label>
+            <FilterDateField
+                :label="trans('common.date_from')"
+                :value="filters.from ?? null"
+                @commit="(from) => emit('browse', { from: from ?? undefined })"
+            />
+            <FilterDateField :label="trans('common.date_to')" :value="filters.to ?? null" @commit="(to) => emit('browse', { to: to ?? undefined })" />
 
             <!-- Native boxes, not ui/checkbox: their `change` is what folds
                  the filter panel away, as a select or a date does. -->

@@ -2,7 +2,7 @@
 import FiltersButton from '@/components/FiltersButton.vue';
 import { useMediaQuery } from '@/composables/useMediaQuery';
 import { trans } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 
 /**
  * The control block every listing view wears, so nothing moves as the user
@@ -63,6 +63,15 @@ const emit = defineEmits<{ clearFilters: [] }>();
 // on; the panel is for changing them, not for reporting them.
 const filtersOpen = ref(false);
 
+const filtersButton = useTemplateRef<InstanceType<typeof FiltersButton>>('filtersButton');
+
+// The panel folds once a field has had its say, and the cursor goes back to
+// the button that opened it: the field it stood in is gone with the panel.
+function fold(): void {
+    filtersOpen.value = false;
+    void nextTick(() => (filtersButton.value?.$el as HTMLElement | undefined)?.focus());
+}
+
 // The button is lit for both reasons a panel matters: it is open, or it is
 // closed over fields that are set. A button that is lit in every state says
 // nothing, so the band draws its resting state like the controls beside it.
@@ -80,6 +89,7 @@ const collapsed = computed(() => narrow.value && props.filterCount !== null);
 
 <template>
     <div
+        :data-toolbar-band="variant === 'band' ? '' : undefined"
         :class="
             variant === 'band'
                 ? 'border-line-faint bg-surface-toolbar/90 **:data-toolbar-control:bg-surface-control sticky top-14 z-30 mb-8 border-y backdrop-blur-md md:top-18'
@@ -98,6 +108,7 @@ const collapsed = computed(() => narrow.value && props.filterCount !== null);
 
                     <FiltersButton
                         v-if="filterCount !== null"
+                        ref="filtersButton"
                         :count="filterCount"
                         :active="filtersActive"
                         :expanded="filtersOpen"
@@ -136,7 +147,7 @@ const collapsed = computed(() => narrow.value && props.filterCount !== null);
                     :class="
                         variant === 'band' ? 'border-line-faint mt-3 border-t pt-4 pb-1' : 'border-line-subtle bg-surface mt-4 rounded-xl border p-5'
                     "
-                    @change="filtersOpen = false"
+                    @change="fold"
                 >
                     <!-- What the narrow row sent here, above the fields it came
                          to join. Their `change` stops at this wrapper: a search

@@ -51,7 +51,8 @@ const props = defineProps<{
 }>();
 
 function visit(query: StatisticsQuery): void {
-    router.get(route('statistics'), statisticsParams(query), { preserveScroll: true });
+    // The page stays mounted: the year's arrows and the fields keep the cursor across the visit.
+    router.get(route('statistics'), statisticsParams(query), { preserveScroll: true, preserveState: true });
 }
 
 const hasTitles = computed(() => props.page.titles.titles.total > 0);

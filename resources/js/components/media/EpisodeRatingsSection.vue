@@ -2,6 +2,7 @@
 import RatingLegend from '@/components/media/ratings/RatingLegend.vue';
 import RatingModeSelect from '@/components/media/ratings/RatingModeSelect.vue';
 import RatingTooltip from '@/components/media/ratings/RatingTooltip.vue';
+import { useEscapeCloses } from '@/composables/useEscapeCloses';
 import MetaLine from '@/components/MetaLine.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import ShowMoreToggle from '@/components/ShowMoreToggle.vue';
@@ -185,6 +186,12 @@ interface EpisodeTip {
 }
 
 const tooltip = ref<EpisodeTip | null>(null);
+
+// The tip opens on focus; Escape closes it with the focus left on the mark.
+useEscapeCloses(
+    computed(() => tooltip.value !== null),
+    () => (tooltip.value = null),
+);
 const plotWrap = ref<HTMLElement | null>(null);
 
 function tipOf(anchor: TooltipAnchor, seasonNumber: number, entry: EpisodeRating): EpisodeTip {

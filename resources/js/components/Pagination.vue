@@ -2,7 +2,7 @@
 import { ICON_BUTTON_CLASS } from '@/lib/ui';
 import { trans } from 'laravel-vue-i18n';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, nextTick, useTemplateRef, watch } from 'vue';
 
 const props = defineProps<{
     currentPage: number;
@@ -41,15 +41,35 @@ const pages = computed<(number | null)[]>(() => {
     return result;
 });
 
+const nav = useTemplateRef<HTMLElement>('nav');
+let asked: number | null = null;
+
 function goto(page: number): void {
     if (page >= 1 && page <= props.totalPages && page !== props.currentPage) {
+        asked = page;
         emit('goto', page);
     }
 }
+
+// A new page starts where its results do: the cursor goes to the start of the
+// results it belongs to (`data-results`), not left on a number at the bottom
+// of a list it has to walk back up.
+watch(
+    () => props.currentPage,
+    (page) => {
+        const arrived = page === asked;
+        asked = null;
+
+        if (arrived) {
+            // The page scrolls on its own terms; the cursor only moves.
+            void nextTick(() => nav.value?.closest<HTMLElement>('[data-results]')?.focus({ preventScroll: true }));
+        }
+    },
+);
 </script>
 
 <template>
-    <nav v-if="totalPages > 1" class="flex flex-wrap items-center justify-center gap-2" :aria-label="trans('app.pagination')">
+    <nav v-if="totalPages > 1" ref="nav" class="flex flex-wrap items-center justify-center gap-2" :aria-label="trans('app.pagination')">
         <button
             v-tooltip="trans('common.previous')"
             :aria-label="trans('common.previous')"

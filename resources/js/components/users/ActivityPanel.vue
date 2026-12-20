@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FilterDateField from '@/components/FilterDateField.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
 import MediaGrid from '@/components/media/MediaGrid.vue';
@@ -257,26 +258,8 @@ function subtitle(entry: ActivityEntry): string | null {
                 </select>
             </label>
 
-            <label class="flex flex-col gap-1.5">
-                <span class="text-ink-muted text-base font-bold">{{ trans('common.date_from') }}</span>
-                <input
-                    data-toolbar-control
-                    type="date"
-                    :value="filters.from ?? ''"
-                    :class="SELECT_CLASS"
-                    @change="visit({ from: ($event.target as HTMLInputElement).value })"
-                />
-            </label>
-            <label class="flex flex-col gap-1.5">
-                <span class="text-ink-muted text-base font-bold">{{ trans('common.date_to') }}</span>
-                <input
-                    data-toolbar-control
-                    type="date"
-                    :value="filters.to ?? ''"
-                    :class="SELECT_CLASS"
-                    @change="visit({ to: ($event.target as HTMLInputElement).value })"
-                />
-            </label>
+            <FilterDateField :label="trans('common.date_from')" :value="filters.from ?? null" @commit="(from) => visit({ from: from ?? '' })" />
+            <FilterDateField :label="trans('common.date_to')" :value="filters.to ?? null" @commit="(to) => visit({ to: to ?? '' })" />
 
             <div class="flex flex-wrap items-center gap-4 pb-1">
                 <label v-if="withHideRated" class="text-ink-secondary flex cursor-pointer items-center gap-2 text-base font-semibold">
@@ -335,7 +318,7 @@ function subtitle(entry: ActivityEntry): string | null {
         <!-- Empty state -->
         <EmptyState v-if="entries.length === 0" :message="trans('common.nothing_here_yet')" />
 
-        <template v-else>
+        <div v-else data-results tabindex="-1" class="outline-none">
             <div v-for="group in filters.group === 'day' ? dayGroups : [{ day: '', entries }]" :key="group.day" class="mb-10">
                 <!-- The rule runs under the whole heading, setting the date and
                      the day's totals apart from their cards. -->
@@ -371,14 +354,14 @@ function subtitle(entry: ActivityEntry): string | null {
                     </div>
                 </MediaGrid>
             </div>
-        </template>
 
-        <!-- Pagination: visible page numbers and totals -->
-        <div v-if="pagination && pagination.totalPages > 1" class="mt-6 flex flex-col items-center gap-2">
-            <Pagination :current-page="pagination.currentPage" :total-pages="pagination.totalPages" @goto="(page) => visit({ page })" />
-            <span v-if="showPaginationSummary" class="text-ink-faint text-sm">
-                {{ trans('common.page_current_of_total', { current: String(pagination.currentPage), total: String(pagination.totalPages) }) }}
-            </span>
+            <!-- Pagination: visible page numbers and totals -->
+            <div v-if="pagination && pagination.totalPages > 1" class="mt-6 flex flex-col items-center gap-2">
+                <Pagination :current-page="pagination.currentPage" :total-pages="pagination.totalPages" @goto="(page) => visit({ page })" />
+                <span v-if="showPaginationSummary" class="text-ink-faint text-sm">
+                    {{ trans('common.page_current_of_total', { current: String(pagination.currentPage), total: String(pagination.totalPages) }) }}
+                </span>
+            </div>
         </div>
     </div>
 </template>

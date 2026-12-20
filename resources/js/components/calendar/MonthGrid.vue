@@ -3,6 +3,7 @@ import CalendarDayHeading from '@/components/calendar/CalendarDayHeading.vue';
 import CalendarEntryCard from '@/components/calendar/CalendarEntryCard.vue';
 import CalendarEventCard from '@/components/calendar/CalendarEventCard.vue';
 import CalendarPreview from '@/components/calendar/CalendarPreview.vue';
+import { useEscapeCloses } from '@/composables/useEscapeCloses';
 import { useMediaQuery } from '@/composables/useMediaQuery';
 import { usePreferences } from '@/composables/usePreferences';
 import { type CalendarEntryGroup, dayDate, dayLabel, groupCalendarEntries, monthCells, weekStartOf } from '@/lib/calendar';
@@ -70,6 +71,12 @@ const schedulePreviewHide = (): void => {
     cancelPreviewHide();
     hideTimer = setTimeout(hidePreview, 160);
 };
+
+// The preview opens on focus; Escape closes it with the focus left on the card.
+useEscapeCloses(
+    computed(() => preview.value !== null),
+    hidePreview,
+);
 
 const showPreview = (selection: PreviewSelection): void => {
     cancelPreviewHide();

@@ -25,7 +25,7 @@ const props = defineProps<{
 const countLabel = computed(() => (props.peoplePagination ? transChoice('common.count_item', props.peoplePagination.total) : null));
 
 function gotoPage(page: number): void {
-    router.get(route('discover', { type: DISCOVER_PEOPLE, page }), {}, { preserveScroll: false });
+    router.get(route('discover', { type: DISCOVER_PEOPLE, page }), {}, { preserveScroll: false, preserveState: true });
 }
 </script>
 
@@ -38,7 +38,7 @@ function gotoPage(page: number): void {
         </template>
     </PageToolbar>
 
-    <div class="max-w-content mx-auto w-full flex-1 px-4 pb-20 md:px-10">
+    <div data-results tabindex="-1" class="max-w-content mx-auto w-full flex-1 px-4 pb-20 outline-none md:px-10">
         <ErrorBanner v-if="failed" :message="trans('discover.could_not_load_some_sections_right')" />
 
         <!-- People carry no watched state, so the only actions are the list

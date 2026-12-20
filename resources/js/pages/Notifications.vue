@@ -63,7 +63,7 @@ async function destroyAll(): Promise<void> {
 }
 
 function goto(page: number): void {
-    router.get(route('notifications.index'), page > 1 ? { page } : {}, { preserveScroll: false, preserveState: false });
+    router.get(route('notifications.index'), page > 1 ? { page } : {}, { preserveScroll: false, preserveState: true });
 }
 </script>
 
@@ -104,7 +104,7 @@ function goto(page: number): void {
             </template>
         </PageToolbar>
 
-        <div class="max-w-content mx-auto w-full flex-1 px-4 pb-20 md:px-10">
+        <div data-results tabindex="-1" class="max-w-content mx-auto w-full flex-1 px-4 pb-20 outline-none md:px-10">
             <!-- The bell's list at full length: the same rows by day, each with
                  its own delete beside the link. -->
             <div v-if="entries.length" class="border-line bg-surface overflow-hidden rounded-xl border pb-2">

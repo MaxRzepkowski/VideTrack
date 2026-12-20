@@ -29,7 +29,11 @@ defineEmits<{
     <span v-if="placement === 'card'" class="sr-only" role="status" aria-live="polite">
         {{ dirty || processing ? trans('settings.you_have_unsaved_changes') : '' }}
     </span>
-    <div v-if="placement === 'page' || dirty || processing" :class="{ 'sticky bottom-4 z-10': placement === 'page' }">
+    <div
+        v-if="placement === 'page' || dirty || processing"
+        :data-save-bar="placement === 'page' ? '' : undefined"
+        :class="{ 'sticky bottom-4 z-10': placement === 'page' }"
+    >
         <div
             :class="
                 placement === 'page'

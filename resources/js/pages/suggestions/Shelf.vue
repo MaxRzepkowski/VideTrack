@@ -166,7 +166,7 @@ const isEmpty = computed(() => (props.subjects === null ? props.suggestions.leng
             </template>
         </PageToolbar>
 
-        <div class="max-w-content mx-auto w-full flex-1 px-4 pb-20 md:px-10">
+        <div data-results tabindex="-1" class="max-w-content mx-auto w-full flex-1 px-4 pb-20 outline-none md:px-10">
             <EmptyState v-if="isEmpty" :message="trans('suggestions.nothing_on_this_shelf')" />
 
             <MediaGrid v-else-if="subjects !== null">

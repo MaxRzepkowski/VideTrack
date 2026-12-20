@@ -63,6 +63,13 @@ describe('the list toolbar', () => {
             await openFilters(wrapper);
             await fieldLabelled(wrapper, caption).setValue(value);
         };
+        // A date counts once taken: Enter, as a reader typing it would end it.
+        const date = async (caption: string, value: string) => {
+            await openFilters(wrapper);
+            const field = fieldLabelled(wrapper, caption);
+            await field.setValue(value);
+            await field.trigger('keydown', { key: 'Enter' });
+        };
         const tick = async (caption: string) => {
             await openFilters(wrapper);
             await wrapper
@@ -74,8 +81,8 @@ describe('the list toolbar', () => {
 
         await pick('Type', 'movie');
         await pick('Genre', 'Western');
-        await pick('From', '2026-01-01');
-        await pick('To', '');
+        await date('From', '2026-01-01');
+        await date('To', '');
         await tick('Hide completed');
         await tick('Hide rated');
 

@@ -24,6 +24,14 @@ describe('NotificationPanel', () => {
         expect(wrapper.find('a[href="/following"]').text()).toBe('Followed');
     });
 
+    it('shows the keyboard focus on the whole row, as on a card', () => {
+        const wrapper = panel({ unread: 0, recent: [entry()] });
+        const link = wrapper.find('[data-card] [data-card-link]');
+
+        expect(link.exists()).toBe(true);
+        expect(link.classes()).not.toContain('outline-none');
+    });
+
     it('marks all read on request, offered only while something is unread', async () => {
         const wrapper = panel({ unread: 1, recent: [entry()] });
         const markAll = () => wrapper.findAll('button').find((button) => button.text().includes('Mark all as read'));
