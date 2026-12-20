@@ -1,4 +1,4 @@
-import { pageFocus } from '@/lib/pageFocus';
+import { focusContent, pageFocus } from '@/lib/pageFocus';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('pageFocus', () => {
@@ -15,5 +15,19 @@ describe('pageFocus', () => {
 
         visited('/movie/603?tab=cast');
         expect(focusMain).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('focusContent', () => {
+    it("puts the cursor at the page's main content without scrolling", () => {
+        document.body.innerHTML = '<main id="content" tabindex="-1"></main>';
+        const main = document.getElementById('content') as HTMLElement;
+        const focus = vi.spyOn(main, 'focus');
+
+        focusContent();
+
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+        expect(document.activeElement).toBe(main);
+        document.body.innerHTML = '';
     });
 });

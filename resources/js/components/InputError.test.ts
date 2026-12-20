@@ -81,4 +81,24 @@ describe('InputError', () => {
 
         expect(wrapper.find('p').attributes('role')).toBe('alert');
     });
+
+    it('takes the mark off its field when it goes', async () => {
+        const wrapper = mount(
+            {
+                components: { InputError },
+                props: ['shown'],
+                template: '<form><input id="title" /><InputError v-if="shown" field="title" message="Required." /></form>',
+            },
+            { props: { shown: true }, attachTo: document.body },
+        );
+        await flushPromises();
+        expect(wrapper.find('#title').attributes('aria-invalid')).toBe('true');
+
+        await wrapper.setProps({ shown: false });
+        await flushPromises();
+
+        expect(wrapper.find('#title').attributes('aria-invalid')).toBeUndefined();
+        expect(wrapper.find('#title').attributes('aria-describedby')).toBeUndefined();
+        wrapper.unmount();
+    });
 });
