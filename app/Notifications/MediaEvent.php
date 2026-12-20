@@ -3,8 +3,8 @@
 namespace App\Notifications;
 
 use App\Models\User;
-use App\Notifications\Channels\MediaEventDatabaseChannel;
 use App\Notifications\Channels\UserChannels;
+use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
  * One tracked-media event (the tracking matrix): an aired
  * episode, a premiere, a moved release date, a show status change or a newly
  * announced season. The payload is structured, not prose — NotificationCopy
- * words it in the reader's language when it is read, and the event's key,
- * stored in a column of its own, makes it reach each user once.
+ * words it in the reader's language when it is read; the notification memory
+ * makes it reach each user once (SendMediaNotification).
  */
 class MediaEvent extends Notification
 {
@@ -31,7 +31,7 @@ class MediaEvent extends Notification
     {
         // The bell, and whatever instant channels the user set up; digest
         // channels hear about it in their daily batch (SendChannelDigests).
-        $channels = [MediaEventDatabaseChannel::class];
+        $channels = [DatabaseChannel::class];
 
         if ($notifiable instanceof User) {
             $channels[] = UserChannels::class;

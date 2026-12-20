@@ -40,6 +40,8 @@ final readonly class CollectionRemoved implements EventKind
             collectionTitle: $collection->displayTitle(),
             collectionProvider: $source['provider'],
             collectionRef: $source['ref'],
+            // Back at the provider and gone again later is news again.
+            forgottenWithInbox: true,
         );
     }
 

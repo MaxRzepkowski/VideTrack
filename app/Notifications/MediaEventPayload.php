@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\DatePrecision;
 use App\Catalog\RelatedReleaseCard;
+use App\Models\NotificationMemory;
 use App\Models\User;
 use App\Notifications\Events\EventKind;
 use App\Support\Payload;
@@ -16,10 +17,11 @@ use App\Tracking\TrackingSource;
  * title, and the key that makes it happen once. The key is about the
  * position — a followed actor in a followed show still yields ONE ping, and a
  * catch-up re-run never doubles a day — so each kind of event builds its own
- * in its class ({@see EventKind}), not at the call site. A key holds as long
- * as its notification is kept (`tracker.retention.notifications_days`); past
- * that, what stops an event coming twice is its producer, which announces
- * only what changed.
+ * in its class ({@see EventKind}), not at the call site. What an account was
+ * told is remembered apart from its inbox ({@see NotificationMemory}), for
+ * good: a key is said once, and an event about a value that can change back
+ * names its `topic`, so the value is news again whenever it differs from the
+ * one last said.
  */
 final readonly class MediaEventPayload
 {
@@ -51,6 +53,28 @@ final readonly class MediaEventPayload
         /** The collection's address at its provider: its page is `collection/{provider}/{ref}`. */
         public ?string $collectionProvider = null,
         public ?string $collectionRef = null,
+        /**
+         * What a value that can change back (a release date, a show's status)
+         * is the value of. The event is news when its key differs from the
+         * last one said on this topic; without a topic, a key is said once.
+         * Not stored with the notification.
+         */
+        public ?string $topic = null,
+        /**
+         * Other topics this event settles when it is said, without deciding
+         * by them: a show back with a new season settles its status as
+         * running. Not stored with the notification.
+         *
+         * @var array<string, string> topic => the key it now stands at
+         */
+        public array $settles = [],
+        /**
+         * Remembered only as long as the inbox keeps notifications: a key
+         * tied to its day or week cannot come again once that is over, and a
+         * title gone again after it came back is news again. Not stored with
+         * the notification.
+         */
+        public bool $forgottenWithInbox = false,
     ) {}
 
     /**

@@ -49,6 +49,8 @@ final readonly class EpisodesReleased implements EventKind
             date: $today,
             season: $lead->media->seasonNumber,
             items: array_map(fn (ReleaseEntry $entry): array => $entry->media->jsonSerialize(), $episodes),
+            // Keyed by its day: nothing to remember once the day is over.
+            forgottenWithInbox: true,
         );
     }
 

@@ -4,6 +4,7 @@ namespace App\Tasks\Maintenance\Checks;
 
 use App\Integrations\Import\ImportUploads;
 use App\Library\RecentViews;
+use App\Models\NotificationMemory;
 use App\Models\TaskRun;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
@@ -62,6 +63,9 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
 
     public function run(CheckReport $report): void
     {
+        // What a passing notification said goes when the inbox would have let it go.
+        NotificationMemory::query()->where('forget_at', '<', now())->delete();
+
         $removed = [
             ExpiredKind::TaskRuns->value => Numbers::int(TaskRun::query()
                 ->where('created_at', '<', now()->subDays(config()->integer('tracker.retention.task_runs_days')))

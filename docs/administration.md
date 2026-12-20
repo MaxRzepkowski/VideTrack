@@ -121,8 +121,8 @@ VideTrack database. The database it replaces is not deleted: it goes to
 
 A backup is a moment that has passed, so the restore tidies it up for the start that follows. The work
 its queue held then is dropped (the scheduler queues its tasks again), and the runs it showed at work
-end as cut off. The notifications and daily digests the replaced database had sent since are carried
-over, so they do not go out a second time. That needs the replaced database to be readable; after a
+end as cut off. The notifications and daily digests the replaced database had sent since, and the record
+of what they said, are carried over, so they do not go out a second time. That needs the replaced database to be readable; after a
 lost disk there is nothing to carry over, and what went out in the last day may arrive once more.
 
 Do not copy a backup over `/data/database.sqlite` by hand. After a hard stop, the database's

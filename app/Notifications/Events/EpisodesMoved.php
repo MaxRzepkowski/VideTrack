@@ -47,6 +47,8 @@ final readonly class EpisodesMoved implements EventKind
             date: $one?->newDate(),
             oldDate: $one?->oldDate,
             items: $one === null ? $cards : null,
+            // Keyed by its week: nothing to remember once the week is over.
+            forgottenWithInbox: true,
         );
     }
 

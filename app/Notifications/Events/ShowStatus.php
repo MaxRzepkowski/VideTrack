@@ -18,15 +18,27 @@ final readonly class ShowStatus implements EventKind
 
     public static function of(MediaItem $root, string $status, string $oldStatus): MediaEventPayload
     {
-        $slug = str($status)->slug()->value();
-
         return new MediaEventPayload(
             type: MediaEventType::ShowStatus,
-            key: "show_status:{$root->type}:{$root->provider_ref}:{$slug}",
+            key: self::keyOf($root, $status),
             media: MediaItemSummaries::summary($root)->jsonSerialize(),
             status: $status,
             oldStatus: $oldStatus,
+            // Ended, back, ended again: each change is news.
+            topic: self::topicOf($root),
         );
+    }
+
+    /** The subject a show's status is remembered under. */
+    public static function topicOf(MediaItem $root): string
+    {
+        return "show_status:{$root->type}:{$root->provider_ref}";
+    }
+
+    /** The key of a show standing at a status. */
+    public static function keyOf(MediaItem $root, string $status): string
+    {
+        return self::topicOf($root).':'.str($status)->slug()->value();
     }
 
     public function title(MediaEventPayload $event, string $locale): string

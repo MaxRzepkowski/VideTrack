@@ -128,7 +128,7 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
         }
 
         if ($newSeason) {
-            $events[] = SeasonAnnounced::of($root, $maxSeason);
+            $events[] = SeasonAnnounced::of($root, $maxSeason, $cameBack ? $root->status : null);
         }
 
         $moved = $this->episodes->changes($root, $before->episodes);

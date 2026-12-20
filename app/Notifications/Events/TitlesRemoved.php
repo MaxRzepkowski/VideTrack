@@ -34,6 +34,8 @@ final readonly class TitlesRemoved implements EventKind
             key: 'titles_removed:'.md5(implode(',', array_map(fn (MediaItem $item): int => $item->id, $items))),
             media: $summaries[0],
             items: $summaries,
+            // Back at the provider and gone again later is news again.
+            forgottenWithInbox: true,
         );
     }
 
