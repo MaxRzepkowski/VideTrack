@@ -42,6 +42,12 @@ enum DatePrecision: string
         return $this->lastDay($date) >= $day;
     }
 
+    /** Whether every day the date may mean is not yet past `$day` (Y-m-d): still to come after that day. */
+    public function isAheadOf(string $date, string $day): bool
+    {
+        return $this->lastDay($date) > $day;
+    }
+
     /** Whether this says more of a date than the other: a day more than a month, a month more than a year. */
     public function isFinerThan(self $other): bool
     {

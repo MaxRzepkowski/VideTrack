@@ -57,8 +57,9 @@ abstract readonly class BiggestOfPeriods implements SuggestionSource
         $groups = [];
 
         foreach ($this->periods() as $index => $period) {
-            $titles = array_column($ranked[$index], 'title');
-            $missing = array_values(array_filter($titles, $standings->isOpen(...)));
+            // "X of Y" counts what is out, as every shelf does: a title still to come is nothing to have seen.
+            $titles = array_values(array_filter(array_column($ranked[$index], 'title'), $standings->isOut(...)));
+            $missing = array_values(array_filter($titles, $standings->isSuggestible(...)));
 
             if ($missing === []) {
                 continue;

@@ -34,3 +34,12 @@ test('a day says more than a month, a month more than a quarter, a quarter more 
         }
     }
 });
+
+test('a date is ahead of a day while the last day it may mean comes after it', function (DatePrecision $precision, string $date, string $day, bool $ahead) {
+    expect($precision->isAheadOf($date, $day))->toBe($ahead);
+})->with([
+    'a day after' => [DatePrecision::Day, '2028-03-12', '2028-03-11', true],
+    'a day on itself' => [DatePrecision::Day, '2028-03-12', '2028-03-12', false],
+    'a year stamped with its first day, in March' => [DatePrecision::Year, '2028-01-01', '2028-03-01', true],
+    'a year on its last day' => [DatePrecision::Year, '2028-01-01', '2028-12-31', false],
+]);

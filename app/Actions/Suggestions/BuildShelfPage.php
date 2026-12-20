@@ -91,7 +91,7 @@ final readonly class BuildShelfPage
         ];
 
         if ($listsSubjects) {
-            [$shown, $pages, $page] = $this->pageOf($this->arranger->sortSubjects($groups, $query->sort, $query->dir), self::SUBJECTS_PER_PAGE, $query->page);
+            [$shown, $pages, $page] = $this->pageOf($this->arranger->sortSubjects($groups, $query->sort, $query->dir, $locale), self::SUBJECTS_PER_PAGE, $query->page);
 
             return [...$props,
                 'subjects' => array_map(SuggestionSubject::of(...), $shown),
@@ -101,7 +101,7 @@ final readonly class BuildShelfPage
             ];
         }
 
-        [$shown, $pages, $page] = $this->pageOf($this->arranger->sortTitles($this->titles($groups), $query->sort, $query->dir), self::TITLES_PER_PAGE, $query->page);
+        [$shown, $pages, $page] = $this->pageOf($this->arranger->sortTitles($this->titles($groups), $query->sort, $query->dir, $locale), self::TITLES_PER_PAGE, $query->page);
         $cards = array_map(fn (Suggestion $suggestion) => $suggestion->media, $shown);
 
         return [...$props,

@@ -2,6 +2,7 @@
 
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
+use App\Catalog\Creators\PersonMetadata;
 use App\Catalog\Department;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -88,4 +89,20 @@ test('an account that has rated nothing gets no actors', function () {
 
     expect(app(ActorsRatedWell::class)->wantedSets($user))->toBe([])
         ->and(app(ActorsRatedWell::class)->groups($user, 'en'))->toBe([]);
+});
+
+test('a film where the actor plays a name they also go by is them as themselves, as the bell reads it', function () {
+    $user = User::factory()->create();
+    ordinaryTaste($user);
+    $actor = actorRated($user, 'Alex Example', films: 6, rating: 8);
+    $actor->update(['metadata' => (new PersonMetadata(alsoKnownAs: ['Lex Example']))->toStored()]);
+    $acting = ['department' => Department::Acting, 'role' => 'A Character', 'billing' => 0];
+    filmographySet($actor, [
+        [...$acting, 'ref' => '900', 'title' => 'Lead'],
+        [...$acting, 'ref' => '901', 'title' => 'Concert film', 'role' => 'Lex Example'],
+    ]);
+
+    $groups = app(ActorsRatedWell::class)->groups($user, 'en');
+
+    expect(array_map(fn (Suggestion $suggestion): string => $suggestion->media->title, $groups[0]->suggestions))->toBe(['Lead']);
 });

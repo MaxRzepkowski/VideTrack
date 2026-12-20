@@ -86,7 +86,7 @@ final readonly class RelatedUnseen implements SuggestionSource
         $suggestions = [];
 
         foreach ($found as $entry) {
-            if ($standings->isOpen($entry['card'])) {
+            if ($standings->isSuggestible($entry['card'])) {
                 $suggestions[] = new Suggestion($entry['card'], [$entry['reason']], array_keys($entry['origins']));
             }
         }

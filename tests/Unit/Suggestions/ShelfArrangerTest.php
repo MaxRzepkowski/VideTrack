@@ -66,7 +66,7 @@ test('titles keep the source\'s order unless another is asked for, and any order
         suggested('Cat', ['releaseDate' => '2002-01-01', 'communityRating' => 7.0], addedOn: '2020-02-01'),
     ];
 
-    expect(titlesOf((new ShelfArranger)->sortTitles($titles, $sort, $dir)))->toBe($expected);
+    expect(titlesOf((new ShelfArranger)->sortTitles($titles, $sort, $dir, 'en')))->toBe($expected);
 })->with([
     'the source\'s own' => [ShelfSort::Suggested, SortDirection::Asc, ['Bee', 'ant', 'Cat']],
     'the source\'s own, backwards' => [ShelfSort::Suggested, SortDirection::Desc, ['Cat', 'ant', 'Bee']],
@@ -85,7 +85,7 @@ test('subjects sort by what is left, how far through, their newest title and the
         new SuggestionGroup([suggested('e', ['releaseDate' => '1985-01-01'])], key: 'deep', title: 'Deep in', finished: 2, total: 3),
     ];
 
-    expect(array_map(fn (SuggestionGroup $group) => $group->key, (new ShelfArranger)->sortSubjects($subjects, $sort, $dir)))->toBe($expected);
+    expect(array_map(fn (SuggestionGroup $group) => $group->key, (new ShelfArranger)->sortSubjects($subjects, $sort, $dir, 'en')))->toBe($expected);
 })->with([
     'the source\'s own' => [ShelfSort::Suggested, SortDirection::Asc, ['one', 'three', 'deep']],
     'most left' => [ShelfSort::Remaining, SortDirection::Desc, ['three', 'deep', 'one']],
@@ -93,3 +93,9 @@ test('subjects sort by what is left, how far through, their newest title and the
     'newest missing title' => [ShelfSort::Release, SortDirection::Desc, ['three', 'one', 'deep']],
     'by name' => [ShelfSort::Title, SortDirection::Asc, ['deep', 'one', 'three']],
 ]);
+
+test('the title sort orders Polish letters among their own, not after Z', function () {
+    $titles = [suggested('Żywot Briana'), suggested('Zorro'), suggested('Łódź')];
+
+    expect(titlesOf((new ShelfArranger)->sortTitles($titles, ShelfSort::Title, SortDirection::Asc, 'pl')))->toBe(['Łódź', 'Zorro', 'Żywot Briana']);
+});

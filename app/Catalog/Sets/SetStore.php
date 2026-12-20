@@ -139,6 +139,7 @@ final readonly class SetStore
                         ->where('locale', $locale)
                         ->whereIn('ref', $chunk)
                         ->whereNotNull('fetched_at')
+                        ->orderBy('id')
                         ->with($only === null ? ['titles'] : ['titles' => $only])
                         ->get();
 

@@ -12,6 +12,7 @@ use App\Tracking\Events\VisibleEvents;
 use App\Tracking\Releases\ReleaseEntry;
 use App\Tracking\Releases\ReleaseFeed;
 use App\Tracking\Surface;
+use Illuminate\Support\Facades\App;
 
 /**
  * Every upcoming release the user counts down to, soonest first, reaching far
@@ -69,7 +70,7 @@ final readonly class Countdowns
         return new CountdownSet(array_map(
             fn (array $row): array => ['type' => $row['type'], 'title' => $row['title'], 'names' => $row['names'], 'card' => $row['card']],
             $rows,
-        ));
+        ), App::getLocale());
     }
 
     /**

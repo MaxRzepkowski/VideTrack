@@ -504,7 +504,7 @@ test('up next answers the first unwatched episode of every show being watched', 
 
 test('suggestions list the kinds that have something, and each kind its titles', function () {
     $user = apiUser(['read']);
-    $movie = MediaItem::factory()->movie()->create(['title' => 'Out now', 'release_date' => '2026-09-01']);
+    $movie = MediaItem::factory()->movie()->create(['poster_path' => '/poster.jpg', 'title' => 'Out now', 'release_date' => '2026-09-01']);
     Follow::factory()->create(['user_id' => $user->id, 'media_item_id' => $movie->id, 'created_at' => '2026-03-14 10:00:00']);
 
     $this->getJson(route('api.v1.suggestions.index'))

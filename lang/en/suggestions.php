@@ -39,5 +39,7 @@ return [
     'sort_left_to_watch' => 'Left to watch',
     'released_in' => 'Released in',
     'released_on' => 'Released :date',
+    'released_in_year' => 'Released in :year',
+    'released_in_period' => 'Released in :period',
     'added_on' => 'Added :date',
 ];

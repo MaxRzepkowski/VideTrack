@@ -24,7 +24,7 @@ function countdownSet(): CountdownSet
         $card('episode', 'Pilot', 'Severance'),
         ['type' => EventCountdown::FILTER_TYPE, 'title' => 'Showcase', 'names' => ['Showcase'], 'card' => new EventCountdown($event, 'game', EventCountdown::FILTER_TYPE)],
         $card('movie', 'Dune'),
-    ]);
+    ], 'en');
 }
 
 /** @param  list<CountdownEntry|EventCountdown>  $entries */

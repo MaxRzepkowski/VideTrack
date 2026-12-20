@@ -116,11 +116,11 @@ test('a kind without subjects pages its titles and narrows to a type', function 
     $user = User::factory()->create();
 
     foreach (range(1, BuildShelfPage::TITLES_PER_PAGE + 1) as $day) {
-        $film = MediaItem::factory()->movie()->create(['release_date' => today()->subDays($day)->toDateString()]);
+        $film = MediaItem::factory()->movie()->create(['poster_path' => '/poster.jpg', 'release_date' => today()->subDays($day)->toDateString()]);
         Follow::factory()->create(['user_id' => $user->id, 'media_item_id' => $film->id, 'created_at' => '2020-01-01 00:00:00']);
     }
 
-    $show = MediaItem::factory()->show()->create(['release_date' => today()->subDay()->toDateString()]);
+    $show = MediaItem::factory()->show()->create(['poster_path' => '/poster.jpg', 'release_date' => today()->subDay()->toDateString()]);
     Follow::factory()->create(['user_id' => $user->id, 'media_item_id' => $show->id, 'created_at' => '2020-01-01 00:00:00']);
 
     $this->actingAs($user)
@@ -143,9 +143,9 @@ test('a kind without subjects pages its titles and narrows to a type', function 
 
 test('a shelf with several ways in counts them and narrows to one', function () {
     $user = User::factory()->create();
-    $belled = MediaItem::factory()->movie()->create(['title' => 'Belled', 'release_date' => today()->subDays(2)->toDateString()]);
+    $belled = MediaItem::factory()->movie()->create(['poster_path' => '/poster.jpg', 'title' => 'Belled', 'release_date' => today()->subDays(2)->toDateString()]);
     Follow::factory()->create(['user_id' => $user->id, 'media_item_id' => $belled->id, 'created_at' => '2020-01-01 00:00:00']);
-    $listed = MediaItem::factory()->movie()->create(['title' => 'Listed', 'release_date' => today()->subDay()->toDateString()]);
+    $listed = MediaItem::factory()->movie()->create(['poster_path' => '/poster.jpg', 'title' => 'Listed', 'release_date' => today()->subDay()->toDateString()]);
     ListItem::factory()->create(['list_id' => MediaList::factory()->create(['user_id' => $user->id])->id, 'media_item_id' => $listed->id, 'created_at' => '2020-01-01 00:00:00']);
 
     $this->actingAs($user)
@@ -229,7 +229,7 @@ test('titles sort by release, by the day they were added, by rating and by name'
     $user = User::factory()->create();
 
     foreach ([['Bee', '2026-05-01', '2026-01-10', 6.0], ['Ant', '2026-09-01', '2026-03-10', 8.0], ['Cat', '2026-07-01', '2026-02-10', 7.0]] as [$title, $released, $added, $rating]) {
-        $film = MediaItem::factory()->movie()->create(['title' => $title, 'release_date' => $released, 'community_rating' => $rating]);
+        $film = MediaItem::factory()->movie()->create(['poster_path' => '/poster.jpg', 'title' => $title, 'release_date' => $released, 'community_rating' => $rating]);
         Follow::factory()->create(['user_id' => $user->id, 'media_item_id' => $film->id, 'created_at' => "{$added} 10:00:00"]);
     }
 

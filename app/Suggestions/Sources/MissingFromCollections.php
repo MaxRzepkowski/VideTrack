@@ -14,6 +14,7 @@ use App\Suggestions\Contracts\SuggestionSource;
 use App\Suggestions\Data\Suggestion;
 use App\Suggestions\Data\SuggestionGroup;
 use App\Suggestions\SuggestionFilter;
+use App\Support\TitleOrder;
 
 /**
  * The parts still unseen of every collection the user has finished a part
@@ -82,8 +83,6 @@ final readonly class MissingFromCollections implements SuggestionSource
                 $standings->isOut(...),
             ));
             $finished = count(array_filter($out, $standings->hasFinished(...)));
-            // The collection list keeps a part the provider has no poster for
-            // yet; the shelf does not put it forward.
             $missing = array_values(array_filter($out, $standings->isSuggestible(...)));
 
             $name = $set->name;
@@ -110,8 +109,10 @@ final readonly class MissingFromCollections implements SuggestionSource
             ];
         }
 
-        // Fewest parts left first; among those, the collection the user is deepest into.
-        usort($ranked, fn (array $a, array $b): int => [$a['missing'], $b['finished']] <=> [$b['missing'], $a['finished']]);
+        // Fewest parts left first; among those, the collection the user is
+        // deepest into; then by name and address, so ties keep one order.
+        usort($ranked, fn (array $a, array $b): int => [$a['missing'], $b['finished'], TitleOrder::key((string) $a['group']->title, $locale), $a['group']->key]
+            <=> [$b['missing'], $a['finished'], TitleOrder::key((string) $b['group']->title, $locale), $b['group']->key]);
 
         return array_column($ranked, 'group');
     }

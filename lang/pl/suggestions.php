@@ -39,5 +39,7 @@ return [
     'sort_left_to_watch' => 'Do obejrzenia',
     'released_in' => 'Rok premiery',
     'released_on' => 'Premiera :date',
+    'released_in_year' => 'Premiera w :year',
+    'released_in_period' => 'Premiera: :period',
     'added_on' => 'Dodane :date',
 ];
