@@ -176,3 +176,21 @@ test('a refresh reads each level of the tree once, not each of its rows', functi
     expect($children)->toBe(9)
         ->and($lookups)->toBe(1);
 });
+
+test('a refresh that moves an episode away from its broadcast time drops the time, a date within a day keeps it', function () {
+    Http::fake(providerDictionaryFakes());
+    fakeShowTree();
+    $show = titleStore()->persist('show', '1399', 'en');
+    // Stored a week off the provider's 2011-04-17 with that day's slot; the next one a day off with a slot that still fits.
+    $moved = episodeOf($show, 1, 1);
+    $moved->update(['release_date' => '2011-04-24', 'release_time' => '2011-04-25 01:00:00']);
+    $nudged = episodeOf($show, 1, 2);
+    $nudged->update(['release_date' => '2011-04-25', 'release_time' => '2011-04-25 01:00:00']);
+
+    titleStore()->refresh($show, 'en');
+
+    expect($moved->refresh()->release_date?->toDateString())->toBe('2011-04-17')
+        ->and($moved->release_time)->toBeNull()
+        ->and($nudged->refresh()->release_date?->toDateString())->toBe('2011-04-24')
+        ->and($nudged->release_time?->toIso8601String())->toBe('2011-04-25T01:00:00+00:00');
+});

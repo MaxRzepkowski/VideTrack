@@ -70,11 +70,12 @@ final readonly class TvmazeSchedule implements SupportsAirSchedule
     }
 
     /**
-     * Broadcast instants keyed by "season:number", kept only when TVmaze
-     * reports a real airtime — the empty-airtime placeholder (streaming
-     * noon-UTC) is dropped so we never invent a time.
+     * Broadcast instants keyed by "season:number". An episode TVmaze lists
+     * with an empty airtime (its streaming noon-UTC placeholder) comes back
+     * as null, listed without a slot. A special without a number is left out:
+     * it has no key of its own.
      *
-     * @return array<string, string> season:number => ISO-8601 airstamp
+     * @return array<string, string|null> season:number => ISO-8601 airstamp, null without a slot
      */
     private function episodeTimes(int $tvmazeId): array
     {
@@ -83,23 +84,23 @@ final readonly class TvmazeSchedule implements SupportsAirSchedule
 
     /**
      * @param  list<array<array-key, mixed>>  $episodes
-     * @return array<string, string> season:number => ISO-8601 airstamp
+     * @return array<string, string|null> season:number => ISO-8601 airstamp, null without a slot
      */
     private function parseTimes(array $episodes): array
     {
         $times = [];
 
         foreach ($episodes as $episode) {
-            $airstamp = Payload::string($episode, 'airstamp');
+            $season = Payload::int($episode, 'season');
+            $number = Payload::int($episode, 'number');
 
-            if (Payload::string($episode, 'airtime') === null || $airstamp === null) {
+            if ($season === null || $number === null) {
                 continue;
             }
 
-            $season = Payload::int($episode, 'season') ?? 0;
-            $number = Payload::int($episode, 'number') ?? 0;
-
-            $times["{$season}:{$number}"] = $airstamp;
+            $times["{$season}:{$number}"] = Payload::string($episode, 'airtime') === null
+                ? null
+                : Payload::string($episode, 'airstamp');
         }
 
         return $times;
