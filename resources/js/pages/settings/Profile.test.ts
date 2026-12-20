@@ -10,7 +10,7 @@ import { toast } from 'vue-sonner';
 
 function page() {
     return mount(Profile, {
-        props: { languages: [{ value: 'en', label: 'English' }] },
+        props: { languages: [{ value: 'en', lang: 'en', label: 'English' }] },
         global: { stubs: { ...settingsPageStubs } },
     });
 }

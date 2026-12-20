@@ -38,10 +38,10 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
 
 /**
  * Radix points `aria-describedby` at an id it mints for `DialogDescription`
- * and warns when nothing renders under it — which is every dialog here, none
- * of them carry one. Saying "there is no description" is the documented
- * answer; a dialog that grows a `<DialogDescription>` has to pass its id in
- * explicitly, or the two will not be wired together.
+ * and warns when nothing renders under it. Saying "there is no description"
+ * is the documented answer for a dialog without one; a dialog with a
+ * `<DialogDescription>` passes its id in explicitly, or the two will not be
+ * wired together.
  */
 const describedBy = computed(() => attrs['aria-describedby'] as string | undefined);
 </script>

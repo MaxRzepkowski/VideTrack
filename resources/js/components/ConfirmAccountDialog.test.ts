@@ -54,6 +54,15 @@ describe('the dialog confirming it is the viewer', () => {
         await expectAccessible(screen().get('[role="dialog"]'));
     });
 
+    it('is described by what it says is at stake', async () => {
+        await openDialog();
+
+        const id = dialog()?.getAttribute('aria-describedby');
+
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id as string)?.textContent).toBe('All of it goes.');
+    });
+
     it('sends the confirmation with the change, the way and to the address it is given', async () => {
         const visit = vi.spyOn(router, 'delete').mockImplementation(() => undefined as never);
         await openDialog();

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { ref } from 'vue';
+import { ref, useId } from 'vue';
 
 /**
  * The dialog that asks the viewer to confirm it is them (ConfirmAccountField)
@@ -64,6 +64,8 @@ function submit(event: Event): void {
         onFinish: () => form.reset(),
     });
 }
+
+const descriptionId = useId();
 </script>
 
 <template>
@@ -71,11 +73,12 @@ function submit(event: Event): void {
         <DialogTrigger as-child>
             <slot />
         </DialogTrigger>
-        <DialogContent>
+        <!-- The window says what is at stake: the reader hears it with the title as the window opens. -->
+        <DialogContent :aria-describedby="descriptionId">
             <form class="space-y-6" @submit="submit">
                 <DialogHeader class="space-y-3">
                     <DialogTitle>{{ props.title }}</DialogTitle>
-                    <DialogDescription>{{ props.description }}</DialogDescription>
+                    <DialogDescription :id="descriptionId">{{ props.description }}</DialogDescription>
                 </DialogHeader>
 
                 <ConfirmAccountField

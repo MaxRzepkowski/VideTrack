@@ -1,7 +1,7 @@
 import AppTooltip from '@/components/AppTooltip.vue';
-import { hideTooltip, tooltip } from '@/lib/tooltip';
+import { hideTooltip, leaveTooltip, tooltip } from '@/lib/tooltip';
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 function show(content: string | { label: string; value: string }[]): void {
     tooltip.value = { content, rect: new DOMRect(10, 10, 40, 20), trigger: document.body };
@@ -34,5 +34,21 @@ describe('AppTooltip', () => {
         expect(bubble?.classList).not.toContain('whitespace-pre-line');
         expect(bubble?.textContent).toContain('Watched');
         expect(bubble?.textContent).toContain('3 h');
+    });
+
+    it('stays while the pointer reads it, and goes once the pointer leaves it', async () => {
+        vi.useFakeTimers();
+        mount(AppTooltip, { attachTo: document.body });
+        show('A long title cut short');
+        await flushPromises();
+        const bubble = () => document.querySelector('[role="tooltip"]');
+
+        leaveTooltip();
+        bubble()?.dispatchEvent(new Event('pointerenter'));
+        vi.advanceTimersByTime(1000);
+        expect(tooltip.value).not.toBeNull();
+
+        bubble()?.dispatchEvent(new Event('pointerleave'));
+        expect(tooltip.value).toBeNull();
     });
 });

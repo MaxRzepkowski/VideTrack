@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { TOOLTIP_ID } from '@/directives/tooltip';
-import { hideTooltip, tooltip } from '@/lib/tooltip';
+import { hideTooltip, keepTooltip, tooltip } from '@/lib/tooltip';
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 /** Gap between the trigger and the bubble, arrow included. */
@@ -92,12 +91,13 @@ onBeforeUnmount(() => {
         >
             <div
                 v-if="tooltip"
-                :id="TOOLTIP_ID"
                 ref="bubble"
                 role="tooltip"
-                class="border-line bg-surface-base text-ink pointer-events-none fixed z-[100] rounded-md border px-2.5 py-1.5 text-sm shadow-lg"
+                class="border-line bg-surface-base text-ink fixed z-[100] rounded-md border px-2.5 py-1.5 text-sm shadow-lg"
                 :class="typeof tooltip.content === 'string' ? 'max-w-64 whitespace-pre-line' : 'max-w-72'"
                 :style="{ left: `${left}px`, top: `${top}px` }"
+                @pointerenter="keepTooltip"
+                @pointerleave="hideTooltip"
             >
                 <template v-if="typeof tooltip.content === 'string'">{{ tooltip.content }}</template>
                 <!-- Rows: what is measured on the left in quiet ink, the

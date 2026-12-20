@@ -23,7 +23,7 @@ import { toast } from 'vue-sonner';
 
 defineProps<{
     /** The UI languages, each under its own name. */
-    languages: { value: string; label: string }[];
+    languages: { value: string; label: string; lang: string }[];
 }>();
 
 const page = usePage<SharedData>();
@@ -229,7 +229,9 @@ function submit(): void {
 
                         <SettingsRow :title="trans('settings.language')" for="locale" :error="form.errors.locale">
                             <select id="locale" v-model="form.locale" :class="[SETTINGS_FIELD_CLASS, 'block w-full']">
-                                <option v-for="language in languages" :key="language.value" :value="language.value">{{ language.label }}</option>
+                                <option v-for="language in languages" :key="language.value" :value="language.value" :lang="language.lang">
+                                    {{ language.label }}
+                                </option>
                             </select>
                         </SettingsRow>
 

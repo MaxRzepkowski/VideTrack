@@ -50,6 +50,7 @@ const rowState = (lit: boolean): string => (lit ? 'bg-surface-overlay text-ink' 
             />
             <DialogContent
                 class="border-line-subtle bg-surface shadow-float data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left fixed inset-y-0 left-0 z-50 flex w-72 flex-col gap-1 overflow-y-auto border-r p-4 duration-300"
+                :aria-describedby="undefined"
             >
                 <VisuallyHidden>
                     <DialogTitle>{{ trans('app.menu') }}</DialogTitle>

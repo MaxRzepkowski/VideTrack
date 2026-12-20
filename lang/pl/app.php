@@ -18,6 +18,7 @@ return [
     'game_metadata_and_images_are_provided' => 'Metadane i grafiki gier dostarcza IGDB.',
     'manga_metadata_and_covers_are_provided' => 'Metadane mangi i okładki dostarcza MyAnimeList.',
     'menu' => 'Menu',
+    'main_navigation' => 'Nawigacja główna',
     'open_menu' => 'Otwórz menu',
     'pagination' => 'Paginacja',
     'pick_a_valid_date_no_later' => 'Wybierz poprawną datę, nie późniejszą niż dzisiaj.',

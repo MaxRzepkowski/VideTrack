@@ -14,7 +14,7 @@ defineProps<{
         <!-- A title under the page's own heading; the actions slot holds what acts on the whole card (clearing it). -->
         <header v-if="title || description || $slots.actions" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div class="min-w-0">
-                <h4 v-if="title" class="text-ink-secondary text-base font-semibold">{{ title }}</h4>
+                <h3 v-if="title" class="text-ink-secondary text-base font-semibold">{{ title }}</h3>
                 <p v-if="description" class="text-ink-muted mt-0.5 text-sm">{{ description }}</p>
             </div>
             <slot name="actions" />

@@ -44,7 +44,11 @@ onMounted(() => nav.value?.querySelector('[aria-current="page"]')?.scrollIntoVie
 
         <div class="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
             <aside class="border-line-subtle -mx-4 border-b md:-mx-10 lg:sticky lg:top-24 lg:mx-0 lg:w-56 lg:shrink-0 lg:border-0">
-                <nav ref="nav" class="scroll-subtle flex gap-1 overflow-x-auto px-4 pb-3 md:px-10 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
+                <nav
+                    ref="nav"
+                    :aria-label="trans('settings.settings_navigation')"
+                    class="scroll-subtle flex gap-1 overflow-x-auto px-4 pb-3 md:px-10 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0"
+                >
                     <Button
                         v-for="item in sidebarNavItems"
                         :key="item.href"

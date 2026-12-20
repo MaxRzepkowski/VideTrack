@@ -264,7 +264,7 @@ function submit(): void {
                         <header class="flex items-start gap-4">
                             <ServiceLogo :code="source.code" :fallback="FileUp" class="h-12 max-w-24" />
                             <div class="min-w-0">
-                                <h4 class="text-ink text-lg font-semibold">{{ source.label }}</h4>
+                                <h3 class="text-ink text-lg font-semibold">{{ source.label }}</h3>
                                 <p class="text-ink-muted mt-0.5 text-sm">{{ source.description }}</p>
                             </div>
                         </header>

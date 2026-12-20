@@ -1,8 +1,49 @@
-import { hideTooltip, hideTooltipOf, showTooltip, showTooltipImmediately, tooltipText, type TooltipContent } from '@/lib/tooltip';
+import { hideTooltip, hideTooltipOf, leaveTooltip, showTooltip, showTooltipImmediately, tooltipText, type TooltipContent } from '@/lib/tooltip';
 import type { Directive } from 'vue';
 
-/** `id` of the single bubble, for `aria-describedby`. */
-export const TOOLTIP_ID = 'app-tooltip';
+/**
+ * Each element's hint as text of its own, in a hidden holder at the end of the
+ * page: its `aria-describedby` points at a node that is always there. The
+ * bubble comes only after a hover delay, and a description pointing at it
+ * would point at nothing until then.
+ */
+const descriptions = new WeakMap<HTMLElement, HTMLElement>();
+let described = 0;
+
+function describe(el: HTMLElement, text: string): void {
+    let node = descriptions.get(el);
+
+    if (node === undefined) {
+        node = document.createElement('span');
+        node.id = `tooltip-text-${++described}`;
+        holder().append(node);
+        descriptions.set(el, node);
+    }
+
+    node.textContent = text;
+    el.setAttribute('aria-describedby', node.id);
+}
+
+function undescribe(el: HTMLElement): void {
+    descriptions.get(el)?.remove();
+    descriptions.delete(el);
+    el.removeAttribute('aria-describedby');
+}
+
+function holder(): HTMLElement {
+    const found = document.getElementById('tooltip-texts');
+
+    if (found !== null) {
+        return found;
+    }
+
+    const made = document.createElement('div');
+    made.id = 'tooltip-texts';
+    made.hidden = true;
+    document.body.append(made);
+
+    return made;
+}
 
 const labels = new WeakMap<HTMLElement, TooltipContent>();
 
@@ -61,7 +102,7 @@ function onPointerLeave(event: Event): void {
         return;
     }
 
-    hideTooltip();
+    leaveTooltip();
 }
 
 function close(): void {
@@ -98,7 +139,7 @@ const events: [string, EventListener][] = [
  * Wires the label into the accessibility tree, without saying it twice:
  * an icon-only control has no name of its own, so the tooltip text becomes
  * its `aria-label`; a control that is already named the same way needs
- * nothing; anything else gets the bubble as its description.
+ * nothing; anything else gets the hint as its description.
  */
 function label(el: HTMLElement, text: string): void {
     const own = named.has(el) ? null : el.getAttribute('aria-label');
@@ -115,7 +156,7 @@ function label(el: HTMLElement, text: string): void {
             pictured.add(el);
         }
 
-        el.removeAttribute('aria-describedby');
+        undescribe(el);
 
         return;
     }
@@ -129,12 +170,12 @@ function label(el: HTMLElement, text: string): void {
     // Already said out loud — by the element's own name, or by text it renders
     // (an `sr-only` label counts). A description repeating it is noise.
     if (own === text || visible.includes(text)) {
-        el.removeAttribute('aria-describedby');
+        undescribe(el);
 
         return;
     }
 
-    el.setAttribute('aria-describedby', TOOLTIP_ID);
+    describe(el, text);
 }
 
 function sync(el: HTMLElement, value: TooltipContent | null | undefined): void {
@@ -143,7 +184,7 @@ function sync(el: HTMLElement, value: TooltipContent | null | undefined): void {
 
     if (text === '') {
         labels.delete(el);
-        el.removeAttribute('aria-describedby');
+        undescribe(el);
 
         // A picture with nothing to say is a bare element again, which may not carry a name.
         if (pictured.has(el)) {
@@ -184,6 +225,7 @@ export const vTooltip: Directive<HTMLElement, TooltipContent | null | undefined,
     beforeUnmount(el) {
         events.forEach(([name, handler]) => el.removeEventListener(name, handler));
         labels.delete(el);
+        undescribe(el);
         hideTooltipOf(el);
     },
 };
