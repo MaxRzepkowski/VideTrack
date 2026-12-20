@@ -260,7 +260,7 @@ function submit(): void {
                         <InputError :message="form.errors.source" />
                     </fieldset>
 
-                    <section v-if="source" ref="details" :class="[SETTINGS_CARD_CLASS, 'scroll-mt-24 space-y-6']">
+                    <section v-if="source" ref="details" :class="[SETTINGS_CARD_CLASS, 'space-y-6']">
                         <header class="flex items-start gap-4">
                             <ServiceLogo :code="source.code" :fallback="FileUp" class="h-12 max-w-24" />
                             <div class="min-w-0">

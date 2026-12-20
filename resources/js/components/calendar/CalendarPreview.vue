@@ -27,7 +27,6 @@ const wide = computed<boolean>(() => props.preview.image.shape === 'wide');
         class="border-line-subtle bg-surface-overlay shadow-float fixed right-3 bottom-3 z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border backdrop-blur-xl md:right-6 md:bottom-6 md:w-[26rem]"
         role="region"
         :aria-label="trans('calendar.preview')"
-        @keydown.esc="emit('close')"
     >
         <button
             type="button"

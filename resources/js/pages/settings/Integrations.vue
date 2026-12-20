@@ -90,7 +90,7 @@ onMounted(() => {
                 <section v-if="connected.length" class="space-y-4">
                     <h3 class="text-ink-secondary text-base font-semibold">{{ trans('integrations.connected') }}</h3>
 
-                    <div v-for="candidate in connected" :id="candidate.key" :key="candidate.key" class="scroll-mt-24">
+                    <div v-for="candidate in connected" :id="candidate.key" :key="candidate.key">
                         <WebhookSourceCard v-if="candidate.webhook" :source="candidate.webhook" />
                         <AccountSourceCard
                             v-else-if="candidate.account"
@@ -117,7 +117,7 @@ onMounted(() => {
                         </li>
                     </ul>
 
-                    <div v-if="pickedEntry" id="integration-picked" class="scroll-mt-24">
+                    <div v-if="pickedEntry" id="integration-picked">
                         <WebhookSourceCard v-if="pickedEntry.webhook" :source="pickedEntry.webhook" />
                         <AccountSourceCard
                             v-else-if="pickedEntry.account"

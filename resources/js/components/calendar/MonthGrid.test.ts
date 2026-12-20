@@ -66,6 +66,18 @@ describe('MonthGrid preview', () => {
         expect(previewText(wrapper)).toContain('Premiere');
     });
 
+    it('opens on focus and closes on Escape', async () => {
+        screen('desktop');
+        const wrapper = grid();
+
+        await card(wrapper, '/events.show/igdb/7').trigger('focusin');
+        expect(wrapper.find('aside').exists()).toBe(true);
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await wrapper.vm.$nextTick();
+        expect(wrapper.find('aside').exists()).toBe(false);
+    });
+
     it('opens on a first tap on a phone, and lets the second one through to the event', async () => {
         screen('phone');
         const wrapper = grid();

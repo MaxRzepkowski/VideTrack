@@ -27,8 +27,10 @@ const poster = computed(() => mediaImage(props.item.imagePath, 'w342'));
          comes through the `actions` slot, beside the link, never inside it. It
          takes the place of the age and the unread mark while the row is pointed
          at or holds the focus; a touch screen, with nothing to point, shows it always. -->
+    <!-- The lists clip the rows' sides, so a row draws the card's focus ring inside itself. -->
     <div
-        class="group/row hover:bg-surface-overlay has-[a:focus-visible]:bg-surface-overlay relative flex gap-3.5 px-5 py-3 transition-colors duration-150"
+        data-card
+        class="group/row hover:bg-surface-overlay has-[a:focus-visible]:bg-surface-overlay relative flex gap-3.5 px-5 py-3 -outline-offset-2 transition-colors duration-150"
     >
         <img
             v-if="poster"
@@ -46,7 +48,8 @@ const poster = computed(() => mediaImage(props.item.imagePath, 'w342'));
                 <a
                     v-tooltip.truncated="item.subject"
                     :href="item.href"
-                    class="text-ink min-w-0 flex-1 truncate text-base leading-[22px] font-semibold outline-none after:absolute after:inset-0"
+                    data-card-link
+                    class="text-ink min-w-0 flex-1 truncate text-base leading-[22px] font-semibold after:absolute after:inset-0"
                     @click="$emit('open', $event)"
                     @auxclick="$emit('open', $event)"
                     ><template v-if="!item.readAt"

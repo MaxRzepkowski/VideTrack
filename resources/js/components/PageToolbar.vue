@@ -80,6 +80,7 @@ const collapsed = computed(() => narrow.value && props.filterCount !== null);
 
 <template>
     <div
+        :data-toolbar-band="variant === 'band' ? '' : undefined"
         :class="
             variant === 'band'
                 ? 'border-line-faint bg-surface-toolbar/90 **:data-toolbar-control:bg-surface-control sticky top-14 z-30 mb-8 border-y backdrop-blur-md md:top-18'

@@ -212,9 +212,9 @@ function removeItem(id: number): void {
 
         <!-- Plain element for the scroll anchor: a ref on the component would
              hand back an instance, not something to scroll to. It rides on the
-             results, and `scroll-mt` clears the app header and the band above
-             them — otherwise a page jump lands the first row underneath. -->
-        <div ref="listTop" class="max-w-content mx-auto w-full flex-1 scroll-mt-32 px-4 pb-20 md:scroll-mt-40 md:px-10">
+             results; the page's scroll padding keeps it clear of the header and
+             the band above them. -->
+        <div ref="listTop" class="max-w-content mx-auto w-full flex-1 px-4 pb-20 md:px-10">
             <EmptyState v-if="itemCount === 0" :message="trans('lists.this_list_is_empty')" />
 
             <!-- Edit mode: the manual order, a page at a time; every card moves and goes. -->

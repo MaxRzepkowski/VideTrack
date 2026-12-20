@@ -325,6 +325,37 @@
     }
 }
 
+/*
+ * What sticks to the edges of the page (the header, a page's filter band, the
+ * settings save bar) never covers what the keyboard or a jump to an anchor
+ * brings into view: the browser scrolls it clear of them. The header is h-14,
+ * h-18 from md (AppHeader); the band below it is about 20 units tall; the
+ * save bar wraps to two lines on a phone. Each gets a few units to spare.
+ */
+@layer base {
+    html {
+        scroll-padding-top: calc(var(--spacing) * 14 + var(--spacing) * 4);
+    }
+
+    html:has([data-toolbar-band]) {
+        scroll-padding-top: calc(var(--spacing) * 14 + var(--spacing) * 24);
+    }
+
+    html:has([data-save-bar]) {
+        scroll-padding-bottom: calc(var(--spacing) * 28);
+    }
+
+    @media (width >= 48rem) {
+        html {
+            scroll-padding-top: calc(var(--spacing) * 18 + var(--spacing) * 4);
+        }
+
+        html:has([data-toolbar-band]) {
+            scroll-padding-top: calc(var(--spacing) * 18 + var(--spacing) * 24);
+        }
+    }
+}
+
 @layer base {
     /* Dark-only app. */
     :root {

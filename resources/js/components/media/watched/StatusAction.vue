@@ -66,10 +66,12 @@ const options = computed(() => [
 
 <template>
     <div class="flex flex-col gap-3">
+        <!-- The pill clips its corners, so its two controls draw the focus ring
+             inside themselves, in the colour of their own text. -->
         <div class="flex h-12 overflow-hidden rounded-[10px]" :class="TONE_LOOK[tone].fill">
             <button
                 type="button"
-                class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 text-base font-semibold transition-opacity duration-150 hover:opacity-90"
+                class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 text-base font-semibold transition-opacity duration-150 hover:opacity-90 focus-visible:-outline-offset-2 focus-visible:outline-current"
                 :class="dated ? '' : 'justify-center'"
                 @click="$emit('act')"
             >
@@ -81,7 +83,7 @@ const options = computed(() => [
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         :aria-label="trans('media.change_the_date')"
-                        class="flex shrink-0 cursor-pointer items-center gap-1 pr-3 pl-3.5 text-base font-semibold transition-opacity duration-150 hover:opacity-90"
+                        class="flex shrink-0 cursor-pointer items-center gap-1 pr-3 pl-3.5 text-base font-semibold transition-opacity duration-150 hover:opacity-90 focus-visible:-outline-offset-2 focus-visible:outline-current"
                     >
                         {{ when }}
                         <ChevronDown class="size-4.5" :stroke-width="2.4" />
@@ -106,7 +108,7 @@ const options = computed(() => [
         <label
             v-if="dated && mode === 'custom'"
             :for="fieldId"
-            class="border-brand-soft bg-surface-raised flex h-13 items-center gap-2 rounded-[10px] border-2 pr-3.5 pl-4"
+            class="border-line-strong bg-surface-raised focus-within:border-brand-soft focus-within:ring-brand-soft flex h-13 items-center gap-2 rounded-[10px] border pr-3.5 pl-4 focus-within:ring-1"
         >
             <!-- On a phone the field alone fills the line; the label stays for screen readers. -->
             <span class="text-ink-muted min-w-0 flex-1 text-[15px] max-sm:sr-only">{{ trans('media.date_and_time') }}</span>
