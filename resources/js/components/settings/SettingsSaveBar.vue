@@ -54,10 +54,10 @@ defineEmits<{
                 </template>
             </p>
             <div :class="placement === 'page' ? 'ml-auto flex items-center gap-2' : 'contents'">
-                <Button v-if="dirty" type="button" variant="ghost" size="sm" :disabled="processing" @click="$emit('discard')">
+                <Button v-if="dirty" type="button" variant="ghost" size="sm" :busy="processing" @click="$emit('discard')">
                     {{ trans('settings.discard') }}
                 </Button>
-                <Button type="button" size="sm" :disabled="!dirty || processing" @click="$emit('save')">
+                <Button type="button" size="sm" :disabled="!dirty" :busy="processing" @click="$emit('save')">
                     <LoaderCircle v-if="processing" class="animate-spin" aria-hidden="true" />
                     {{ processing ? trans('common.saving') : trans('common.save') }}
                 </Button>

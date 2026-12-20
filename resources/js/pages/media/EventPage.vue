@@ -106,9 +106,9 @@ async function toggleHidden(): Promise<void> {
                         <!-- Only an event on the calendar can be taken off it; one long past is not there. -->
                         <button
                             v-if="hidden !== null"
+                            v-busy="saving"
                             type="button"
-                            :disabled="saving"
-                            class="border-line bg-surface-raised text-ink-secondary hover:border-brand hover:text-ink rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:opacity-60"
+                            class="border-line bg-surface-raised text-ink-secondary hover:border-brand hover:text-ink rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors duration-150 aria-busy:opacity-60"
                             @click="toggleHidden"
                         >
                             {{ hidden ? trans('calendar.show_event_in_calendar') : trans('calendar.hide_event_from_calendar') }}

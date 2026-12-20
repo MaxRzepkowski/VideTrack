@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
@@ -146,7 +147,7 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
 
         <SettingsLayout>
             <form class="space-y-6" @submit.prevent="submit">
-                <fieldset :disabled="form.processing" class="min-w-0 space-y-6">
+                <SavingFieldset :processing="form.processing" class="min-w-0 space-y-6">
                     <HeadingSmall :title="trans('common.preferences')" :description="trans('settings.display_and_time_settings')" />
 
                     <SettingsCard>
@@ -319,7 +320,7 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
                             <InputError class="mt-2" :field="pace.field" :message="form.errors[pace.field]" />
                         </div>
                     </SettingsCard>
-                </fieldset>
+                </SavingFieldset>
                 <SettingsSaveBar :dirty="form.isDirty" :processing="form.processing" @save="submit" @discard="discard" />
             </form>
         </SettingsLayout>

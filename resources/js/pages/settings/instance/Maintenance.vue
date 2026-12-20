@@ -143,7 +143,7 @@ function busy(check: MaintenanceCheckEntry): boolean {
                                     </li>
                                 </ul>
                             </div>
-                            <Button type="button" variant="outline" size="sm" class="shrink-0" :disabled="busy(check)" @click="runNow(check.code)">
+                            <Button type="button" variant="outline" size="sm" class="shrink-0" :busy="busy(check)" @click="runNow(check.code)">
                                 <LoaderCircle v-if="busy(check)" class="animate-spin" aria-hidden="true" />
                                 <Play v-else aria-hidden="true" />
                                 {{ busy(check) ? trans('tasks.running') : trans('tasks.run_now') }}

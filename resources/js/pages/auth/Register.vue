@@ -89,7 +89,7 @@ const submit = () => {
                     <InputError field="password_confirmation" :message="form.errors.password_confirmation" />
                 </div>
 
-                <Button type="submit" class="mt-2 w-full" :disabled="form.processing">
+                <Button type="submit" class="mt-2 w-full" :busy="form.processing">
                     <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
                     {{ trans('account.create_account') }}
                 </Button>

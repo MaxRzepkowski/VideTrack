@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import LiveMessage from '@/components/LiveMessage.vue';
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import WebhookFields from '@/components/settings/webhooks/WebhookFields.vue';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
@@ -87,7 +88,7 @@ async function remove(): Promise<void> {
         <p v-if="listening" class="text-ink-secondary text-sm">{{ listening }}</p>
         <p v-if="props.webhook.lastFailure" class="text-danger text-sm">{{ props.webhook.lastFailure }}</p>
 
-        <fieldset :disabled="form.processing" class="min-w-0 space-y-4">
+        <SavingFieldset :processing="form.processing" class="min-w-0 space-y-4">
             <WebhookFields
                 v-model="form"
                 saved
@@ -98,16 +99,16 @@ async function remove(): Promise<void> {
                 :url-max="props.urlMax"
                 :errors="form.errors"
             />
-        </fieldset>
+        </SavingFieldset>
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <LiveMessage class="text-ink-muted text-sm" :message="testSent ? trans('settings.test_message_sent') : null" />
             <LiveMessage class="text-danger text-sm" :message="testSent ? null : testError" urgent />
             <div class="ml-auto flex flex-wrap gap-4">
                 <button
+                    v-busy="testing"
                     type="button"
-                    class="text-brand-soft text-sm font-medium hover:underline disabled:opacity-50"
-                    :disabled="testing"
+                    class="text-brand-soft text-sm font-medium hover:underline aria-busy:opacity-50"
                     @click="sendTest"
                 >
                     {{ testing ? trans('settings.sending') : trans('settings.send_a_test_message') }}

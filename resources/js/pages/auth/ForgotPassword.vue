@@ -58,7 +58,7 @@ const backToLogin = computed(() => splitAtPlaceholder(trans('account.or_return_t
                 </div>
 
                 <div class="my-6 flex items-center justify-start">
-                    <Button class="w-full" :disabled="form.processing">
+                    <Button class="w-full" :busy="form.processing">
                         <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
                         {{ trans('account.email_password_reset_link') }}
                     </Button>

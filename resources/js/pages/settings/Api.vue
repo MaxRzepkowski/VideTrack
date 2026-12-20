@@ -150,9 +150,9 @@ function abilityLabel(abilities: TokenAbility[]): string {
                         </label>
 
                         <button
+                            v-busy="form.processing"
                             type="submit"
-                            class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-50"
-                            :disabled="form.processing"
+                            class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold aria-busy:opacity-50"
                         >
                             {{ trans('integrations.create_token') }}
                         </button>

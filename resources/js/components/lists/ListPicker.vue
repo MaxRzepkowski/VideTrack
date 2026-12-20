@@ -75,9 +75,10 @@ function create(): void {
                 class="bg-surface-raised text-ink placeholder:text-ink-faint focus:ring-action-watchlist h-12 min-w-0 flex-1 rounded-[10px] px-4 text-base focus:ring-1 focus:outline-none"
             />
             <button
+                v-busy="waiting"
                 type="submit"
-                :disabled="newTitle.trim() === '' || waiting"
-                class="bg-action-watchlist text-on-bright flex h-12 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] pr-4 pl-3.5 text-base font-semibold transition-opacity duration-150 hover:opacity-90 disabled:cursor-default disabled:opacity-40"
+                :disabled="newTitle.trim() === ''"
+                class="bg-action-watchlist text-on-bright flex h-12 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] pr-4 pl-3.5 text-base font-semibold transition-opacity duration-150 hover:opacity-90 disabled:cursor-default disabled:opacity-40 aria-busy:cursor-progress aria-busy:opacity-40"
             >
                 <Plus class="size-4.5" :stroke-width="2.5" />
                 {{ trans('lists.create_list_button') }}

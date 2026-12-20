@@ -148,7 +148,7 @@ describe('Tasks', () => {
 
         expect(wrapper.text()).toContain('Running since');
         expect(button()?.text()).toBe('Running…');
-        expect(button()?.attributes('disabled')).toBeDefined();
+        expect(button()?.attributes('aria-busy')).toBe('true');
 
         await vi.advanceTimersByTimeAsync(3000);
         await flushPromises();
@@ -156,7 +156,7 @@ describe('Tasks', () => {
         expect(jsonFetch).toHaveBeenCalledWith('/settings.tasks.page');
         expect(wrapper.text()).not.toContain('Running since');
         expect(button()?.text()).toBe('Run now');
-        expect(button()?.attributes('disabled')).toBeUndefined();
+        expect(button()?.attributes('aria-busy')).toBeUndefined();
     });
 
     it('says a queued task waits, and holds its button until it is done', () => {
@@ -165,7 +165,7 @@ describe('Tasks', () => {
 
         expect(wrapper.text()).toContain('Pending');
         expect(wrapper.text()).not.toContain('Running since');
-        expect(button?.attributes('disabled')).toBeDefined();
+        expect(button?.attributes('aria-busy')).toBe('true');
     });
 
     it("opens and closes a run's errors", async () => {

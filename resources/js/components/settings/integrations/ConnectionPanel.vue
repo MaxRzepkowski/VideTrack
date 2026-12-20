@@ -360,13 +360,13 @@ async function disconnect(): Promise<void> {
                         :id-prefix="`connect-${connect.service}`"
                         :error-of="(key) => fieldErrors[key]"
                     />
-                    <Button type="submit" class="h-10 py-2" :disabled="busy">
+                    <Button type="submit" class="h-10 py-2" :busy="busy">
                         {{ trans('import.connect_service', { service: connect.name }) }}
                     </Button>
                 </form>
             </template>
 
-            <Button v-else-if="connect.method === 'redirect'" type="button" class="h-10 py-2" :disabled="busy" @click="beginRedirect">
+            <Button v-else-if="connect.method === 'redirect'" type="button" class="h-10 py-2" :busy="busy" @click="beginRedirect">
                 {{ trans('import.connect_service', { service: connect.name }) }}
             </Button>
 
@@ -387,7 +387,7 @@ async function disconnect(): Promise<void> {
                     </select>
                 </div>
 
-                <Button type="submit" class="h-10 py-2" :disabled="busy || (choices !== null && choice === '')">
+                <Button type="submit" class="h-10 py-2" :busy="busy" :disabled="choices !== null && choice === ''">
                     {{ choices ? trans('common.connect') : trans('import.check') }}
                 </Button>
             </form>

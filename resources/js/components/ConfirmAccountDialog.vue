@@ -91,7 +91,7 @@ function submit(event: Event): void {
                         <Button type="button" variant="secondary" class="h-10 py-2">{{ trans('common.cancel') }}</Button>
                     </DialogClose>
 
-                    <Button type="submit" :variant="props.tone" class="h-10 py-2" :disabled="form.processing">
+                    <Button type="submit" :variant="props.tone" class="h-10 py-2" :busy="form.processing">
                         {{ props.confirmLabel }}
                     </Button>
                 </DialogFooter>

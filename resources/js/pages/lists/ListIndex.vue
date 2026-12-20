@@ -271,7 +271,7 @@ async function create(): Promise<void> {
                         required
                         :placeholder="trans('common.new_list_name')"
                     />
-                    <Button type="submit" :disabled="createForm.processing || createForm.title.trim() === ''">
+                    <Button type="submit" :busy="createForm.processing" :disabled="createForm.title.trim() === ''">
                         {{ trans('common.create_list') }}
                     </Button>
                 </form>

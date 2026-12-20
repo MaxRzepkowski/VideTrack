@@ -38,14 +38,13 @@ function refresh(): void {
 
 <template>
     <MenuRow
+        v-busy="loading"
         inset="dialog"
         :icon="RefreshCw"
         :label="trans('common.refresh_from_provider')"
         :description="loading ? trans('common.refreshing') : trans('media.fetch_the_latest_data_from_the')"
         :style="rowTint('neutral')"
-        :disabled="loading"
-        :aria-busy="loading"
-        class="disabled:cursor-default"
+        class="aria-busy:cursor-progress"
         @click="refresh"
     />
 </template>

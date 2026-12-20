@@ -163,10 +163,10 @@ async function destroy(): Promise<void> {
         <!-- Collections only: follow the series to hear about new parts. -->
         <button
             v-if="collectionSource"
+            v-busy="followBusy"
             type="button"
-            :disabled="followBusy"
             :aria-pressed="followState.active"
-            class="flex h-10 items-center gap-2 rounded-xl border px-4 text-base font-semibold transition-colors duration-150 disabled:opacity-50"
+            class="flex h-10 items-center gap-2 rounded-xl border px-4 text-base font-semibold transition-colors duration-150 aria-busy:opacity-50"
             :class="followState.active ? 'border-brand bg-brand text-on-accent' : 'border-line bg-surface text-ink hover:border-line-strong'"
             @click="toggleFollow"
         >
@@ -241,7 +241,7 @@ async function destroy(): Promise<void> {
                         <span class="text-ink text-base font-semibold">{{ trans('lists.visible_to_other_users') }}</span>
                         <ToggleSwitch v-model="editForm.is_public" />
                     </label>
-                    <Button type="submit" :disabled="saving || editForm.title.trim() === ''">
+                    <Button type="submit" :busy="saving" :disabled="editForm.title.trim() === ''">
                         {{ trans('common.save') }}
                     </Button>
                 </form>
