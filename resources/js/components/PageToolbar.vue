@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import LiveMessage from '@/components/LiveMessage.vue';
 import FiltersButton from '@/components/FiltersButton.vue';
 import { useMediaQuery } from '@/composables/useMediaQuery';
 import { trans } from 'laravel-vue-i18n';
-import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
 /**
  * The control block every listing view wears, so nothing moves as the user
@@ -85,6 +86,14 @@ const filtersActive = computed(() => filtersOpen.value || (props.filterCount ?? 
 // so it keeps the full row.
 const narrow = useMediaQuery('(max-width: 47.999rem)');
 const collapsed = computed(() => narrow.value && props.filterCount !== null);
+
+// What the controls left behind, said once it changes: a new count after a
+// filter or a search, not the count the page arrived with.
+const countChanged = ref<string | null>(null);
+watch(
+    () => props.count,
+    (count) => (countChanged.value = count ?? null),
+);
 </script>
 
 <template>
@@ -178,6 +187,8 @@ const collapsed = computed(() => narrow.value && props.filterCount !== null);
             </Transition>
 
             <p v-if="count && variant === 'default'" class="text-ink-faint mt-5 mb-0 text-base font-semibold">{{ count }}</p>
+            <!-- Heard as the count changes; the eye has the line above. -->
+            <LiveMessage class="sr-only" :message="countChanged" />
         </div>
     </div>
 </template>

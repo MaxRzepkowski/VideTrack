@@ -674,8 +674,7 @@ test('the bell, the notifications page and the API carry the copy, worded in the
         ->assertJsonPath('recent.0.event', 'premiere')
         ->assertJsonPath('recent.0.title', 'Dziś premiera: Diuna')
         ->assertJsonPath('recent.0.detail', [])
-        ->assertJsonPath('recent.0.href', $movie)
-        ->assertJsonPath('recent.0.mediaTitle', 'Diuna');
+        ->assertJsonPath('recent.0.href', $movie);
 
     $this->actingAs($user)
         ->get(route('notifications.index'))

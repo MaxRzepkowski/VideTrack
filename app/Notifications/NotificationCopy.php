@@ -55,7 +55,6 @@ final readonly class NotificationCopy
             change: $line->change,
             href: $this->href($notification->id, $event),
             imagePath: $this->imagePath($event),
-            mediaTitle: $event->title(),
             data: $notification->data,
         );
     }

@@ -49,10 +49,22 @@ describe('the API settings page', () => {
         expect(text).toContain('Never used');
     });
 
-    it('shows a new token once, ready to copy', () => {
-        const input = page([], 'plain-token-shown-once').find('#created-token');
+    it('shows a new token once, ready to copy, with the cursor in its field', () => {
+        const wrapper = mount(Api, {
+            props: {
+                tokens: [],
+                createdToken: 'plain-token-shown-once',
+                docsUrl: 'https://github.com/example/fork/blob/main/docs/api.md',
+                mcpUrl: null,
+            },
+            global: { stubs: { ...settingsPageStubs, Head: true } },
+            attachTo: document.body,
+        });
+        const input = wrapper.find('#created-token');
 
         expect((input.element as HTMLInputElement).value).toBe('plain-token-shown-once');
+        expect(document.activeElement).toBe(input.element);
+        wrapper.unmount();
     });
 
     it('names where an AI assistant connects and links how', () => {

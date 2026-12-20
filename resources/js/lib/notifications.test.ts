@@ -1,14 +1,18 @@
-import { clickTarget, eventLook, markRead, notificationAge, notificationDays } from '@/lib/notifications';
+import { clickTarget, eventLook, markAllRead, markRead, notificationAge, notificationDays } from '@/lib/notifications';
 import { notificationEntry } from '@/test/factories';
 import { describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 
 const sent: { url: string; method: string }[] = [];
 
-vi.mock('@/lib/http', () => ({
+let answer = (): Promise<Response> => Promise.resolve(new Response(null, { status: 204 }));
+
+vi.mock('@/lib/http', async (actual) => ({
+    ...(await actual<typeof import('@/lib/http')>()),
     jsonFetch: (url: string, { method = 'GET' }: { method?: string } = {}) => {
         sent.push({ url, method });
 
-        return Promise.resolve(new Response(null, { status: 204 }));
+        return answer();
     },
 }));
 
@@ -75,5 +79,25 @@ describe('eventLook', () => {
     it('marks a renamed title with a pen of its own, quietly', () => {
         expect(eventLook('title_changed').icon).not.toBe(eventLook('show_status').icon);
         expect(eventLook('title_changed').labelClass).toBe('text-ink-secondary');
+    });
+});
+
+describe('markAllRead', () => {
+    it('says when marking everything read did not land, and answers whether it did', async () => {
+        const error = vi.spyOn(toast, 'error').mockImplementation(() => 1);
+
+        answer = () => Promise.resolve(new Response(null, { status: 204 }));
+        expect(await markAllRead()).toBe(true);
+        expect(error).not.toHaveBeenCalled();
+
+        answer = () => Promise.resolve(new Response(null, { status: 500 }));
+        expect(await markAllRead()).toBe(false);
+
+        answer = () => Promise.reject(new TypeError('offline'));
+        expect(await markAllRead()).toBe(false);
+
+        expect(error).toHaveBeenCalledTimes(2);
+        error.mockRestore();
+        answer = () => Promise.resolve(new Response(null, { status: 204 }));
     });
 });

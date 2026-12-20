@@ -33,19 +33,20 @@ describe('CalendarDayPanel', () => {
         const image = poster(day([group(EPISODE), group(MOVIE)]));
 
         expect(image.attributes('src')).toContain('/severance.jpg');
-        expect(image.attributes('alt')).toBe('Severance');
+        // The release's name stands beside it in the list: the poster says nothing more.
+        expect(image.attributes('alt')).toBe('');
     });
 
     it('swaps the poster to the release the viewer points at or tabs to, and keeps it there', async () => {
         const wrapper = day([group(EPISODE), group(MOVIE)]);
         await nth(wrapper.findAll('[tabindex]'), 1).trigger('mouseenter');
-        expect(poster(wrapper).attributes('alt')).toBe('Dune');
+        expect(poster(wrapper).attributes('src')).toContain('/dune.jpg');
 
         await wrapper.trigger('mouseleave');
-        expect(poster(wrapper).attributes('alt')).toBe('Dune');
+        expect(poster(wrapper).attributes('src')).toContain('/dune.jpg');
 
         await nth(wrapper.findAll('[tabindex]'), 0).trigger('focusin');
-        expect(poster(wrapper).attributes('alt')).toBe('Severance');
+        expect(poster(wrapper).attributes('src')).toContain('/severance.jpg');
     });
 
     it('goes back to the first release when the day holds other ones', async () => {
@@ -54,7 +55,7 @@ describe('CalendarDayPanel', () => {
 
         await wrapper.setProps({ groups: [group(MOVIE), group(EPISODE)] });
 
-        expect(poster(wrapper).attributes('alt')).toBe('Dune');
+        expect(poster(wrapper).attributes('src')).toContain('/dune.jpg');
     });
 
     it("tints a release without art in its cover's colour", () => {

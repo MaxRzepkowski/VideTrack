@@ -61,13 +61,24 @@ describe('MediaActionBar', () => {
         expect(statusCell({})?.attributes('style')).toBeUndefined();
     });
 
-    it('says when a finished game was finished, above what a click does', () => {
-        expect(statusCell({ watched: true, watchedAt: '2026-03-12T20:00:00+00:00', plays: 2 })?.attributes('aria-label')).toBe(
-            'Completed March 12, 2026 – 2×\nChange status',
-        );
+    it('is named by what a click does, and described by where the title stands', () => {
+        const described = (cell: ReturnType<typeof statusCell>) => document.getElementById(cell?.attributes('aria-describedby') ?? '')?.textContent;
+        const finished = statusCell({ watched: true, watchedAt: '2026-03-12T20:00:00+00:00', plays: 2 });
+
+        expect(finished?.attributes('aria-label')).toBe('Change status');
+        expect(described(finished)).toBe('Completed March 12, 2026 – 2×');
+
         // Started again: the status speaks, not the last finish.
-        expect(statusCell({ watched: true, watchedAt: '2026-03-12T20:00:00+00:00', plays: 2, status: 'in_progress' })?.attributes('aria-label')).toBe(
-            'Change status',
-        );
+        const restarted = statusCell({ watched: true, watchedAt: '2026-03-12T20:00:00+00:00', plays: 2, status: 'in_progress' });
+
+        expect(restarted?.attributes('aria-label')).toBe('Change status');
+        expect(described(restarted)).toBe('In progress');
+    });
+
+    it('names the rating cell by the score it shows, then what a click does', () => {
+        setPageProps({ userLists: [], userStates: { 'game:g1': userState({}) } });
+        const cells = mount(MediaActionBar, { props: { media: { ...game, communityRating: 8.5 } } }).findAll('button[aria-haspopup="dialog"]');
+
+        expect(cells.at(-1)?.attributes('aria-label')).toBe('Community rating 85%, rate it');
     });
 });

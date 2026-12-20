@@ -73,6 +73,20 @@ describe('Search', () => {
         expect(router.get).not.toHaveBeenCalled();
     });
 
+    it('says what a search came to, for a screen reader', () => {
+        const status = (results: ReturnType<typeof mediaSummary>[] | null) =>
+            mount(Search, {
+                props: { query: 'dune', scope: 'tmdb', scopes: SCOPES, results, unavailable: false },
+                global: { stubs: { AppLayout: appLayoutStub } },
+            })
+                .find('[role="status"]')
+                .text();
+
+        expect(status([mediaSummary(), mediaSummary({ ref: '2' })])).toBe('2 results');
+        expect(status([])).toBe('No results for “dune”.');
+        expect(status(null)).toBe('');
+    });
+
     it('takes the cursor as it opens', () => {
         const wrapper = page();
 

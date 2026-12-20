@@ -44,18 +44,13 @@ const segments = computed<EpisodeSegment[] | null>(() => {
                     :src="poster"
                     :srcset="mediaImageSrcSet(subject.posterPath, [185, 342])"
                     :sizes="POSTER_CARD_SIZES"
-                    :alt="subject.title"
+                    alt=""
                     width="342"
                     height="513"
                     loading="lazy"
                     class="h-full w-full object-cover"
                 />
-                <div
-                    v-else
-                    role="img"
-                    :aria-label="subject.title"
-                    class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br"
-                >
+                <div v-else aria-hidden="true" class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br">
                     <Layers class="text-ink-muted size-10" aria-hidden="true" />
                 </div>
             </div>

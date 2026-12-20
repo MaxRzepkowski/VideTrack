@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ErrorBanner from '@/components/ErrorBanner.vue';
+import LiveMessage from '@/components/LiveMessage.vue';
 import CollectionCard from '@/components/media/CollectionCard.vue';
 import CreatorCard from '@/components/media/CreatorCard.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
@@ -11,9 +12,9 @@ import { inRegistryOrder, kindGlyph, kindsLabel } from '@/lib/mediaTypes';
 import type { MediaSummary } from '@/types/media';
 import { Head, router } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { Search as SearchIcon, X } from '@lucide/vue';
-import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 
 const props = defineProps<{
     query: string;
@@ -101,6 +102,22 @@ function setScope(scope: string): void {
         visit(input.value.trim());
     }
 }
+
+// What a search came to, heard as it lands: the grid alone says nothing to a screen reader.
+const searchNotice = computed<string | null>(() => {
+    if (searching.value) {
+        return trans('common.searching');
+    }
+
+    // A failed search says so on screen in its banner; the last results are no answer to it.
+    if (props.results === null || failed.value || props.unavailable) {
+        return null;
+    }
+
+    return props.results.length === 0
+        ? trans('common.no_results_for_query', { query: props.query })
+        : transChoice('common.count_result', props.results.length, { count: String(props.results.length) });
+});
 </script>
 
 <template>
@@ -178,6 +195,8 @@ function setScope(scope: string): void {
                     </button>
                 </div>
             </div>
+
+            <LiveMessage class="sr-only" :message="searchNotice" />
 
             <MediaGrid v-if="searching" class="mt-8">
                 <MediaCardSkeleton v-for="n in 10" :key="n" />

@@ -19,4 +19,15 @@ describe('PageToolbar', () => {
         expect(document.activeElement).toBe(button.element);
         wrapper.unmount();
     });
+
+    it('says a new count once the controls change it, not the count the page came with', async () => {
+        const wrapper = mount(PageToolbar, { props: { count: '12 titles' } });
+        const status = () => wrapper.find('[role="status"]').text();
+
+        expect(status()).toBe('');
+
+        await wrapper.setProps({ count: '3 titles' });
+
+        expect(status()).toBe('3 titles');
+    });
 });

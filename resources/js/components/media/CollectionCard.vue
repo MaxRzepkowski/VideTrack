@@ -41,18 +41,13 @@ const subtitle = computed(() => {
                     :src="poster"
                     :srcset="mediaImageSrcSet(collection.posterPath, [185, 342])"
                     :sizes="POSTER_CARD_SIZES"
-                    :alt="collection.title"
+                    alt=""
                     width="342"
                     height="513"
                     loading="lazy"
                     class="h-full w-full object-cover"
                 />
-                <div
-                    v-else
-                    role="img"
-                    :aria-label="collection.title"
-                    class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br"
-                >
+                <div v-else aria-hidden="true" class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br">
                     <Layers class="text-ink-muted size-10" />
                 </div>
                 <div

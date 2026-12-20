@@ -37,13 +37,13 @@ const href = computed(() => mediaUrl(props.media));
                     :src="poster"
                     :srcset="mediaImageSrcSet(media.posterPath, [185, 342, 500])"
                     :sizes="POSTER_CARD_SIZES"
-                    :alt="media.title"
+                    alt=""
                     width="500"
                     height="750"
                     loading="lazy"
                     class="h-full w-full object-cover"
                 />
-                <div v-else role="img" :aria-label="media.title" class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
+                <div v-else aria-hidden="true" class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
                 <!-- Where an Up Next card points at its next episode: there is
                      nothing left to point at, the title is done. -->
                 <div

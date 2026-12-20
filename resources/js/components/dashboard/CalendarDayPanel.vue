@@ -39,8 +39,6 @@ const posterPath = (entry: CalendarEntry): string | null => entry.media.extra.sh
 
 const poster = computed<string | null>(() => (shown.value ? mediaImage(posterPath(shown.value), 'w342') : null));
 
-const posterTitle = computed<string>(() => (shown.value ? (shown.value.showTitle ?? shown.value.media.title) : ''));
-
 // Same generated stand-in the cards use when a title has no art of its own:
 // the cover colour when the provider knew one, else the media type's tint;
 // an empty day has no type, so it stays neutral.
@@ -72,15 +70,7 @@ const fallbackColor = computed<string>(() => {
                  Below `wide` the page has no room to spare and the poster goes
                  entirely — the day then reads like any other. -->
             <div class="border-line-subtle bg-surface wide:block relative hidden aspect-2/3 w-25 shrink-0 overflow-hidden rounded-lg border">
-                <img
-                    v-if="poster"
-                    :src="poster"
-                    :alt="posterTitle"
-                    width="342"
-                    height="513"
-                    loading="lazy"
-                    class="absolute inset-0 h-full w-full object-cover"
-                />
+                <img v-if="poster" :src="poster" alt="" width="342" height="513" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
                 <div v-else class="absolute inset-0" :style="{ background: `linear-gradient(160deg, ${fallbackColor}, var(--color-surface))` }"></div>
             </div>
 

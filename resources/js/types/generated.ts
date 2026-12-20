@@ -773,7 +773,6 @@ export type NotificationEntry = {
     readonly change: ValueChange | null;
     readonly href: string;
     readonly imagePath: string | null;
-    readonly mediaTitle: string;
     readonly data: Record<string | number, unknown>;
 };
 export type NotificationFeed = {

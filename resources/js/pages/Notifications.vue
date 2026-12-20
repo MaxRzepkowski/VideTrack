@@ -8,8 +8,7 @@ import PageToolbar from '@/components/PageToolbar.vue';
 import Pagination from '@/components/Pagination.vue';
 import { confirm } from '@/composables/useConfirm';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { jsonFetch } from '@/lib/http';
-import { clickTarget, markRead, notificationDays } from '@/lib/notifications';
+import { clickTarget, markAllRead, markRead, notificationDays } from '@/lib/notifications';
 import type { NotificationEntry } from '@/types/notifications';
 import type { PageInfo } from '@/types/pagination';
 import { Head, router } from '@inertiajs/vue3';
@@ -25,10 +24,8 @@ const props = defineProps<{
 const hasUnread = computed(() => props.entries.some((item) => item.readAt === null));
 const days = computed(() => notificationDays(props.entries));
 
-function markAllRead(): void {
-    void jsonFetch(route('ui.notifications.read-all'), { method: 'POST' })
-        .then(() => router.reload({ only: ['entries'] }))
-        .catch(() => undefined);
+function markEveryRead(): void {
+    void markAllRead().then((landed) => landed && router.reload({ only: ['entries'] }));
 }
 
 /** Open a notification: mark an unread one read first, then go to its media page; a new tab goes on its own. */
@@ -90,7 +87,7 @@ function goto(page: number): void {
                     type="button"
                     data-toolbar-control
                     class="border-line text-ink hover:border-line-strong flex h-10 items-center gap-2 rounded-lg border px-4 text-base font-semibold transition-colors duration-150"
-                    @click="markAllRead"
+                    @click="markEveryRead"
                 >
                     <CheckCheck class="size-4" />
                     {{ trans('common.mark_all_as_read') }}

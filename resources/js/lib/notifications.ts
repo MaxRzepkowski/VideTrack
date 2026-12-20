@@ -1,4 +1,5 @@
 import { addDays } from '@/lib/calendar';
+import { landed } from '@/lib/failures';
 import { localDateKey } from '@/lib/format';
 import { jsonFetch } from '@/lib/http';
 import { pageLocale, viewerTimeZone } from '@/lib/pageContext';
@@ -20,6 +21,16 @@ export async function markRead(item: Pick<NotificationEntry, 'id' | 'readAt'>): 
     }
 
     await jsonFetch(route('ui.notifications.read', { notification: item.id }), { method: 'PATCH' }).catch(() => null);
+}
+
+/** Marks every notification read, answering whether it landed. */
+export async function markAllRead(): Promise<boolean> {
+    return (
+        (await landed(
+            () => jsonFetch(route('ui.notifications.read-all'), { method: 'POST' }),
+            () => true,
+        )) === true
+    );
 }
 
 /**

@@ -1,3 +1,4 @@
+import { failureOf } from '@/lib/http';
 import { trans } from 'laravel-vue-i18n';
 import { toast } from 'vue-sonner';
 
@@ -17,4 +18,31 @@ export function isLostAnswer(error: unknown): boolean {
  */
 export function reportFailure(reason: string | null = null): void {
     toast.error(reason ?? trans('common.something_went_wrong_please_try_again'));
+}
+
+/**
+ * A write sent and its answer read, or null when it did not land: a refusal
+ * is told in the server's words, a lost answer as such. Never a silent
+ * revert.
+ */
+export async function landed<T>(send: () => Promise<Response>, read: (response: Response) => Promise<T> | T): Promise<T | null> {
+    try {
+        const response = await send();
+
+        if (!response.ok) {
+            reportFailure(await failureOf(response));
+
+            return null;
+        }
+
+        return await read(response);
+    } catch (error) {
+        if (!isLostAnswer(error)) {
+            throw error;
+        }
+
+        reportFailure();
+
+        return null;
+    }
 }

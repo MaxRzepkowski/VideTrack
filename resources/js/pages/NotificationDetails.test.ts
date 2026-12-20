@@ -15,7 +15,6 @@ const removed = notificationEntry({
     facts: ['Dune', 'Arrival'],
     href: '/notifications.show/n1',
     imagePath: null,
-    mediaTitle: 'Dune',
 });
 
 function details(notification: NotificationEntry, available: boolean[]) {
