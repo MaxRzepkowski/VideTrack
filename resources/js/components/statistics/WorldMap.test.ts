@@ -13,7 +13,13 @@ beforeEach(() => {
 
 const mountMap = () =>
     mount(WorldMap, {
-        props: { counts: { US: 12, PL: 2 }, describe: (code: string, titles: number) => `${code}: ${titles}` },
+        props: {
+            countries: [
+                { code: 'US', titles: 12 },
+                { code: 'PL', titles: 2 },
+            ],
+            describe: (code: string, titles: number) => `${code}: ${titles}`,
+        },
     });
 
 describe('WorldMap', () => {
@@ -46,17 +52,21 @@ describe('WorldMap', () => {
 });
 
 describe('WorldMap from the keyboard', () => {
-    it('walks the countries it has titles from, past those it has none from', async () => {
+    it('walks the countries it has titles from in the ranking given, past those it has none from', async () => {
+        // A tie the ranking breaks with Poland first, where the map's own file has the United States first.
         const wrapper = mount(WorldMap, {
-            props: { counts: { US: 12, PL: 2 }, describe: (code: string, titles: number) => `${code}: ${titles}` },
+            props: {
+                countries: [
+                    { code: 'PL', titles: 2 },
+                    { code: 'US', titles: 2 },
+                ],
+                describe: (code: string, titles: number) => `${code}: ${titles}`,
+            },
             attachTo: document.body,
         });
         await vi.waitFor(() => expect(wrapper.findAll('path').length).toBeGreaterThan(100));
 
-        const [first, second, after] = await walkChart(wrapper);
-
-        expect([first, second].sort()).toEqual(['PL: 2', 'US: 12']);
-        expect(after).toBeNull();
+        expect(await walkChart(wrapper)).toEqual(['PL: 2', 'US: 2', null]);
 
         hideTooltip();
         wrapper.unmount();

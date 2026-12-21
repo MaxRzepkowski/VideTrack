@@ -3,8 +3,9 @@ import ChartStop from '@/components/statistics/ChartStop.vue';
 import ZoomControls from '@/components/ZoomControls.vue';
 import { useZoom } from '@/composables/useZoom';
 import { countryShade } from '@/lib/origins';
+import type { OriginTally } from '@/types/generated';
 import { trans } from 'laravel-vue-i18n';
-import { onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 
 /**
  * The world with each country shaded by how many of the period's titles came
@@ -12,8 +13,8 @@ import { onMounted, ref, shallowRef } from 'vue';
  * with the page: most visits never scroll this far.
  */
 const props = defineProps<{
-    /** ISO 3166-1 alpha-2 code => titles. */
-    counts: Record<string, number>;
+    /** The countries with titles, ranked as the list beside the map ranks them. */
+    countries: OriginTally[];
     /** The tooltip of a country with titles. */
     describe: (code: string, titles: number) => string;
 }>();
@@ -28,7 +29,7 @@ type Country = { key: string; path: string; code: string | null };
 /** Close enough to tell the small countries of Europe and the Caribbean apart. */
 const MAX_ZOOM = 8;
 
-const countries = shallowRef<Country[]>([]);
+const shapes = shallowRef<Country[]>([]);
 const viewport = ref<HTMLElement | null>(null);
 const zoom = useZoom(viewport, ref(MAX_ZOOM));
 
@@ -45,14 +46,27 @@ onMounted(async () => {
     const land = { ...world, features: world.features.filter((country) => country.id !== ANTARCTICA) };
     const path = geoPath(geoNaturalEarth1().fitSize([WIDTH, HEIGHT], land));
 
-    countries.value = land.features.map((country, index) => ({
+    shapes.value = land.features.map((country, index) => ({
         key: String(country.id ?? `unnamed-${index}`),
         path: path(country) ?? '',
         code: country.id === undefined ? null : (alpha2[String(country.id)] ?? null),
     }));
 });
 
-const titlesOf = (country: Country): number => (country.code === null ? 0 : (props.counts[country.code] ?? 0));
+/** Each listed country's place in the ranking and its titles, by its code. */
+const tallies = computed(() => new Map(props.countries.map((tally, rank) => [tally.code, { rank, titles: tally.titles }])));
+
+const titlesOf = (country: Country): number => (country.code === null ? 0 : (tallies.value.get(country.code)?.titles ?? 0));
+const rankOf = (country: Country): number =>
+    country.code === null ? tallies.value.size : (tallies.value.get(country.code)?.rank ?? tallies.value.size);
+
+/**
+ * The countries in the ranking's order, the ones without titles after them:
+ * the keyboard's arrows walk them in the order they are drawn, and the order
+ * of the map's own file is no order a reader could follow. Countries do not
+ * overlap, so drawing them in another order changes nothing on screen.
+ */
+const ranked = computed(() => [...shapes.value].sort((a, b) => rankOf(a) - rankOf(b)));
 </script>
 
 <template>
@@ -74,7 +88,7 @@ const titlesOf = (country: Country): number => (country.code === null ? 0 : (pro
                 :aria-label="trans('statistics.origins_map_label')"
             >
                 <path
-                    v-for="country in countries"
+                    v-for="country in ranked"
                     :key="country.key"
                     v-tooltip="country.code !== null && titlesOf(country) > 0 ? describe(country.code, titlesOf(country)) : null"
                     data-chart-mark

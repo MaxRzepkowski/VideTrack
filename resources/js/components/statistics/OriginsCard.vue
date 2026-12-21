@@ -26,8 +26,6 @@ const LISTED = 8;
 
 const title = computed(() => trans('statistics.origins_title', { type: typeNoun(props.type) }));
 
-const counts = computed(() => Object.fromEntries(props.origins.countries.map((country) => [country.code, country.titles])));
-
 const titles = (count: number): string => countTitles(props.type, count);
 
 const describeCountry = (code: string, count: number): string =>
@@ -76,7 +74,7 @@ const legend = computed(() =>
 <template>
     <ChartCard :title="title" :subtitle="subtitle">
         <template v-if="origins.countries.length > 0">
-            <WorldMap :counts="counts" :describe="describeCountry" />
+            <WorldMap :countries="origins.countries" :describe="describeCountry" />
 
             <div class="-mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span class="text-ink-muted text-sm">{{ trans('statistics.origins_legend') }}</span>
