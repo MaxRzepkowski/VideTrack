@@ -326,7 +326,7 @@ function subtitle(entry: ActivityEntry): string | null {
                     v-if="group.day"
                     class="border-line-subtle/40 mb-5 flex flex-col items-start gap-x-4 gap-y-2 border-b pb-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                    <h3 class="text-ink text-lg font-semibold">{{ formatDayKey(group.day) }}</h3>
+                    <h2 class="text-ink text-lg font-semibold">{{ formatDayKey(group.day) }}</h2>
                     <div class="text-ink-muted flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold sm:w-auto">
                         <span
                             v-for="segment in daySegments[group.day] ?? []"

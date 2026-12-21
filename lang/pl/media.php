@@ -365,6 +365,7 @@ return [
     'ported' => 'Porty',
     'supported' => 'Wsparcie',
     'storyline' => 'Fabuła',
+    'pick_department' => 'Dział',
     'pick_shelf' => 'Wybierz półkę',
     'book_kind_novella' => 'Nowela',
     'book_kind_short_story' => 'Opowiadanie',

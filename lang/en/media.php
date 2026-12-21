@@ -365,6 +365,7 @@ return [
     'ported' => 'Ported',
     'supported' => 'Supported',
     'storyline' => 'Storyline',
+    'pick_department' => 'Department',
     'pick_shelf' => 'Choose a shelf',
     'book_kind_novella' => 'Novella',
     'book_kind_short_story' => 'Short story',

@@ -316,8 +316,9 @@ function submit(): void {
                         <template v-if="source?.inputKind === 'file' && form.file">
                             <!-- Pick what to import once the export has been read. -->
                             <div v-if="readingNotice === null && readingFailure === null && manifest?.supportsSelection" class="space-y-6">
-                                <div class="space-y-3">
-                                    <p class="text-ink text-sm font-semibold">{{ trans('import.what_to_import') }}</p>
+                                <!-- Each box is heard with the group it belongs to. -->
+                                <fieldset class="min-w-0 space-y-3">
+                                    <legend class="text-ink text-sm font-semibold">{{ trans('import.what_to_import') }}</legend>
                                     <label
                                         v-for="category in manifest.categories"
                                         :key="category.key"
@@ -330,11 +331,11 @@ function submit(): void {
                                             {{ transChoice('common.count_item', category.count, { count: String(category.count) }) }}
                                         </span>
                                     </label>
-                                </div>
+                                </fieldset>
 
-                                <div v-if="manifest.lists.length" class="space-y-3">
-                                    <p class="text-ink text-sm font-semibold">{{ trans('import.custom_lists') }}</p>
-                                    <p class="text-ink-muted text-sm">{{ trans('import.pick_the_lists_to_import_none') }}</p>
+                                <fieldset v-if="manifest.lists.length" aria-describedby="import-lists-hint" class="min-w-0 space-y-3">
+                                    <legend class="text-ink text-sm font-semibold">{{ trans('import.custom_lists') }}</legend>
+                                    <p id="import-lists-hint" class="text-ink-muted text-sm">{{ trans('import.pick_the_lists_to_import_none') }}</p>
                                     <div class="border-line-subtle bg-surface max-h-72 space-y-2 overflow-y-auto rounded-xl border p-3">
                                         <label v-for="list in manifest.lists" :key="list.id" class="flex cursor-pointer items-center gap-3">
                                             <Checkbox
@@ -349,7 +350,7 @@ function submit(): void {
                                             </span>
                                         </label>
                                     </div>
-                                </div>
+                                </fieldset>
 
                                 <p class="text-ink-muted text-sm">{{ trans('import.nothing_you_already_have_is_overwritten') }}</p>
                             </div>

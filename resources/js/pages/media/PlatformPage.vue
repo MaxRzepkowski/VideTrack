@@ -75,12 +75,12 @@ const visible = computed(() => (expanded.value ? (current.value?.items ?? []) : 
                     <div class="text-brand-soft text-sm font-bold">{{ trans('media.platform') }}</div>
                     <h1 class="text-hero m-0 mb-4 leading-tight font-semibold">{{ platform.name }}</h1>
 
-                    <div v-if="facts.length" class="mb-6 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
+                    <dl v-if="facts.length" class="mb-6 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
                         <div v-for="fact in facts" :key="fact.label">
-                            <div class="text-ink-muted mb-1 text-sm font-bold">{{ fact.label }}</div>
-                            <div class="text-ink text-base font-semibold">{{ fact.value }}</div>
+                            <dt class="text-ink-muted mb-1 text-sm font-bold">{{ fact.label }}</dt>
+                            <dd class="text-ink text-base font-semibold">{{ fact.value }}</dd>
                         </div>
-                    </div>
+                    </dl>
 
                     <p v-if="platform.summary" class="text-ink-secondary max-w-reading-lg m-0 text-base leading-relaxed">{{ platform.summary }}</p>
                 </div>

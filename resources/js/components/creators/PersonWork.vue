@@ -215,7 +215,7 @@ const visibleHistoryCredits = computed(() => (historyExpanded.value ? historyCre
                 <div class="flex flex-wrap items-center gap-3">
                     <select
                         :value="currentDepartment ?? ''"
-                        :aria-label="trans('media.credits')"
+                        :aria-label="trans('media.pick_department')"
                         :class="SELECT_CLASS"
                         @change="selectedDepartment = ($event.target as HTMLSelectElement).value as Department"
                     >

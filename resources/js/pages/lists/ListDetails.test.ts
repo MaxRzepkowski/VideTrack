@@ -180,10 +180,10 @@ describe('editing the list', () => {
         expect(list.find('select[aria-label="Sort"]').exists()).toBe(false);
     });
 
-    it('removes a position', async () => {
+    it('removes a position by a button named with its title', async () => {
         const list = page(undefined, undefined, { filters: { editing: true } });
 
-        await nthLabelled(list, 'Remove from list', 1).trigger('click');
+        await nthLabelled(list, 'Remove from list: Alien', 0).trigger('click');
         await flushPromises();
 
         expect(sent).toEqual([{ url: '/ui.lists.items.destroy/12/2', method: 'DELETE', body: undefined }]);

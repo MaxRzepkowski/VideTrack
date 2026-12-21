@@ -82,6 +82,14 @@ describe('the action under a followed card', () => {
         expect(sent).toEqual([{ url: '/ui.media.follow.update/movie/9', method: 'PUT', body: { mode: null } }]);
     });
 
+    it('names each action with the title it acts on, so a list of buttons tells them apart', () => {
+        const button = page([entry('manual', { type: 'show', ref: '7', title: 'Severance' })])
+            .findAll('button')
+            .at(-1)!;
+
+        expect(button.attributes('aria-label')).toBe('Stop following: Severance');
+    });
+
     it('stops following a person', async () => {
         await pressAction(entry('person', { type: 'person', ref: '137427' }));
 

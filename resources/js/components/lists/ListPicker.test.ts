@@ -34,4 +34,30 @@ describe('ListPicker', () => {
     it('makes nothing while the membership is not known yet', () => {
         expect(picker([], true).find('button[type="submit"]').attributes('disabled')).toBeDefined();
     });
+
+    it('tells a screen reader the rows cannot be ticked yet, and lets them be once they can', () => {
+        const waiting = picker([], true);
+
+        expect(waiting.find('[aria-busy]').attributes('aria-busy')).toBe('true');
+        expect(waiting.findAll('button[aria-pressed]').map((row) => row.attributes('aria-disabled'))).toEqual(['true', 'true']);
+
+        const ready = picker();
+
+        expect(ready.find('[aria-busy]').exists()).toBe(false);
+        expect(ready.findAll('button[aria-pressed]').map((row) => row.attributes('aria-disabled'))).toEqual([undefined, undefined]);
+    });
+
+    it('asks for no tick while waiting, from the keyboard as from the pointer', async () => {
+        const wrapper = picker([], true);
+
+        await wrapper.findAll('button[aria-pressed]')[0]!.trigger('click');
+
+        expect(wrapper.emitted('toggle')).toBeUndefined();
+    });
+
+    it('keeps the focus ring on a row instead of hiding it', () => {
+        for (const row of picker().findAll('button[aria-pressed]')) {
+            expect(row.classes()).not.toContain('focus-visible:outline-none');
+        }
+    });
 });

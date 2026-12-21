@@ -80,6 +80,7 @@ return [
     'read_and_write' => 'Read and write',
     'read_only' => 'Read only',
     'revoke' => 'Revoke',
+    'revoke_token' => 'Revoke: :name',
     'revoke_name_anything_using_this_token' => 'Revoke ":name"? Anything using this token stops working immediately.',
     'saved_to_your_library' => 'Saved to your library',
     'saving_it_failed' => 'Saving it failed.',

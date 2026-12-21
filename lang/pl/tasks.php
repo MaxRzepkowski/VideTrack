@@ -66,6 +66,7 @@ return [
     'everything_works_checked_time' => 'Wszystko działa, sprawdzone :time.',
     'nothing_needs_your_attention' => 'Nic nie wymaga Twojej uwagi.',
     'no_maintenance_checks' => 'Ta instancja nie ma kontroli utrzymania.',
+    'check_ended' => ':check: :status',
     'checked_time' => 'sprawdzone :time',
     'not_checked_yet' => 'Jeszcze nie sprawdzone',
     'running_since_time' => 'Trwa od :time',

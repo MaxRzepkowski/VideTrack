@@ -308,13 +308,14 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
                                     <input
                                         :id="pace.field"
                                         v-model.number="form[pace.field]"
+                                        :aria-describedby="`${pace.field}-unit`"
                                         type="number"
                                         inputmode="numeric"
                                         min="1"
                                         step="1"
                                         :class="[SETTINGS_FIELD_CLASS, 'w-28 text-right tabular-nums']"
                                     />
-                                    <span class="text-ink-muted w-44 text-sm">{{ pace.perHour() }}</span>
+                                    <span :id="`${pace.field}-unit`" class="text-ink-muted w-44 text-sm">{{ pace.perHour() }}</span>
                                 </div>
                             </div>
                             <InputError class="mt-2" :field="pace.field" :message="form.errors[pace.field]" />

@@ -49,6 +49,16 @@ describe('the API settings page', () => {
         expect(text).toContain('Never used');
     });
 
+    it('heads each card and names each revoke button with its token', () => {
+        const wrapper = page([token(), token({ id: 2, name: 'Sync job' })]);
+
+        expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['New token', 'Your tokens', 'AI assistant (MCP)']);
+        expect(wrapper.findAll('button[aria-label^="Revoke"]').map((button) => button.attributes('aria-label'))).toEqual([
+            'Revoke: Laptop script',
+            'Revoke: Sync job',
+        ]);
+    });
+
     it('shows a new token once, ready to copy, with the cursor in its field', () => {
         const wrapper = mount(Api, {
             props: {

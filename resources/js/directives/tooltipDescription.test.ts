@@ -33,4 +33,22 @@ describe('v-tooltip as a description', () => {
         expect(document.getElementById(id)).toBeNull();
         wrapper.unmount();
     });
+
+    it('says nothing more when the name already holds the hint, but keeps a line it does not', () => {
+        const Remove = {
+            directives: { tooltip: vTooltip },
+            props: { hint: { type: String, required: true } },
+            template: '<button type="button" v-tooltip="hint" aria-label="Remove this play: Dune">x</button>',
+        };
+        const bare = mount(Remove, { props: { hint: 'Remove this play' }, attachTo: document.body });
+
+        expect(bare.find('button').attributes('aria-describedby')).toBeUndefined();
+        bare.unmount();
+
+        const more = mount(Remove, { props: { hint: 'Remove this play\nWatched on Oct 9' }, attachTo: document.body });
+        const id = more.find('button').attributes('aria-describedby') as string;
+
+        expect(document.getElementById(id)?.textContent).toBe('Watched on Oct 9');
+        more.unmount();
+    });
 });

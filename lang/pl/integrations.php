@@ -80,6 +80,7 @@ return [
     'read_and_write' => 'Odczyt i zapis',
     'read_only' => 'Tylko odczyt',
     'revoke' => 'Odwołaj',
+    'revoke_token' => 'Odwołaj: :name',
     'revoke_name_anything_using_this_token' => 'Odwołać „:name”? Wszystko, co używa tego tokenu, przestanie działać natychmiast.',
     'saved_to_your_library' => 'Zapisane w bibliotece',
     'saving_it_failed' => 'Zapis się nie powiódł.',

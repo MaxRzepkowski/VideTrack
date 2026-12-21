@@ -66,6 +66,7 @@ return [
     'everything_works_checked_time' => 'Everything works, checked :time.',
     'nothing_needs_your_attention' => 'Nothing needs your attention.',
     'no_maintenance_checks' => 'This instance has no maintenance checks.',
+    'check_ended' => ':check: :status',
     'checked_time' => 'checked :time',
     'not_checked_yet' => 'Not checked yet',
     'running_since_time' => 'Running since :time',

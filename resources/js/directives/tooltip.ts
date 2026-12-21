@@ -169,11 +169,12 @@ function label(el: HTMLElement, text: string): void {
 
     // Already said out loud — by the element's own name, or by text it renders
     // (an `sr-only` label counts). A description repeating it is noise, and so
-    // is a line of it that only repeats the name (a bubble with where a title
-    // stands above the action the button is named by).
+    // is a line of it the name opens with (a bubble with where a title stands
+    // above the action the button is named by, or the bare action of a button
+    // named by the action and the title it acts on).
     const rest = text
         .split('\n')
-        .filter((line) => line.trim() !== own)
+        .filter((line) => own === null || !own.startsWith(line.trim()))
         .join('\n');
 
     if (rest === '' || visible.includes(text)) {

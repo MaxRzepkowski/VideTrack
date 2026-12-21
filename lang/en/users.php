@@ -27,6 +27,7 @@ return [
     'remove' => 'Remove',
     'remove_rating_confirm' => 'Your rating of this title is removed.',
     'remove_favorite_confirm' => 'This title leaves your favorites.',
+    'profile_sections' => 'Profile sections',
     'see_all' => 'See all',
     'stats' => 'Stats',
     'unmute' => 'Unmute',
