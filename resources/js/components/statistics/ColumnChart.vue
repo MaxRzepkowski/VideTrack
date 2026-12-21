@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartStop from '@/components/statistics/ChartStop.vue';
 import ChartTable from '@/components/statistics/ChartTable.vue';
 import { formatNumber } from '@/lib/format';
 import { thinTicks } from '@/lib/statisticsCharts';
@@ -9,7 +10,8 @@ import { computed, ref } from 'vue';
 /**
  * Vertical bars over a row of labels: months of a year, hours of a day, days
  * of a week. Drawn with boxes, so it stretches to its card. The values are
- * also a table for screen readers; the bars themselves are decorative.
+ * also a table for screen readers; the bars themselves are decorative, and
+ * the keyboard walks them with the arrows.
  */
 const props = withDefaults(
     defineProps<{
@@ -64,7 +66,7 @@ const barHeight = (value: number): string => (value === 0 ? '0' : `max(2px, ${(v
 </script>
 
 <template>
-    <div class="flex min-w-0 flex-col gap-2">
+    <ChartStop :label="caption" class="flex min-w-0 flex-col gap-2">
         <div class="flex min-w-0 gap-2" aria-hidden="true">
             <div
                 v-if="axis"
@@ -84,6 +86,7 @@ const barHeight = (value: number): string => (value === 0 ? '0' : `max(2px, ${(v
                         v-for="(value, index) in values"
                         :key="index"
                         v-tooltip="trans('statistics.chart_value', { label: labels[index] ?? '', value: formatNumber(value) })"
+                        data-chart-mark
                         class="relative flex h-full min-w-0 flex-1 items-end"
                     >
                         <span
@@ -123,5 +126,5 @@ const barHeight = (value: number): string => (value === 0 ? '0' : `max(2px, ${(v
                 </tr>
             </tbody>
         </ChartTable>
-    </div>
+    </ChartStop>
 </template>

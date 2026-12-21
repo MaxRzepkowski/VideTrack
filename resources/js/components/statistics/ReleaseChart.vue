@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartStop from '@/components/statistics/ChartStop.vue';
 import ChartTable from '@/components/statistics/ChartTable.vue';
 import TypeLegend from '@/components/statistics/TypeLegend.vue';
 import { inRegistryOrder, mediaTypeMeta } from '@/lib/mediaTypes';
@@ -20,6 +21,8 @@ const props = defineProps<{
     dots: ReleaseDot[];
     /** The chosen type; null for every type. */
     type: string | null;
+    /** What the chart shows, for the keyboard's stop on it. */
+    label: string;
 }>();
 
 const PLOT_HEIGHT = 300;
@@ -96,43 +99,46 @@ const peak = computed(() => {
         </p>
         <TypeLegend v-else :types="typeOrder" />
 
-        <div ref="box" class="relative w-full" :style="{ height: `${PLOT_HEIGHT + 28}px` }" aria-hidden="true">
-            <svg v-if="width > 0" :width="width" :height="PLOT_HEIGHT" class="block overflow-visible">
-                <line x1="0" :x2="width" :y1="PLOT_HEIGHT / 2" :y2="PLOT_HEIGHT / 2" stroke="var(--color-line-subtle)" />
-                <g v-for="(column, index) in columns" :key="index">
-                    <circle
-                        v-for="(dot, position) in column.dots"
-                        :key="position"
-                        :cx="pitchX * (index + 0.5)"
-                        :cy="PLOT_HEIGHT / 2 + middleOut(position) * pitchY"
-                        :r="radius"
-                        :fill="color(dot)"
+        <ChartStop :label="label">
+            <div ref="box" class="relative w-full" :style="{ height: `${PLOT_HEIGHT + 28}px` }" aria-hidden="true">
+                <svg v-if="width > 0" :width="width" :height="PLOT_HEIGHT" class="block overflow-visible">
+                    <line x1="0" :x2="width" :y1="PLOT_HEIGHT / 2" :y2="PLOT_HEIGHT / 2" stroke="var(--color-line-subtle)" />
+                    <g v-for="(column, index) in columns" :key="index">
+                        <circle
+                            v-for="(dot, position) in column.dots"
+                            :key="position"
+                            :cx="pitchX * (index + 0.5)"
+                            :cy="PLOT_HEIGHT / 2 + middleOut(position) * pitchY"
+                            :r="radius"
+                            :fill="color(dot)"
+                        />
+                    </g>
+                    <text
+                        v-if="peak"
+                        :x="Math.min(width - 4, pitchX * (peak.index + 0.5) - radius - 6)"
+                        :y="Math.max(14, PLOT_HEIGHT / 2 - (busiest / 2) * pitchY)"
+                        text-anchor="end"
+                        class="fill-ink-secondary text-sm"
+                    >
+                        {{ peak.label }}
+                    </text>
+                </svg>
+                <div class="absolute inset-x-0 top-0 flex" :style="{ height: `${PLOT_HEIGHT}px` }">
+                    <span
+                        v-for="(column, index) in columns"
+                        :key="index"
+                        v-tooltip="describe(column)"
+                        data-chart-mark
+                        class="hover:bg-line-subtle/60 h-full flex-1 rounded-sm"
                     />
-                </g>
-                <text
-                    v-if="peak"
-                    :x="Math.min(width - 4, pitchX * (peak.index + 0.5) - radius - 6)"
-                    :y="Math.max(14, PLOT_HEIGHT / 2 - (busiest / 2) * pitchY)"
-                    text-anchor="end"
-                    class="fill-ink-secondary text-sm"
-                >
-                    {{ peak.label }}
-                </text>
-            </svg>
-            <div class="absolute inset-x-0 top-0 flex" :style="{ height: `${PLOT_HEIGHT}px` }">
-                <span
-                    v-for="(column, index) in columns"
-                    :key="index"
-                    v-tooltip="describe(column)"
-                    class="hover:bg-line-subtle/60 h-full flex-1 rounded-sm"
-                />
+                </div>
+                <div class="text-ink-faint absolute inset-x-0 bottom-0 flex text-sm">
+                    <span v-for="(column, index) in columns" :key="index" class="relative flex-1">
+                        <span v-if="tick(index)" class="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{{ tick(index) }}</span>
+                    </span>
+                </div>
             </div>
-            <div class="text-ink-faint absolute inset-x-0 bottom-0 flex text-sm">
-                <span v-for="(column, index) in columns" :key="index" class="relative flex-1">
-                    <span v-if="tick(index)" class="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{{ tick(index) }}</span>
-                </span>
-            </div>
-        </div>
+        </ChartStop>
 
         <ChartTable>
             <tbody>

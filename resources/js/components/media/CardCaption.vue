@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import MetaLine from '@/components/MetaLine.vue';
+import { openTooltipOf } from '@/directives/tooltip';
+import { hideTooltip } from '@/lib/tooltip';
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
 // The text under a poster: a bold title and one muted line beneath it — a
 // year, a role, an episode count, the show an episode belongs to.
@@ -26,6 +28,16 @@ const props = withDefaults(
 );
 
 const ownSubtitleHref = computed(() => (props.subtitleHref === props.href ? null : props.subtitleHref));
+
+// The keyboard is on the link, not on the title's text: a title cut short
+// shows whole there too, as it does under the pointer.
+const titleText = useTemplateRef<HTMLElement>('titleText');
+
+function showWholeTitle(event: FocusEvent): void {
+    if (titleText.value !== null && (event.currentTarget as HTMLElement).matches(':focus-visible')) {
+        openTooltipOf(titleText.value);
+    }
+}
 </script>
 
 <template>
@@ -40,10 +52,12 @@ const ownSubtitleHref = computed(() => (props.subtitleHref === props.href ? null
             :data-card-link="href ? '' : undefined"
             class="text-ink xs:text-base block text-sm font-bold transition-colors duration-150"
             :class="href ? 'hover:text-brand-soft after:absolute after:inset-0' : undefined"
+            @focus="showWholeTitle"
+            @blur="hideTooltip"
         >
             <!-- The hint on the text, lifted above the link's span over the card
                  so a pointer reaches it; a click on it is still the link's. -->
-            <span v-tooltip.truncated="title" class="relative block truncate">{{ title }}</span>
+            <span ref="titleText" v-tooltip.truncated="title" class="relative block truncate">{{ title }}</span>
         </component>
         <component
             :is="ownSubtitleHref ? Link : 'div'"

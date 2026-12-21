@@ -11,6 +11,7 @@ import type { TooltipRow } from '@/lib/tooltip';
 import type { TitleExtra } from '@/types/extras';
 import type { CertificationRow, Chip, DetailRow, MediaDetails } from '@/types/media';
 import { Link } from '@inertiajs/vue3';
+import { HINT_STOP_CLASS } from '@/lib/ui';
 import { trans } from 'laravel-vue-i18n';
 import { Star } from '@lucide/vue';
 import { computed } from 'vue';
@@ -169,8 +170,8 @@ const creatorRows = computed(() => {
                     v-tooltip="ratingHint?.length ? ratingHint : undefined"
                     :data-tooltip-tap="ratingHint?.length ? '' : undefined"
                     :tabindex="ratingHint?.length ? 0 : undefined"
-                    class="focus-visible:ring-ink-muted inline-flex items-center gap-1.5 rounded-sm focus-visible:ring-2 focus-visible:outline-hidden"
-                    :class="ratingHint?.length ? 'cursor-pointer' : ''"
+                    class="inline-flex items-center gap-1.5 rounded-sm"
+                    :class="[HINT_STOP_CLASS, ratingHint?.length ? 'cursor-pointer' : '']"
                 >
                     <Star class="fill-action-rating text-action-rating size-3.75" :stroke-width="1" />
                     <span class="text-action-rating font-bold">{{ ratingPercent(details.communityRating) }}</span>

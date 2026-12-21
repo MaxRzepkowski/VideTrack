@@ -97,7 +97,7 @@ const statColumns = computed(() => (Math.ceil(statKinds.value.length / 2) >= 3 ?
                 <template #icon><Heart class="size-6" /></template>
                 <Link
                     :href="favoritesHref"
-                    class="text-brand-soft hover:text-brand hidden items-center gap-1.5 text-base font-semibold transition-colors sm:inline-flex"
+                    class="text-brand-soft hover:text-ink hidden items-center gap-1.5 text-base font-semibold transition-colors sm:inline-flex"
                 >
                     {{ trans('users.see_all') }}
                     <ChevronRight class="size-4" :stroke-width="2.5" aria-hidden="true" />
@@ -108,7 +108,7 @@ const statColumns = computed(() => (Math.ceil(statKinds.value.length / 2) >= 3 ?
             </MediaGrid>
             <Link
                 :href="favoritesHref"
-                class="text-brand-soft hover:text-brand mt-5 ml-auto flex w-fit items-center gap-1.5 text-base font-semibold transition-colors sm:hidden"
+                class="text-brand-soft hover:text-ink mt-5 ml-auto flex w-fit items-center gap-1.5 text-base font-semibold transition-colors sm:hidden"
             >
                 {{ trans('users.see_all') }}
                 <ChevronRight class="size-4" :stroke-width="2.5" aria-hidden="true" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExactTime from '@/components/ExactTime.vue';
 import LiveMessage from '@/components/LiveMessage.vue';
 import CredentialFields from '@/components/settings/CredentialFields.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
@@ -8,7 +9,6 @@ import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { confirm } from '@/composables/useConfirm';
 import { relativeTime } from '@/lib/dates';
 import { isLostAnswer } from '@/lib/failures';
-import { formatDateTime } from '@/lib/format';
 import { jsonFetch } from '@/lib/http';
 import { deviceCodeNotice, importPace } from '@/lib/integrations';
 import { displayUrl } from '@/lib/urls';
@@ -317,9 +317,9 @@ async function disconnect(): Promise<void> {
                 <ToggleSwitch v-model="settings.auto_import" />
             </label>
 
-            <p v-if="connection.lastImportedAt" v-tooltip="formatDateTime(connection.lastImportedAt)" class="text-ink-muted text-sm">
+            <ExactTime v-if="connection.lastImportedAt" :at="connection.lastImportedAt" class="text-ink-muted block text-sm">
                 {{ trans('import.last_import_time', { time: relativeTime(connection.lastImportedAt) ?? '' }) }}
-            </p>
+            </ExactTime>
             <!-- Written by a background run, in the instance's language rather than
                  the viewer's: a known message is translated here, anything else
                  (an upstream error) shows as it came. -->

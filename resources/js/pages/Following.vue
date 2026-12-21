@@ -168,7 +168,8 @@ function act(entry: FollowEntry): void {
                     :key="`${entry.kind}:${entry.media.type}:${entry.media.provider}:${entry.media.ref}`"
                     class="flex flex-col"
                 >
-                    <div :class="{ 'opacity-60': entry.kind === 'muted' }">
+                    <!-- A muted entry dims its picture only: its name and action stay as readable as the rest. -->
+                    <div :class="{ '[&_[data-poster]]:opacity-60': entry.kind === 'muted' }">
                         <CreatorCard v-if="creatorOf(entry.media)" :media="entry.media" />
                         <CollectionCard v-else-if="isCollection(entry.media)" :collection="entry.media" />
                         <MediaCard v-else :media="entry.media" :subtitle="entry.personName ?? undefined" />

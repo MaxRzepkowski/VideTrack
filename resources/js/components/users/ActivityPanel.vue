@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { HINT_STOP_CLASS } from '@/lib/ui';
 import FilterDateField from '@/components/FilterDateField.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
@@ -332,7 +333,9 @@ function subtitle(entry: ActivityEntry): string | null {
                             v-for="segment in daySegments[group.day] ?? []"
                             :key="segment.unit"
                             v-tooltip="segment.label"
-                            class="flex items-center gap-1.5"
+                            :tabindex="segment.label ? 0 : undefined"
+                            class="flex items-center gap-1.5 rounded-sm"
+                            :class="HINT_STOP_CLASS"
                         >
                             <component :is="segment.icon" class="size-4" aria-hidden="true" />
                             <span v-if="segment.label" class="sr-only">{{ segment.label }}:</span>

@@ -35,7 +35,7 @@ const subtitle = computed(() => {
             data-card
             class="border-line-subtle bg-surface group-hover:border-brand xs:rounded-2xl flex flex-col overflow-hidden rounded-xl border transition-colors duration-150"
         >
-            <div class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
+            <div data-poster class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
                 <img
                     v-if="poster"
                     :src="poster"

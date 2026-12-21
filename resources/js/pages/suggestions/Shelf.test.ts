@@ -89,15 +89,15 @@ describe('a kind of suggestion', () => {
         expect(wrapper.find('a[href="/suggestions.show/missing-from-collections"]').text()).toBe('Missing from collections');
         expect(wrapper.find('a[href="/collection/tmdb/10"]').exists()).toBe(true);
         // The heading already says why these are here.
-        expect(wrapper.findAll('p.truncate')).toHaveLength(0);
+        expect(wrapper.findAll('p.line-clamp-2')).toHaveLength(0);
     });
 
-    it('puts the reason under the card, not in it, where there is no subject to head it', () => {
+    it('puts the reason under the card, not in it, each fact on up to two lines, where there is no subject to head it', () => {
         const wrapper = page({ suggestions: [{ media: mediaSummary(), reason: ['Released May 1, 2026', 'Added Mar 14, 2026'] }] });
 
         expect(wrapper.find('h1').text()).toBe('Missing from collections');
         expect(wrapper.findComponent(MediaCard).props('subtitle')).toBeNull();
-        expect(wrapper.findAll('p.truncate').map((line) => line.text())).toEqual(['Released May 1, 2026', 'Added Mar 14, 2026']);
+        expect(wrapper.findAll('p.line-clamp-2').map((line) => line.text())).toEqual(['Released May 1, 2026', 'Added Mar 14, 2026']);
     });
 
     it('says so when nothing is left', () => {

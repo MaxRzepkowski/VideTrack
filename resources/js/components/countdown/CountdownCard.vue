@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { HINT_STOP_CLASS } from '@/lib/ui';
 import CountdownTimer from '@/components/countdown/CountdownTimer.vue';
 import MediaTypeBadge from '@/components/media/MediaTypeBadge.vue';
 import ReleaseStatusChip from '@/components/media/ReleaseStatusChip.vue';
@@ -143,7 +144,9 @@ const releaseDay = computed(() =>
                 <div
                     v-if="followedVia"
                     v-tooltip="trans('calendar.because_you_follow_name', { name: followedVia.full })"
-                    class="text-on-photo/60 truncate text-sm"
+                    tabindex="0"
+                    class="text-on-photo/60 truncate rounded-sm text-sm"
+                    :class="HINT_STOP_CLASS"
                 >
                     {{ trans('calendar.because_you_follow_name', { name: followedVia.compact }) }}
                 </div>

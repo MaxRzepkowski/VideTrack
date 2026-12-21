@@ -151,10 +151,11 @@ const placeholder = computed(() => (position.value ? trans('media.e_g_250') : tr
         </button>
     </div>
 
+    <!-- A long label wraps and the box grows down, so nothing is cut off at a large zoom. -->
     <div
-        class="border-line-strong bg-surface-raised focus-within:border-brand-soft focus-within:ring-brand-soft flex h-13 items-center gap-3 rounded-[10px] border px-4 focus-within:ring-1"
+        class="border-line-strong bg-surface-raised focus-within:border-brand-soft focus-within:ring-brand-soft flex min-h-13 items-center gap-3 rounded-[10px] border px-4 py-2 focus-within:ring-1"
     >
-        <label :for="fieldId" class="text-ink-muted min-w-0 flex-1 truncate text-[15px]">{{ label }}</label>
+        <label :for="fieldId" class="text-ink-muted min-w-0 flex-1 text-[15px] wrap-break-word">{{ label }}</label>
         <!-- Two fields, not one with a swapped model: the percent one keeps
              the typed number while the counter follows it, so rounding never
              edits the digits under the cursor. -->

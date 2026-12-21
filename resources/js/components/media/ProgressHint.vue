@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { HINT_STOP_CLASS } from '@/lib/ui';
 import { type EpisodeProgress, episodeProgressRows } from '@/lib/progress';
 import { computed } from 'vue';
 
@@ -28,8 +29,8 @@ const rows = computed(() => (props.progress ? episodeProgressRows(props.progress
         v-tooltip="rows"
         data-tooltip-tap
         :tabindex="rows ? 0 : undefined"
-        class="focus-visible:ring-brand -my-2 rounded-lg py-2 focus-visible:ring-2 focus-visible:outline-hidden"
-        :class="rows ? 'cursor-pointer' : ''"
+        class="-my-2 rounded-lg py-2"
+        :class="[HINT_STOP_CLASS, rows ? 'cursor-pointer' : '']"
     >
         <slot />
     </div>

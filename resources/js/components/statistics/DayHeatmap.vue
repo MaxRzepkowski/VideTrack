@@ -39,6 +39,7 @@ const tooltip = (day: string, count: number): string => trans('statistics.chart_
             :first-weekday="firstWeekday"
             :color="(_day, count) => scaleColor(scaleStep(count, DAY_THRESHOLDS))"
             :tooltip="tooltip"
+            :label="legendLabel"
         />
 
         <ChartTable>

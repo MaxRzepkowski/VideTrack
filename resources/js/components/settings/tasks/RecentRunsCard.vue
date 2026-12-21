@@ -1,9 +1,8 @@
 <script setup lang="ts">
+import ExactTime from '@/components/ExactTime.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import { Button } from '@/components/ui/button';
 import { confirm } from '@/composables/useConfirm';
-import { relativeTime } from '@/lib/dates';
-import { formatDateTime } from '@/lib/format';
 import { statusLook, type StatusLook } from '@/lib/tasks';
 import type { TaskRunItem } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
@@ -62,9 +61,7 @@ async function clearFinished(): Promise<void> {
                     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                         <span class="text-ink text-base font-medium">{{ run.label }}</span>
                         <span :class="['text-sm font-medium', runLook(run).tone]">{{ runLook(run).label }}</span>
-                        <span v-tooltip="formatDateTime(run.queuedAt)" class="text-ink-muted ml-auto text-sm">
-                            {{ relativeTime(run.queuedAt) }}
-                        </span>
+                        <ExactTime :at="run.queuedAt" class="text-ink-muted ml-auto text-sm" />
                     </div>
                     <p v-if="run.summary" class="text-ink-muted mt-1 text-sm">{{ run.summary }}</p>
 

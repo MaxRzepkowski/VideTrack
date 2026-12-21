@@ -110,6 +110,12 @@ export const SETTINGS_FIELD_CLASS =
 /** How long a short "done" (copied, cleared) stays beside what was done: long enough to read, gone before it gets in the way. */
 export const NOTICE_MS = 2000;
 
+/**
+ * A stop the keyboard makes only to show a hint (an exact time, a chart, a
+ * figure with its breakdown): a quiet ring, as pressing it does nothing.
+ */
+export const HINT_STOP_CLASS = 'focus-visible:ring-ink-muted focus-visible:ring-2 focus-visible:outline-hidden';
+
 /** One setting's card on a settings page. */
 export const SETTINGS_CARD_CLASS = 'border-line-subtle bg-surface rounded-xl border px-5 py-4';
 

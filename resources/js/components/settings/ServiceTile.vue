@@ -30,10 +30,11 @@ withDefaults(
         ]"
     >
         <slot />
-        <!-- The mark keeps one height and the name two lines' room, so every logo in a row sits level. -->
+        <!-- The mark keeps one height and the name at least two lines' room, so every logo in a row
+             sits level; a longer name, or text grown by a zoom, wraps on instead of being cut. -->
         <span class="flex h-12 w-full items-center justify-center">
             <ServiceLogo :code="code" :fallback="fallback" class="h-12 max-w-full" />
         </span>
-        <span class="line-clamp-2 h-[2.5em] text-sm leading-tight font-medium">{{ label }}</span>
+        <span class="min-h-[2.5em] text-sm leading-tight font-medium wrap-break-word">{{ label }}</span>
     </component>
 </template>

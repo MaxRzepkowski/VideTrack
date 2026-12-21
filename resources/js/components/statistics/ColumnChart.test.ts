@@ -1,6 +1,7 @@
 import ColumnChart from '@/components/statistics/ColumnChart.vue';
+import { hideTooltip, tooltip } from '@/lib/tooltip';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 const width = ref(0);
@@ -46,4 +47,27 @@ describe('ColumnChart', () => {
 
         expect(chart().findAll('tbody tr')).toHaveLength(24);
     });
+
+    it('lets the keyboard read the bars: one stop, the arrows from bar to bar, each value in the bubble', async () => {
+        const wrapper = mount(ColumnChart, {
+            props: { values: [3, 5], labels: ['June', 'July'], color: 'var(--color-brand)', caption: 'By month' },
+            attachTo: document.body,
+        });
+
+        expect(wrapper.attributes('tabindex')).toBe('0');
+        expect(wrapper.attributes('aria-label')).toBe('By month');
+
+        (wrapper.element as HTMLElement).focus();
+        expect(tooltip.value?.content).toBe('June: 3');
+
+        await wrapper.trigger('keydown', { key: 'ArrowRight' });
+        expect(tooltip.value?.content).toBe('July: 5');
+
+        wrapper.unmount();
+    });
+});
+
+afterEach(() => {
+    hideTooltip();
+    document.body.innerHTML = '';
 });

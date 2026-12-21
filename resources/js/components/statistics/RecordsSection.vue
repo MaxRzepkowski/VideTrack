@@ -89,6 +89,7 @@ const cards = computed(() => [streak.value, busiest.value, marathon.value].filte
                     :first-weekday="records.firstWeekday"
                     :color="streakColor"
                     :tooltip="(day) => formatDayKey(day)"
+                    :label="trans('statistics.streak_title')"
                 />
                 <p class="text-ink-muted m-0 mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                     <span class="flex items-center gap-1.5">

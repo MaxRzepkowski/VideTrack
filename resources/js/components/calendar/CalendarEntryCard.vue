@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { HINT_STOP_CLASS } from '@/lib/ui';
 import ReleaseStatusChip from '@/components/media/ReleaseStatusChip.vue';
 import MetaLine from '@/components/MetaLine.vue';
 import { usePreferences } from '@/composables/usePreferences';
@@ -165,7 +166,9 @@ const followedVia = computed(() => compactFollowedVia(props.entry.media));
             <div
                 v-if="followedVia"
                 v-tooltip="trans('calendar.because_you_follow_name', { name: followedVia.full })"
-                class="text-ink-faint text-sm wrap-break-word"
+                tabindex="0"
+                class="text-ink-faint rounded-sm text-sm wrap-break-word"
+                :class="HINT_STOP_CLASS"
             >
                 {{ trans('calendar.because_you_follow_name', { name: followedVia.compact }) }}
             </div>

@@ -82,6 +82,14 @@ describe('the action under a followed card', () => {
         expect(sent).toEqual([{ url: '/ui.media.follow.update/movie/9', method: 'PUT', body: { mode: null } }]);
     });
 
+    it('dims only the picture of a muted entry, keeping its name and action readable', () => {
+        const wrapper = page([entry('muted', { type: 'movie', ref: '9' }), entry('manual', { type: 'show', ref: '7' })]);
+        const [muted, followed] = wrapper.findAll('[data-results] > * > div > div:first-child');
+
+        expect(muted!.classes()).toEqual(['[&_[data-poster]]:opacity-60']);
+        expect(followed!.classes()).toEqual([]);
+    });
+
     it('names each action with the title it acts on, so a list of buttons tells them apart', () => {
         const button = page([entry('manual', { type: 'show', ref: '7', title: 'Severance' })])
             .findAll('button')

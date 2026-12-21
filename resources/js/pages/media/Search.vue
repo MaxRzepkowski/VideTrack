@@ -129,8 +129,9 @@ const searchNotice = computed<string | null>(() => {
             <h1 class="sr-only">{{ trans('common.search') }}</h1>
 
             <div class="mx-auto max-w-220">
-                <!-- The purple ring and the Esc hint only while the box is empty:
-                     once there are words, the results below are what to look at. -->
+                <!-- The Esc hint only while the box is empty: once there are words,
+                     the results below are what to look at. The ring stays while the
+                     box has the focus, as it shows where the keyboard is. -->
                 <div class="relative">
                     <input
                         ref="field"
@@ -139,7 +140,7 @@ const searchNotice = computed<string | null>(() => {
                         type="text"
                         :placeholder="trans('media.search_titles_and_people')"
                         :aria-label="trans('media.search_titles_and_people')"
-                        class="peer border-line-strong bg-surface text-ink placeholder:text-ink-faint placeholder-shown:focus:border-brand-soft placeholder-shown:focus:ring-brand-soft h-13 w-full rounded-xl border pr-14 pl-13 text-xl font-medium outline-none placeholder:font-normal placeholder-shown:focus:ring-1 placeholder-shown:focus:ring-inset md:h-15 md:pl-14"
+                        class="peer border-line-strong bg-surface text-ink placeholder:text-ink-faint focus:border-brand-soft focus:ring-brand-soft h-13 w-full rounded-xl border pr-14 pl-13 text-xl font-medium outline-none placeholder:font-normal focus:ring-1 focus:ring-inset md:h-15 md:pl-14"
                         @keydown.esc.prevent="onEscape"
                     />
                     <SearchIcon

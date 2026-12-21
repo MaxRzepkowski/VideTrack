@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExactTime from '@/components/ExactTime.vue';
 import DeliveryLog from '@/components/settings/integrations/DeliveryLog.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
@@ -6,7 +7,6 @@ import { confirm } from '@/composables/useConfirm';
 import { useCopyToClipboard } from '@/composables/useCopyToClipboard';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { relativeTime } from '@/lib/dates';
-import { formatDateTime } from '@/lib/format';
 import type { ScrobbleSourceData, WebhookEndpointData } from '@/types/integrations';
 import { router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -137,9 +137,9 @@ async function disconnect(): Promise<void> {
         <SettingsSaveBar placement="card" :dirty="form.isDirty" :processing="form.processing" @save="save" @discard="discard" />
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <span v-if="props.endpoint.lastReceivedAt" v-tooltip="formatDateTime(props.endpoint.lastReceivedAt)" class="text-ink-muted text-sm">
+            <ExactTime v-if="props.endpoint.lastReceivedAt" :at="props.endpoint.lastReceivedAt" class="text-ink-muted text-sm">
                 {{ trans('integrations.last_delivery_time', { time: relativeTime(props.endpoint.lastReceivedAt) ?? '' }) }}
-            </span>
+            </ExactTime>
             <span v-else class="text-ink-muted text-sm">{{ trans('integrations.nothing_has_arrived_yet') }}</span>
 
             <div class="flex flex-wrap gap-4">

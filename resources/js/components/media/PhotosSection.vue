@@ -86,7 +86,7 @@ function openGallery(): void {
         <button
             v-if="trigger === 'link'"
             type="button"
-            class="text-brand-soft hover:text-brand text-base font-semibold underline decoration-current/40 underline-offset-4 transition-colors duration-150"
+            class="text-brand-soft hover:text-ink text-base font-semibold underline decoration-current/40 underline-offset-4 transition-colors duration-150"
             @click="openGallery"
         >
             {{ trans('media.photos') }}

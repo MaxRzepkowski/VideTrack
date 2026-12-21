@@ -84,7 +84,7 @@ const kindBadge = computed(() => {
             data-card
             class="border-line-subtle bg-surface group-hover:border-brand xs:rounded-2xl flex flex-col overflow-hidden rounded-xl border transition-colors duration-150"
         >
-            <div v-if="isPerson" class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
+            <div v-if="isPerson" data-poster class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
                 <img
                     v-if="image"
                     :src="image"
@@ -104,6 +104,7 @@ const kindBadge = computed(() => {
                  one is present, dark surface for the icon fallback. -->
             <div
                 v-else
+                data-poster
                 class="aspect-poster relative flex w-full items-center justify-center overflow-hidden p-6"
                 :class="image ? 'bg-paper' : 'bg-surface-raised'"
             >
