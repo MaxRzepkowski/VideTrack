@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import ExactTime from '@/components/ExactTime.vue';
 import MetaLine from '@/components/MetaLine.vue';
-import { relativeTime } from '@/lib/dates';
-import { formatDateTime, splitAtPlaceholder } from '@/lib/format';
+import { splitAtPlaceholder } from '@/lib/format';
 import type { DeliveryNote } from '@/types/generated';
 import type { DeliveryRow } from '@/types/integrations';
 import { trans } from 'laravel-vue-i18n';
@@ -100,9 +100,7 @@ function facts(delivery: DeliveryRow): (string | undefined)[] {
                     >
                     <template v-else>{{ headline(delivery) }}</template>
                 </span>
-                <span v-if="delivery.at" v-tooltip="formatDateTime(delivery.at)" class="text-ink-muted shrink-0 text-sm">
-                    {{ relativeTime(delivery.at) }}
-                </span>
+                <ExactTime v-if="delivery.at" :at="delivery.at" class="text-ink-muted shrink-0 text-sm" />
             </div>
 
             <MetaLine :parts="facts(delivery)" wrap class="mt-0.5 text-sm" :class="delivery.status === 'error' ? 'text-danger' : 'text-ink-muted'" />

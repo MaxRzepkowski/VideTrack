@@ -47,7 +47,7 @@ const activeCount = computed(() => Object.keys(props.modelValue).length);
         <button
             v-if="activeCount > 0"
             type="button"
-            class="text-brand-soft hover:text-brand text-base font-semibold transition-colors duration-150"
+            class="text-brand-soft hover:text-ink text-base font-semibold transition-colors duration-150"
             @click="emit('clear')"
         >
             {{ trans('common.clear_filters') }}

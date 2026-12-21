@@ -126,6 +126,24 @@ function onClick(event: Event): void {
     }
 }
 
+/** Whether an element carries a hint (a chart's mark with nothing in it has none). */
+export function hasTooltip(el: Element): boolean {
+    return labels.has(el as HTMLElement);
+}
+
+/**
+ * Opens an element's hint at once for a keyboard pointing at it without
+ * focusing it: a chart's mark under its cursor, a card's title while the
+ * card's link holds the focus. A `truncated` hint opens only while its text is cut.
+ */
+export function openTooltipOf(el: Element): void {
+    const content = labels.get(el as HTMLElement);
+
+    if (content !== undefined && adds(el as HTMLElement)) {
+        showTooltipImmediately(el as HTMLElement, content);
+    }
+}
+
 const events: [string, EventListener][] = [
     ['pointerenter', onPointerEnter],
     ['pointerleave', onPointerLeave],

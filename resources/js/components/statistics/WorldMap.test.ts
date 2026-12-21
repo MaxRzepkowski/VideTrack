@@ -1,6 +1,8 @@
 import WorldMap from '@/components/statistics/WorldMap.vue';
 import { ZOOM_STEP } from '@/composables/useZoom';
 import { MAP_GROUND } from '@/lib/origins';
+import { hideTooltip } from '@/lib/tooltip';
+import { walkChart } from '@/test/chart';
 import { setPageProps } from '@/test/page';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,5 +42,23 @@ describe('WorldMap', () => {
 
         await reset!.trigger('click');
         expect(wrapper.find('svg').attributes('style')).toContain('scale(1)');
+    });
+});
+
+describe('WorldMap from the keyboard', () => {
+    it('walks the countries it has titles from, past those it has none from', async () => {
+        const wrapper = mount(WorldMap, {
+            props: { counts: { US: 12, PL: 2 }, describe: (code: string, titles: number) => `${code}: ${titles}` },
+            attachTo: document.body,
+        });
+        await vi.waitFor(() => expect(wrapper.findAll('path').length).toBeGreaterThan(100));
+
+        const [first, second, after] = await walkChart(wrapper);
+
+        expect([first, second].sort()).toEqual(['PL: 2', 'US: 12']);
+        expect(after).toBeNull();
+
+        hideTooltip();
+        wrapper.unmount();
     });
 });

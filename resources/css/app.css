@@ -63,8 +63,8 @@
     --color-ink: #f2f1f5;
     --color-ink-secondary: #c9c9d1;
     --color-ink-muted: #9a9aa5;
-    /* ~5:1 on the base bg, so body text in it passes WCAG AA. */
-    --color-ink-faint: #85858d;
+    /* At least 4.5:1 on every surface up to the overlay, so body text in it passes WCAG AA wherever it sits. */
+    --color-ink-faint: #8e8e97;
 
     --color-line: #26262e;
     --color-line-subtle: #202027;
@@ -73,6 +73,9 @@
        a hair apart — full-page band edges. `line-subtle` is drawn to read
        against a card; over the near-black bands it reads as a stripe. */
     --color-line-faint: #16161b;
+    /* The edge of a control that is nothing but its edge, an empty checkbox:
+       at least 3:1 on every surface up to the overlay, so it can be found. */
+    --color-line-control: #6e6e7a;
 
     --color-brand: #7337ff;
     --color-brand-soft: #b794ff;
@@ -154,8 +157,10 @@
     --color-rating-gold: #ffb020;
     --color-rating-glow: #ffc83c;
 
-    /* Rating tiers of the charts, best to worst. */
-    --color-tier-absolute: #00a6ff;
+    /* Rating tiers of the charts, best to worst. A tier with a white number
+       keeps 3:1 under it: the number is large bold text (20px), where WCAG
+       asks 3:1 rather than 4.5:1. */
+    --color-tier-absolute: #0096e6;
     --color-tier-awesome: #026446;
     --color-tier-great: #14de5e;
     --color-tier-good: #ffd52d;
@@ -404,6 +409,18 @@
         outline: 2px solid var(--color-brand-soft);
         outline-offset: 2px;
         border-radius: var(--radius-sm);
+    }
+
+    /* The mark under a chart's keyboard cursor (useChartCursor); a country of a map is lined instead. */
+    [data-chart-cursor] {
+        outline: 2px solid var(--color-brand-soft);
+        outline-offset: 1px;
+    }
+
+    path[data-chart-cursor] {
+        outline: none;
+        stroke: var(--color-brand-soft);
+        stroke-width: 2;
     }
 
     /*

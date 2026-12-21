@@ -23,7 +23,7 @@ const srcset = computed(() => mediaImageSrcSet(source.value, [185, 342, 500]));
 
 <template>
     <!-- The card's caption names the title; a poster naming it too would say it twice. -->
-    <div class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
+    <div data-poster class="bg-surface-raised aspect-poster relative w-full overflow-hidden">
         <img
             v-if="poster"
             :src="poster"

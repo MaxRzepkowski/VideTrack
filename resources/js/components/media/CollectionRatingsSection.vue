@@ -173,7 +173,7 @@ function showCellTooltip(event: Event, movie: MediaSummary): void {
                                 v-if="cell.tier"
                                 type="button"
                                 :aria-label="`${cell.movie.title}: ${cell.label}`"
-                                class="hover:ring-ink flex h-9 w-full items-center justify-center rounded-md text-lg font-bold transition-shadow duration-100 hover:ring-2"
+                                class="hover:ring-ink flex h-9 w-full items-center justify-center rounded-md text-xl font-bold transition-shadow duration-100 hover:ring-2"
                                 :style="{ background: cell.tier.color, color: cell.tier.ink }"
                                 @mouseenter="showCellTooltip($event, cell.movie)"
                                 @focus="showCellTooltip($event, cell.movie)"

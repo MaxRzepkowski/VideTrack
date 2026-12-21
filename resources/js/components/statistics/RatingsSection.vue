@@ -66,7 +66,7 @@ const gapsSubtitle = computed(() =>
     >
         <div v-if="ratings.points.length > 0" class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <ChartCard :title="trans('statistics.scatter_title')" :subtitle="scatterSubtitle">
-                <RatingScatter :points="ratings.points" :type="type" />
+                <RatingScatter :points="ratings.points" :type="type" :label="trans('statistics.scatter_title')" />
             </ChartCard>
             <ChartCard :title="trans('statistics.gaps_title')" :subtitle="gapsSubtitle">
                 <RatingGaps :heading="trans('statistics.gaps_higher')" :none="trans('statistics.gaps_none_higher')" :titles="ratings.higher" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartStop from '@/components/statistics/ChartStop.vue';
 import ChartTable from '@/components/statistics/ChartTable.vue';
 import TypeLegend from '@/components/statistics/TypeLegend.vue';
 import { formatNumber } from '@/lib/format';
@@ -22,6 +23,8 @@ const props = defineProps<{
     points: RatingPoint[];
     /** The chosen type; null for every type. */
     type: string | null;
+    /** What the chart shows, for the keyboard's stop on it. */
+    label: string;
 }>();
 
 const HEIGHT = 420;
@@ -82,68 +85,79 @@ const diagonalAngle = computed(() => (plotWidth.value === 0 ? 0 : (-Math.atan(pl
     <div class="flex min-w-0 flex-col gap-4">
         <TypeLegend :types="points.map((point) => point.type)" />
 
-        <div ref="box" class="relative w-full" :style="{ height: `${HEIGHT}px` }" aria-hidden="true">
-            <svg v-if="width > 0" :width="width" :height="HEIGHT" class="block overflow-visible">
-                <g v-for="rating in ratings" :key="rating">
-                    <line
-                        :x1="PAD.left"
-                        :x2="PAD.left + plotWidth"
-                        :y1="y(rating)"
-                        :y2="y(rating)"
-                        :stroke="rating === RATING_MIN ? 'var(--color-chart-line)' : 'var(--color-line-faint)'"
-                    />
-                    <text :x="PAD.left - 10" :y="y(rating)" text-anchor="end" dominant-baseline="central" class="fill-ink-faint text-sm">
-                        {{ rating }}
+        <ChartStop :label="label">
+            <div ref="box" class="relative w-full" :style="{ height: `${HEIGHT}px` }" aria-hidden="true">
+                <svg v-if="width > 0" :width="width" :height="HEIGHT" class="block overflow-visible">
+                    <g v-for="rating in ratings" :key="rating">
+                        <line
+                            :x1="PAD.left"
+                            :x2="PAD.left + plotWidth"
+                            :y1="y(rating)"
+                            :y2="y(rating)"
+                            :stroke="rating === RATING_MIN ? 'var(--color-chart-line)' : 'var(--color-line-faint)'"
+                        />
+                        <text :x="PAD.left - 10" :y="y(rating)" text-anchor="end" dominant-baseline="central" class="fill-ink-faint text-sm">
+                            {{ rating }}
+                        </text>
+                    </g>
+                    <text
+                        v-for="tick in othersTicks"
+                        :key="tick"
+                        :x="x(tick)"
+                        :y="HEIGHT - PAD.bottom + 22"
+                        text-anchor="middle"
+                        class="fill-ink-faint text-sm"
+                    >
+                        {{ tick }}
                     </text>
-                </g>
-                <text
-                    v-for="tick in othersTicks"
-                    :key="tick"
-                    :x="x(tick)"
-                    :y="HEIGHT - PAD.bottom + 22"
-                    text-anchor="middle"
-                    class="fill-ink-faint text-sm"
-                >
-                    {{ tick }}
-                </text>
 
-                <line
-                    :x1="x(RATING_MIN)"
-                    :y1="y(RATING_MIN)"
-                    :x2="x(RATING_MAX)"
-                    :y2="y(RATING_MAX)"
-                    stroke="var(--color-ink-faint)"
-                    stroke-dasharray="6 6"
+                    <line
+                        :x1="x(RATING_MIN)"
+                        :y1="y(RATING_MIN)"
+                        :x2="x(RATING_MAX)"
+                        :y2="y(RATING_MAX)"
+                        stroke="var(--color-ink-faint)"
+                        stroke-dasharray="6 6"
+                    />
+
+                    <circle
+                        v-for="(dot, index) in dots"
+                        :key="index"
+                        :cx="dot.cx"
+                        :cy="dot.cy"
+                        :r="DOT_RADIUS"
+                        :fill="dot.color"
+                        fill-opacity="0.85"
+                    />
+
+                    <text :x="PAD.left" :y="PAD.top - 16" class="fill-ink-faint text-sm">{{ trans('statistics.scatter_yours') }}</text>
+                    <text :x="PAD.left + plotWidth" :y="HEIGHT - 6" text-anchor="end" class="fill-ink-faint text-sm">
+                        {{ trans('statistics.scatter_others') }}
+                    </text>
+                    <text :x="x(RATING_MIN + 0.4)" :y="y(RATING_MAX - 0.6)" class="fill-ink-muted text-sm">
+                        {{ trans('statistics.you_rate_higher') }}
+                    </text>
+                    <text :x="x(RATING_MAX - 0.2)" :y="y(RATING_MIN + 0.6)" text-anchor="end" class="fill-ink-muted text-sm">
+                        {{ trans('statistics.you_rate_lower') }}
+                    </text>
+                    <text
+                        :transform="`translate(${x(RATING_MIN + 1.6)} ${y(RATING_MIN + 1.6) - 8}) rotate(${diagonalAngle})`"
+                        class="fill-ink-muted text-sm"
+                    >
+                        {{ trans('statistics.same_as_others') }}
+                    </text>
+                </svg>
+
+                <span
+                    v-for="row in rows"
+                    :key="row.rating"
+                    v-tooltip="describe(row)"
+                    data-chart-mark
+                    class="hover:bg-line-subtle/40 absolute rounded-sm"
+                    :style="{ left: `${PAD.left}px`, right: `${PAD.right}px`, top: `${y(row.rating) - band / 2}px`, height: `${band}px` }"
                 />
-
-                <circle v-for="(dot, index) in dots" :key="index" :cx="dot.cx" :cy="dot.cy" :r="DOT_RADIUS" :fill="dot.color" fill-opacity="0.85" />
-
-                <text :x="PAD.left" :y="PAD.top - 16" class="fill-ink-faint text-sm">{{ trans('statistics.scatter_yours') }}</text>
-                <text :x="PAD.left + plotWidth" :y="HEIGHT - 6" text-anchor="end" class="fill-ink-faint text-sm">
-                    {{ trans('statistics.scatter_others') }}
-                </text>
-                <text :x="x(RATING_MIN + 0.4)" :y="y(RATING_MAX - 0.6)" class="fill-ink-muted text-sm">
-                    {{ trans('statistics.you_rate_higher') }}
-                </text>
-                <text :x="x(RATING_MAX - 0.2)" :y="y(RATING_MIN + 0.6)" text-anchor="end" class="fill-ink-muted text-sm">
-                    {{ trans('statistics.you_rate_lower') }}
-                </text>
-                <text
-                    :transform="`translate(${x(RATING_MIN + 1.6)} ${y(RATING_MIN + 1.6) - 8}) rotate(${diagonalAngle})`"
-                    class="fill-ink-muted text-sm"
-                >
-                    {{ trans('statistics.same_as_others') }}
-                </text>
-            </svg>
-
-            <span
-                v-for="row in rows"
-                :key="row.rating"
-                v-tooltip="describe(row)"
-                class="hover:bg-line-subtle/40 absolute rounded-sm"
-                :style="{ left: `${PAD.left}px`, right: `${PAD.right}px`, top: `${y(row.rating) - band / 2}px`, height: `${band}px` }"
-            />
-        </div>
+            </div>
+        </ChartStop>
 
         <ChartTable>
             <tbody>

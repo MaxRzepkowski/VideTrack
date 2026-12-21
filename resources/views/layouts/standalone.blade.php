@@ -49,7 +49,7 @@
 
             .code {
                 margin-top: 1.5rem;
-                color: #85858d;
+                color: #8e8e97;
                 font-size: 3rem;
                 font-weight: 700;
                 line-height: 1;

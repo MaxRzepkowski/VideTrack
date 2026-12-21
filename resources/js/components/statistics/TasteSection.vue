@@ -65,7 +65,7 @@ const originsSubtitle = computed(() => trans('statistics.origins_subtitle', { pe
         </ChartCard>
 
         <ChartCard v-if="taste.releases.length > 0" :title="releasesTitle" :subtitle="releasesSubtitle">
-            <ReleaseChart :dots="taste.releases" :type="type" />
+            <ReleaseChart :dots="taste.releases" :type="type" :label="releasesTitle" />
         </ChartCard>
 
         <div

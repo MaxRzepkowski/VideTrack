@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExactTime from '@/components/ExactTime.vue';
 import Hairline from '@/components/Hairline.vue';
 import LiveMessage from '@/components/LiveMessage.vue';
 import MetaLine from '@/components/MetaLine.vue';
@@ -123,9 +124,9 @@ function busy(check: MaintenanceCheckEntry): boolean {
                                         <span :class="statusLook(check.status).tone">{{ statusLook(check.status).label }}</span>
                                         <template v-if="check.checkedAt">
                                             <Hairline />
-                                            <span v-tooltip="formatDateTime(check.checkedAt)" class="text-ink-muted">
+                                            <ExactTime :at="check.checkedAt" class="text-ink-muted">
                                                 {{ trans('tasks.checked_time', { time: relativeTime(check.checkedAt) ?? '' }) }}
-                                            </span>
+                                            </ExactTime>
                                         </template>
                                     </template>
                                     <span v-else class="text-ink-faint">{{ trans('tasks.not_checked_yet') }}</span>

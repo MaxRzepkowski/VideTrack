@@ -4,6 +4,7 @@ import { kindPlural } from '@/lib/mediaTypes';
 import { formatUnitAmount, unitGlyph } from '@/lib/progress';
 import type { TooltipContent, TooltipRow } from '@/lib/tooltip';
 import type { ListStatisticsData, ListUnitTotal } from '@/types/media';
+import { HINT_STOP_CLASS } from '@/lib/ui';
 import { trans } from 'laravel-vue-i18n';
 import { Check, Clock3, File, type LucideIcon } from '@lucide/vue';
 import { computed } from 'vue';
@@ -165,8 +166,8 @@ const chips = computed<Chip[]>(() => [itemChip.value, ...unitChips.value, progre
             v-tooltip="chip.hint"
             data-tooltip-tap
             :tabindex="chip.hint ? 0 : undefined"
-            class="focus-visible:ring-ink-muted flex items-center gap-1.5 rounded-sm focus-visible:ring-2 focus-visible:outline-hidden"
-            :class="chip.hint ? 'cursor-pointer' : ''"
+            class="flex items-center gap-1.5 rounded-sm"
+            :class="[HINT_STOP_CLASS, chip.hint ? 'cursor-pointer' : '']"
         >
             <dt class="sr-only">{{ chip.label }}</dt>
             <component :is="chip.icon" class="text-ink-faint size-4.5" :stroke-width="1.7" aria-hidden="true" />

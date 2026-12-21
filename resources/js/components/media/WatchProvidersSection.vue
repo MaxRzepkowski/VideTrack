@@ -51,7 +51,9 @@ const regionName = computed<string | null>(() => (props.providers?.region ? coun
 
             <!-- No per-service deep links in the data (TMDB terms) — every
                  logo goes to the title's TMDB watch page instead. -->
-            <div class="flex flex-wrap gap-2.5">
+            <!-- A name standing in for a missing logo wraps and its tile grows down
+                 rather than cutting it off; the other tiles keep their size. -->
+            <div class="flex flex-wrap items-start gap-2.5">
                 <component
                     :is="safeLink ? 'a' : 'div'"
                     v-for="entry in currentGroup.entries"
@@ -74,7 +76,7 @@ const regionName = computed<string | null>(() => (props.providers?.region ? coun
                     />
                     <div
                         v-else
-                        class="bg-surface-raised text-ink-muted flex size-12 items-center justify-center px-1 text-center text-sm leading-tight font-semibold"
+                        class="bg-surface-raised text-ink-muted flex min-h-12 w-12 items-center justify-center px-1 text-center text-sm leading-tight font-semibold wrap-break-word"
                     >
                         {{ entry.name }}
                     </div>

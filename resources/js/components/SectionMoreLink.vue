@@ -18,7 +18,7 @@ defineProps<{
     <Link
         :href="href"
         :class="[
-            'text-brand-soft hover:text-brand items-center gap-1.5 text-base font-semibold transition-colors',
+            'text-brand-soft hover:text-ink items-center gap-1.5 text-base font-semibold transition-colors',
             placement === 'heading' ? 'ml-auto hidden sm:inline-flex' : 'mt-5 ml-auto flex w-fit sm:hidden',
         ]"
     >

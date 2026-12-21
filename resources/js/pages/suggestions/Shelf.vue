@@ -179,7 +179,7 @@ const isEmpty = computed(() => (props.subjects === null ? props.suggestions.leng
                     <!-- Why the title is here sits under the card, not in it. A
                          subject's page says it once, in its heading. -->
                     <div v-if="subject === null && suggestion.reason.length > 0" class="text-caption text-ink-muted mt-2">
-                        <p v-for="fact in suggestion.reason" :key="fact" class="m-0 truncate">{{ fact }}</p>
+                        <p v-for="fact in suggestion.reason" :key="fact" class="m-0 line-clamp-2">{{ fact }}</p>
                     </div>
                 </div>
             </MediaGrid>

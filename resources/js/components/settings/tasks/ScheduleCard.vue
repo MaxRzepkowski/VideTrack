@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExactTime from '@/components/ExactTime.vue';
 import Hairline from '@/components/Hairline.vue';
 import MetaLine from '@/components/MetaLine.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
@@ -76,9 +77,9 @@ function runNow(name: string): void {
                                 <span :class="statusLook(entry.lastStatus).tone">{{ statusLook(entry.lastStatus).label }}</span>
                                 <Hairline />
                             </template>
-                            <span v-tooltip="formatDateTime(entry.lastRunAt)" class="text-ink-muted">
+                            <ExactTime :at="entry.lastRunAt" class="text-ink-muted">
                                 {{ trans('tasks.last_run_time', { time: relativeTime(entry.lastRunAt) ?? '' }) }}
-                            </span>
+                            </ExactTime>
                         </template>
                         <span v-else class="text-ink-faint">{{ trans('tasks.never_run_yet') }}</span>
                     </div>

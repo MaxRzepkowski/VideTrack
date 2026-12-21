@@ -1,6 +1,7 @@
 import StatTile from '@/components/dashboard/StatTile.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import { RATING_MAX, RATING_MIN } from '@/lib/ratings';
+import { hideTooltip, tooltip } from '@/lib/tooltip';
 import Statistics from '@/pages/Statistics.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
@@ -87,6 +88,23 @@ function page(props: StatisticsPage) {
 }
 
 describe('Statistics', () => {
+    it("lets the keyboard read the period's ratings bar by bar", async () => {
+        const wrapper = mount(Statistics, {
+            props: { page: statisticsPage() },
+            global: { stubs: { AppLayout: appLayoutStub, Head: true, Link: true } },
+            attachTo: document.body,
+        });
+        const bars = wrapper.find('[role="group"][aria-label="ratings"]');
+
+        (bars.element as HTMLElement).focus();
+        expect(tooltip.value?.content).toBe(`Rated ${RATING_MIN}: 0`);
+        await bars.trigger('keydown', { key: 'End' });
+        expect(tooltip.value?.content).toBe(`Rated ${RATING_MAX}: 0`);
+
+        hideTooltip();
+        wrapper.unmount();
+    });
+
     it('sums up the period and what its titles became', () => {
         const text = page(statisticsPage()).text();
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartStop from '@/components/statistics/ChartStop.vue';
 import AmountTerms from '@/components/AmountTerms.vue';
 import Hairline from '@/components/Hairline.vue';
 import MetaLine from '@/components/MetaLine.vue';
@@ -238,20 +239,23 @@ const ratingHeight = (count: number): string => `${count === 0 ? 0 : Math.max(4,
                             {{ trans('statistics.rating_bar', { rating: String(index + RATING_MIN), count: formatNumber(count) }) }}
                         </li>
                     </ul>
-                    <div class="flex h-12 items-end gap-1" aria-hidden="true">
-                        <span
-                            v-for="(count, index) in summary.ratingCounts"
-                            :key="index"
-                            v-tooltip="trans('statistics.rating_bar', { rating: String(index + RATING_MIN), count: formatNumber(count) })"
-                            class="flex h-full flex-1 items-end"
-                        >
+                    <ChartStop :label="trans('statistics.ratings_label')">
+                        <div class="flex h-12 items-end gap-1" aria-hidden="true">
                             <span
-                                class="block w-full rounded-xs"
-                                :class="index + RATING_MIN === commonest ? 'bg-rating-gold' : 'bg-chart-line'"
-                                :style="{ height: ratingHeight(count) }"
-                            />
-                        </span>
-                    </div>
+                                v-for="(count, index) in summary.ratingCounts"
+                                :key="index"
+                                v-tooltip="trans('statistics.rating_bar', { rating: String(index + RATING_MIN), count: formatNumber(count) })"
+                                data-chart-mark
+                                class="flex h-full flex-1 items-end"
+                            >
+                                <span
+                                    class="block w-full rounded-xs"
+                                    :class="index + RATING_MIN === commonest ? 'bg-rating-gold' : 'bg-chart-line'"
+                                    :style="{ height: ratingHeight(count) }"
+                                />
+                            </span>
+                        </div>
+                    </ChartStop>
                     <p class="text-ink-faint m-0 flex justify-between text-sm tabular-nums">
                         <span>{{ RATING_MIN }}</span>
                         <span v-if="commonest !== null">{{ trans('statistics.most_common_rating', { rating: String(commonest) }) }}</span>

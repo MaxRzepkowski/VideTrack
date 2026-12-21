@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChartStop from '@/components/statistics/ChartStop.vue';
 import ZoomControls from '@/components/ZoomControls.vue';
 import { useZoom } from '@/composables/useZoom';
 import { countryShade } from '@/lib/origins';
@@ -55,40 +56,43 @@ const titlesOf = (country: Country): number => (country.code === null ? 0 : (pro
 </script>
 
 <template>
-    <div
-        ref="viewport"
-        class="bg-surface-raised relative overflow-hidden rounded"
-        :class="zoom.zoomed.value ? 'cursor-grab touch-none select-none' : 'touch-pan-y'"
-        @wheel="zoom.onWheel"
-        @pointerdown="zoom.onPointerdown"
-        @pointermove="zoom.onPointermove"
-        @click.capture="zoom.onClickCapture"
-    >
-        <svg
-            :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
-            class="block h-auto w-full origin-top-left"
-            :style="{ transform: `translate(${zoom.x.value}px, ${zoom.y.value}px) scale(${zoom.scale.value})` }"
-            role="img"
-            :aria-label="trans('statistics.origins_map_label')"
+    <ChartStop :label="trans('statistics.origins_map_label')">
+        <div
+            ref="viewport"
+            class="bg-surface-raised relative overflow-hidden rounded"
+            :class="zoom.zoomed.value ? 'cursor-grab touch-none select-none' : 'touch-pan-y'"
+            @wheel="zoom.onWheel"
+            @pointerdown="zoom.onPointerdown"
+            @pointermove="zoom.onPointermove"
+            @click.capture="zoom.onClickCapture"
         >
-            <path
-                v-for="country in countries"
-                :key="country.key"
-                v-tooltip="country.code !== null && titlesOf(country) > 0 ? describe(country.code, titlesOf(country)) : null"
-                :d="country.path"
-                :fill="countryShade(titlesOf(country))"
-                stroke="var(--color-surface-raised)"
-                stroke-width="0.6"
-                vector-effect="non-scaling-stroke"
+            <svg
+                :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
+                class="block h-auto w-full origin-top-left"
+                :style="{ transform: `translate(${zoom.x.value}px, ${zoom.y.value}px) scale(${zoom.scale.value})` }"
+                role="img"
+                :aria-label="trans('statistics.origins_map_label')"
+            >
+                <path
+                    v-for="country in countries"
+                    :key="country.key"
+                    v-tooltip="country.code !== null && titlesOf(country) > 0 ? describe(country.code, titlesOf(country)) : null"
+                    data-chart-mark
+                    :d="country.path"
+                    :fill="countryShade(titlesOf(country))"
+                    stroke="var(--color-surface-raised)"
+                    stroke-width="0.6"
+                    vector-effect="non-scaling-stroke"
+                />
+            </svg>
+            <ZoomControls
+                class="absolute top-3 right-3"
+                :scale="zoom.scale.value"
+                :max="MAX_ZOOM"
+                @in="zoom.zoomIn"
+                @out="zoom.zoomOut"
+                @reset="zoom.reset"
             />
-        </svg>
-        <ZoomControls
-            class="absolute top-3 right-3"
-            :scale="zoom.scale.value"
-            :max="MAX_ZOOM"
-            @in="zoom.zoomIn"
-            @out="zoom.zoomOut"
-            @reset="zoom.reset"
-        />
-    </div>
+        </div>
+    </ChartStop>
 </template>
