@@ -1,22 +1,7 @@
 import { hasTooltip, openTooltipOf } from '@/directives/tooltip';
+import { arrowMove, IN_A_ROW, type ArrowSteps } from '@/lib/arrowKeys';
 import { hideTooltip } from '@/lib/tooltip';
 import type { Ref } from 'vue';
-
-/** How the arrows move over a chart's marks, in steps through them in page order. */
-export interface ChartSteps {
-    right: number;
-    down: number;
-}
-
-/** A row of marks: every arrow goes on to the next one or back. */
-const IN_A_ROW: ChartSteps = { right: 1, down: 1 };
-
-const KEY_STEPS: Record<string, (steps: ChartSteps) => number> = {
-    ArrowRight: (steps) => steps.right,
-    ArrowLeft: (steps) => -steps.right,
-    ArrowDown: (steps) => steps.down,
-    ArrowUp: (steps) => -steps.down,
-};
 
 /**
  * The keyboard's way into a chart whose marks are pictures (bars, squares,
@@ -30,7 +15,7 @@ const KEY_STEPS: Record<string, (steps: ChartSteps) => number> = {
  */
 export function useChartCursor(
     root: Readonly<Ref<HTMLElement | null>>,
-    steps: ChartSteps = IN_A_ROW,
+    steps: ArrowSteps = IN_A_ROW,
 ): { onFocus: (event: FocusEvent) => void; onBlur: () => void; onKeydown: (event: KeyboardEvent) => void } {
     let cursor: number | null = null;
 
@@ -83,18 +68,19 @@ export function useChartCursor(
             return;
         }
 
-        const all = marks();
-        const step = KEY_STEPS[event.key]?.(steps);
-        let next: number | null = null;
+        const move = arrowMove(event.key, steps);
 
-        if (event.key === 'Home') {
-            next = reachable(all, 0, 1);
-        } else if (event.key === 'End') {
-            next = reachable(all, all.length - 1, -1);
-        } else if (step !== undefined) {
-            next = cursor === null ? reachable(all, 0, 1) : reachable(all, cursor + step, step);
-        } else {
+        if (move === null) {
             return;
+        }
+
+        const all = marks();
+        let next: number | null;
+
+        if ('to' in move) {
+            next = move.to === 'first' ? reachable(all, 0, 1) : reachable(all, all.length - 1, -1);
+        } else {
+            next = cursor === null ? reachable(all, 0, 1) : reachable(all, cursor + move.by, move.by);
         }
 
         // The arrows belong to the chart while it has the focus, at its edges too, where the page would scroll.

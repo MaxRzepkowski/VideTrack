@@ -3,6 +3,7 @@ import ChartCard from '@/components/statistics/ChartCard.vue';
 import MakerPanel from '@/components/statistics/MakerPanel.vue';
 import ZoomControls from '@/components/ZoomControls.vue';
 import { useZoom } from '@/composables/useZoom';
+import { arrowMove, movedIndex } from '@/lib/arrowKeys';
 import { mediaImage } from '@/lib/images';
 import { packBubbles, RADIUS_LABELLED, RADIUS_LOGO } from '@/lib/origins';
 import type { CreatorKind, MakerTally, RatedTitle } from '@/types/generated';
@@ -55,10 +56,40 @@ watch(layout, zoom.reset);
 const active = ref(0);
 const activeMaker = computed(() => props.makers[active.value] ?? props.makers[0]);
 
+/**
+ * The bubble the keyboard's one stop is on: the one focused last, the largest
+ * until then. A bubble panned out of sight leaves the stop to the first in sight.
+ */
+const stop = ref(0);
+const stopIndex = computed(() => (drawn.value.some((bubble) => bubble.index === stop.value) ? stop.value : drawn.value[0]?.index));
+
 watch(
     () => props.makers,
-    () => (active.value = 0),
+    () => {
+        active.value = 0;
+        stop.value = 0;
+    },
 );
+
+/** The arrows walk the bubbles from the largest down, so the cluster is one Tab stop and not one per maker. */
+function onBubbleKeydown(event: KeyboardEvent, at: number): void {
+    const move = arrowMove(event.key);
+
+    if (move === null) {
+        return;
+    }
+
+    event.preventDefault();
+
+    const bubbles = viewport.value?.querySelectorAll<HTMLElement>('[data-bubble]') ?? [];
+
+    bubbles[movedIndex(move, at, bubbles.length)]?.focus();
+}
+
+function choose(index: number): void {
+    active.value = index;
+    stop.value = index;
+}
 
 /** The bubbles as drawn at the zoom, less the ones panned out of sight. */
 const drawn = computed(() => {
@@ -120,16 +151,20 @@ const place = (x: number, y: number, r: number): Record<string, string> => ({
                     @click.capture="zoom.onClickCapture"
                 >
                     <button
-                        v-for="bubble in drawn"
+                        v-for="(bubble, at) in drawn"
                         :key="bubble.index"
                         v-tooltip="describe(bubble.maker)"
                         type="button"
+                        data-bubble
+                        :tabindex="bubble.index === stopIndex ? 0 : -1"
                         :aria-label="describe(bubble.maker)"
                         :aria-pressed="bubble.index === active"
                         class="bg-paper focus-visible:ring-brand-soft absolute flex cursor-pointer items-center justify-center overflow-hidden rounded-full text-center transition-opacity duration-150 hover:opacity-85 focus-visible:ring-4 focus-visible:outline-hidden"
                         :class="bubble.index === active ? 'ring-brand ring-4 ring-inset' : ''"
                         :style="place(bubble.x, bubble.y, bubble.r)"
-                        @click="active = bubble.index"
+                        @click="choose(bubble.index)"
+                        @focus="stop = bubble.index"
+                        @keydown="onBubbleKeydown($event, at)"
                     >
                         <!-- The content's box is a share of the circle's own: a padding in % would be one of the whole cluster's width. -->
                         <span class="flex size-[72%] min-h-0 flex-col items-center justify-center gap-1">
