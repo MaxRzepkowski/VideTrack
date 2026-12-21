@@ -1,11 +1,12 @@
-import { useChartCursor, type ChartSteps } from '@/composables/useChartCursor';
+import { useChartCursor } from '@/composables/useChartCursor';
+import type { ArrowSteps } from '@/lib/arrowKeys';
 import { hideTooltip, tooltip } from '@/lib/tooltip';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, useTemplateRef } from 'vue';
 
 /** A chart of marks named by their hints; a `null` mark has no hint, like a day outside the range. */
-function chart(hints: (string | null)[], steps?: ChartSteps, startAt?: number) {
+function chart(hints: (string | null)[], steps?: ArrowSteps, startAt?: number) {
     const Chart = defineComponent({
         setup() {
             const root = useTemplateRef<HTMLElement>('root');
@@ -109,6 +110,16 @@ describe('useChartCursor', () => {
         expect(shown()).toBe('w2 Tue');
         await press(wrapper, 'ArrowUp');
         expect(shown()).toBe('w2 Mon');
+    });
+
+    it('steps over a mark with nothing to say by the whole step, keeping to its row in a grid', async () => {
+        // Three columns of two; the middle column's first day is outside the range.
+        const wrapper = chart(['w1 Mon', 'w1 Tue', null, 'w2 Tue', 'w3 Mon', 'w3 Tue'], { right: 2, down: 1 });
+        tabInto(wrapper);
+
+        await press(wrapper, 'ArrowRight');
+
+        expect(shown()).toBe('w3 Mon');
     });
 
     it('keeps the page from scrolling under the arrows, but leaves the keys of a control inside the chart alone', async () => {

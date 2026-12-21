@@ -11,6 +11,7 @@ import { usePreferences } from '@/composables/usePreferences';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
+import { ACROSS, arrowMove, movedIndex } from '@/lib/arrowKeys';
 import {
     defaultSources,
     offeredOwnSources,
@@ -189,11 +190,10 @@ const tab = ref<TrackingTab>(TRACKING_TABS.find((candidate) => candidate === req
 // Arrow keys move along the tabs and Home/End jump to either end, the open tab
 // being the row's one stop on the TrackingTab key.
 function onTabKey(event: KeyboardEvent, from: TrackingTab): void {
-    const index = TRACKING_TABS.indexOf(from);
-    const moves: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: TRACKING_TABS.length - 1 };
-    const target = moves[event.key];
+    const move = arrowMove(event.key, ACROSS);
+    const count = TRACKING_TABS.length;
     // Past either end the row wraps round.
-    const next = target === undefined ? undefined : TRACKING_TABS[(target + TRACKING_TABS.length) % TRACKING_TABS.length];
+    const next = move === null ? undefined : TRACKING_TABS[(movedIndex(move, TRACKING_TABS.indexOf(from), count) + count) % count];
 
     if (next === undefined) {
         return;

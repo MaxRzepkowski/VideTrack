@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useChartCursor, type ChartSteps } from '@/composables/useChartCursor';
+import { useChartCursor } from '@/composables/useChartCursor';
+import type { ArrowSteps } from '@/lib/arrowKeys';
 import { HINT_STOP_CLASS } from '@/lib/ui';
 import { useTemplateRef } from 'vue';
 
@@ -10,7 +11,7 @@ import { useTemplateRef } from 'vue';
 const props = defineProps<{
     label: string;
     /** How the arrows move over a grid; a row of marks by default. */
-    steps?: ChartSteps;
+    steps?: ArrowSteps;
 }>();
 
 const stop = useTemplateRef<HTMLElement>('stop');
