@@ -37,16 +37,23 @@ function create(): void {
 
 <template>
     <div class="flex min-h-0 flex-col">
-        <!-- Five rows or so; the rest scrolls, so many lists never push the dialog past the screen. -->
-        <div class="scroll-subtle max-h-80 overflow-y-auto pb-2" :class="{ 'pointer-events-none opacity-60': waiting }">
+        <!-- Five rows or so; the rest scrolls, so many lists never push the dialog past the screen.
+             The focus ring sits inside a row, where the scrolling box cannot cut it off. A row
+             waiting takes no tick from the keyboard either. -->
+        <div
+            class="scroll-subtle max-h-80 overflow-y-auto pb-2"
+            :class="{ 'pointer-events-none opacity-60': waiting }"
+            :aria-busy="waiting || undefined"
+        >
             <slot name="empty" />
             <button
                 v-for="list in lists"
                 :key="list.id"
                 type="button"
                 :aria-pressed="on.includes(list.id)"
-                class="hover:bg-surface-overlay focus-visible:bg-surface-overlay flex w-full cursor-pointer items-center gap-3.5 px-5 py-2.5 text-left transition-colors duration-150 focus-visible:outline-none"
-                @click="emit('toggle', list)"
+                :aria-disabled="waiting || undefined"
+                class="hover:bg-surface-overlay focus-visible:bg-surface-overlay flex w-full cursor-pointer items-center gap-3.5 px-5 py-2.5 text-left transition-colors duration-150 focus-visible:-outline-offset-2"
+                @click="waiting || emit('toggle', list)"
             >
                 <span
                     class="flex size-5.5 shrink-0 items-center justify-center rounded-md transition-colors duration-150"

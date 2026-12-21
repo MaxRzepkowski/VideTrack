@@ -97,6 +97,13 @@ describe('PersonWork', () => {
         expect(wrapper.findAll('.card')).toHaveLength(30);
     });
 
+    it('names the department select by what it picks', () => {
+        const select = work([credit('1', 'acting'), credit('2', 'directing')]).find('select');
+
+        expect(select.attributes('aria-label')).toBe('Department');
+        expect(select.findAll('option').map((option) => option.text())).toContain('Directing');
+    });
+
     describe('the type select', () => {
         const typeSelect = (wrapper: ReturnType<typeof work>) =>
             wrapper.findAll('select').find((select) => select.attributes('aria-label') === 'Filter by type');

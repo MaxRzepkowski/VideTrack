@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Hairline from '@/components/Hairline.vue';
+import LiveMessage from '@/components/LiveMessage.vue';
 import MetaLine from '@/components/MetaLine.vue';
 import InstanceHeader from '@/components/settings/InstanceHeader.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
@@ -14,7 +15,7 @@ import type { MaintenanceCheckEntry, MaintenanceCheckLine } from '@/types/genera
 import { Head, router } from '@inertiajs/vue3';
 import { LoaderCircle, Play } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps<{ checks: MaintenanceCheckEntry[] }>();
 
@@ -35,6 +36,7 @@ function runNow(code: string): void {
     }
 
     running.value.add(code);
+    awaited.set(code, false);
 
     router.post(
         route('settings.instance.checks.run'),
@@ -46,6 +48,27 @@ function runNow(code: string): void {
         },
     );
 }
+
+// The outcome of a check run from here is said aloud, as the row only
+// changes in place while the page asks again. A check counts as ended once it
+// has been seen under way, so the outcome of its previous run is not taken for it.
+const awaited = new Map<string, boolean>();
+const outcome = ref<string | null>(null);
+
+watch(polled, (list) => {
+    for (const check of list.checks) {
+        if (!awaited.has(check.code)) {
+            continue;
+        }
+
+        if (isUnderWay(check.status)) {
+            awaited.set(check.code, true);
+        } else if (awaited.get(check.code) && check.status) {
+            awaited.delete(check.code);
+            outcome.value = trans('tasks.check_ended', { check: check.label, status: statusLook(check.status).label });
+        }
+    }
+});
 
 // A line about one of several named things (a provider) stands in the
 // check's table; any other line reads as a sentence of its own.
@@ -69,6 +92,8 @@ function busy(check: MaintenanceCheckEntry): boolean {
         <SettingsLayout>
             <div class="space-y-8">
                 <InstanceHeader active="maintenance" />
+
+                <LiveMessage class="sr-only" :message="outcome" />
 
                 <SettingsCard :title="trans('tasks.maintenance')">
                     <p v-if="polled.checks.length === 0" class="text-ink-muted py-4 text-center text-sm">

@@ -153,13 +153,13 @@ function removeItem(id: number, event: MouseEvent): void {
                             <img
                                 v-if="list.owner.avatar"
                                 :src="list.owner.avatar"
-                                :alt="list.owner.name"
+                                alt=""
                                 width="28"
                                 height="28"
                                 loading="lazy"
                                 class="h-full w-full object-cover"
                             />
-                            <span v-else>{{ getInitials(list.owner.name) }}</span>
+                            <span v-else aria-hidden="true">{{ getInitials(list.owner.name) }}</span>
                         </div>
                         <span class="text-ink-muted group-hover:text-ink text-base font-semibold transition-colors duration-150">{{
                             list.owner.name
@@ -169,6 +169,7 @@ function removeItem(id: number, event: MouseEvent): void {
                     <div v-else class="border-line bg-surface flex h-9 items-center gap-2 rounded-full border py-1 pr-3.5 pl-1">
                         <div
                             class="from-brand to-brand-strong text-initials text-on-accent flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold"
+                            aria-hidden="true"
                         >
                             V
                         </div>
@@ -244,7 +245,9 @@ function removeItem(id: number, event: MouseEvent): void {
                                 </div>
                                 <button
                                     v-tooltip="trans('lists.remove_from_list')"
-                                    :aria-label="trans('lists.remove_from_list')"
+                                    :aria-label="
+                                        trans('common.action_on_title', { action: trans('lists.remove_from_list'), title: item.media.title })
+                                    "
                                     data-remove
                                     type="button"
                                     class="text-danger hover:bg-danger hover:text-danger-surface bg-scrim/70 flex size-7 items-center justify-center rounded-md transition-colors duration-150"

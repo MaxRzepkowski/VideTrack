@@ -90,7 +90,7 @@ function abilityLabel(abilities: TokenAbility[]): string {
 
                 <!-- The cursor goes to its field, which says what it is: it is shown only this once. -->
                 <div v-if="props.createdToken" class="border-brand bg-surface rounded-xl border px-5 py-4">
-                    <div class="text-ink text-base font-semibold">{{ trans('integrations.your_new_token') }}</div>
+                    <h3 class="text-ink text-base font-semibold">{{ trans('integrations.your_new_token') }}</h3>
                     <p class="text-ink-muted mt-0.5 mb-3 text-sm">
                         {{ trans('integrations.copy_it_now_this_is_the') }}
                     </p>
@@ -115,7 +115,7 @@ function abilityLabel(abilities: TokenAbility[]): string {
                 </div>
 
                 <div class="border-line-subtle bg-surface rounded-xl border px-5 py-4">
-                    <div class="text-ink text-base font-semibold">{{ trans('integrations.new_token') }}</div>
+                    <h3 class="text-ink text-base font-semibold">{{ trans('integrations.new_token') }}</h3>
                     <p class="text-ink-muted mt-0.5 mb-3 text-sm">
                         {{ trans('integrations.a_token_reads_your_library_through') }}
                     </p>
@@ -163,7 +163,7 @@ function abilityLabel(abilities: TokenAbility[]): string {
                 </div>
 
                 <div class="border-line-subtle bg-surface rounded-xl border px-5 py-4">
-                    <div class="text-ink text-base font-semibold">{{ trans('integrations.your_tokens') }}</div>
+                    <h3 class="text-ink text-base font-semibold">{{ trans('integrations.your_tokens') }}</h3>
 
                     <p v-if="props.tokens.length === 0" class="text-ink-muted mt-0.5 text-sm">
                         {{ trans('integrations.no_tokens_yet_create_one_to') }}
@@ -186,7 +186,12 @@ function abilityLabel(abilities: TokenAbility[]): string {
                                     ]"
                                 />
                             </div>
-                            <button type="button" class="text-danger shrink-0 text-sm font-medium hover:underline" @click="revoke(token)">
+                            <button
+                                type="button"
+                                :aria-label="trans('integrations.revoke_token', { name: token.name })"
+                                class="text-danger shrink-0 text-sm font-medium hover:underline"
+                                @click="revoke(token)"
+                            >
                                 {{ trans('integrations.revoke') }}
                             </button>
                         </li>
@@ -194,7 +199,7 @@ function abilityLabel(abilities: TokenAbility[]): string {
                 </div>
 
                 <div v-if="props.mcpUrl" class="border-line-subtle bg-surface rounded-xl border px-5 py-4">
-                    <div class="text-ink text-base font-semibold">{{ trans('integrations.ai_assistant_mcp') }}</div>
+                    <h3 class="text-ink text-base font-semibold">{{ trans('integrations.ai_assistant_mcp') }}</h3>
                     <p class="text-ink-muted mt-0.5 mb-3 text-sm">
                         {{ trans('integrations.connect_an_ai_assistant_with_one') }}
                     </p>

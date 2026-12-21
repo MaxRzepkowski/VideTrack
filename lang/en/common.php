@@ -169,4 +169,5 @@ return [
     'every_count_minutes' => 'Every :count minute|Every :count minutes',
     'version_is_available' => 'Version :version is available',
     'whats_new' => 'What’s new',
+    'action_on_title' => ':action: :title',
 ];

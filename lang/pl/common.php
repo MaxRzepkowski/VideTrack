@@ -169,4 +169,5 @@ return [
     'every_count_minutes' => 'Co :count minutę|Co :count minuty|Co :count minut',
     'version_is_available' => 'Dostępna wersja :version',
     'whats_new' => 'Co nowego',
+    'action_on_title' => ':action: :title',
 ];

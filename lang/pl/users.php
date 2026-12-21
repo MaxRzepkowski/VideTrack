@@ -27,6 +27,7 @@ return [
     'remove' => 'Usuń',
     'remove_rating_confirm' => 'Twoja ocena tego tytułu zostanie usunięta.',
     'remove_favorite_confirm' => 'Ten tytuł zniknie z ulubionych.',
+    'profile_sections' => 'Sekcje profilu',
     'see_all' => 'Zobacz wszystkie',
     'stats' => 'Statystyki',
     'unmute' => 'Cofnij wyciszenie',

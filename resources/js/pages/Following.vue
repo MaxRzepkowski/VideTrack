@@ -176,6 +176,7 @@ function act(entry: FollowEntry): void {
                     <!-- Under-card text action, the Activity-page convention. -->
                     <button
                         type="button"
+                        :aria-label="trans('common.action_on_title', { action: actionLabel(entry), title: entry.media.title })"
                         class="text-ink-faint hover:text-danger mx-auto mt-2 flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-semibold transition-colors duration-150"
                         @click="act(entry)"
                     >

@@ -137,48 +137,50 @@ const detailRows = computed<DetailRow[]>(() => {
                         />
                     </div>
 
-                    <div v-if="person" class="mb-6 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
+                    <dl v-if="person" class="mb-6 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
                         <div v-if="person.knownForDepartment">
-                            <div class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.known_for') }}</div>
-                            <div class="text-ink text-base font-semibold">{{ departmentLabel(person.knownForDepartment) }}</div>
+                            <dt class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.known_for') }}</dt>
+                            <dd class="text-ink text-base font-semibold">{{ departmentLabel(person.knownForDepartment) }}</dd>
                         </div>
                         <div v-if="person.birthday">
-                            <div class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.born') }}</div>
-                            <div class="text-ink text-base font-semibold">
+                            <dt class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.born') }}</dt>
+                            <dd class="text-ink text-base font-semibold">
                                 {{ lifeDate(person.birthday, person.deathday ? null : age) }}
-                            </div>
+                            </dd>
                         </div>
                         <div v-if="person.deathday">
-                            <div class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.died') }}</div>
-                            <div class="text-ink text-base font-semibold">
+                            <dt class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.died') }}</dt>
+                            <dd class="text-ink text-base font-semibold">
                                 {{ lifeDate(person.deathday, age) }}
-                            </div>
+                            </dd>
                         </div>
-                    </div>
-                    <div
+                    </dl>
+                    <dl
                         v-else-if="company && (company.founded || company.country || company.parentName)"
                         class="mb-6 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3"
                     >
                         <div v-if="company.founded">
-                            <div class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.founded') }}</div>
-                            <div class="text-ink text-base font-semibold">{{ formatCalendarDate(company.founded) }}</div>
+                            <dt class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.founded') }}</dt>
+                            <dd class="text-ink text-base font-semibold">{{ formatCalendarDate(company.founded) }}</dd>
                         </div>
                         <div v-if="company.country">
-                            <div class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.country') }}</div>
-                            <div class="text-ink text-base font-semibold">{{ countryName(company.country) }}</div>
+                            <dt class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.country') }}</dt>
+                            <dd class="text-ink text-base font-semibold">{{ countryName(company.country) }}</dd>
                         </div>
                         <div v-if="company.parentName">
-                            <div class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.parent_company') }}</div>
-                            <Link
-                                v-if="company.parentRef"
-                                :href="route('company.details', { provider, ref: company.parentRef })"
-                                class="text-brand-soft text-base font-semibold"
-                            >
-                                {{ company.parentName }}
-                            </Link>
-                            <div v-else class="text-ink text-base font-semibold">{{ company.parentName }}</div>
+                            <dt class="text-ink-muted mb-1 text-sm font-bold">{{ trans('media.parent_company') }}</dt>
+                            <dd class="text-ink text-base font-semibold">
+                                <Link
+                                    v-if="company.parentRef"
+                                    :href="route('company.details', { provider, ref: company.parentRef })"
+                                    class="text-brand-soft"
+                                >
+                                    {{ company.parentName }}
+                                </Link>
+                                <template v-else>{{ company.parentName }}</template>
+                            </dd>
                         </div>
-                    </div>
+                    </dl>
 
                     <ExternalLinks v-if="Object.keys(props.creator.externalLinks).length" :links="props.creator.externalLinks" class="mb-6" />
 

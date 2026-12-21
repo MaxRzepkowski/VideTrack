@@ -1,3 +1,4 @@
+import { POLL_MS } from '@/composables/usePolledWhile';
 import { jsonFetch } from '@/lib/http';
 import Maintenance from '@/pages/settings/instance/Maintenance.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
@@ -159,5 +160,25 @@ describe('Maintenance', () => {
         await wrapper.find('button').trigger('click');
 
         expect(post).toHaveBeenCalledWith('/settings.instance.checks.run', { code: 'provider-health' }, expect.anything());
+    });
+
+    it('says aloud how a check run from here ended, and nothing of one it did not run', async () => {
+        vi.spyOn(router, 'post').mockImplementation((_url, _data, options) => options?.onFinish?.({} as never));
+        vi.mocked(jsonFetch).mockResolvedValue(
+            new Response(JSON.stringify({ checks: [check({ status: 'failure' }), check({ code: 'queue', label: 'Queue' })] })),
+        );
+        const wrapper = page([check(), check({ code: 'queue', label: 'Queue', status: 'started' })]);
+        const region = () => wrapper.find('[role="status"]').text();
+
+        await wrapper.find('button').trigger('click');
+        expect(region()).toBe('');
+
+        await wrapper.setProps({ checks: [check({ status: 'pending' }), check({ code: 'queue', label: 'Queue', status: 'started' })] });
+        expect(region()).toBe('');
+
+        vi.advanceTimersByTime(POLL_MS);
+        await flushPromises();
+
+        expect(region()).toBe('Metadata provider health: Failed');
     });
 });

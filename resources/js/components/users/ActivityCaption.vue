@@ -75,7 +75,7 @@ const ownerRating = computed(() =>
         <button
             v-if="isOwner && removeLabel !== null && entry.id !== null"
             v-tooltip="removeLabel"
-            :aria-label="removeLabel"
+            :aria-label="trans('common.action_on_title', { action: removeLabel, title: entry.media.title })"
             type="button"
             class="text-ink-faint hover:text-danger flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors duration-150"
             @click="emit('remove')"

@@ -93,6 +93,14 @@ describe('Preferences', () => {
         expect(wrapper.text()).toContain('pages per hour');
     });
 
+    it('reads the reading pace with its unit, not as a bare number', () => {
+        useMediaTypes();
+        const wrapper = page(null);
+        const unit = wrapper.find('input#reading_pace_pages').attributes('aria-describedby');
+
+        expect(wrapper.find(`#${unit}`).text()).toBe('pages per hour');
+    });
+
     it('sets how far each provider goes, among the levels it tells apart, and sends them together', async () => {
         const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
         useMediaTypes();

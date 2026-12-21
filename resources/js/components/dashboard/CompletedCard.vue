@@ -67,6 +67,7 @@ const href = computed(() => mediaUrl(props.media));
             <div class="border-surface-overlay bg-surface-raised relative z-10 flex items-stretch border-y">
                 <button
                     type="button"
+                    :aria-label="trans('common.action_on_title', { action: trans('media.rate_this_title'), title: media.title })"
                     class="text-ink hover:bg-highlight/5 flex min-w-0 flex-1 items-center justify-center gap-2 px-3 py-2.5 text-base font-bold transition-colors duration-150"
                     @click="openRate(media)"
                 >

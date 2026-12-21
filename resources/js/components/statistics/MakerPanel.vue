@@ -37,9 +37,12 @@ const rating = (title: RatedTitle): { value: string; whose: string } | null => {
 </script>
 
 <template>
-    <div class="flex min-w-0 flex-col gap-4" aria-live="polite">
+    <div class="flex min-w-0 flex-col gap-4">
         <div class="flex flex-col gap-1">
-            <h4 class="text-ink m-0 truncate text-base font-semibold">{{ trans('statistics.maker_best', { name: maker.creator.name }) }}</h4>
+            <!-- Only the heading speaks up when another maker is picked: the rest is there to browse. -->
+            <h4 class="text-ink m-0 truncate text-base font-semibold" aria-live="polite">
+                {{ trans('statistics.maker_best', { name: maker.creator.name }) }}
+            </h4>
             <p class="text-ink-muted m-0 text-sm">{{ count }}</p>
         </div>
 

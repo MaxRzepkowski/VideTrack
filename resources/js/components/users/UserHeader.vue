@@ -88,7 +88,11 @@ watch(() => props.active, revealActiveTab);
         <!-- Panels of this user, in the main menu's words: they are places to go,
              not the filter chips a panel may show below. -->
         <template #nav>
-            <nav ref="nav" class="scroll-subtle -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+            <nav
+                ref="nav"
+                :aria-label="trans('users.profile_sections')"
+                class="scroll-subtle -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 md:mx-0 md:px-0"
+            >
                 <Link
                     v-for="tab in tabs"
                     :key="tab.key"

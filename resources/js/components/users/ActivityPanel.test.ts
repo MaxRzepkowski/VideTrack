@@ -171,11 +171,11 @@ describe('ActivityPanel', () => {
         expect(caption).toContain('Alex has not rated it');
     });
 
-    it('hands the entry up when its owner removes it', async () => {
+    it('hands the entry up when its owner removes it, by a button named with the title', async () => {
         const removable = entry({ id: 7 });
         const wrapper = panel({ filters: filters(), entries: [removable], removeLabel: 'Remove this play' });
 
-        await wrapper.find('button[aria-label="Remove this play"]').trigger('click');
+        await wrapper.find('button[aria-label="Remove this play: Heat"]').trigger('click');
 
         expect(wrapper.emitted('remove')).toEqual([[removable]]);
     });
@@ -195,7 +195,7 @@ describe('grouped by day', () => {
             dayTotals: { '2026-10-09': { watch: 290, minutes: 90 }, '2026-10-08': { pages: 285 } },
         });
 
-        expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['Friday, October 9, 2026', 'Thursday, October 8, 2026']);
+        expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Friday, October 9, 2026', 'Thursday, October 8, 2026']);
         expect(wrapper.text()).toMatch(/Time watched:\s*4h 50min.*Playtime:\s*1h 30min.*285 pages/);
     });
 
