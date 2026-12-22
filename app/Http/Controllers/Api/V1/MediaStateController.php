@@ -11,6 +11,7 @@ use App\Actions\Library\SetFavorite;
 use App\Actions\Library\SetMediaStatus;
 use App\Actions\Library\SyncListMembership;
 use App\Catalog\TitleStore;
+use App\Exceptions\NothingToTakeOff;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MediaRequest;
 use App\Http\Requests\Api\V1\UpdateFavoriteRequest;
@@ -48,11 +49,10 @@ class MediaStateController extends Controller
     public function removeRating(
         #[CurrentUser] User $viewer,
         MediaRequest $request,
-        TitleStore $persist,
         RemoveRating $remove,
         PositionWrites $written,
     ): PositionWritten {
-        $item = $persist->persist($request->mediaType(), $request->mediaRef(), App::getLocale());
+        $item = $request->storedItem() ?? throw new NothingToTakeOff('No title for this type and ref.');
 
         $remove->execute($viewer, $item);
 
@@ -64,7 +64,7 @@ class MediaStateController extends Controller
      * `on_hold` and `in_progress` set the open one, null clears both — on a
      * season, the show's inherited one included. Clearing resumes the attempt
      * with the sessions logged before the pause; `discard_progress` throws it
-     * away.
+     * away. A position nobody stored has nothing to clear.
      */
     public function status(
         #[CurrentUser] User $viewer,
@@ -75,14 +75,19 @@ class MediaStateController extends Controller
         ResumeAttempt $resume,
         PositionWrites $written,
     ): PositionWritten {
-        $item = $persist->persist($request->mediaType(), $request->mediaRef(), App::getLocale());
-
         $status = $request->status();
+
+        if (! $request->wantsDrop() && $status === null) {
+            $item = $request->storedItem() ?? throw new NothingToTakeOff('No title for this type and ref.');
+            $resume->execute($viewer, $item, $request->loggedSessions());
+
+            return $written->of($viewer, $item);
+        }
+
+        $item = $persist->persist($request->mediaType(), $request->mediaRef(), App::getLocale());
 
         if ($request->wantsDrop()) {
             $drop->execute($viewer, $item, $request->droppedAt(), $request->amount());
-        } elseif ($status === null) {
-            $resume->execute($viewer, $item, $request->loggedSessions());
         } else {
             $setStatus->execute($viewer, $item, $status);
         }

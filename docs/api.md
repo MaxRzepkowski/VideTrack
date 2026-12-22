@@ -100,7 +100,8 @@ the end.
   each play's source; a play the backup has none for comes back as `import:videtrack`.
 - Errors are always JSON: `{"message": …}`, plus `{"errors": {…}}` for a 422. A token without the
   needed ability gets a 403. A media type this instance does not serve (its keys are not
-  configured) gets a 404.
+  configured) gets a 404. Taking a rating, plays, a status or a list off a title the instance has
+  never stored is a 422 on `ref`: such a title carries none of them, and it is not fetched to find out.
 - The rate limit is 240 requests per minute per user, all of their tokens together. `lookup`,
   `lookup/ids` and adding titles to a list (`POST lists/{list}/items`) are also charged per title, since
   each title may be fetched from its catalogue: 120 titles a minute each, counted apart, so looking titles

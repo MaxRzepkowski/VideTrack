@@ -530,6 +530,14 @@ test('a rating replaces the earlier one, and is taken away on its own', function
     expect(Rating::query()->where('user_id', $user->id)->exists())->toBeFalse();
 });
 
+test('taking a rating off a title nobody stored says there is nothing to take off', function () {
+    Http::fake();
+    apiUser();
+
+    expect(mcpRefusal(mcpTool('remove_rating', ['type' => 'movie', 'ref' => '603'])))->toBe(__('media.this_title_has_nothing_to_take_off'));
+    Http::assertNothingSent();
+});
+
 test('a rating off the scale is refused', function () {
     $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
