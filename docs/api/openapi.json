@@ -6390,7 +6390,33 @@
                     },
                     "entries": {
                         "type": "array",
-                        "items": {}
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "showTitle": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "media": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/MediaSummaryResource"
+                                        },
+                                        {
+                                            "required": [
+                                                "state"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "showTitle",
+                                "media"
+                            ]
+                        }
                     },
                     "events": {
                         "type": "array",
@@ -6477,8 +6503,16 @@
                                 ]
                             },
                             "media": {
-                                "type": "object",
-                                "additionalProperties": {}
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/MediaSummaryResource"
+                                    },
+                                    {
+                                        "required": [
+                                            "state"
+                                        ]
+                                    }
+                                ]
                             }
                         },
                         "required": [
@@ -6743,107 +6777,15 @@
                         ]
                     },
                     "media": {
-                        "type": "object",
-                        "properties": {
-                            "type": {
-                                "type": "string"
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/MediaSummaryResource"
                             },
-                            "ref": {
-                                "type": "string"
-                            },
-                            "provider": {
-                                "type": "string"
-                            },
-                            "title": {
-                                "type": "string"
-                            },
-                            "year": {
-                                "type": [
-                                    "integer",
-                                    "null"
-                                ]
-                            },
-                            "posterPath": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "backdropPath": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "communityRating": {
-                                "type": [
-                                    "number",
-                                    "null"
-                                ]
-                            },
-                            "releaseDate": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "releaseTime": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "number": {
-                                "type": [
-                                    "integer",
-                                    "null"
-                                ]
-                            },
-                            "totalRuntime": {
-                                "type": [
-                                    "integer",
-                                    "null"
-                                ]
-                            },
-                            "progressTotal": {
-                                "type": [
-                                    "integer",
-                                    "null"
-                                ]
-                            },
-                            "extra": {
-                                "type": "object"
-                            },
-                            "posterUrl": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "backdropUrl": {
-                                "type": [
-                                    "string",
-                                    "null"
+                            {
+                                "required": [
+                                    "state"
                                 ]
                             }
-                        },
-                        "required": [
-                            "type",
-                            "ref",
-                            "provider",
-                            "title",
-                            "year",
-                            "posterPath",
-                            "backdropPath",
-                            "communityRating",
-                            "releaseDate",
-                            "releaseTime",
-                            "number",
-                            "totalRuntime",
-                            "progressTotal",
-                            "extra",
-                            "posterUrl",
-                            "backdropUrl"
                         ]
                     }
                 },
@@ -6973,7 +6915,16 @@
                     "media": {
                         "anyOf": [
                             {
-                                "$ref": "#/components/schemas/MediaSummaryResource"
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/MediaSummaryResource"
+                                    },
+                                    {
+                                        "required": [
+                                            "state"
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "type": "null"
@@ -7327,7 +7278,7 @@
                         ]
                     },
                     "state": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/UserMediaState"
                     }
                 },
                 "required": [
@@ -7649,7 +7600,33 @@
                     },
                     "suggestions": {
                         "type": "array",
-                        "items": {}
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "media": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/MediaSummaryResource"
+                                        },
+                                        {
+                                            "required": [
+                                                "state"
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "reason": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "media",
+                                "reason"
+                            ]
+                        }
                     }
                 },
                 "required": [
@@ -7824,12 +7801,28 @@
                 "type": "object",
                 "properties": {
                     "show": {
-                        "type": "array",
-                        "items": {}
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/MediaSummaryResource"
+                            },
+                            {
+                                "required": [
+                                    "state"
+                                ]
+                            }
+                        ]
                     },
                     "episode": {
-                        "type": "array",
-                        "items": {}
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/MediaSummaryResource"
+                            },
+                            {
+                                "required": [
+                                    "state"
+                                ]
+                            }
+                        ]
                     },
                     "watchedEpisodes": {
                         "type": "integer"

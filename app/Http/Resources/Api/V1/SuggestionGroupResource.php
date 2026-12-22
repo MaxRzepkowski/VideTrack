@@ -2,20 +2,24 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Library\Data\UserMediaState;
 use App\Suggestions\Data\Suggestion;
 use App\Suggestions\Data\SuggestionGroup;
 use Illuminate\Http\Request;
 
 /**
  * The titles of one kind of suggestion about one subject (a collection, a
- * director), or about none: each title as a card with the facts that put it
- * here, one line each.
+ * director), or about none: each title as a card with the user's state and
+ * the facts that put it here, one line each.
  *
  * @mixin SuggestionGroup
  */
 class SuggestionGroupResource extends ApiResource
 {
-    public function __construct(private readonly SuggestionGroup $group)
+    /**
+     * @param  array<string, UserMediaState>  $states  the library's "type:ref" map
+     */
+    public function __construct(private readonly SuggestionGroup $group, private readonly array $states)
     {
         parent::__construct($group);
     }
@@ -31,7 +35,7 @@ class SuggestionGroupResource extends ApiResource
             'finished' => $this->group->finished,
             'total' => $this->group->total,
             'suggestions' => array_map(fn (Suggestion $suggestion): array => [
-                'media' => (new MediaSummaryResource($suggestion->media))->resolve($request),
+                'media' => MediaSummaryResource::withState($suggestion->media, $this->states)->resolve($request),
                 'reason' => $suggestion->reason,
             ], $this->group->suggestions),
         ];

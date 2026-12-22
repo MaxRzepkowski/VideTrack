@@ -63,7 +63,7 @@ test('a show comes back with its seasons as cards', function () {
     $this->getJson('/api/v1/media/show/1399')
         ->assertOk()
         ->assertJsonPath('data.children.0.type', 'season')
-        ->assertJsonPath('data.children.0.state', null);
+        ->assertJsonPath('data.children.0.state.watched', false);
 });
 
 test('a type this instance does not serve is a 404', function () {

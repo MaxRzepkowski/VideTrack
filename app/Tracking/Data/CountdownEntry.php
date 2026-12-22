@@ -20,6 +20,16 @@ final readonly class CountdownEntry
         public string $filterType,
     ) {}
 
+    /**
+     * The release's card.
+     *
+     * @return list<MediaSummary>
+     */
+    public function cards(): array
+    {
+        return [$this->media];
+    }
+
     public static function of(ReleaseEntry $entry): self
     {
         return new self($entry->media, $entry->showTitle, $entry->rootType);

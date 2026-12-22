@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Api\V1;
 
-use App\Catalog\Data\MediaSummary;
 use App\Catalog\PublicShapes;
 use App\Models\ListItem;
 use Illuminate\Http\Request;
@@ -16,9 +15,9 @@ use Illuminate\Http\Request;
 class ListItemResource extends ApiResource
 {
     /**
-     * @param  MediaSummary|null  $card  the title's card in its hierarchy, for a title position
+     * @param  MediaSummaryResource|null  $card  the title's card in its hierarchy with the user's state, for a title position
      */
-    public function __construct(ListItem $item, private readonly ?MediaSummary $card = null)
+    public function __construct(ListItem $item, private readonly ?MediaSummaryResource $card = null)
     {
         parent::__construct($item);
     }
@@ -32,7 +31,7 @@ class ListItemResource extends ApiResource
             'id' => $this->id,
             'position' => $this->position,
             'addedAt' => $this->created_at?->toIso8601String(),
-            'media' => $this->card === null ? null : new MediaSummaryResource($this->card),
+            'media' => $this->card,
             'person' => $this->person === null ? null : PublicShapes::person($this->person),
             'company' => $this->company === null ? null : PublicShapes::company($this->company),
         ];

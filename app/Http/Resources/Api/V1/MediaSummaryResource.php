@@ -7,6 +7,7 @@ use App\Catalog\PublicShapes;
 use App\Library\Data\UserMediaState;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use LogicException;
 
 /**
  * A media position as a card: enough to show it and to address it again
@@ -41,6 +42,18 @@ class MediaSummaryResource extends ApiResource
     }
 
     /**
+     * The summary with its state from the library's "type:ref" map, which
+     * has one for every card of the answer: a card left out of it is a bug,
+     * not a title without a state.
+     *
+     * @param  array<string, UserMediaState>  $states
+     */
+    public static function withState(MediaSummary $summary, array $states): self
+    {
+        return new self($summary, $states[$summary->key()] ?? throw new LogicException("No state resolved for {$summary->key()}."));
+    }
+
+    /**
      * Each summary with its state from the library's "type:ref" map.
      *
      * @param  iterable<MediaSummary>  $summaries
@@ -52,7 +65,7 @@ class MediaSummaryResource extends ApiResource
         $resources = [];
 
         foreach ($summaries as $summary) {
-            $resources[] = new self($summary, $states[$summary->key()] ?? null);
+            $resources[] = self::withState($summary, $states);
         }
 
         return self::collection($resources);

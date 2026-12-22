@@ -699,6 +699,17 @@ test("a list's items are put in a new order by the ids get_list gives", function
     expect($list->items()->pluck('id')->all())->toBe([$third, $first, $second]);
 });
 
+test('a list read by an assistant names what the user did with each title', function () {
+    $user = apiUser(['read']);
+    $movie = MediaItem::factory()->movie()->create();
+    $list = app(CreateList::class)->execute($user, 'Marvel');
+    app(AddToList::class)->execute($user, $list, ListTarget::item($movie->id));
+    app(RateItem::class)->execute($user, $movie, 8);
+
+    mcpTool('get_list', ['list_id' => $list->id])
+        ->assertJsonPath('result.structuredContent.data.items.0.media.state.rating', 8);
+});
+
 test('a list is read a page at a time, and one item moves without the rest of it', function () {
     $user = apiUser();
     $list = app(CreateList::class)->execute($user, 'Marvel');

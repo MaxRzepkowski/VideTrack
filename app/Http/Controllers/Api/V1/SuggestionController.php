@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\ApiCollection;
 use App\Http\Resources\Api\V1\SuggestionGroupResource;
 use App\Http\Resources\Api\V1\SuggestionShelfResource;
+use App\Library\LibraryStates;
 use App\Models\User;
+use App\Suggestions\Data\SuggestionGroup;
 use App\Suggestions\SuggestionSources;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -27,13 +29,16 @@ class SuggestionController extends Controller
         return (new ApiCollection($build->execute($viewer, App::getLocale())['shelves'], SuggestionShelfResource::class))->response($request);
     }
 
-    /** One kind's titles, by subject. */
-    public function show(#[CurrentUser] User $viewer, Request $request, SuggestionSources $sources, string $shelf): JsonResponse
+    /** One kind's titles, by subject, each with the user's state. */
+    public function show(#[CurrentUser] User $viewer, Request $request, SuggestionSources $sources, LibraryStates $states, string $shelf): JsonResponse
     {
         $source = $sources->find($shelf);
 
         abort_if($source === null, 404);
 
-        return (new ApiCollection($source->groups($viewer, App::getLocale()), SuggestionGroupResource::class))->response($request);
+        $groups = $source->groups($viewer, App::getLocale());
+        $resolved = $states->resolve($viewer, collect($groups)->flatMap(fn (SuggestionGroup $group): array => $group->cards()));
+
+        return (new ApiCollection(array_map(fn (SuggestionGroup $group) => new SuggestionGroupResource($group, $resolved), $groups), SuggestionGroupResource::class))->response($request);
     }
 }
