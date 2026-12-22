@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Models\WatchCycle;
 use App\Notifications\MediaEvent;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
@@ -60,7 +61,7 @@ test('search answers a few compact cards: no pictures, nothing empty', function 
         ->assertJsonPath('result.isError', false)
         ->assertJsonPath('result.structuredContent.data.0.title', 'The Matrix')
         ->assertJsonPath('result.structuredContent.data.0.ref', '603')
-        ->assertJsonPath('result.structuredContent.meta.found', 2);
+        ->assertJsonPath('result.structuredContent.meta.total', 2);
 
     $card = $response->json('result.structuredContent.data.0');
 
@@ -648,6 +649,21 @@ test('a list is made, filled, emptied, renamed and deleted', function () {
 
     mcpTool('delete_list', ['list_id' => $id]);
     expect(MediaList::query()->whereKey($id)->exists())->toBeFalse();
+});
+
+test('describing a list is one update that leaves its title and visibility as they were', function () {
+    $user = apiUser();
+    $list = app(CreateList::class)->execute($user, 'Sundays', isPublic: false);
+    $routes = [];
+    Event::listen(RequestHandled::class, function (RequestHandled $handled) use (&$routes): void {
+        $routes[] = $handled->request->route()?->getName();
+    });
+
+    mcpTool('update_list', ['list_id' => $list->id, 'description' => 'With mum'])
+        ->assertJsonPath('result.structuredContent.data.description', 'With mum');
+
+    expect($list->refresh())->title->toBe('Sundays')->is_public->toBeFalse()
+        ->and(array_values(array_filter($routes, fn (?string $name): bool => $name !== 'api.mcp')))->toBe(['api.v1.lists.update']);
 });
 
 test('adding to a list keeps the title on its other lists', function () {

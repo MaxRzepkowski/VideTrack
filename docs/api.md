@@ -28,8 +28,9 @@ curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/jso
 
 ## What it covers
 
-Reading: your profile, search, many titles by name at once with your state for each (`lookup`) or by their
-ids in other catalogues (`lookup/ids`: IMDb, TheTVDB, Wikidata, Goodreads, ISBN, Steam, or a catalogue's own), one
+Reading: your profile, search (in one catalogue by `scope`, or for one `type` with the catalogue serving it
+found for you; `limit` keeps the first results, as search is not paged, and `meta.total` counts them all), many titles by name at once with
+your state for each (`lookup`) or by their ids in other catalogues (`lookup/ids`: IMDb, TheTVDB, Wikidata, Goodreads, ISBN, Steam, or a catalogue's own), one
 title's details and history (`plays`: the entries on that title, season or episode alone, the ones you
 edit; `history`: those and every entry under it, a show's episodes with it, a page at a time), your library (`history`, `ratings`, `favorites`, `progress`, each also
 only what you rated at least so high; `history` of shows or seasons lists the shows and seasons you
@@ -49,7 +50,7 @@ that setting, as an import does.
 With `write`: plays, ratings, status, progress, favorites, list membership (all of a title's lists
 at once, one list at a time, or up to 25 titles onto one list in one call, in the order given), rewatch cycles, the
 release bell (titles, people, companies, networks, collections), people and companies on lists,
-and list management.
+and list management (`PATCH lists/{list}` changes only the fields it sends).
 
 A status (`PUT media/{type}/{ref}/status`: `dropped`, `on_hold`, `in_progress` for a title that counts its progress, or null)
 changes the current attempt wherever it stands. On a dropped title it resumes the dropped attempt where it was

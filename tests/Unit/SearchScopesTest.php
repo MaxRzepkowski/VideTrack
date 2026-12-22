@@ -30,3 +30,8 @@ test('a type is searched in the scope that serves it', function () use ($scopes)
         ->and($scopes->scopeFor('person'))->toBe('person')
         ->and($scopes->scopeFor('podcast'))->toBeNull();
 });
+
+test('every type some scope covers, the entity scopes with them', function () use ($scopes) {
+    expect($scopes->allTypes())->toBe(['show', 'movie', 'game', 'person'])
+        ->and((new SearchScopes([]))->allTypes())->toBe([]);
+});

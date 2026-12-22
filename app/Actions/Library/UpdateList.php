@@ -15,7 +15,8 @@ final readonly class UpdateList
 {
     public function __construct(private MutationContext $mutations) {}
 
-    public function execute(MediaList $list, string $title, ?string $description, bool $isPublic): MediaList
+    /** @param  string|null  $title  null only for the watchlist, which keeps no title */
+    public function execute(MediaList $list, ?string $title, ?string $description, bool $isPublic): MediaList
     {
         $list->fill($list->isSystem()
             ? ['is_public' => $isPublic]
