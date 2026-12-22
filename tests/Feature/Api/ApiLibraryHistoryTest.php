@@ -154,7 +154,7 @@ test('the history of a show lists its episodes, the latest first, each named', f
     expect(array_column(array_column($data, 'media'), 'ref'))->toBe([episodeOf($show, 2, 1)->provider_ref, episodeOf($show, 1, 1)->provider_ref])
         ->and($data[0]['media']['title'])->toBe('Pilot of the second')
         ->and($data[0]['media']['extra']['seasonNumber'])->toBe(2)
-        ->and($data[0]['media'])->not->toHaveKey('state')
+        ->and($data[0]['media']['state']['watched'])->toBeTrue()
         ->and($data[0]['outcome'])->toBe(PlayOutcome::Completed->value)
         ->and($data[0]['id'])->toBeInt();
 });

@@ -239,6 +239,7 @@ return [
     'the_data_provider_is_unavailable_so' => 'The data provider is unavailable, so this page shows what your library already stored. Some sections are missing.',
     'theatrical' => 'Theatrical',
     'their_data_source_no_longer_has' => 'Their data source no longer has these titles. They stay because of what you keep on them: remove that, and the next refresh deletes the title.',
+    'this_title_has_nothing_to_take_off' => 'This title has nothing in the library to take off.',
     'there_is_no_rewatch_to_undo' => 'There is no rewatch to undo.',
     'this_deletes_count_play_of_this' => 'This deletes :count play of this cycle; the previous one stays untouched.|This deletes :count plays of this cycle; the previous one stays untouched.',
     'this_title_cannot_start_a_new' => 'This title cannot start a new viewing cycle yet.',

@@ -2,6 +2,7 @@
 
 namespace App\Tracking\Data;
 
+use App\Catalog\Data\MediaSummary;
 use App\Models\CatalogEvent;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -21,6 +22,16 @@ final readonly class EventCountdown
         public string $mediumType,
         public string $filterType,
     ) {}
+
+    /**
+     * None: an event is no title.
+     *
+     * @return list<MediaSummary>
+     */
+    public function cards(): array
+    {
+        return [];
+    }
 
     public static function of(CatalogEvent $event, string $mediumType): self
     {

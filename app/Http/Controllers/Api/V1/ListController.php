@@ -14,7 +14,9 @@ use App\Http\Requests\Api\V1\ShowListRequest;
 use App\Http\Requests\Api\V1\StoreListRequest;
 use App\Http\Requests\Api\V1\UpdateListRequest;
 use App\Http\Resources\Api\V1\ListResource;
+use App\Library\LibraryStates;
 use App\Library\ListBrowsing;
+use App\Models\ListItem;
 use App\Models\MediaList;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -42,14 +44,20 @@ class ListController extends Controller
         return ListResource::collection($lists);
     }
 
-    /** The list with a page of its positions, searched, filtered and sorted as the list's page does. */
-    public function show(#[CurrentUser] User $viewer, ShowListRequest $request, MediaList $list, ListBrowsing $browsing, MediaItemSummaries $summaries): ListResource
+    /**
+     * The list with a page of its positions, searched, filtered and sorted as
+     * the list's page does, each title with the user's state.
+     */
+    public function show(#[CurrentUser] User $viewer, ShowListRequest $request, MediaList $list, ListBrowsing $browsing, MediaItemSummaries $summaries, LibraryStates $states): ListResource
     {
         Gate::authorize('view', $list);
 
         $page = $browsing->page($viewer, $list, $request->listBrowse(), App::getLocale(), $request->perPage(), $request->page())->withQueryString();
+        $cards = collect($page->items())
+            ->mapWithKeys(fn (ListItem $item): array => $item->mediaItem === null ? [] : [$item->id => $summaries->inContext($item->mediaItem)])
+            ->all();
 
-        return ListResource::withPage($list->loadCount('items'), $page, $summaries);
+        return ListResource::withPage($list->loadCount('items'), $page, $cards, $states->resolve($viewer, $cards));
     }
 
     public function store(#[CurrentUser] User $viewer, StoreListRequest $request, CreateList $create): JsonResponse

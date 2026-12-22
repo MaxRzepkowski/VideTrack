@@ -40,4 +40,14 @@ final readonly class UpNextEntry
         public int $position,
         public array $segments,
     ) {}
+
+    /**
+     * The show's card and the episode's.
+     *
+     * @return list<MediaSummary>
+     */
+    public function cards(): array
+    {
+        return [$this->show, $this->episode];
+    }
 }

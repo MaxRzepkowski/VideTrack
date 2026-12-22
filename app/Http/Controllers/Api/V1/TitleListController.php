@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Library\AddToList;
 use App\Actions\Library\RemoveListItem;
 use App\Catalog\TitleStore;
+use App\Exceptions\NothingToTakeOff;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MediaRequest;
 use App\Http\Responses\PositionWrites;
@@ -57,8 +58,8 @@ class TitleListController extends Controller
     ): PositionWritten {
         Gate::authorize('update', $list);
 
-        // A position nobody stored is on no list: nothing to take off.
-        $item = $request->storedItem() ?? abort(404);
+        // A position nobody stored is on no list.
+        $item = $request->storedItem() ?? throw new NothingToTakeOff('No title for this type and ref.');
         $entry = $list->entryOf($item);
 
         if ($entry !== null) {

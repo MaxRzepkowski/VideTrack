@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 
 /**
- * Every write targets a position by type + ref, so the hierarchy is
- * persisted first — which for a movie is one provider call.
+ * Every write that sets something targets a position by type + ref, so the
+ * hierarchy is persisted first — which for a movie is one provider call.
  */
 function fakeApiMovie(): void
 {
@@ -463,7 +463,9 @@ test("someone else's list cannot be written to", function () {
 test('a title nobody stored is on no list to take it off', function () {
     $list = app(CreateList::class)->execute(apiUser(), 'Light');
 
-    $this->deleteJson(route('api.v1.media.lists.detach', ['type' => 'movie', 'ref' => '999999', 'list' => $list->id]))->assertNotFound();
+    $this->deleteJson(route('api.v1.media.lists.detach', ['type' => 'movie', 'ref' => '999999', 'list' => $list->id]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['ref' => __('media.this_title_has_nothing_to_take_off')]);
 });
 
 test('a read token cannot put a title on a list', function () {
@@ -474,3 +476,21 @@ test('a read token cannot put a title on a list', function () {
 
     $this->putJson(route('api.v1.media.lists.attach', ['type' => 'movie', 'ref' => $movie->provider_ref, 'list' => $list->id]))->assertForbidden();
 });
+
+test('taking something off a title nobody stored asks no catalog and stores nothing', function (string $method, string $route, array $body) {
+    Http::fake();
+    apiUser();
+    $title = ['type' => 'movie', 'ref' => '603'];
+
+    $this->json($method, route($route, $title), $body)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['ref' => __('media.this_title_has_nothing_to_take_off')]);
+
+    Http::assertNothingSent();
+    expect(MediaItem::query()->exists())->toBeFalse();
+})->with([
+    'its rating' => ['DELETE', 'api.v1.media.rating.destroy', []],
+    'its plays' => ['DELETE', 'api.v1.media.plays.destroy', []],
+    'its status' => ['PUT', 'api.v1.media.status.update', ['status' => null]],
+    'its attempt' => ['PUT', 'api.v1.media.status.update', ['status' => null, 'discard_progress' => true]],
+]);

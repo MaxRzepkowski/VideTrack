@@ -239,6 +239,7 @@ return [
     'the_data_provider_is_unavailable_so' => 'Dostawca danych jest niedostępny, więc ta strona pokazuje to, co zapisała Twoja biblioteka. Część sekcji jest niedostępna.',
     'theatrical' => 'Szeroka dystrybucja',
     'their_data_source_no_longer_has' => 'Tych tytułów nie ma już w ich źródłach danych. Zostają, bo coś na nich trzymasz: gdy to usuniesz, najbliższe odświeżenie usunie też tytuł.',
+    'this_title_has_nothing_to_take_off' => 'Ten tytuł nie ma w bibliotece niczego do usunięcia.',
     'there_is_no_rewatch_to_undo' => 'Nie ma ponownego cyklu, który można cofnąć.',
     'this_deletes_count_play_of_this' => 'To skasuje :count obejrzenie z tego cyklu; poprzedni zostaje nietknięty.|To skasuje :count obejrzenia z tego cyklu; poprzedni zostaje nietknięty.|To skasuje :count obejrzeń z tego cyklu; poprzedni zostaje nietknięty.',
     'this_title_cannot_start_a_new' => 'Dla tego tytułu nie można jeszcze rozpocząć nowego cyklu.',

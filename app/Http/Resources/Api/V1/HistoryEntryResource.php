@@ -3,22 +3,24 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Catalog\Data\MediaSummary;
-use App\Catalog\PublicShapes;
 use App\Library\Data\PlayEntry;
+use App\Library\Data\UserMediaState;
 use App\Models\Play;
 use Illuminate\Http\Request;
 
 /**
  * One entry of the history under a position: the entry as {@see PlayEntry}
  * words it, and as `media` the card of the position it sits on (an episode of
- * the show asked about, the show itself for a drop). The card carries no
- * state: a history names what was watched, the state is one call away.
+ * the show asked about, the show itself for a drop) with the user's state.
  *
  * @mixin Play
  */
 class HistoryEntryResource extends ApiResource
 {
-    public function __construct(private readonly Play $play, private readonly MediaSummary $media)
+    /**
+     * @param  array<string, UserMediaState>  $states  the library's "type:ref" map
+     */
+    public function __construct(private readonly Play $play, private readonly MediaSummary $media, private readonly array $states)
     {
         parent::__construct($play);
     }
@@ -30,7 +32,7 @@ class HistoryEntryResource extends ApiResource
     {
         return [
             ...PlayEntry::of($this->play)->jsonSerialize(),
-            'media' => PublicShapes::card($this->media),
+            'media' => MediaSummaryResource::withState($this->media, $this->states)->resolve($request),
         ];
     }
 }

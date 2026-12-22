@@ -2,6 +2,7 @@
 
 namespace App\Tracking\Data;
 
+use App\Catalog\Data\MediaSummary;
 use App\Tracking\Releases\ReleaseEntry;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -22,4 +23,14 @@ final readonly class CalendarDay
         public array $entries,
         public array $events = [],
     ) {}
+
+    /**
+     * The card of every release on the day.
+     *
+     * @return list<MediaSummary>
+     */
+    public function cards(): array
+    {
+        return array_map(fn (ReleaseEntry $entry): MediaSummary => $entry->media, $this->entries);
+    }
 }

@@ -36,12 +36,10 @@ class MediaController extends Controller
         $title = $resolve->execute($viewer, $request->mediaType(), $request->mediaRef(), App::getLocale());
         $details = $title->details;
 
-        $state = $states->resolve($viewer, [$details->summary])[$details->summary->key()];
-
         return response()->json([
             'data' => (new MediaDetailsResource(
                 $details,
-                $state,
+                $states->resolveForDetails($viewer, $details),
                 $ids->of($details->summary->type, $details->summary->ref, ItemMetadata::fromDetails($details)),
                 $request->includesCredits() ? TitleCredits::head($details->cast, $details->crew, TitleCredits::CAST_SHOWN) : null,
             ))->resolve($request),

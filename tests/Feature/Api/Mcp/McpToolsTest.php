@@ -530,6 +530,14 @@ test('a rating replaces the earlier one, and is taken away on its own', function
     expect(Rating::query()->where('user_id', $user->id)->exists())->toBeFalse();
 });
 
+test('taking a rating off a title nobody stored says there is nothing to take off', function () {
+    Http::fake();
+    apiUser();
+
+    expect(mcpRefusal(mcpTool('remove_rating', ['type' => 'movie', 'ref' => '603'])))->toBe(__('media.this_title_has_nothing_to_take_off'));
+    Http::assertNothingSent();
+});
+
 test('a rating off the scale is refused', function () {
     $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();
@@ -697,6 +705,17 @@ test("a list's items are put in a new order by the ids get_list gives", function
         ->assertJsonPath('result.isError', false);
 
     expect($list->items()->pluck('id')->all())->toBe([$third, $first, $second]);
+});
+
+test('a list read by an assistant names what the user did with each title', function () {
+    $user = apiUser(['read']);
+    $movie = MediaItem::factory()->movie()->create();
+    $list = app(CreateList::class)->execute($user, 'Marvel');
+    app(AddToList::class)->execute($user, $list, ListTarget::item($movie->id));
+    app(RateItem::class)->execute($user, $movie, 8);
+
+    mcpTool('get_list', ['list_id' => $list->id])
+        ->assertJsonPath('result.structuredContent.data.items.0.media.state.rating', 8);
 });
 
 test('a list is read a page at a time, and one item moves without the rest of it', function () {

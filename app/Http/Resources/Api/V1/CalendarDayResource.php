@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Library\Data\UserMediaState;
 use App\Tracking\Data\CalendarDay;
 use App\Tracking\Data\CalendarEvent;
 use App\Tracking\Data\EventEntry;
@@ -10,14 +11,17 @@ use Illuminate\Http\Request;
 
 /**
  * One day of the release calendar: what comes out on it, each release as a
- * card with the show it belongs to, and the showcases starting that day in the
- * viewer's zone, as instants.
+ * card with the show it belongs to and the user's state, and the showcases
+ * starting that day in the viewer's zone, as instants.
  *
  * @mixin CalendarDay
  */
 class CalendarDayResource extends ApiResource
 {
-    public function __construct(private readonly CalendarDay $day)
+    /**
+     * @param  array<string, UserMediaState>  $states  the library's "type:ref" map
+     */
+    public function __construct(private readonly CalendarDay $day, private readonly array $states)
     {
         parent::__construct($day);
     }
@@ -31,7 +35,7 @@ class CalendarDayResource extends ApiResource
             'date' => $this->day->date,
             'entries' => array_map(fn (ReleaseEntry $entry): array => [
                 'showTitle' => $entry->showTitle,
-                'media' => (new MediaSummaryResource($entry->media))->resolve($request),
+                'media' => MediaSummaryResource::withState($entry->media, $this->states)->resolve($request),
             ], $this->day->entries),
             'events' => array_map(fn (CalendarEvent $event): EventEntry => $event->event, $this->day->events),
         ];

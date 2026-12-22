@@ -8,6 +8,7 @@ use App\Actions\Library\UnmarkWatched;
 use App\Actions\Library\UpdatePlayAmount;
 use App\Actions\Media\ResolveNextEpisode;
 use App\Catalog\TitleStore;
+use App\Exceptions\NothingToTakeOff;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MediaRequest;
 use App\Http\Requests\Api\V1\StorePlaysRequest;
@@ -86,16 +87,16 @@ class PlayController extends Controller
 
     /**
      * Unmarks the whole position — every entry of the active cycle, down the
-     * hierarchy. Deleting one viewing is DELETE /plays/{play}.
+     * hierarchy. Deleting one viewing is DELETE /plays/{play}. A position
+     * nobody stored has no history to unmark.
      */
     public function destroy(
         #[CurrentUser] User $viewer,
         MediaRequest $request,
-        TitleStore $persist,
         UnmarkWatched $unmark,
         PositionWrites $written,
     ): PositionWritten {
-        $item = $persist->persist($request->mediaType(), $request->mediaRef(), App::getLocale());
+        $item = $request->storedItem() ?? throw new NothingToTakeOff('No title for this type and ref.');
 
         $deleted = $unmark->execute($viewer, $item);
 
