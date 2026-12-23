@@ -59,11 +59,35 @@ function linesOver(paths, lines) {
  * interface or an object type in types/, or one a page declares for its own
  * props, unless its doc marks it `@view` (a shape only the front builds). An
  * alias of a generated type is not a second description and is not counted.
+ * Anywhere else, what counts is an answer read as a shape written out on the
+ * spot, or as a type the front declares by hand.
  */
 function handWrittenShapes() {
     const hits = {};
     const described = (path) =>
         (path.startsWith('resources/js/types/') && path !== 'resources/js/types/generated.ts') || path.startsWith('resources/js/pages/');
+
+    const add = (path, count) => {
+        if (count > 0) {
+            hits[path] = (hits[path] ?? 0) + count;
+        }
+    };
+
+    const byHand = new Set(
+        FRONT.filter((path) => path !== 'resources/js/types/generated.ts').flatMap((path) =>
+            [...read(path).matchAll(/^(?:export )?(?:interface (\w+)|type (\w+)\b[^=\n]*=[^;\n]*\{)/gm)].map(
+                (declared) => declared[1] ?? declared[2],
+            ),
+        ),
+    );
+    // The envelope around every API v1 payload: it describes none itself.
+    byHand.delete('ApiData');
+
+    for (const path of FRONT) {
+        const answers = read(path).matchAll(/\.json\(\)\)*\s*as\s+(?:Promise<)?(\{|\w+)|\breadData<(\{|\w+)/g);
+
+        add(path, [...answers].map((answer) => answer[1] ?? answer[2]).filter((type) => type === '{' || byHand.has(type)).length);
+    }
 
     for (const path of FRONT.filter(described)) {
         const lines = read(path).split('\n');
@@ -83,9 +107,7 @@ function handWrittenShapes() {
             count += doc.includes('@view') ? 0 : 1;
         });
 
-        if (count > 0) {
-            hits[path] = count;
-        }
+        add(path, count);
     }
 
     return hits;
@@ -105,12 +127,16 @@ const RULES = {
     "?? '' in the domain": () => matches(PHP.filter(outside(['app/Http/'])), "\\?\\? ''"),
     'payload reader copied (stringOrNull and kin)': () =>
         // The two shared readers: Payload for outside data, QueryRow for our own raw rows.
-        matches(PHP.filter(outside(['app/Support/Payload.php', 'app/Support/QueryRow.php'])), 'function (stringOrNull|stringValue|intOrNull|floatOrNull|nullableString)\\('),
+        matches(
+            PHP.filter(outside(['app/Support/Payload.php', 'app/Support/QueryRow.php'])),
+            'function (stringOrNull|stringValue|intOrNull|floatOrNull|nullableString)\\(',
+        ),
     'exception message stored or logged': () => matches(PHP, '->getMessage\\(\\)'),
     'query built in a controller': () =>
+        // A bare limit() is a request naming its own limit, not a query.
         matches(
             PHP.filter((path) => path.startsWith('app/Http/Controllers/')),
-            '::query\\(\\)|DB::table|->whereIn\\(|->orderBy\\(',
+            '::query\\(\\)|DB::table|->whereIn\\(|->orderBy\\(|->latest\\(|->oldest\\(|->limit\\((?!\\))',
         ),
     'provider code in the front': () =>
         matches(

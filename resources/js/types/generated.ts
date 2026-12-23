@@ -811,6 +811,11 @@ export type PageInfo = {
     readonly totalPages: number;
     readonly total: number;
 };
+export type PaletteAnswer = {
+    readonly recent: MediaSummary[];
+    readonly results: MediaSummary[];
+    readonly lists: PaletteList[];
+};
 export type PaletteList = {
     readonly id: number;
     readonly title: string;

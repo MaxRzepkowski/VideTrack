@@ -33,6 +33,12 @@ final readonly class SearchScopes
         return array_keys($this->scopes);
     }
 
+    /** @return list<string> every type code some scope covers, entity scopes included */
+    public function allTypes(): array
+    {
+        return array_merge(...array_values($this->scopes));
+    }
+
     /** @return list<string> the type codes a scope covers */
     public function types(string $scope): array
     {

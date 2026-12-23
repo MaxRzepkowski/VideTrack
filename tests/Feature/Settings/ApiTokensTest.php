@@ -56,6 +56,21 @@ test('creating a token shows its plaintext exactly once', function () {
         ->assertInertia(fn (Assert $page) => $page->where('createdToken', null));
 });
 
+test('the tokens are listed newest first', function () {
+    $user = User::factory()->create();
+
+    foreach (['Older', 'Newer'] as $name) {
+        $user->createToken($name);
+        $this->travel(1)->minutes();
+    }
+
+    $this->actingAs($user)
+        ->get(route('settings.api-tokens.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tokens.0.name', 'Newer')
+            ->where('tokens.1.name', 'Older'));
+});
+
 test('the write ability is opt-in', function () {
     $user = User::factory()->create();
 

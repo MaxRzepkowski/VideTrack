@@ -6,7 +6,7 @@ import SectionHeading from '@/components/SectionHeading.vue';
 import { useNow } from '@/composables/useNow';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { landed } from '@/lib/failures';
-import { jsonFetch } from '@/lib/http';
+import { jsonFetch, readData } from '@/lib/http';
 import { eventWhen, isLive } from '@/lib/liveEvents';
 import { safeUrl } from '@/lib/url';
 import type { EventPage } from '@/types/generated';
@@ -39,12 +39,12 @@ async function toggleHidden(): Promise<void> {
             jsonFetch(route('ui.events.hidden.update', { provider: event.value.provider, ref: event.value.ref }), {
                 method: hidden.value ? 'DELETE' : 'PUT',
             }),
-        (response) => response.json() as Promise<{ data: { hidden: boolean } }>,
+        (response) => readData<Pick<EventPage, 'hidden'>>(response),
     );
     saving.value = false;
 
     if (answer !== null) {
-        hidden.value = answer.data.hidden;
+        hidden.value = answer.hidden;
         // The "live" mark reads the shared events: one taken off goes from it too, now.
         router.reload({ only: ['liveEvents'] });
     }

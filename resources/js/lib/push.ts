@@ -1,5 +1,5 @@
-import { jsonFetch } from '@/lib/http';
-import type { WebPushMessage } from '@/types/generated';
+import { jsonFetch, readData } from '@/lib/http';
+import type { PushDevicesData, WebPushMessage } from '@/types/generated';
 
 /**
  * Web push in the browser: whether it can be switched on here, the
@@ -166,9 +166,9 @@ export async function renewPushSubscription(registration: ServiceWorkerRegistrat
         return;
     }
 
-    const { data } = (await answer.json()) as { data: { publicKey: string } };
+    const { publicKey } = await readData<Pick<PushDevicesData, 'publicKey'>>(answer);
 
-    if (subscribedWith(current, data.publicKey)) {
+    if (subscribedWith(current, publicKey)) {
         return;
     }
 
@@ -178,7 +178,7 @@ export async function renewPushSubscription(registration: ServiceWorkerRegistrat
     let renewed: PushSubscription;
 
     try {
-        renewed = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationServerKey(data.publicKey) });
+        renewed = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationServerKey(publicKey) });
     } catch (error) {
         // A browser that subscribes only on a click (NotAllowedError) waits for "Turn on again".
         if (error instanceof DOMException) {

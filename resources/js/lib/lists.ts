@@ -1,3 +1,4 @@
+import { jsonFetch, readData } from '@/lib/http';
 import type { ListBrowse } from '@/types/generated';
 import type { UserList } from '@/types/media';
 import { transChoice } from 'laravel-vue-i18n';
@@ -14,6 +15,22 @@ export const WATCHLIST_KEY = 'watchlist';
 export function backlogOf(lists: UserList[] | undefined): UserList | undefined {
     return (lists ?? []).find((list) => list.systemKey === WATCHLIST_KEY);
 }
+
+/** The answer to a request that makes a list, its body still unread, and the new list's id; null when it was refused. */
+export interface MadeList {
+    response: Response;
+    id: number | null;
+}
+
+async function made(request: Promise<Response>): Promise<MadeList> {
+    const response = await request;
+
+    return { response, id: response.ok ? (await readData<Pick<UserList, 'id'>>(response.clone())).id : null };
+}
+
+export const createList = (title: string): Promise<MadeList> => made(jsonFetch(route('ui.lists.store'), { method: 'POST', body: { title } }));
+
+export const duplicateList = (list: number): Promise<MadeList> => made(jsonFetch(route('ui.lists.duplicate', { list }), { method: 'POST' }));
 
 /** A query parameter of a list's address; `undefined` leaves it out. */
 export type ListBrowseParams = Record<string, string | number | undefined>;

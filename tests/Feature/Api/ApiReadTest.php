@@ -7,6 +7,7 @@ use App\Catalog\DatePrecision;
 use App\Http\Requests\Api\V1\CalendarRequest;
 use App\Http\Requests\Api\V1\LookupTitlesRequest;
 use App\Http\Requests\Api\V1\PageRequest;
+use App\Http\Requests\Api\V1\SearchRequest;
 use App\Library\RatingScale;
 use App\Library\WatchedAt;
 use App\Models\CatalogEvent;
@@ -463,6 +464,30 @@ test('search says the provider is unavailable instead of answering nothing found
     apiUser();
 
     $this->getJson('/api/v1/search?q=a24&scope=company')->assertStatus(503);
+});
+
+test('search asks for one type, the scope serving it found here, and as many results as wanted', function () {
+    Http::fake(['*/search/multi*' => Http::response(jsonFixture('tmdb/search'))]);
+    apiUser();
+
+    $this->getJson(route('api.v1.search', ['q' => 'matrix', 'type' => 'movie']))
+        ->assertOk()
+        ->assertJsonPath('meta.scope', 'tmdb')
+        ->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('data.*.type', ['movie', 'movie']);
+
+    $this->getJson(route('api.v1.search', ['q' => 'matrix', 'type' => 'movie', 'limit' => 1]))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.total', 2);
+});
+
+test('search refuses a type nobody serves, a type beside a scope, and too many results', function () {
+    apiUser();
+
+    $this->getJson(route('api.v1.search', ['q' => 'matrix', 'type' => 'hologram']))->assertUnprocessable()->assertJsonValidationErrors('type');
+    $this->getJson(route('api.v1.search', ['q' => 'matrix', 'type' => 'movie', 'scope' => 'tmdb']))->assertUnprocessable()->assertJsonValidationErrors('type');
+    $this->getJson(route('api.v1.search', ['q' => 'matrix', 'limit' => SearchRequest::MAX_LIMIT + 1]))->assertUnprocessable()->assertJsonValidationErrors('limit');
 });
 
 test('search needs something to search for', function () {

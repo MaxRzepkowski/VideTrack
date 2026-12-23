@@ -6,7 +6,7 @@ import { useCommandPalette } from '@/composables/useCommandPalette';
 import { allCommands, matchCommands, type Command as PaletteCommand, type PaletteItem } from '@/lib/commands';
 import { jsonFetch } from '@/lib/http';
 import { mediaUrl } from '@/lib/urls';
-import type { PaletteList } from '@/types/generated';
+import type { PaletteAnswer, PaletteList } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -53,9 +53,7 @@ function fetchPalette(query: string): void {
     loading.value = true;
 
     void jsonFetch(route('palette', query === '' ? {} : { q: query }), { signal: controller.signal })
-        .then((response) =>
-            response.ok ? (response.json() as Promise<{ recent: PaletteItem[]; results: PaletteItem[]; lists: PaletteList[] }>) : null,
-        )
+        .then((response) => (response.ok ? (response.json() as Promise<PaletteAnswer>) : null))
         .then((payload) => {
             if (payload && token === latest) {
                 recent.value = payload.recent;

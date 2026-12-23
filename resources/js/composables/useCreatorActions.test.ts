@@ -13,7 +13,8 @@ type Answer = { status: number; body: unknown };
 const calls: { url: string; options: JsonFetchOptions }[] = [];
 let answers: Answer[] = [];
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/lib/http', async (actual) => ({
+    ...(await actual<typeof import('@/lib/http')>()),
     jsonFetch: (url: string, options: JsonFetchOptions = {}) => {
         calls.push({ url, options });
         const { status, body } = answers.shift() ?? { status: 200, body: {} };

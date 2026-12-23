@@ -41,13 +41,15 @@ final readonly class CatalogSearch
 
     /**
      * `$scope` is one of scopes(); an empty query finds nothing. The results
-     * go as far as the viewer lets the scope's provider go.
+     * go as far as the viewer lets the scope's provider go. With `$type` (one
+     * the scope covers) a title scope keeps that type alone: its catalog
+     * answers several at once.
      *
      * @return list<MediaSummary>
      *
      * @throws ProviderException|ProviderRejected the scope's provider could not answer
      */
-    public function search(string $scope, string $query, string $locale, MatureChoices $mature): array
+    public function search(string $scope, string $query, string $locale, MatureChoices $mature, ?string $type = null): array
     {
         if ($query === '') {
             return [];
@@ -57,12 +59,21 @@ final readonly class CatalogSearch
 
         try {
             return $entity === null
-                ? $this->providers->get($scope)->search($query, $locale, $mature->for($scope))
+                ? $this->ofType($this->providers->get($scope)->search($query, $locale, $mature->for($scope)), $type)
                 : $this->searchEntities($entity, $query, $locale, $mature);
         } catch (ItemNotFoundException) {
             // Nothing by that name at the provider is an answer, not a failure.
             return [];
         }
+    }
+
+    /**
+     * @param  list<MediaSummary>  $results
+     * @return list<MediaSummary>
+     */
+    private function ofType(array $results, ?string $type): array
+    {
+        return $type === null ? $results : array_values(array_filter($results, fn (MediaSummary $result): bool => $result->type === $type));
     }
 
     /**

@@ -16,7 +16,8 @@ type Call = { url: string; method: string; body: unknown; answer: (status: numbe
 
 const calls: Call[] = [];
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/lib/http', async (actual) => ({
+    ...(await actual<typeof import('@/lib/http')>()),
     jsonFetch: (url: string, { method = 'GET', body }: JsonFetchOptions = {}) =>
         new Promise<Response>((resolve) => {
             calls.push({

@@ -8,6 +8,10 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use LogicException;
 
+/**
+ * A list's details, each field optional: what is left out keeps its value,
+ * so a client changing one field does not have to read the list first.
+ */
 class UpdateListRequest extends FormRequest
 {
     public const MAX_DESCRIPTION_LENGTH = 1000;
@@ -26,9 +30,9 @@ class UpdateListRequest extends FormRequest
         return [
             // The watchlist has no title to send: it is named in the
             // reader's language, and only its visibility changes.
-            'title' => [$this->list()->isSystem() ? 'nullable' : 'required', 'string', 'max:'.StoreListRequest::MAX_TITLE_LENGTH],
-            'description' => ['nullable', 'string', 'max:'.self::MAX_DESCRIPTION_LENGTH],
-            'is_public' => ['required', 'boolean'],
+            'title' => ['sometimes', $this->list()->isSystem() ? 'nullable' : 'required', 'string', 'max:'.StoreListRequest::MAX_TITLE_LENGTH],
+            'description' => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_DESCRIPTION_LENGTH],
+            'is_public' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -39,18 +43,23 @@ class UpdateListRequest extends FormRequest
         return $list instanceof MediaList ? $list : throw new LogicException('A list update is routed to its list.');
     }
 
-    public function title(): string
+    public function title(): ?string
     {
-        return $this->string('title')->toString();
+        return $this->has('title') ? $this->string('title')->toString() : $this->list()->title;
     }
 
+    /** An empty description sent clears it. */
     public function description(): ?string
     {
+        if (! $this->has('description')) {
+            return $this->list()->description;
+        }
+
         return $this->filled('description') ? $this->string('description')->toString() : null;
     }
 
     public function isPublic(): bool
     {
-        return $this->boolean('is_public');
+        return $this->has('is_public') ? $this->boolean('is_public') : $this->list()->is_public;
     }
 }

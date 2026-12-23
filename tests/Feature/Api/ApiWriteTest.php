@@ -317,6 +317,44 @@ test('lists can be created, renamed and deleted', function () {
     expect($user->lists()->whereKey($id)->exists())->toBeFalse();
 });
 
+test('a list update changes only the fields it sends', function () {
+    $user = apiUser();
+    $list = MediaList::factory()->for($user)->create(['title' => 'Sundays', 'description' => 'With mum', 'is_public' => true]);
+
+    $this->patchJson(route('api.v1.lists.update', ['list' => $list->id]), ['description' => 'With dad'])
+        ->assertOk()
+        ->assertJsonPath('data.title', 'Sundays')
+        ->assertJsonPath('data.description', 'With dad')
+        ->assertJsonPath('data.isPublic', true);
+
+    $this->patchJson(route('api.v1.lists.update', ['list' => $list->id]), ['is_public' => false])
+        ->assertOk()
+        ->assertJsonPath('data.description', 'With dad')
+        ->assertJsonPath('data.isPublic', false);
+
+    $this->patchJson(route('api.v1.lists.update', ['list' => $list->id]), ['description' => null])
+        ->assertOk()
+        ->assertJsonPath('data.title', 'Sundays')
+        ->assertJsonPath('data.description', null);
+});
+
+test('a list keeps a title: one sent empty is refused', function () {
+    $user = apiUser();
+    $list = MediaList::factory()->for($user)->create(['title' => 'Sundays']);
+
+    $this->patchJson(route('api.v1.lists.update', ['list' => $list->id]), ['title' => ''])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('title');
+});
+
+test('the watchlist changes its visibility alone', function () {
+    $user = apiUser();
+
+    $this->patchJson(route('api.v1.lists.update', ['list' => $user->watchlist()->id]), ['is_public' => false])
+        ->assertOk()
+        ->assertJsonPath('data.isPublic', false);
+});
+
 test('a stranger editing a list learns nothing of it, not even that it is a watchlist', function () {
     $stranger = User::factory()->create();
 
