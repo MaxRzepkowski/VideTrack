@@ -1,4 +1,5 @@
-import { focusContent, pageFocus } from '@/lib/pageFocus';
+import { focusContent, pageFocus, startPage } from '@/lib/pageFocus';
+import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('pageFocus', () => {
@@ -29,5 +30,28 @@ describe('focusContent', () => {
         expect(focus).toHaveBeenCalledWith({ preventScroll: true });
         expect(document.activeElement).toBe(main);
         document.body.innerHTML = '';
+    });
+});
+
+describe('startPage', () => {
+    const open = (field: string) => mount({ template: `<main id="content" tabindex="-1">${field}</main>` }, { attachTo: document.body });
+
+    it('leaves the cursor in a field that takes it as the page opens', () => {
+        const page = open('<input v-autofocus />');
+
+        startPage();
+
+        expect(document.activeElement).toBe(page.get('input').element);
+        page.unmount();
+    });
+
+    it('starts at the content when no field asked for the cursor, wherever it was left', () => {
+        const page = open('<input />');
+        page.get('input').element.focus();
+
+        startPage();
+
+        expect(document.activeElement).toBe(page.element);
+        page.unmount();
     });
 });

@@ -22,3 +22,10 @@ export function pageFocus(initialPath: string, focusMain: () => void): (url: str
 export function focusContent(): void {
     document.getElementById('content')?.focus({ preventScroll: true });
 }
+
+/** Starts a new page at its content, unless a field of it asked for the cursor and has it. */
+export function startPage(): void {
+    if (!document.activeElement?.matches('[autofocus]')) {
+        focusContent();
+    }
+}
