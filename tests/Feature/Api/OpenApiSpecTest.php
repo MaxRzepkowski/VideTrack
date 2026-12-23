@@ -4,10 +4,10 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * The committed spec is what a client reads before it ever talks to an
- * instance, so it has to describe every route v1 actually serves. A route
- * added without re-exporting fails here.
+ * instance, so it has to describe every route v1 actually serves and none it
+ * does not. The rest of it is held to the code by scripts/api-spec.sh.
  */
-test('the committed spec covers every v1 route', function () {
+test('the committed spec describes the v1 routes, all of them and nothing else', function () {
     $spec = json_decode((string) file_get_contents(base_path('docs/api/openapi.json')), true);
 
     expect($spec)->toBeArray()->and($spec['paths'] ?? null)->toBeArray();
@@ -42,7 +42,7 @@ test('the committed spec covers every v1 route', function () {
     sort($served);
     sort($documented);
 
-    expect(array_diff($served, $documented))->toBe([]);
+    expect($documented)->toBe($served);
 });
 
 test('the spec says every call carries a bearer token', function () {
