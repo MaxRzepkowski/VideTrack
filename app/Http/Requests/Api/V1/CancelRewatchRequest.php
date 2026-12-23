@@ -17,7 +17,6 @@ class CancelRewatchRequest extends WatchCyclesRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             'cycle' => ['sometimes', 'integer', 'min:'.WatchCycle::FIRST_REWATCH],
         ];
     }

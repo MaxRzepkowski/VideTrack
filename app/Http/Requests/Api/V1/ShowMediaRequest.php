@@ -16,7 +16,6 @@ class ShowMediaRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             'include' => ['sometimes', Rule::in([self::INCLUDE_CREDITS])],
         ];
     }

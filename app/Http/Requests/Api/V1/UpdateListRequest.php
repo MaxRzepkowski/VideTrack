@@ -6,6 +6,7 @@ use App\Models\MediaList;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use LogicException;
 
 /**
@@ -23,6 +24,8 @@ class UpdateListRequest extends FormRequest
     }
 
     /**
+     * The list is asked for in a closure: the spec is written from these rules without one.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -30,7 +33,7 @@ class UpdateListRequest extends FormRequest
         return [
             // The watchlist has no title to send: it is named in the
             // reader's language, and only its visibility changes.
-            'title' => ['sometimes', $this->list()->isSystem() ? 'nullable' : 'required', 'string', 'max:'.StoreListRequest::MAX_TITLE_LENGTH],
+            'title' => ['sometimes', 'nullable', Rule::requiredIf(fn (): bool => ! $this->list()->isSystem()), 'string', 'max:'.StoreListRequest::MAX_TITLE_LENGTH],
             'description' => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_DESCRIPTION_LENGTH],
             'is_public' => ['sometimes', 'boolean'],
         ];

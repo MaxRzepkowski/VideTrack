@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Validator;
 use LogicException;
 
 /**
@@ -43,14 +44,9 @@ class MediaRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         abort_unless(app(MediaTypeRegistry::class)->has($this->mediaType()), 404);
-    }
 
-    /**
-     * @return array<array-key, mixed>
-     */
-    public function validationData(): array
-    {
-        return [...$this->all(), 'ref' => $this->mediaRef()];
+        // The address is no field of the request, so it is checked apart from the fields.
+        Validator::make(['ref' => $this->mediaRef()], ['ref' => ['max:'.MediaRef::MAX_LENGTH]])->validate();
     }
 
     /**
@@ -58,9 +54,7 @@ class MediaRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'ref' => ['max:'.MediaRef::MAX_LENGTH],
-        ];
+        return [];
     }
 
     public function mediaType(): string

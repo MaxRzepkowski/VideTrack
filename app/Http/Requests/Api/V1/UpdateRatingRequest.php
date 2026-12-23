@@ -12,7 +12,6 @@ class UpdateRatingRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             'rating' => ['required', 'integer', 'between:'.RatingScale::MIN.','.RatingScale::MAX],
         ];
     }

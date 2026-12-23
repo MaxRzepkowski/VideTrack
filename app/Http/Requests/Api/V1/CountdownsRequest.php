@@ -25,7 +25,6 @@ class CountdownsRequest extends PageRequest
             'q' => ['sometimes', 'string', 'max:'.CountdownSet::MAX_QUERY],
             'sort' => ['sometimes', Rule::enum(CountdownSort::class)],
             'dir' => ['sometimes', Rule::enum(SortDirection::class)],
-            'page' => ['sometimes', 'integer', 'min:1'],
             ...parent::rules(),
         ];
     }
@@ -38,10 +37,5 @@ class CountdownsRequest extends PageRequest
             type: $this->filled('type') ? $this->string('type')->toString() : null,
             q: $this->filled('q') ? trim($this->string('q')->toString()) : null,
         );
-    }
-
-    public function page(): int
-    {
-        return $this->integer('page', 1);
     }
 }

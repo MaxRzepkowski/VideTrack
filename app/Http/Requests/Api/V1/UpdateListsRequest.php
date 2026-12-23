@@ -10,7 +10,6 @@ class UpdateListsRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             'list_ids' => ['present', 'array'],
             'list_ids.*' => ['integer'],
         ];

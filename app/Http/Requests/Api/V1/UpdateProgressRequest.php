@@ -16,7 +16,6 @@ class UpdateProgressRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             // One of the two: `add` appends a session, `set` overwrites the
             // counter (progress editor). Units come from the type registry.
             'add' => ['required_without:set', 'nullable', 'integer', 'min:1', 'max:'.self::MAX_AMOUNT],

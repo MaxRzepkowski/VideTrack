@@ -4,6 +4,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Actions\Library\SetFavorite;
 use App\Catalog\DatePrecision;
+use App\Catalog\MediaRef;
 use App\Http\Requests\Api\V1\CalendarRequest;
 use App\Http\Requests\Api\V1\LookupTitlesRequest;
 use App\Http\Requests\Api\V1\PageRequest;
@@ -149,6 +150,33 @@ test('the library rejects an unknown tab and caps the page size', function () {
     $this->getJson('/api/v1/library?per_page=5000')
         ->assertStatus(422)
         ->assertJsonValidationErrors('per_page');
+});
+
+test('a page that is no page number is refused rather than read as the first', function (string $path) {
+    apiUser();
+
+    foreach (['0', '-1', 'next', (string) (PageRequest::MAX_PAGE + 1), (string) PHP_INT_MAX] as $page) {
+        $this->getJson("/api/v1/{$path}?page={$page}")
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('page');
+    }
+
+    $this->getJson("/api/v1/{$path}?page=2")->assertOk()->assertJsonPath('meta.currentPage', 2);
+})->with(['library', 'notifications', 'countdowns', 'media/movie/550/history']);
+
+test('a ref longer than one may be is refused by its name', function () {
+    apiUser();
+
+    $longest = str_repeat('a', MediaRef::MAX_LENGTH);
+
+    $this->getJson("/api/v1/media/movie/{$longest}/history")->assertOk();
+    $this->getJson("/api/v1/media/movie/{$longest}a/history")
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('ref');
+    // The address decides, whatever the query says.
+    $this->getJson("/api/v1/media/movie/{$longest}a/history?ref=550")
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('ref');
 });
 
 test('a brand-new account already sees its watchlist', function () {

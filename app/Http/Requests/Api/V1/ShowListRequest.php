@@ -17,12 +17,6 @@ class ShowListRequest extends PageRequest
         return [
             ...parent::rules(),
             ...$this->listBrowseRules(),
-            'page' => ['sometimes', 'integer', 'min:1'],
         ];
-    }
-
-    public function page(): int
-    {
-        return $this->integer('page', 1);
     }
 }

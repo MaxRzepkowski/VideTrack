@@ -10,7 +10,6 @@ class UpdateFavoriteRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             'favorite' => ['required', 'boolean'],
         ];
     }

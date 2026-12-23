@@ -8,6 +8,7 @@ use App\Catalog\Creators\CreditFilters;
 use App\Catalog\Creators\CreditOrder;
 use App\Catalog\Department;
 use App\Catalog\MediaTypeRegistry;
+use App\Http\Requests\Concerns\ReadsPageNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use LogicException;
@@ -20,19 +21,23 @@ use LogicException;
  */
 class CreatorCreditsRequest extends FormRequest
 {
+    use ReadsPageNumber;
+
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
-        $person = $this->kind() === CreatorKind::Person;
+        // Asked only once a request is checked: the spec is written from these rules without a route.
+        $ofPerson = fn (): bool => $this->kind() === CreatorKind::Person;
+        $ofCompany = fn (): bool => ! $ofPerson();
 
         return [
-            'page' => ['sometimes', 'integer', 'min:1'],
+            ...$this->pageNumberRules(),
             'type' => ['sometimes', Rule::in(array_keys(app(MediaTypeRegistry::class)->all()))],
-            'department' => ['sometimes', Rule::enum(Department::class), Rule::prohibitedIf(! $person)],
-            'sort' => ['sometimes', Rule::enum(CreditOrder::class), Rule::prohibitedIf(! $person)],
-            'role' => ['sometimes', Rule::enum(CompanyRole::class), Rule::prohibitedIf($person)],
+            'department' => ['sometimes', Rule::enum(Department::class), Rule::prohibitedIf($ofCompany)],
+            'sort' => ['sometimes', Rule::enum(CreditOrder::class), Rule::prohibitedIf($ofCompany)],
+            'role' => ['sometimes', Rule::enum(CompanyRole::class), Rule::prohibitedIf($ofPerson)],
         ];
     }
 
@@ -41,11 +46,6 @@ class CreatorCreditsRequest extends FormRequest
         $kind = $this->route('kind');
 
         return CreatorKind::from(is_string($kind) ? $kind : throw new LogicException('A creator route names its kind.'));
-    }
-
-    public function page(): int
-    {
-        return $this->integer('page', 1);
     }
 
     public function filters(): CreditFilters

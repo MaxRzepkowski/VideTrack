@@ -2,21 +2,18 @@
 
 namespace App\Http\Requests\Api\V1;
 
-use App\Http\Requests\Concerns\ReadsPageSize;
+use App\Http\Requests\Concerns\ReadsPage;
 
 /** The history under one position, a page at a time. */
 class MediaHistoryRequest extends MediaRequest
 {
-    use ReadsPageSize;
+    use ReadsPage;
 
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
-        return [
-            ...parent::rules(),
-            ...$this->pageSizeRules(),
-        ];
+        return $this->pageRules();
     }
 }
