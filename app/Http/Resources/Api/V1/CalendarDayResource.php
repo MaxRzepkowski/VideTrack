@@ -27,7 +27,7 @@ class CalendarDayResource extends ApiResource
     }
 
     /**
-     * @return array{date: string, entries: list<array{showTitle: string|null, media: array<array-key, mixed>}>, events: list<EventEntry>}
+     * @return array{date: string, entries: list<array{showTitle: string|null, media: MediaSummaryResource}>, events: list<EventEntry>}
      */
     public function toArray(Request $request): array
     {
@@ -35,7 +35,7 @@ class CalendarDayResource extends ApiResource
             'date' => $this->day->date,
             'entries' => array_map(fn (ReleaseEntry $entry): array => [
                 'showTitle' => $entry->showTitle,
-                'media' => MediaSummaryResource::withState($entry->media, $this->states)->resolve($request),
+                'media' => MediaSummaryResource::withState($entry->media, $this->states),
             ], $this->day->entries),
             'events' => array_map(fn (CalendarEvent $event): EventEntry => $event->event, $this->day->events),
         ];

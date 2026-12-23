@@ -16,7 +16,6 @@ class StorePlaysRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             // 'now' | 'release' (each play stamped with the item's own
             // release date) | explicit date, optionally with time, not in
             // the future.

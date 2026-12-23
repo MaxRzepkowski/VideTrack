@@ -9,13 +9,16 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /**
  * A list of API v1 resources. A paged one describes its page in camelCase
  * like every other answer — the framework's default is snake_case.
+ *
+ * @phpstan-type PageMeta array{currentPage: int, lastPage: int, perPage: int, total: int, from: int|null, to: int|null}
+ * @phpstan-type PageLinks array{first: string, last: string, prev: string|null, next: string|null}
  */
 class ApiCollection extends AnonymousResourceCollection
 {
     /**
      * @param  array{current_page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null, first_page_url: string, last_page_url: string, prev_page_url: string|null, next_page_url: string|null}  $paginated
      * @param  array<string, mixed>  $default
-     * @return array{meta: array<string, int|null>, links: array<string, string|null>}
+     * @return array{meta: PageMeta, links: PageLinks}
      */
     public function paginationInformation(Request $request, array $paginated, array $default): array
     {
@@ -30,7 +33,7 @@ class ApiCollection extends AnonymousResourceCollection
      * @template TValue
      *
      * @param  LengthAwarePaginator<TKey, TValue>  $page
-     * @return array{meta: array<string, int|null>, links: array<string, string|null>}
+     * @return array{meta: PageMeta, links: PageLinks}
      */
     public static function describePage(LengthAwarePaginator $page): array
     {
@@ -50,7 +53,7 @@ class ApiCollection extends AnonymousResourceCollection
 
     /**
      * @param  array{current_page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null, first_page_url: string, last_page_url: string, prev_page_url: string|null, next_page_url: string|null}  $paginated
-     * @return array{meta: array<string, int|null>, links: array<string, string|null>}
+     * @return array{meta: PageMeta, links: PageLinks}
      */
     private static function described(array $paginated): array
     {

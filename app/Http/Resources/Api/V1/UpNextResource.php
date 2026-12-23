@@ -24,13 +24,13 @@ class UpNextResource extends ApiResource
     }
 
     /**
-     * @return array{show: array<array-key, mixed>, episode: array<array-key, mixed>, watchedEpisodes: int, airedEpisodes: int, remainingEpisodes: int}
+     * @return array{show: MediaSummaryResource, episode: MediaSummaryResource, watchedEpisodes: int, airedEpisodes: int, remainingEpisodes: int}
      */
     public function toArray(Request $request): array
     {
         return [
-            'show' => MediaSummaryResource::withState($this->entry->show, $this->states)->resolve($request),
-            'episode' => MediaSummaryResource::withState($this->entry->episode, $this->states)->resolve($request),
+            'show' => MediaSummaryResource::withState($this->entry->show, $this->states),
+            'episode' => MediaSummaryResource::withState($this->entry->episode, $this->states),
             'watchedEpisodes' => $this->entry->watchedEpisodes,
             'airedEpisodes' => $this->entry->airedEpisodes,
             'remainingEpisodes' => $this->entry->remainingEpisodes,

@@ -53,7 +53,7 @@ return [
     |
     */
 
-    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'vt_'),
+    'token_prefix' => 'vt_',
 
     /*
     |--------------------------------------------------------------------------

@@ -27,7 +27,6 @@ class StartOverRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             'status' => ['sometimes', 'nullable', Rule::enum(AttemptStatus::class)],
             'watched_at' => ['sometimes', 'string', $this->timestampRule()],
             // In the type's progress unit (games: minutes); ignored for types without one.

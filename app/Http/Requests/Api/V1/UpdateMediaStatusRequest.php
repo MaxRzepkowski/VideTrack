@@ -30,7 +30,6 @@ class UpdateMediaStatusRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             'status' => ['nullable', Rule::in([PositionStatus::Dropped->value, PositionStatus::OnHold->value, PositionStatus::InProgress->value])],
             // Hours sunk into the dropped attempt (progress types) — the
             // drop freezes them into the play entry.

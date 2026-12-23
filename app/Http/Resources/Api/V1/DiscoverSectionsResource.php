@@ -23,14 +23,14 @@ class DiscoverSectionsResource extends ApiResource
     }
 
     /**
-     * @return array{trending: array<array-key, mixed>, popular: array<array-key, mixed>, upcoming: array<array-key, mixed>}
+     * @return array{trending: list<MediaSummaryResource>, popular: list<MediaSummaryResource>, upcoming: list<MediaSummaryResource>}
      */
     public function toArray(Request $request): array
     {
         return [
-            'trending' => MediaSummaryResource::withStates($this->sections->trending, $this->states)->resolve($request),
-            'popular' => MediaSummaryResource::withStates($this->sections->popular, $this->states)->resolve($request),
-            'upcoming' => MediaSummaryResource::withStates($this->sections->upcoming, $this->states)->resolve($request),
+            'trending' => MediaSummaryResource::cards($this->sections->trending, $this->states),
+            'popular' => MediaSummaryResource::cards($this->sections->popular, $this->states),
+            'upcoming' => MediaSummaryResource::cards($this->sections->upcoming, $this->states),
         ];
     }
 }

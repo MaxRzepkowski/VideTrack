@@ -59,7 +59,8 @@
         "check": [
             "Composer\\Config::disableProcessTimeout",
             "sh scripts/check.sh"
-        ]
+        ],
+        "api-spec": "sh scripts/api-spec.sh"
     },
     "extra": {
         "laravel": {

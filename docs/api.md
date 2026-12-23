@@ -103,7 +103,9 @@ the end.
   needed ability gets a 403. A media type this instance does not serve (its keys are not
   configured) gets a 404. Taking a rating, plays, a status or a list off a title the instance has
   never stored is a 422 on `ref`: such a title carries none of them, and it is not fetched to find out.
-- The rate limit is 240 requests per minute per user, all of their tokens together. `lookup`,
+- The rate limit is 240 requests per minute per user, all of their tokens together. The reads a catalogue
+  answers (`search`, `discover/{type}`, `GET media/{type}/{ref}` and its `credits`, `collections/{provider}/{ref}`,
+  the credits of a person, a company or a network) also share a limit of 120 a minute. `lookup`,
   `lookup/ids` and adding titles to a list (`POST lists/{list}/items`) are also charged per title, since
   each title may be fetched from its catalogue: 120 titles a minute each, counted apart, so looking titles
   up and then adding them is not charged twice.
@@ -159,7 +161,7 @@ without `write` sees only the reading tools.
 |---|---|
 | `mark_watched`, `unmark_watched`, `delete_history_entry` | log a viewing (or the next episode of a show); take it back |
 | `rate`, `remove_rating`, `set_favorite`, `set_status`, `log_progress` | rating, favorite, the status of the current attempt, pages or hours |
-| `follow_releases`, `follow_creator` | the release bell on a title, a person, a company or a collection |
+| `follow_releases`, `follow_creator` | the release bell on a title, a person, a company, a network or a collection |
 | `start_rewatch`, `cancel_rewatch` | watch a show again from the start |
 | `start_over` | a new attempt beside the history: a new cycle of a show, another playthrough, reading or viewing |
 | `create_list`, `update_list`, `delete_list`, `remove_from_list` | your lists |

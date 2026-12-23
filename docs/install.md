@@ -154,7 +154,7 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 | `APP_KEY` | generated | encryption key for stored tokens and sessions; generated on first start into `/data/app.key`. Set it only to bring your own |
 | `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | | [Twitch Developers](https://dev.twitch.tv/console/apps) app credentials: **games** |
 | `HARDCOVER_API_KEY` | | [Hardcover](https://hardcover.app/account/api) API key (`hc_pat_…`, scope `read:catalog`): **books** |
-| `MAL_CLIENT_ID` | | [MyAnimeList](https://myanimelist.net/apiconfig) client id: **manga** |
+| `MAL_CLIENT_ID` | | [MyAnimeList](https://myanimelist.net/apiconfig) client id: **manga**, and the import from a MyAnimeList account (anime and manga) |
 | `COMICVINE_API_KEY` | | [ComicVine](https://comicvine.gamespot.com/api) key: **comics** |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | generated | the key pair browser notifications are signed with; generated on first start into `/data/vapid.json`. Set them only to bring your own pair ([below](#notifications-in-the-browser)) |
 | `VAPID_SUBJECT` | `APP_URL` if it is `https://`, else `SOURCE_URL` | how a push service may reach you about this instance's pushes: an `https://` address or `mailto:` |
@@ -188,6 +188,8 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 | `LOW_DISK_MEGABYTES` | `1024` | the Instance page says the disk runs low when less than this many megabytes are free beside the database |
 | `MCP_ENABLED` | `true` | `false` closes the MCP server for AI assistants at `/api/mcp` ([API](api.md#mcp-server-for-ai-assistants)); the API itself stays open |
 | `API_RATE_LIMIT_PER_MINUTE` | `240` | requests a minute one account may send to the API, and apart from them to the MCP server |
+| `TRACKER_EVENTS_FALLBACK_MINUTES` | `30` | how long an event (a showcase, a Direct) counts as on the air when its provider names no end |
+| `TRACKER_EVENTS_LIVE_LOOKAHEAD_HOURS` | `12` | how many hours ahead an open page is told of an event, so that its "live" button appears on time without a reload |
 | `WEBHOOK_RATE_LIMIT_PER_MINUTE` | `60` | reports a minute one integration's webhook address may receive |
 
 ## Notifications through Apprise

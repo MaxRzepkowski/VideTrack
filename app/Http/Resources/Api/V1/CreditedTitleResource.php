@@ -24,11 +24,11 @@ class CreditedTitleResource extends ApiResource
     }
 
     /**
-     * @return array{media: array<array-key, mixed>, credits?: list<array{department: string, role: string|null}>, roles?: list<string>, category?: string}
+     * @return array{media: MediaSummaryResource, credits?: list<array{department: string, role: string|null}>, roles?: list<string>, category?: string}
      */
     public function toArray(Request $request): array
     {
-        $media = (new MediaSummaryResource($this->title->media, $this->state))->resolve($request);
+        $media = new MediaSummaryResource($this->title->media, $this->state);
         $people = array_values(array_filter($this->title->credits, fn (PersonCredit|CompanyCredit $credit): bool => $credit instanceof PersonCredit));
         $companies = array_values(array_filter($this->title->credits, fn (PersonCredit|CompanyCredit $credit): bool => $credit instanceof CompanyCredit));
 

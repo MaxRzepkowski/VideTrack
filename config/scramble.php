@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\OpenApi\DescribedWireShape;
 use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
 
 return [
@@ -116,7 +117,9 @@ return [
      */
     'flatten_deep_query_parameters' => true,
 
-    'extensions' => [],
+    'extensions' => [
+        DescribedWireShape::class,
+    ],
 
     /*
      * Automatically document API security (OpenAPI `security` / `securitySchemes`) based on route

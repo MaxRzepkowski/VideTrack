@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Api\V1;
 use App\Catalog\MediaItemSummaries;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MediaHistoryRequest;
+use App\Http\Resources\Api\V1\ApiCollection;
 use App\Http\Resources\Api\V1\HistoryEntryResource;
 use App\Library\LibraryStates;
 use App\Library\PositionHistoryQuery;
 use App\Models\Play;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -21,17 +22,14 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 class MediaHistoryController extends Controller
 {
-    /**
-     * @return AnonymousResourceCollection<int, HistoryEntryResource>
-     */
-    public function __invoke(#[CurrentUser] User $viewer, MediaHistoryRequest $request, PositionHistoryQuery $history, MediaItemSummaries $cards, LibraryStates $states): AnonymousResourceCollection
+    public function __invoke(#[CurrentUser] User $viewer, MediaHistoryRequest $request, PositionHistoryQuery $history, MediaItemSummaries $cards, LibraryStates $states): JsonResponse
     {
         $item = $request->storedItem();
 
         // A position nobody touched has no history, which is not an error.
         if ($item === null) {
-            return HistoryEntryResource::collection((new LengthAwarePaginator([], 0, $request->perPage()))
-                ->withPath($request->url())->appends($request->query()));
+            return (new ApiCollection((new LengthAwarePaginator([], 0, $request->perPage()))
+                ->withPath($request->url())->appends($request->query()), HistoryEntryResource::class))->response($request);
         }
 
         $page = $history->of($viewer, $item)
@@ -40,8 +38,8 @@ class MediaHistoryController extends Controller
         $summaries = $page->getCollection()->map(fn (Play $play) => $cards->inContext($play->mediaItem))->all();
         $resolved = $states->resolve($viewer, $summaries);
 
-        return HistoryEntryResource::collection($page->through(
+        return (new ApiCollection($page->through(
             fn (Play $play, int $index) => new HistoryEntryResource($play, $summaries[$index], $resolved),
-        ));
+        ), HistoryEntryResource::class))->response($request);
     }
 }

@@ -19,7 +19,6 @@ class UpdateFollowRequest extends MediaRequest
     public function rules(): array
     {
         return [
-            ...parent::rules(),
             // null clears the exception — the tracking matrix decides again.
             'mode' => ['present', 'nullable', 'string', Rule::enum(FollowMode::class)],
         ];

@@ -3,6 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Data\StatisticsActivity;
+use App\Http\Data\StatisticsCreators;
+use App\Http\Data\StatisticsOrigins;
+use App\Http\Data\StatisticsPage;
+use App\Http\Data\StatisticsRatings;
+use App\Http\Data\StatisticsRecords;
+use App\Http\Data\StatisticsTaste;
 use App\Http\Requests\Api\V1\StatisticsRequest;
 use App\Models\User;
 use App\Users\Statistics\PeriodKind;
@@ -25,7 +32,7 @@ class StatisticsController extends Controller
      * per type, how its titles were rated and what became of them, its first
      * and last finished title.
      *
-     * @response array{data: array<string, mixed>, meta: array{period: array{kind: PeriodKind, from: string|null, to: string|null}, type: string|null}}
+     * @response array{data: StatisticsPage, meta: array{period: array{kind: PeriodKind, from: string|null, to: string|null}, type: string|null}}
      */
     public function index(#[CurrentUser] User $viewer, StatisticsRequest $request, UserHistory $history, StatisticsSections $sections): JsonResponse
     {
@@ -40,7 +47,7 @@ class StatisticsController extends Controller
      * everyone else's) or `records` (streak, busiest day, marathon); `summary`
      * is the top, the same as the statistics without a section.
      *
-     * @response array{data: array<string, mixed>, meta: array{period: array{kind: PeriodKind, from: string|null, to: string|null}, type: string|null}}
+     * @response array{data: StatisticsPage|StatisticsActivity|StatisticsTaste|StatisticsOrigins|StatisticsCreators|StatisticsRatings|StatisticsRecords, meta: array{period: array{kind: PeriodKind, from: string|null, to: string|null}, type: string|null}}
      */
     public function show(#[CurrentUser] User $viewer, StatisticsRequest $request, UserHistory $history, StatisticsSections $sections, StatisticsSection $section): JsonResponse
     {

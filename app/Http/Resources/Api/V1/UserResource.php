@@ -14,7 +14,16 @@ use Illuminate\Http\Request;
 class UserResource extends ApiResource
 {
     /**
-     * @return array<string, mixed>
+     * @return array{
+     *     id: int,
+     *     username: string,
+     *     name: string,
+     *     email: string,
+     *     locale: string|null,
+     *     avatar: string|null,
+     *     isAdmin: bool,
+     *     createdAt: string|null,
+     * }
      */
     public function toArray(Request $request): array
     {

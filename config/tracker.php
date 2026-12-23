@@ -220,8 +220,8 @@ return [
 
     'tmdb' => [
         'api_key' => env('TMDB_API_KEY'),
-        'base_url' => env('TMDB_BASE_URL', 'https://api.themoviedb.org/3'),
-        'image_base_url' => env('TMDB_IMAGE_BASE_URL', 'https://image.tmdb.org/t/p'),
+        'base_url' => 'https://api.themoviedb.org/3',
+        'image_base_url' => 'https://image.tmdb.org/t/p',
         'cache' => [
             'details' => 60 * 60 * 24, // seconds
             'dictionary' => 60 * 60 * 24 * 30, // certifications change very rarely
@@ -244,7 +244,7 @@ return [
     */
 
     'wikidata' => [
-        'base_url' => env('WIKIDATA_BASE_URL', 'https://query.wikidata.org'),
+        'base_url' => 'https://query.wikidata.org',
         // Wikidata asks for a descriptive client with a way to reach its
         // operator; an instance that queries it heavily sets its own.
         'user_agent' => env('WIKIDATA_USER_AGENT', env('VIDETRACK_USER_AGENT', $userAgent)),
@@ -271,8 +271,8 @@ return [
     'igdb' => [
         'client_id' => env('IGDB_CLIENT_ID'),
         'client_secret' => env('IGDB_CLIENT_SECRET'),
-        'base_url' => env('IGDB_BASE_URL', 'https://api.igdb.com/v4'),
-        'oauth_url' => env('IGDB_OAUTH_URL', 'https://id.twitch.tv/oauth2/token'),
+        'base_url' => 'https://api.igdb.com/v4',
+        'oauth_url' => 'https://id.twitch.tv/oauth2/token',
         'cache' => [
             'details' => 60 * 60 * 24, // seconds
             'listing' => 60 * 60 * 3, // trending / discover
@@ -293,7 +293,7 @@ return [
     */
 
     'tvmaze' => [
-        'base_url' => env('TVMAZE_BASE_URL', 'https://api.tvmaze.com'),
+        'base_url' => 'https://api.tvmaze.com',
         'cache' => [
             'schedule' => 60 * 60 * 12, // seconds
         ],
@@ -313,7 +313,7 @@ return [
 
     'hardcover' => [
         'api_key' => env('HARDCOVER_API_KEY'),
-        'endpoint' => env('HARDCOVER_ENDPOINT', 'https://api.hardcover.app/v1/graphql'),
+        'endpoint' => 'https://api.hardcover.app/v1/graphql',
         'cache' => [
             'details' => 60 * 60 * 24, // seconds
             'listing' => 60 * 60 * 3, // trending / discover
@@ -335,7 +335,7 @@ return [
 
     'mal' => [
         'client_id' => env('MAL_CLIENT_ID'),
-        'base_url' => env('MAL_BASE_URL', 'https://api.myanimelist.net/v2'),
+        'base_url' => 'https://api.myanimelist.net/v2',
         'cache' => [
             'details' => 60 * 60 * 24, // seconds
             'listing' => 60 * 60 * 3, // trending / discover
@@ -355,7 +355,7 @@ return [
     */
 
     'mangabaka' => [
-        'api_url' => env('MANGABAKA_API_URL', 'https://api.mangabaka.org'),
+        'api_url' => 'https://api.mangabaka.org',
     ],
 
     /*
@@ -369,7 +369,7 @@ return [
     */
 
     'mdblist' => [
-        'base_url' => env('MDBLIST_BASE_URL', 'https://api.mdblist.com'),
+        'base_url' => 'https://api.mdblist.com',
     ],
 
     /*
@@ -385,7 +385,7 @@ return [
     */
 
     'simkl' => [
-        'base_url' => env('SIMKL_BASE_URL', 'https://api.simkl.com'),
+        'base_url' => 'https://api.simkl.com',
     ],
 
     /*
@@ -399,7 +399,7 @@ return [
     */
 
     'retroachievements' => [
-        'base_url' => env('RETROACHIEVEMENTS_BASE_URL', 'https://retroachievements.org/API'),
+        'base_url' => 'https://retroachievements.org/API',
     ],
 
     /*
@@ -415,7 +415,7 @@ return [
     */
 
     'steam' => [
-        'base_url' => env('STEAM_BASE_URL', 'https://api.steampowered.com'),
+        'base_url' => 'https://api.steampowered.com',
     ],
 
     /*
@@ -468,7 +468,7 @@ return [
 
     'comicvine' => [
         'api_key' => env('COMICVINE_API_KEY'),
-        'base_url' => env('COMICVINE_BASE_URL', 'https://comicvine.gamespot.com/api'),
+        'base_url' => 'https://comicvine.gamespot.com/api',
         'cache' => [
             'details' => 60 * 60 * 24, // seconds
             'listing' => 60 * 60 * 3, // trending / discover
@@ -700,9 +700,9 @@ return [
     */
 
     'imports' => [
-        'anilist_url' => env('ANILIST_GRAPHQL_URL', 'https://graphql.anilist.co'),
-        'kitsu_url' => env('KITSU_BASE_URL', 'https://kitsu.app/api/edge'),
-        'anime_ids_url' => env('ANIME_IDS_BASE_URL', 'https://raw.githubusercontent.com/Kometa-Team/Anime-IDs'),
+        'anilist_url' => 'https://graphql.anilist.co',
+        'kitsu_url' => 'https://kitsu.app/api/edge',
+        'anime_ids_url' => 'https://raw.githubusercontent.com/Kometa-Team/Anime-IDs',
         // The largest single file an import reads, uncompressed. A file is
         // read whole, and a 50 MB ZIP or gzip of history can unpack to
         // hundreds of MB; past this, the import stops at analysis instead of

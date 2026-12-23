@@ -25,7 +25,7 @@ class CollectionResource extends ApiResource
     }
 
     /**
-     * @return array{provider: string, ref: string, name: string, overview: string|null, posterUrl: string|null, backdropUrl: string|null, parts: array<array-key, mixed>}
+     * @return array{provider: string, ref: string, name: string, overview: string|null, posterUrl: string|null, backdropUrl: string|null, parts: list<MediaSummaryResource>}
      */
     public function toArray(Request $request): array
     {
@@ -36,7 +36,7 @@ class CollectionResource extends ApiResource
             'overview' => $this->collection->overview,
             'posterUrl' => ImageUrls::of($this->collection->posterPath, ImageUrls::POSTER),
             'backdropUrl' => ImageUrls::of($this->collection->backdropPath, ImageUrls::BACKDROP),
-            'parts' => MediaSummaryResource::withStates($this->collection->parts, $this->states)->resolve($request),
+            'parts' => MediaSummaryResource::cards($this->collection->parts, $this->states),
         ];
     }
 }

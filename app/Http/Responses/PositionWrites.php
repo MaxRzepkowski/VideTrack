@@ -20,7 +20,7 @@ final readonly class PositionWrites
     ) {}
 
     /**
-     * @param  array<string, mixed>  $meta
+     * @param  array<string, int>  $meta
      */
     public function of(User $viewer, MediaItem $item, array $meta = [], int $status = 200): PositionWritten
     {

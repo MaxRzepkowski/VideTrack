@@ -81,6 +81,7 @@ php_lane() {
     run phpstan php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
     run pest pest_with_coverage
     run lang php artisan lang:check
+    run api-spec sh scripts/api-spec.sh --check
 }
 
 front_lane() {
@@ -101,7 +102,7 @@ php_lane &
 front_lane &
 wait
 
-for name in pint phpstan pest lang types eslint prettier vue-tsc vitest ui-rules sweep publish; do
+for name in pint phpstan pest lang api-spec types eslint prettier vue-tsc vitest ui-rules sweep publish; do
     printf '\n\033[1m== %s\033[0m (%ss)\n' "$name" "$(cat "$logs/$name.time")"
     cat "$logs/$name.log"
 done
