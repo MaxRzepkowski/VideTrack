@@ -7,7 +7,7 @@ import { vAutofocus } from '@/directives/autofocus';
 import { vBusy } from '@/directives/busy';
 import { vTooltip } from '@/directives/tooltip';
 import { registerMediaTypes } from '@/lib/mediaTypes';
-import { focusContent, pageFocus } from '@/lib/pageFocus';
+import { pageFocus, startPage } from '@/lib/pageFocus';
 import { registerServiceWorker, removeServiceWorker } from '@/lib/pwa';
 import { pageTranslations, rememberLanguage, switchLanguage, textsOf } from '@/lib/translations';
 import { followPage } from '@/stores/library';
@@ -94,7 +94,7 @@ router.on('navigate', () => {
     });
 });
 
-const newPage = pageFocus(window.location.pathname, () => requestAnimationFrame(focusContent));
+const newPage = pageFocus(window.location.pathname, () => requestAnimationFrame(startPage));
 
 router.on('navigate', (event) => newPage(event.detail.page.url));
 
