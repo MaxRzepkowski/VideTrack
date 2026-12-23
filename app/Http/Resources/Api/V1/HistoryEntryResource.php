@@ -32,7 +32,7 @@ class HistoryEntryResource extends ApiResource
     {
         return [
             ...PlayEntry::of($this->play)->jsonSerialize(),
-            'media' => MediaSummaryResource::withState($this->media, $this->states)->resolve($request),
+            'media' => MediaSummaryResource::withState($this->media, $this->states),
         ];
     }
 }

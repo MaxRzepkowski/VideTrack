@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\PageRequest;
+use App\Http\Resources\Api\V1\ApiCollection;
 use App\Http\Resources\Api\V1\NotificationResource;
 use App\Models\User;
 use App\Notifications\NotificationCopy;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,17 +20,16 @@ class NotificationController extends Controller
      * The user's notification feed, newest first: each one worded in the
      * language of the request, the raw event data beside it for a client that
      * words its own.
-     *
-     * @return AnonymousResourceCollection<int, NotificationResource>
      */
-    public function index(#[CurrentUser] User $viewer, PageRequest $request, NotificationCopy $copy): AnonymousResourceCollection
+    public function index(#[CurrentUser] User $viewer, PageRequest $request, NotificationCopy $copy): JsonResponse
     {
         $locale = App::getLocale();
 
-        return NotificationResource::collection(
+        return (new ApiCollection(
             $viewer->notifications()->paginate($request->perPage())->withQueryString()
                 ->through(fn (DatabaseNotification $notification): NotificationResource => new NotificationResource($copy->entry($notification, $locale))),
-        );
+            NotificationResource::class,
+        ))->response($request);
     }
 
     public function read(#[CurrentUser] User $viewer, string $notification): Response

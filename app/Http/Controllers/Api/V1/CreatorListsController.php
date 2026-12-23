@@ -50,7 +50,10 @@ class CreatorListsController extends Controller
         $state = $states->of($viewer, [$creator]);
 
         return response()->json([
-            'data' => ['listIds' => $state[$creator->key()]['listIds'] ?? []],
+            'data' => [
+                /** @var list<int> */
+                'listIds' => $state[$creator->key()]['listIds'] ?? [],
+            ],
             'creatorStates' => $state,
         ]);
     }

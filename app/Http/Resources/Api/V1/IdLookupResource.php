@@ -20,7 +20,7 @@ class IdLookupResource extends ApiResource
     }
 
     /**
-     * @return array{source: string, id: string, type: string, media: array<array-key, mixed>|null, ids: array<string, string>, unavailable: bool}
+     * @return array{source: string, id: string, type: string, media: MediaSummaryResource|null, ids: array<string, string>, unavailable: bool}
      */
     public function toArray(Request $request): array
     {
@@ -28,7 +28,7 @@ class IdLookupResource extends ApiResource
             'source' => $this->lookup->query->source,
             'id' => $this->lookup->query->id,
             'type' => $this->lookup->query->kind->value,
-            'media' => $this->lookup->match === null ? null : (new MediaSummaryResource($this->lookup->match, $this->state))->resolve($request),
+            'media' => $this->lookup->match === null ? null : new MediaSummaryResource($this->lookup->match, $this->state),
             'ids' => $this->lookup->ids,
             'unavailable' => $this->lookup->unavailable,
         ];

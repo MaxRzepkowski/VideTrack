@@ -50,7 +50,16 @@ class ListResource extends ApiResource
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{
+     *     id: int,
+     *     title: string,
+     *     description: string|null,
+     *     isPublic: bool,
+     *     systemKey: string|null,
+     *     itemsCount: int|null,
+     *     createdAt: string|null,
+     *     items?: list<ListItemResource>,
+     * }
      */
     public function toArray(Request $request): array
     {
@@ -63,15 +72,13 @@ class ListResource extends ApiResource
             'systemKey' => $this->system_key,
             'itemsCount' => $this->items_count,
             'createdAt' => $this->created_at?->toIso8601String(),
-            'items' => $this->when($this->page !== null, fn (): ApiCollection => new ApiCollection(
-                collect($this->page?->items())->map(
-                    fn (ListItem $item): ListItemResource => new ListItemResource(
-                        $item,
-                        $item->mediaItem === null ? null : MediaSummaryResource::withState($this->cards[$item->id], $this->states),
-                    ),
+            ...($this->page === null ? [] : ['items' => array_map(
+                fn (ListItem $item): ListItemResource => new ListItemResource(
+                    $item,
+                    $item->mediaItem === null ? null : MediaSummaryResource::withState($this->cards[$item->id], $this->states),
                 ),
-                ListItemResource::class,
-            )),
+                array_values($this->page->items()),
+            )]),
         ];
     }
 

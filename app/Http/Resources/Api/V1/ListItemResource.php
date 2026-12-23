@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
  * One position on a list. Exactly one of `media`, `person`, `company` is
  * filled — people and companies go on custom lists alone.
  *
+ * @phpstan-import-type PublicPerson from PublicShapes
+ * @phpstan-import-type PublicCompany from PublicShapes
+ *
  * @mixin ListItem
  */
 class ListItemResource extends ApiResource
@@ -23,7 +26,14 @@ class ListItemResource extends ApiResource
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{
+     *     id: int,
+     *     position: int,
+     *     addedAt: string|null,
+     *     media: MediaSummaryResource|null,
+     *     person: PublicPerson|null,
+     *     company: PublicCompany|null,
+     * }
      */
     public function toArray(Request $request): array
     {

@@ -15,6 +15,8 @@ use LogicException;
  * caller knows what the user has done with it, `state` comes along — the
  * same state the pages render.
  *
+ * @phpstan-import-type PublicCard from PublicShapes
+ *
  * @mixin MediaSummary
  */
 class MediaSummaryResource extends ApiResource
@@ -54,7 +56,7 @@ class MediaSummaryResource extends ApiResource
     }
 
     /**
-     * Each summary with its state from the library's "type:ref" map.
+     * Each summary with its state from the library's "type:ref" map, as the answer itself.
      *
      * @param  iterable<MediaSummary>  $summaries
      * @param  array<string, UserMediaState>  $states
@@ -62,17 +64,29 @@ class MediaSummaryResource extends ApiResource
      */
     public static function withStates(iterable $summaries, array $states): AnonymousResourceCollection
     {
-        $resources = [];
-
-        foreach ($summaries as $summary) {
-            $resources[] = self::withState($summary, $states);
-        }
-
-        return self::collection($resources);
+        return self::collection(self::cards($summaries, $states));
     }
 
     /**
-     * @return array<string, mixed>
+     * The same as a field of a larger answer.
+     *
+     * @param  iterable<MediaSummary>  $summaries
+     * @param  array<string, UserMediaState>  $states
+     * @return list<self>
+     */
+    public static function cards(iterable $summaries, array $states): array
+    {
+        $cards = [];
+
+        foreach ($summaries as $summary) {
+            $cards[] = self::withState($summary, $states);
+        }
+
+        return $cards;
+    }
+
+    /**
+     * @return PublicCard&array{state?: UserMediaState, ...}
      */
     public function toArray(Request $request): array
     {
@@ -81,7 +95,7 @@ class MediaSummaryResource extends ApiResource
 
         return [
             ...PublicShapes::card($summary),
-            'state' => $this->when($this->state !== null, $this->state),
+            ...($this->state === null ? [] : ['state' => $this->state]),
         ];
     }
 }

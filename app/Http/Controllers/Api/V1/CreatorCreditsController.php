@@ -41,7 +41,9 @@ class CreatorCreditsController extends Controller
         ))->additional(['meta' => [
             'creator' => ['kind' => $creator->kind->value, 'provider' => $provider, 'ref' => $ref, 'name' => $credits->name],
             'page' => $request->page(),
+            /** @var bool */
             'hasMore' => $credits->hasMore,
+            /** @var bool */
             'fromLibrary' => $credits->fromLibrary,
         ]])->response($request);
     }

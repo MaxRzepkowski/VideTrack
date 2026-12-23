@@ -37,12 +37,12 @@ class MediaController extends Controller
         $details = $title->details;
 
         return response()->json([
-            'data' => (new MediaDetailsResource(
+            'data' => new MediaDetailsResource(
                 $details,
                 $states->resolveForDetails($viewer, $details),
                 $ids->of($details->summary->type, $details->summary->ref, ItemMetadata::fromDetails($details)),
                 $request->includesCredits() ? TitleCredits::head($details->cast, $details->crew, TitleCredits::CAST_SHOWN) : null,
-            ))->resolve($request),
+            ),
             'meta' => ['fromLibrary' => $title->fromLibrary],
         ]);
     }
@@ -53,7 +53,7 @@ class MediaController extends Controller
         $title = $resolve->execute($viewer, $request->mediaType(), $request->mediaRef(), App::getLocale());
 
         return response()->json([
-            'data' => (new TitleCreditsResource(TitleCredits::all($title->details)))->resolve($request),
+            'data' => new TitleCreditsResource(TitleCredits::all($title->details)),
             'meta' => ['fromLibrary' => $title->fromLibrary],
         ]);
     }

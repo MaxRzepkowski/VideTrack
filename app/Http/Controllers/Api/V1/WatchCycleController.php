@@ -34,6 +34,7 @@ class WatchCycleController extends Controller
         $root = $request->storedItem();
 
         return response()->json([
+            /** @var list<WatchCycleSummary> */
             'data' => $root === null ? [WatchCycleSummary::untouched()] : $summaries->resolve($viewer, $root),
         ]);
     }

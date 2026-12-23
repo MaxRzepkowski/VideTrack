@@ -19,7 +19,7 @@ final readonly class PositionWritten implements Responsable
 {
     /**
      * @param  array<string, UserMediaState>  $states  from AffectedStates
-     * @param  array<string, mixed>  $meta
+     * @param  array<string, int>  $meta
      */
     public function __construct(
         private MediaSummary $summary,
@@ -33,11 +33,18 @@ final readonly class PositionWritten implements Responsable
      */
     public function toResponse($request): JsonResponse
     {
-        return response()->json([
-            /** @var MediaSummaryResource */
-            'data' => (new MediaSummaryResource($this->summary, $this->states[$this->summary->key()]))->resolve($request),
+        return response()->json($this->answer(), $this->status);
+    }
+
+    /**
+     * @return array{data: MediaSummaryResource, states: array<string, UserMediaState>, meta?: array<string, int>}
+     */
+    private function answer(): array
+    {
+        return [
+            'data' => new MediaSummaryResource($this->summary, $this->states[$this->summary->key()]),
             'states' => $this->states,
             ...($this->meta === [] ? [] : ['meta' => $this->meta]),
-        ], $this->status);
+        ];
     }
 }

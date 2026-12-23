@@ -20,7 +20,7 @@ class TitleLookupResource extends ApiResource
     }
 
     /**
-     * @return array{title: string, type: string, year: int|null, media: array<array-key, mixed>|null, unavailable: bool}
+     * @return array{title: string, type: string, year: int|null, media: MediaSummaryResource|null, unavailable: bool}
      */
     public function toArray(Request $request): array
     {
@@ -28,7 +28,7 @@ class TitleLookupResource extends ApiResource
             'title' => $this->lookup->title,
             'type' => $this->lookup->kind->value,
             'year' => $this->lookup->year,
-            'media' => $this->lookup->match === null ? null : (new MediaSummaryResource($this->lookup->match, $this->state))->resolve($request),
+            'media' => $this->lookup->match === null ? null : new MediaSummaryResource($this->lookup->match, $this->state),
             'unavailable' => $this->lookup->unavailable,
         ];
     }

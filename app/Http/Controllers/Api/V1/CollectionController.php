@@ -9,7 +9,6 @@ use App\Library\LibraryStates;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 
 /**
@@ -19,12 +18,12 @@ use Illuminate\Support\Facades\App;
  */
 class CollectionController extends Controller
 {
-    public function __invoke(#[CurrentUser] User $viewer, Request $request, ResolveCollection $collections, LibraryStates $states, string $provider, string $ref): JsonResponse
+    public function __invoke(#[CurrentUser] User $viewer, ResolveCollection $collections, LibraryStates $states, string $provider, string $ref): JsonResponse
     {
         $collection = $collections->execute($provider, $ref, App::getLocale());
 
         return response()->json([
-            'data' => (new CollectionResource($collection, $provider, $states->resolve($viewer, $collection->parts)))->resolve($request),
+            'data' => new CollectionResource($collection, $provider, $states->resolve($viewer, $collection->parts)),
         ]);
     }
 }

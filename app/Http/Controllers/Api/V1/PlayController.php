@@ -117,7 +117,7 @@ class PlayController extends Controller
         $update->execute($viewer, $play, $request->amount());
 
         return response()->json([
-            'data' => (new PlayResource($play->refresh()))->resolve($request),
+            'data' => new PlayResource($play->refresh()),
             'states' => $affected->of($viewer, $play->mediaItem),
         ]);
     }

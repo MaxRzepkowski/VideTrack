@@ -25,7 +25,7 @@ class SuggestionGroupResource extends ApiResource
     }
 
     /**
-     * @return array{subject: string|null, caption: string|null, finished: int|null, total: int|null, suggestions: list<array{media: array<array-key, mixed>, reason: list<string>}>}
+     * @return array{subject: string|null, caption: string|null, finished: int|null, total: int|null, suggestions: list<array{media: MediaSummaryResource, reason: list<string>}>}
      */
     public function toArray(Request $request): array
     {
@@ -35,7 +35,7 @@ class SuggestionGroupResource extends ApiResource
             'finished' => $this->group->finished,
             'total' => $this->group->total,
             'suggestions' => array_map(fn (Suggestion $suggestion): array => [
-                'media' => MediaSummaryResource::withState($suggestion->media, $this->states)->resolve($request),
+                'media' => MediaSummaryResource::withState($suggestion->media, $this->states),
                 'reason' => $suggestion->reason,
             ], $this->group->suggestions),
         ];

@@ -23,7 +23,7 @@ class CountdownResource extends ApiResource
     }
 
     /**
-     * @return array{showTitle: string|null, media: array<array-key, mixed>}|array{event: EventEntry}
+     * @return array{showTitle: string|null, media: MediaSummaryResource}|array{event: EventEntry}
      */
     public function toArray(Request $request): array
     {
@@ -33,7 +33,7 @@ class CountdownResource extends ApiResource
 
         return [
             'showTitle' => $this->countdown->showTitle,
-            'media' => MediaSummaryResource::withState($this->countdown->media, $this->states)->resolve($request),
+            'media' => MediaSummaryResource::withState($this->countdown->media, $this->states),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Catalog\Data\TypeCount;
 use App\Catalog\MediaTypeRegistry;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CountdownsRequest;
@@ -33,7 +34,10 @@ class CountdownController extends Controller
 
         return (new ApiCollection($page->through(fn (CountdownEntry|EventCountdown $countdown) => new CountdownResource($countdown, $resolved)), CountdownResource::class))
             // Every kind counting down, whatever the filters kept.
-            ->additional(['meta' => ['types' => $set->kinds($types)]])
+            ->additional(['meta' => [
+                /** @var list<TypeCount> */
+                'types' => $set->kinds($types),
+            ]])
             ->response($request);
     }
 }
