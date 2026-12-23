@@ -39,6 +39,16 @@ export function jsonFetch(url: string, { method = 'GET', body, signal }: JsonFet
     });
 }
 
+/** The envelope API v1 puts every payload in. */
+interface ApiData<T> {
+    data: T;
+}
+
+/** The payload of an API v1 answer, out of its envelope. */
+export async function readData<T>(response: Response): Promise<T> {
+    return ((await response.json()) as ApiData<T>).data;
+}
+
 /** Whether the server turned the request down for an expired session or a stale form token (401, 419). */
 export function sessionEnded(response: Response): boolean {
     return response.status === 401 || response.status === 419;

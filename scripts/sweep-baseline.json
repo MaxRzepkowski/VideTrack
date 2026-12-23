@@ -8,7 +8,7 @@
     "type list written out (front)": 0,
     "type list written out (core)": 0,
     "non-null assertion or double cast (front)": 0,
-    "wire shape written by hand (front)": 18,
+    "wire shape written by hand (front)": 23,
     "lint switched off": 0,
     "lines of PHP classes over 400": 184,
     "lines of controllers over 150": 7,

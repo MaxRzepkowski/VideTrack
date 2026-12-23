@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { splitAtPlaceholder } from '@/lib/format';
-import { jsonFetch } from '@/lib/http';
+import { jsonFetch, readData } from '@/lib/http';
 import { viewerIsAdmin } from '@/lib/pageContext';
 import { adminVersionLine, memberVersionLine, versionLook } from '@/lib/updates';
 import type { SharedData } from '@/types';
@@ -41,7 +41,7 @@ onMounted(async () => {
 
     try {
         const response = await jsonFetch(route('settings.about.check-for-updates'), { method: 'POST' });
-        status.value = response.ok ? ((await response.json()) as { data: VersionStatus }).data : { ...status.value, state: 'unanswered' };
+        status.value = response.ok ? await readData<VersionStatus>(response) : { ...status.value, state: 'unanswered' };
     } catch {
         status.value = { ...status.value, state: 'unanswered' };
     }

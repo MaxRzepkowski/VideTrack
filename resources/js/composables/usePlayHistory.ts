@@ -1,5 +1,5 @@
 import { isLostAnswer, reportFailure } from '@/lib/failures';
-import { jsonFetch } from '@/lib/http';
+import { jsonFetch, readData } from '@/lib/http';
 import type { WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary, PlayEntry } from '@/types/media';
 import { ref } from 'vue';
@@ -44,7 +44,7 @@ export function usePlayHistory(media: () => MediaSummary | null) {
             return failed();
         }
 
-        const { data } = (await response.json()) as { data: T[] };
+        const data = await readData<T[]>(response);
 
         return media() === current ? data : null;
     }

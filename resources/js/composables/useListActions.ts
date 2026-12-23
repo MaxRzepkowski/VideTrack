@@ -1,4 +1,5 @@
 import { jsonFetch } from '@/lib/http';
+import { createList, duplicateList, type MadeList } from '@/lib/lists';
 import { viewerUsername } from '@/lib/pageContext';
 import { listUrl } from '@/lib/urls';
 import { writeLibrary, writeLibraryAndLeave, writeList } from '@/stores/library';
@@ -36,23 +37,21 @@ function atSend<T>(read: ReadAtSend<T>, send: (value: T) => Promise<Response>): 
  */
 export function useListActions() {
     /** A write that answers a new list, and the list's id once it landed. */
-    async function made(send: () => Promise<Response>): Promise<number | null> {
+    async function made(send: () => Promise<MadeList>): Promise<number | null> {
         let id: number | null = null;
 
         const landed = await writeLibrary(async () => {
-            const response = await send();
+            const list = await send();
 
-            if (response.ok) {
-                id = ((await response.clone().json()) as { data: { id: number } }).data.id;
-            }
+            id = list.id;
 
-            return response;
+            return list.response;
         });
 
         return landed ? id : null;
     }
 
-    async function goToMade(send: () => Promise<Response>): Promise<boolean> {
+    async function goToMade(send: () => Promise<MadeList>): Promise<boolean> {
         const id = await made(send);
 
         if (id !== null) {
@@ -64,9 +63,9 @@ export function useListActions() {
     }
 
     return {
-        create: (title: string): Promise<boolean> => goToMade(() => jsonFetch(route('ui.lists.store'), { method: 'POST', body: { title } })),
+        create: (title: string): Promise<boolean> => goToMade(() => createList(title)),
 
-        duplicate: (list: number): Promise<boolean> => goToMade(() => jsonFetch(route('ui.lists.duplicate', { list }), { method: 'POST' })),
+        duplicate: (list: number): Promise<boolean> => goToMade(() => duplicateList(list)),
 
         update: (list: number, fields: ReadAtSend<ListFields>): Promise<boolean> =>
             writeList(

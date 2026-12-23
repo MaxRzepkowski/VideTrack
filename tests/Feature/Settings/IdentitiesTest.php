@@ -31,6 +31,19 @@ test('the page lists the identities the user signs in with', function () {
             ]]));
 });
 
+test('the identities are listed in the order they were linked', function () {
+    enableFakeIdentityProvider();
+    $user = User::factory()->create();
+    Identity::factory()->for($user)->create(['provider' => 'added-later', 'created_at' => now()]);
+    Identity::factory()->for($user)->create(['provider' => 'linked-first', 'created_at' => now()->subDay()]);
+
+    $this->actingAs($user)
+        ->get(route('settings.identities.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('identities.0.provider', 'linked-first')
+            ->where('identities.1.provider', 'added-later'));
+});
+
 test('connecting starts with confirming it is them, then leaves for the provider', function () {
     enableFakeIdentityProvider();
     $user = User::factory()->create();

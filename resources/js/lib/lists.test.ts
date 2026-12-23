@@ -1,6 +1,35 @@
-import { backlogOf, listBrowseParams, onListsText } from '@/lib/lists';
+import { backlogOf, createList, duplicateList, listBrowseParams, onListsText } from '@/lib/lists';
+import { answerWith, refusal, sent } from '@/test/http';
 import type { ListBrowse } from '@/types/generated';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/http', () => import('@/test/http'));
+
+describe('making a list', () => {
+    it('names the new list and leaves the answer to be read again', async () => {
+        const answer = { data: { id: 9 }, states: {} };
+        answerWith(() => new Response(JSON.stringify(answer), { status: 201 }));
+
+        const created = await createList('Weekend');
+        const copied = await duplicateList(4);
+
+        expect(sent).toEqual([
+            { url: '/ui.lists.store', method: 'POST', body: { title: 'Weekend' } },
+            { url: '/ui.lists.duplicate/4', method: 'POST', body: undefined },
+        ]);
+        expect([created.id, copied.id]).toEqual([9, 9]);
+        expect(await created.response.json()).toEqual(answer);
+    });
+
+    it('has no list to name when the server refused it, and hands over the refusal', async () => {
+        answerWith(() => refusal('The title is taken.'));
+
+        const { id, response } = await createList('Weekend');
+
+        expect(id).toBeNull();
+        expect(response.status).toBe(422);
+    });
+});
 
 describe('onListsText', () => {
     it('counts the lists a title is on, and says nothing when it is on none', () => {

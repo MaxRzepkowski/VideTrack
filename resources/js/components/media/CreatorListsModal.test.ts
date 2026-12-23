@@ -16,7 +16,8 @@ const calls: Call[] = [];
 let membership: ((response: Response) => void)[] = [];
 
 // The membership read waits for the test to answer it; writes land at once.
-vi.mock('@/lib/http', () => ({
+vi.mock('@/lib/http', async (actual) => ({
+    ...(await actual<typeof import('@/lib/http')>()),
     jsonFetch: (url: string, { method = 'GET', body }: JsonFetchOptions = {}) => {
         calls.push({ url, method, body });
 

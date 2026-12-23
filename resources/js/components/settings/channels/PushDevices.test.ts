@@ -11,7 +11,10 @@ import { ref } from 'vue';
 
 vi.mock('@/lib/serviceLogos', () => ({ serviceIcon: () => null, serviceLogo: () => null }));
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
-vi.mock('@/lib/http', () => ({ jsonFetch: vi.fn() }));
+vi.mock('@/lib/http', async (actual) => ({
+    ...(await actual<typeof import('@/lib/http')>()),
+    jsonFetch: vi.fn(),
+}));
 
 const browser = vi.hoisted(() => ({
     support: null as unknown as ReturnType<typeof ref<PushSupport | null>>,

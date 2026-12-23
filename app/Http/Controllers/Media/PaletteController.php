@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Media;
 use App\Actions\Media\SearchLibrary;
 use App\Actions\Media\SearchLists;
 use App\Http\Controllers\Controller;
+use App\Http\Data\PaletteAnswer;
 use App\Http\Requests\Media\SearchRequest;
 use App\Library\RecentViews;
 use App\Models\User;
@@ -33,17 +34,12 @@ class PaletteController extends Controller
 
         // An empty palette is a dead end, so it opens on the history instead.
         if ($query === '') {
-            return response()->json([
-                'recent' => $recentViews->recent($viewer, limit: self::LIMIT),
-                'results' => [],
-                'lists' => [],
-            ]);
+            return response()->json(new PaletteAnswer(recent: $recentViews->recent($viewer, limit: self::LIMIT)));
         }
 
-        return response()->json([
-            'recent' => [],
-            'results' => $library->execute($viewer, $query, self::LIMIT),
-            'lists' => $lists->execute($viewer, $query, self::LIMIT),
-        ]);
+        return response()->json(new PaletteAnswer(
+            results: $library->execute($viewer, $query, self::LIMIT),
+            lists: $lists->execute($viewer, $query, self::LIMIT),
+        ));
     }
 }

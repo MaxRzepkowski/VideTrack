@@ -5,7 +5,9 @@ use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
+use App\Users\FavoritesShelf;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests are redirected to login', function () {
@@ -33,6 +35,24 @@ test('a profile is visible to other users of the instance', function () {
             ->where('isOwner', false)
             ->where('favoritesCount', 1)
             ->where('favorites.0.title', $movie->title));
+});
+
+test('the favorites shelf holds one row of the newest', function () {
+    $owner = User::factory()->create();
+    $titles = [];
+
+    foreach (range(0, FavoritesShelf::SHOWN) as $i) {
+        $movie = MediaItem::factory()->movie()->create(['title' => "Movie {$i}"]);
+        $owner->favorites()->create(['media_item_id' => $movie->id]);
+        array_unshift($titles, $movie->title);
+        $this->travel(1)->minutes();
+    }
+
+    $this->actingAs($owner)
+        ->get(route('users.show', ['user' => $owner->username]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('favoritesCount', FavoritesShelf::SHOWN + 1)
+            ->where('favorites', fn (Collection $shelf) => $shelf->pluck('title')->all() === array_slice($titles, 0, FavoritesShelf::SHOWN)));
 });
 
 test('a private profile is hidden from other users', function () {

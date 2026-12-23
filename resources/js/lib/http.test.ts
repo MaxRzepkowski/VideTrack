@@ -1,4 +1,4 @@
-import { failureOf, jsonFetch, refusalOf } from '@/lib/http';
+import { failureOf, jsonFetch, readData, refusalOf } from '@/lib/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchMock = vi.fn(() => Promise.resolve(new Response('{}')));
@@ -57,6 +57,12 @@ describe('jsonFetch', () => {
         await jsonFetch('/search', { signal: controller.signal });
 
         expect(sent().init.signal).toBe(controller.signal);
+    });
+});
+
+describe('readData', () => {
+    it('takes the payload of an API answer out of its envelope', async () => {
+        expect(await readData<{ id: number }>(new Response(JSON.stringify({ data: { id: 9 }, meta: {} })))).toEqual({ id: 9 });
     });
 });
 

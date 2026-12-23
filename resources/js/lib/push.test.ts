@@ -14,7 +14,10 @@ import {
 } from '@/lib/push';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/http', () => ({ jsonFetch: vi.fn() }));
+vi.mock('@/lib/http', async (actual) => ({
+    ...(await actual<typeof import('@/lib/http')>()),
+    jsonFetch: vi.fn(),
+}));
 
 // The instance's key as base64url, and the same bytes.
 const KEY = 'AQID_-8';

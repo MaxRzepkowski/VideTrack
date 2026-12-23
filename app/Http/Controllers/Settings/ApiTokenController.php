@@ -24,7 +24,6 @@ class ApiTokenController extends Controller
     {
         return Inertia::render('settings/Api', [
             'tokens' => $viewer->tokens()
-                ->latest()
                 ->get()
                 ->map(ApiTokenItem::of(...))
                 ->values()

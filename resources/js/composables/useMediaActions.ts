@@ -1,5 +1,5 @@
 import { jsonFetch, type JsonFetchOptions } from '@/lib/http';
-import { backlogOf } from '@/lib/lists';
+import { backlogOf, createList } from '@/lib/lists';
 import { isPlayable, mediaTypeDefinition } from '@/lib/mediaTypes';
 import { shownStatus } from '@/lib/status';
 import { episodeLeft } from '@/lib/statusWindow';
@@ -224,14 +224,13 @@ export function useMediaActions() {
      */
     const createListWithItem = (media: MediaSummary, title: string): void => {
         void writeState(media, async () => {
-            const created = await jsonFetch(route('ui.lists.store'), { method: 'POST', body: { title } });
+            const { response, id } = await createList(title);
 
-            if (!created.ok) {
-                return created;
+            if (id === null) {
+                return response;
             }
 
-            const { data } = (await created.json()) as { data: { id: number } };
-            const listIds = [...settledState(stateKey(media)).listIds, data.id];
+            const listIds = [...settledState(stateKey(media)).listIds, id];
 
             return jsonFetch(route('ui.media.lists.update', target(media)), { method: 'PUT', body: { list_ids: listIds } });
         }, ['userLists']);

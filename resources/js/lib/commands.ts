@@ -2,22 +2,13 @@ import { menuPlaces, navHref, OTHER_PLACES, USER_PANELS, type NavEntry } from '@
 import { viewerUsername } from '@/lib/pageContext';
 import { settingsNav } from '@/lib/settingsNavigation';
 import { signOut } from '@/lib/signOut';
+import type { MediaSummary } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { LogOut, type LucideIcon } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 
-/**
- * A palette row pointing at a title — the lean shape `PaletteController` sends
- * (enough for a row and for `mediaUrl()`, nothing more).
- */
-export interface PaletteItem {
-    type: string;
-    ref: string;
-    provider: string;
-    title: string;
-    year: number | null;
-    posterPath: string | null;
-}
+/** What a palette row pointing at a title reads of its summary: the row itself and `mediaUrl()`. */
+export type PaletteItem = Pick<MediaSummary, 'type' | 'ref' | 'provider' | 'title' | 'year' | 'posterPath'>;
 
 /** A row of the command palette that is not a media hit: a place to go or a thing to do. */
 export interface Command {

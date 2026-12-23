@@ -8,7 +8,8 @@ import { toast } from 'vue-sonner';
 
 const answers: { url: string; resolve: (response: Response) => void; reject: (error: unknown) => void }[] = [];
 
-vi.mock('@/lib/http', () => ({
+vi.mock('@/lib/http', async (actual) => ({
+    ...(await actual<typeof import('@/lib/http')>()),
     jsonFetch: (url: string) => new Promise<Response>((resolve, reject) => answers.push({ url, resolve, reject })),
 }));
 

@@ -30,7 +30,7 @@ class IdentitiesController extends Controller
         abort_if($providers->codes() === [], 404);
 
         return Inertia::render('settings/Identities', [
-            'identities' => $viewer->identities()->oldest()->get()->map(LinkedIdentity::of(...))->values()->all(),
+            'identities' => $viewer->identities()->get()->map(LinkedIdentity::of(...))->values()->all(),
         ]);
     }
 

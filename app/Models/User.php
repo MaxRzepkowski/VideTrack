@@ -18,6 +18,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 use LogicException;
 
 /**
@@ -29,8 +30,13 @@ use LogicException;
  */
 class User extends Authenticatable implements HasLocalePreference
 {
+    /** @use HasApiTokens<PersonalAccessToken> */
+    use HasApiTokens {
+        tokens as private tokensInAnyOrder;
+    }
+
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -209,11 +215,23 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
+     * In the order they were linked.
+     *
      * @return HasMany<Identity, $this>
      */
     public function identities(): HasMany
     {
-        return $this->hasMany(Identity::class);
+        return $this->hasMany(Identity::class)->oldest();
+    }
+
+    /**
+     * Newest first.
+     *
+     * @return MorphMany<PersonalAccessToken, $this>
+     */
+    public function tokens(): MorphMany
+    {
+        return $this->tokensInAnyOrder()->latest();
     }
 
     /**

@@ -41,7 +41,7 @@ export function jsonFetch(url: string, { method, body }: JsonFetchOptions = {}):
 // The readers of an answer stay the real ones: what the user is told is the code under test too.
 const actual = await vi.importActual<typeof import('@/lib/http')>('@/lib/http');
 
-export const { failureOf, refusalOf } = actual;
+export const { failureOf, readData, refusalOf } = actual;
 
 export function resetHttp(): void {
     sent.length = 0;
