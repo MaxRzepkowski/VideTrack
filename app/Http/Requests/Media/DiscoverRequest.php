@@ -4,6 +4,7 @@ namespace App\Http\Requests\Media;
 
 use App\Catalog\Data\DiscoverQuery;
 use App\Catalog\Discovery;
+use App\Http\Requests\Concerns\ReadsForgivingQuery;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -13,26 +14,15 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class DiscoverRequest extends FormRequest
 {
-    /**
-     * @return array<string, mixed>
-     */
-    public function rules(): array
-    {
-        return [
-            'type' => ['nullable', 'string'],
-            'genre' => ['nullable', 'string'],
-        ];
-    }
+    use ReadsForgivingQuery;
 
     public function discoverQuery(): DiscoverQuery
     {
-        $type = trim((string) $this->string('type'));
-        $genre = trim((string) $this->string('genre'));
         $filters = $this->input('f');
 
         return new DiscoverQuery(
-            type: $type === '' ? (app(Discovery::class)->defaultType() ?? '') : $type,
-            genre: $genre === '' ? null : $genre,
+            type: $this->text('type') ?? app(Discovery::class)->defaultType() ?? '',
+            genre: $this->text('genre'),
             filters: is_array($filters) ? $filters : null,
             page: max(1, $this->integer('page', 1)),
         );

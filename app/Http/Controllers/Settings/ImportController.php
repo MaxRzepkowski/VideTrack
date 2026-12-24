@@ -31,7 +31,7 @@ class ImportController extends Controller
 {
     public function index(Request $request, ImportSourceRegistry $sources): Response|RedirectResponse
     {
-        $selected = $sources->find($request->string('source')->value());
+        $selected = $sources->find($request->string('source', strict: true)->value());
 
         // An account source's card is in Integrations: a link naming it (a bookmark) follows it there.
         if ($selected instanceof ReadsFromConnection) {

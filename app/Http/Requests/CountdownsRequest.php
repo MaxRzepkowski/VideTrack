@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\CountdownSort;
 use App\Enums\SortDirection;
+use App\Http\Requests\Concerns\ReadsForgivingQuery;
 use App\Tracking\Data\CountdownFilters;
 use App\Tracking\Surfaces\CountdownSet;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,27 +15,15 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class CountdownsRequest extends FormRequest
 {
-    /**
-     * @return array<string, mixed>
-     */
-    public function rules(): array
-    {
-        return [
-            'q' => ['nullable', 'string'],
-            'type' => ['nullable', 'string'],
-        ];
-    }
+    use ReadsForgivingQuery;
 
     public function countdownFilters(): CountdownFilters
     {
-        $type = (string) $this->string('type');
-        $q = trim((string) $this->string('q'));
-
         return new CountdownFilters(
-            sort: CountdownSort::tryFrom((string) $this->string('sort')) ?? CountdownSort::Premiere,
-            dir: SortDirection::tryFrom((string) $this->string('dir')) ?? SortDirection::Asc,
-            type: $type === '' ? null : $type,
-            q: $q === '' ? null : mb_substr($q, 0, CountdownSet::MAX_QUERY),
+            sort: CountdownSort::tryFrom($this->text('sort') ?? '') ?? CountdownSort::Premiere,
+            dir: SortDirection::tryFrom($this->text('dir') ?? '') ?? SortDirection::Asc,
+            type: $this->text('type'),
+            q: $this->searchTerm('q', CountdownSet::MAX_QUERY),
         );
     }
 

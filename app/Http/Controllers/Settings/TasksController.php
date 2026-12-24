@@ -50,7 +50,7 @@ class TasksController extends Controller
     {
         abort_unless($viewer->isAdmin(), 403);
 
-        $name = TaskName::tryFrom((string) $request->string('name'));
+        $name = TaskName::tryFrom((string) $request->string('name', strict: true));
         $task = $name === null ? null : ScheduledTasks::find($name);
 
         abort_if($task === null, 404);

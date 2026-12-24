@@ -19,22 +19,22 @@ use Illuminate\Validation\Rule;
  */
 trait ReadsListBrowse
 {
+    use ReadsForgivingQuery;
+
     /** A huge search term must not bloat the query. */
     private const MAX_LIST_QUERY = 100;
 
     public function listBrowse(): ListBrowse
     {
-        $sort = ListSort::tryFrom((string) $this->string('sort')) ?? ListSort::Order;
-        $type = (string) $this->string('type');
-        $q = trim((string) $this->string('q'));
-        $genre = trim((string) $this->string('genre'));
+        $sort = ListSort::tryFrom($this->text('sort') ?? '') ?? ListSort::Order;
+        $type = $this->text('type');
 
         return new ListBrowse(
             sort: $sort,
-            dir: SortDirection::tryFrom((string) $this->string('dir')) ?? $sort->naturalDirection(),
-            q: $q === '' ? null : mb_substr($q, 0, self::MAX_LIST_QUERY),
+            dir: SortDirection::tryFrom($this->text('dir') ?? '') ?? $sort->naturalDirection(),
+            q: $this->searchTerm('q', self::MAX_LIST_QUERY),
             type: in_array($type, $this->listTypes(), true) ? $type : null,
-            genre: $genre === '' ? null : $genre,
+            genre: $this->text('genre'),
             from: $this->listDay('from'),
             to: $this->listDay('to'),
             hideRated: $this->boolean('hide_rated'),
@@ -69,9 +69,9 @@ trait ReadsListBrowse
 
     private function listDay(string $key): ?string
     {
-        $value = (string) $this->string($key);
+        $value = $this->text($key);
 
-        if ($value === '') {
+        if ($value === null) {
             return null;
         }
 

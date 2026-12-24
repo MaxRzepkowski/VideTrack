@@ -25,7 +25,7 @@ class CalendarController extends Controller
     public function index(#[CurrentUser] User $viewer, Request $request, CalendarDays $calendar): Response
     {
         $today = UserCalendar::of($viewer)->today();
-        $month = $this->day($request->string('date')->toString(), $today)->startOfMonth();
+        $month = $this->day($request->string('date', strict: true)->toString(), $today)->startOfMonth();
 
         $token = $viewer->calendarToken();
 

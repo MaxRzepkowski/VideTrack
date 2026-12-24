@@ -14,18 +14,6 @@ class ListPageRequest extends FormRequest
 {
     use ReadsListBrowse;
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function rules(): array
-    {
-        return [
-            'q' => ['nullable', 'string'],
-            'genre' => ['nullable', 'string'],
-            'page' => ['nullable'],
-        ];
-    }
-
     public function page(): int
     {
         return max(1, $this->integer('page', 1));

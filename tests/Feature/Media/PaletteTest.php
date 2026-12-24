@@ -69,6 +69,16 @@ test('the history is scoped to the asking user', function () {
     expect(collect($response->json('recent'))->pluck('ref')->all())->toBe(['603']);
 });
 
+test('a term sent as a list is no term, so the palette opens on the history', function () {
+    $user = User::factory()->create();
+    app(RecentViews::class)->record($user, paletteView('movie', '603', 'The Matrix'));
+
+    $this->actingAs($user)
+        ->getJson(route('palette', ['q' => ['x']]))
+        ->assertOk()
+        ->assertJsonPath('recent.0.ref', '603');
+});
+
 test('a query searches the local library and never calls a provider', function () {
     Http::fake();
 

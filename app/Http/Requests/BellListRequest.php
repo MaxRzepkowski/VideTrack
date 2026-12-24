@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ReadsForgivingQuery;
 use App\Tracking\BellEntryKind;
 use App\Tracking\Data\BellListFilters;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,24 +13,13 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class BellListRequest extends FormRequest
 {
-    /**
-     * @return array<string, mixed>
-     */
-    public function rules(): array
-    {
-        return [
-            'kind' => ['nullable', 'string'],
-            'type' => ['nullable', 'string'],
-        ];
-    }
+    use ReadsForgivingQuery;
 
     public function filters(): BellListFilters
     {
-        $type = (string) $this->string('type');
-
         return new BellListFilters(
-            kind: BellEntryKind::tryFrom((string) $this->string('kind')),
-            type: $type === '' ? null : $type,
+            kind: BellEntryKind::tryFrom($this->text('kind') ?? ''),
+            type: $this->text('type'),
         );
     }
 
