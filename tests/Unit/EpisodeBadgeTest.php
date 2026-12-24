@@ -3,18 +3,26 @@
 use App\Catalog\EpisodeBadge;
 use App\Catalog\EpisodeType;
 
-test('the episode opening a numbered season premieres it, the first season the series', function () {
-    expect(EpisodeBadge::of(EpisodeType::Standard, 1, opensSeason: true, closesEndedShow: false))->toBe(EpisodeBadge::SeriesPremiere)
-        ->and(EpisodeBadge::of(null, 3, opensSeason: true, closesEndedShow: false))->toBe(EpisodeBadge::SeasonPremiere)
-        ->and(EpisodeBadge::of(EpisodeType::Standard, 0, opensSeason: true, closesEndedShow: false))->toBeNull();
+test('the episode opening a season premieres it, the first season the series', function () {
+    expect(EpisodeBadge::of(EpisodeType::Standard, specials: false, opensSeason: true, inFirstSeason: true, inLastSeasonOfEndedShow: false))->toBe(EpisodeBadge::SeriesPremiere)
+        ->and(EpisodeBadge::of(null, specials: false, opensSeason: true, inFirstSeason: false, inLastSeasonOfEndedShow: false))->toBe(EpisodeBadge::SeasonPremiere)
+        // A premiere stays one even where the provider calls the same episode a finale.
+        ->and(EpisodeBadge::of(EpisodeType::Finale, specials: false, opensSeason: true, inFirstSeason: false, inLastSeasonOfEndedShow: true))->toBe(EpisodeBadge::SeasonPremiere)
+        ->and(EpisodeBadge::of(EpisodeType::Standard, specials: true, opensSeason: true, inFirstSeason: false, inLastSeasonOfEndedShow: false))->toBeNull();
 });
 
-test('the provider names a break or a finale, the series finale when the show ended with it', function () {
-    expect(EpisodeBadge::of(EpisodeType::MidSeason, 2, opensSeason: false, closesEndedShow: false))->toBe(EpisodeBadge::MidSeasonFinale)
-        ->and(EpisodeBadge::of(EpisodeType::Finale, 2, opensSeason: false, closesEndedShow: false))->toBe(EpisodeBadge::SeasonFinale)
-        ->and(EpisodeBadge::of(EpisodeType::Finale, 2, opensSeason: false, closesEndedShow: true))->toBe(EpisodeBadge::SeriesFinale)
-        ->and(EpisodeBadge::of(EpisodeType::Standard, 2, opensSeason: false, closesEndedShow: true))->toBeNull();
-});
+test('a break or a finale is named by the type, the series finale when the show ended with it', function (?EpisodeType $type, bool $ended, bool $lastKnown, ?EpisodeBadge $badge) {
+    expect(EpisodeBadge::of($type, specials: false, opensSeason: false, inFirstSeason: false, inLastSeasonOfEndedShow: $ended, lastKnown: $lastKnown))->toBe($badge);
+})->with([
+    'a break' => [EpisodeType::MidSeason, false, false, EpisodeBadge::MidSeasonFinale],
+    'a break, last known' => [EpisodeType::MidSeason, true, true, EpisodeBadge::MidSeasonFinale],
+    'a finale' => [EpisodeType::Finale, false, false, EpisodeBadge::SeasonFinale],
+    'a finale of an ended show' => [EpisodeType::Finale, true, false, EpisodeBadge::SeriesFinale],
+    'an ordinary one, last known' => [EpisodeType::Standard, true, true, null],
+    'an untyped one' => [null, true, false, null],
+    'an untyped one, last known' => [null, false, true, EpisodeBadge::SeasonFinale],
+    'an untyped one, last known of an ended show' => [null, true, true, EpisodeBadge::SeriesFinale],
+]);
 
 test('a premiere of the series or of a season opens its season, a finale does not', function () {
     $premieres = array_column(array_map(fn (EpisodeBadge $badge): array => [$badge->value, $badge->isPremiere()], EpisodeBadge::cases()), 1, 0);

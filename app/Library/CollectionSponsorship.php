@@ -9,7 +9,6 @@ use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
 use App\Support\Numbers;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -55,7 +54,7 @@ final readonly class CollectionSponsorship
     {
         return Numbers::ints(MediaItem::query()
             ->whereIn('id', $collection->items()->whereNotNull('media_item_id')->select('media_item_id'))
-            ->where(fn (Builder $query) => $query->whereNull('release_date')->orWhere('release_date', '>', today()))
+            ->notYetAired(today())
             ->pluck('id'));
     }
 

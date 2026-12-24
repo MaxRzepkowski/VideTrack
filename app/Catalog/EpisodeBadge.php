@@ -15,19 +15,24 @@ enum EpisodeBadge: string
     case SeasonFinale = 'season_finale';
 
     /**
-     * The badge from what a provider tells about one episode: the episode
-     * opening a numbered season premieres it (specials never do, the first
-     * season premieres the series), and the provider's episode type names a
-     * break or a finale, the series finale when the show ended with it.
+     * The badge of one episode, from its type and its place in the show. The
+     * episode opening a season premieres it, and the first season's premieres
+     * the series; specials stand outside the run and open nothing. Then its type
+     * names a break, and what closes the season ({@see EpisodeType::closesSeason()})
+     * is its finale, or the series' in the last season of an ended show.
+     *
+     * @param  bool  $lastKnown  the last episode known of its season; left out where only the provider's own word counts
      */
-    public static function of(?EpisodeType $type, int $seasonNumber, bool $opensSeason, bool $closesEndedShow): ?self
+    public static function of(?EpisodeType $type, bool $specials, bool $opensSeason, bool $inFirstSeason, bool $inLastSeasonOfEndedShow, bool $lastKnown = false): ?self
     {
+        $closesSeason = EpisodeType::closesSeason($type, $lastKnown);
+
         return match (true) {
-            $opensSeason && $seasonNumber === 1 => self::SeriesPremiere,
-            $opensSeason && $seasonNumber !== 0 => self::SeasonPremiere,
+            ! $specials && $opensSeason && $inFirstSeason => self::SeriesPremiere,
+            ! $specials && $opensSeason => self::SeasonPremiere,
             $type === EpisodeType::MidSeason => self::MidSeasonFinale,
-            $type === EpisodeType::Finale && $closesEndedShow => self::SeriesFinale,
-            $type === EpisodeType::Finale => self::SeasonFinale,
+            $closesSeason && $inLastSeasonOfEndedShow => self::SeriesFinale,
+            $closesSeason => self::SeasonFinale,
             default => null,
         };
     }

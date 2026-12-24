@@ -226,6 +226,20 @@ test('following a collection bells the parts still to be released, and only thos
         ->and($row->viaLists()->pluck('lists.id')->all())->toBe([$list->id]);
 });
 
+test('a part out today is out, one due tomorrow or without a date is still to come', function (?string $date, int $bells) {
+    $user = User::factory()->create();
+    $list = matrixCollection($user);
+    matrixUpcomingPart()->update(['release_date' => $date]);
+
+    followCollection($user, $list, FollowMode::Follow);
+
+    expect($user->follows()->whereNotNull('media_item_id')->count())->toBe($bells);
+})->with([
+    'today' => fn () => [today()->toDateString(), 0],
+    'tomorrow' => fn () => [today()->addDay()->toDateString(), 1],
+    'no date' => [null, 1],
+]);
+
 test('a saga entirely out gets no part bells at all', function () {
     $user = User::factory()->create();
     $list = matrixCollection($user);

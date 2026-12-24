@@ -8,13 +8,13 @@ use App\Catalog\ReaderTitleSql;
 use App\Catalog\StoredGenres;
 use App\Enums\SortDirection;
 use App\Library\Data\ListBrowse;
+use App\Models\LibraryEntry;
 use App\Models\ListItem;
 use App\Models\MediaList;
 use App\Models\User;
 use App\Support\LikePattern;
 use App\Support\Payload;
 use App\Users\TitleFilters;
-use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -163,11 +163,9 @@ final readonly class ListBrowsing
         }
 
         if ($browse->hideCompleted) {
-            $query->whereNotExists(fn (QueryBuilder $sub) => $sub
-                ->from('library_entries as completed_entries')
-                ->whereColumn('completed_entries.media_item_id', 'list_items.media_item_id')
-                ->where('completed_entries.user_id', $viewer->id)
-                ->where('completed_entries.watched', true));
+            $query->whereNotExists(LibraryEntry::query()
+                ->finishedBy($viewer)
+                ->whereColumn('library_entries.media_item_id', 'list_items.media_item_id'));
         }
     }
 

@@ -105,6 +105,19 @@ class MediaItem extends Model
     }
 
     /**
+     * The other side of the same rule: not out by the end of `$today`, a row
+     * without a date included.
+     *
+     * @param  Builder<MediaItem>  $query
+     */
+    public function scopeNotYetAired(Builder $query, CarbonInterface $today): void
+    {
+        $query->where(fn (Builder $ahead) => $ahead
+            ->whereNull('release_date')
+            ->orWhere('release_date', '>=', self::airedCutoff($today)));
+    }
+
+    /**
      * Rows whose date column falls on a day from $from to $to (Y-m-d, both
      * days included). Dates are stored midnight-stamped, so a bare Y-m-d
      * upper bound would drop the last day.

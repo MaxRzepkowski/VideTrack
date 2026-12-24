@@ -4,6 +4,7 @@ namespace App\Tracking;
 
 use App\Catalog\AirSchedule;
 use App\Catalog\Data\MediaSummary;
+use App\Catalog\Hierarchy;
 use App\Catalog\MediaKind;
 use App\Catalog\MediaTypeRegistry;
 use App\Jobs\EnrichShowSchedule;
@@ -31,6 +32,7 @@ final readonly class EpisodeTimes
     public function __construct(
         private AirSchedule $schedule,
         private MediaTypeRegistry $types,
+        private Hierarchy $hierarchy,
     ) {}
 
     /**
@@ -121,7 +123,9 @@ final readonly class EpisodeTimes
 
     private function awaitsTimes(MediaItem $show): bool
     {
-        $episodes = fn () => MediaItem::query()->whereIn('parent_id', MediaItem::query()->select('id')->where('parent_id', $show->id));
+        $episodes = fn () => MediaItem::query()
+            ->whereIn('id', $this->hierarchy->treeIdsQuery([$show->id]))
+            ->where('type', MediaKind::Episode->value);
 
         return $episodes()->whereNotNull('release_time')->exists()
             && $episodes()->whereNull('release_time')->datedWithin('release_date', today()->toDateString(), today()->addDays(self::AWAITED_DAYS)->toDateString())->exists();
@@ -141,7 +145,7 @@ final readonly class EpisodeTimes
             return;
         }
 
-        if (Cache::add("tvmaze-warm:{$show->id}", true, self::WARM_ONCE_PER_SECONDS)) {
+        if (Cache::add("air-times-warm:{$show->id}", true, self::WARM_ONCE_PER_SECONDS)) {
             EnrichShowSchedule::dispatch($show->id);
         }
     }

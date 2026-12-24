@@ -5,7 +5,6 @@ namespace App\Catalog\Providers\Tmdb;
 use App\Catalog\Data\CollectionDetails;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
-use App\Catalog\EpisodeBadge;
 use App\Catalog\EpisodeType;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\ProviderRejected;
@@ -302,10 +301,10 @@ final readonly class TmdbTitles
 
         // TMDB's episode_type marks finales but never a premiere, which is
         // found by position.
-        $badge = EpisodeBadge::of(
+        $badge = TmdbEpisodeBadges::of(
             $episodeType,
             $season,
-            opensSeason: $this->parts->opensSeason($show, $season, $number),
+            opensSeason: TmdbEpisodeBadges::opensSeason($show, $season, $number),
             closesEndedShow: $this->lastSeasonOfEndedShow($season, Payload::positiveInt($show, 'number_of_seasons'), $this->payload->status($show)),
         );
 
