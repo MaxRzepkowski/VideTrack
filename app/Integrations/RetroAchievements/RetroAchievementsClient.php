@@ -71,7 +71,8 @@ class RetroAchievementsClient
         return match (true) {
             in_array($response->status(), [401, 403], true) => throw new RetroAchievementsRejected('import.retroachievements_did_not_accept_this_key'),
             $response->status() === 422 => throw new RetroAchievementsRejected('import.retroachievements_does_not_take_this_username'),
-            ! $response->successful() => throw new RetroAchievementsUnavailable('import.service_answered_try_later', ['service' => RetroAchievementsSource::SERVICE, 'status' => $response->status()]),
+            HttpRetry::isOutage($response) => throw new RetroAchievementsUnavailable('import.service_answered_try_later', ['service' => RetroAchievementsSource::SERVICE, 'status' => $response->status()]),
+            ! $response->successful() => throw new RetroAchievementsRejected('import.service_answered_to', ['service' => RetroAchievementsSource::SERVICE, 'status' => $response->status(), 'path' => $path]),
             default => Payload::map($response->json()),
         };
     }

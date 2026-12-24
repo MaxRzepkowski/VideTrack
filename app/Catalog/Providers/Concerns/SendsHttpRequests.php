@@ -32,7 +32,7 @@ trait SendsHttpRequests
     private const HTTP_RETRY_DELAY_MS = 250;
 
     /** How much of a service's own word for a failure the admin is shown. */
-    private const REASON_LENGTH = 80;
+    public const REASON_LENGTH = 80;
 
     /**
      * A pending request pre-configured with the shared timeout, retry and

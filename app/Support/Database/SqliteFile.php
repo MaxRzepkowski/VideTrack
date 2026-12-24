@@ -3,7 +3,9 @@
 namespace App\Support\Database;
 
 use App\Support\Numbers;
+use ErrorException;
 use Illuminate\Database\Connection;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\File;
 use UnexpectedValueException;
 
@@ -89,6 +91,9 @@ final readonly class SqliteFile
             File::move($packed, $target);
 
             return $sha256;
+        } catch (QueryException|ErrorException $e) {
+            // A full disk or a directory that turned read-only, told by SQLite or by PHP.
+            throw new BackupFailed('A copy of the database could not be written.', previous: $e);
         } finally {
             File::delete([$raw, $packed]);
         }

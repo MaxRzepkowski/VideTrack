@@ -342,6 +342,34 @@ test('a session Nuvio no longer accepts expires the connection', function () {
         ->and(requestsTo('/auth/v1/token'))->toBe(1);
 });
 
+test('Nuvio failing while connecting is said so, and the session just made ends', function () {
+    Http::fake([
+        ...nuvioFakes(),
+        'api.nuvio.tv/rest/v1/rpc/sync_get_watched_items_delta_cursor' => Http::response('', 503),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('settings.connections.connect', NuvioService::CODE), ['values' => ['email' => 'alex@example.com', 'password' => 'password-of-alex'], 'choice' => '1'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['connection' => 'Nuvio answered 503; try again later.']);
+
+    expect(requestsTo('/auth/v1/logout'))->toBe(1)
+        ->and(ServiceConnection::query()->count())->toBe(0);
+});
+
+test('Nuvio out of reach or refusing the sign-in is not taken for a wrong password', function (?int $status, string $message) {
+    Http::fake(['api.nuvio.tv/*' => $status === null ? Http::failedConnection() : Http::response('', $status)]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('settings.connections.verify', NuvioService::CODE), ['values' => ['email' => 'alex@example.com', 'password' => 'password-of-alex']])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['connection' => $message]);
+})->with([
+    'out of reach' => [null, 'Nuvio could not be reached at this address.'],
+    'failing' => [503, 'Nuvio answered 503; try again later.'],
+    'refusing' => [403, 'Nuvio answered 403 to /auth/v1/token.'],
+]);
+
 test('a busy Nuvio leaves a fresh run and the position where it was', function () {
     Http::fake(['api.nuvio.tv/rest/*' => Http::response([], 429)]);
     $user = User::factory()->create();

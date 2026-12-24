@@ -2,11 +2,11 @@
 
 namespace App\Support\Database;
 
+use ErrorException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use RuntimeException;
 
 /**
  * The SQLite database's backups, in one directory beside it: the snapshot a
@@ -197,7 +197,7 @@ final readonly class Backups
         // A damaged stream ends early rather than failing: the check that follows tells.
         try {
             self::stream("compress.zlib://{$backup}", $to);
-        } catch (RuntimeException) {
+        } catch (BackupFailed) {
             throw new RestoreRefused('The backup cannot be unpacked.');
         }
     }
@@ -211,11 +211,7 @@ final readonly class Backups
      */
     public static function compressChecked(string $raw, string $packed): string
     {
-        try {
-            self::stream($raw, "compress.zlib://{$packed}");
-        } catch (RuntimeException) {
-            throw new BackupFailed('A backup could not be compressed.');
-        }
+        self::stream($raw, "compress.zlib://{$packed}");
 
         if (self::sha256($raw) !== self::sha256("compress.zlib://{$packed}")) {
             throw new BackupFailed('A compressed backup does not unpack to what it was made from.');
@@ -229,21 +225,36 @@ final readonly class Backups
      * (`compress.zlib://` packs or unpacks on the way), so a large database
      * never sits in memory whole.
      *
-     * @throws RuntimeException
+     * @throws BackupFailed
      */
     public static function stream(string $from, string $to): void
     {
-        $in = fopen($from, 'rb');
-        $out = fopen($to, 'wb');
+        try {
+            self::copyStream($from, $to);
+        } catch (ErrorException $e) {
+            // Laravel turns what PHP warns about (a file it cannot open, a full disk) into this.
+            throw new BackupFailed('A backup could not be copied.', previous: $e);
+        }
+    }
+
+    /**
+     * @throws BackupFailed|ErrorException
+     */
+    private static function copyStream(string $from, string $to): void
+    {
+        $in = $out = false;
 
         try {
+            $in = fopen($from, 'rb');
+            $out = fopen($to, 'wb');
+
             if ($in === false || $out === false || stream_copy_to_stream($in, $out) === false) {
-                throw new RuntimeException('A backup could not be copied.');
+                throw new BackupFailed('A backup could not be copied.');
             }
 
             // Closing a compressing stream writes the end of the gzip stream: a close that fails leaves it cut short.
             if (! fclose($out)) {
-                throw new RuntimeException('A backup could not be written whole.');
+                throw new BackupFailed('A backup could not be written whole.');
             }
         } finally {
             if (is_resource($in)) {
@@ -259,7 +270,11 @@ final readonly class Backups
     /** @throws BackupFailed */
     private static function sha256(string $file): string
     {
-        return hash_file('sha256', $file) ?: throw new BackupFailed('A backup could not be read back.');
+        try {
+            return hash_file('sha256', $file) ?: throw new BackupFailed('A backup could not be read back.');
+        } catch (ErrorException $e) {
+            throw new BackupFailed('A backup could not be read back.', previous: $e);
+        }
     }
 
     /** When a backup was made, in its name: sorted by name, the backups of one kind are in time order. */

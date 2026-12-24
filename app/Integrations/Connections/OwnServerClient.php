@@ -83,14 +83,14 @@ final readonly class OwnServerClient
      * @param  array<int, string>  $refusals  status => the reason a service gives it, before the common ones
      * @return array<array-key, mixed>
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|OwnServerUnavailable
      */
     public function check(PendingRequest $request, string $service, string $path, array $query = [], array $refusals = []): array
     {
         try {
             $response = $request->get($path, $query);
         } catch (ConnectionException) {
-            throw new ConnectionRejected('import.service_could_not_be_reached_at', ['service' => $service]);
+            throw new OwnServerUnavailable('import.service_could_not_be_reached_at', ['service' => $service]);
         }
 
         $body = $response->json();
@@ -101,6 +101,7 @@ final readonly class OwnServerClient
         }
 
         match (true) {
+            HttpRetry::isOutage($response) => throw new OwnServerUnavailable('import.service_answered_try_later', ['service' => $service, 'status' => $response->status()]),
             $response->status() === 401 => throw new ConnectionRejected('import.service_did_not_accept_this_key', ['service' => $service]),
             $response->status() === 404 => throw new ConnectionRejected('import.there_is_no_service_api_at', ['service' => $service]),
             ! $response->successful() || ! is_array($body) => throw new ConnectionRejected('import.service_could_not_be_read_at', ['service' => $service]),

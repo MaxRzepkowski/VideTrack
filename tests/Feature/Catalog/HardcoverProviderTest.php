@@ -10,11 +10,16 @@ use App\Catalog\ExternalIdSource;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\MatureContent;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProviderException;
+use App\Catalog\ProviderKeyRejected;
 use App\Catalog\ProviderRegistry;
+use App\Catalog\ProviderRejected;
 use App\Catalog\Providers\Hardcover\HardcoverBookKind;
+use App\Catalog\Providers\Hardcover\HardcoverClient;
 use App\Catalog\Providers\Hardcover\HardcoverLiteraryType;
 use App\Catalog\Providers\Hardcover\HardcoverProvider;
 use App\Catalog\TitleStore;
+use App\Support\ExternalServiceException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -490,3 +495,16 @@ test('discover listings serve popular, upcoming, genres and genre pages', functi
         // deliberately excluded from this curated Discover shelf.
         ->and($listingRefs)->toBe(['2459845', '312460']);
 });
+
+test('a query Hardcover will not run is a refusal, any other error in its answer a failure', function (array $error, string $thrown, string $message) {
+    enableBooksModule();
+    Http::fake(['api.hardcover.app/*' => Http::response(['errors' => [$error]])]);
+
+    expect(fn () => hardcoverProvider()->search('hobbit', 'en', MatureContent::Suggestive))
+        ->toThrow(fn (ExternalServiceException $e) => expect($e)->toBeInstanceOf($thrown)->and($e->key())->toBe($message));
+})->with([
+    'a field it does not have' => [['message' => 'field "x" not found', 'extensions' => ['code' => 'validation-failed']], ProviderRejected::class, 'Hardcover refused the query: field "x" not found'],
+    'a key it does not take' => [['message' => 'Could not verify JWT', 'extensions' => ['code' => 'invalid-jwt']], ProviderKeyRejected::class, 'Hardcover refused the key: Could not verify JWT'],
+    'its database' => [['message' => 'connection error', 'extensions' => ['code' => 'postgres-error']], ProviderException::class, 'Hardcover request failed: connection error'],
+    'an error without a code, cut short' => [['message' => str_repeat('a', HardcoverClient::REASON_LENGTH + 1)], ProviderException::class, 'Hardcover request failed: '.str_repeat('a', HardcoverClient::REASON_LENGTH).'...'],
+]);

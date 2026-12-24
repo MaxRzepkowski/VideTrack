@@ -230,6 +230,19 @@ test('a night without room for the accounts\' backups writes none and tells the 
         ->and(accountBackups()->newestMadeAt($alex)?->toDateString())->toBe('2026-10-09');
 });
 
+test('a night whose copy cannot be written tells the admin, and the accounts are still backed up', function (string $blocked) {
+    $alex = User::factory()->create();
+    // A directory under the name of the unfinished file: SQLite or PHP cannot write there, whoever runs the test.
+    File::ensureDirectoryExists($this->series->pathFor(now()->toImmutable()).$blocked);
+
+    $report = backUp();
+    $line = backupLine($report, BackupRow::Database);
+
+    expect($line->level)->toBe(CheckLevel::Problem)
+        ->and($line->line->key)->toBe('tasks.the_nightly_backup_failed')
+        ->and(accountBackups()->newest($alex))->not->toBeNull();
+})->with(['the copy' => '.sqlite.part', 'its compressed file' => '.part', 'its manifest' => '.manifest.json.part']);
+
 test('an account whose backup breaks is told, and the accounts after it are still backed up', function () {
     $broken = User::factory()->create();
     // A title the file cannot hold: not text in any encoding the writer takes.

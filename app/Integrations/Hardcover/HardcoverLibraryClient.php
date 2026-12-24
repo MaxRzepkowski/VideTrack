@@ -94,7 +94,7 @@ class HardcoverLibraryClient
             HttpRetry::isOutage($response) => throw new HardcoverUnavailable('import.service_answered_try_later', ['service' => HardcoverService::NAME, 'status' => $response->status()]),
             $response->status() === 401 => throw new ConnectionRejected('import.hardcover_did_not_accept_this_key'),
             $response->status() === 403, $response->successful() && ($response->json('errors') !== null || ! is_array($me['user_books'] ?? null)) => throw new ConnectionRejected('import.this_hardcover_key_cannot_read_your_library'),
-            ! $response->successful() => throw new ConnectionRejected('import.service_answered_to', ['service' => HardcoverService::NAME, 'status' => $response->status(), 'path' => '/v1/graphql']),
+            ! $response->successful() => throw new ConnectionRejected('import.service_answered_to', ['service' => HardcoverService::NAME, 'status' => $response->status(), 'path' => (string) parse_url($this->graphqlUrl(), PHP_URL_PATH)]),
             default => null,
         };
 

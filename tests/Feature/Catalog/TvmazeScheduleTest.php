@@ -2,6 +2,7 @@
 
 use App\Actions\Media\SyncAirSchedule;
 use App\Catalog\ItemMetadata;
+use App\Catalog\ProviderException;
 use App\Catalog\Providers\Tvmaze\TvmazeClient;
 use App\Catalog\TitleStore;
 use App\Models\MediaItem;
@@ -190,4 +191,24 @@ test('a special tvmaze lists without a number takes no slot of its own', functio
     app(SyncAirSchedule::class)->execute($show);
 
     expect($pilot->refresh()->release_time?->toIso8601String())->toBe('2026-03-10T01:00:00+00:00');
+});
+
+test('an answer that is no JSON is a failure, asked again the next time instead of remembered', function () {
+    Http::fake(['api.tvmaze.com/*' => Http::sequence()
+        ->push('<html>Down for maintenance</html>')
+        ->push(['id' => 999])]);
+    $client = app(TvmazeClient::class);
+
+    expect(fn () => $client->get('/lookup/shows', ['thetvdb' => 1]))->toThrow(ProviderException::class)
+        ->and($client->get('/lookup/shows', ['thetvdb' => 1]))->toBe(['id' => 999]);
+});
+
+test('a show TVmaze does not know is remembered as unknown', function () {
+    Http::fake(['api.tvmaze.com/*' => Http::response(['name' => 'Not Found'], 404)]);
+    $client = app(TvmazeClient::class);
+
+    expect($client->get('/lookup/shows', ['thetvdb' => 1]))->toBeNull()
+        ->and($client->get('/lookup/shows', ['thetvdb' => 1]))->toBeNull();
+
+    Http::assertSentCount(1);
 });

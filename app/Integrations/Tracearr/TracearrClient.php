@@ -48,7 +48,7 @@ class TracearrClient extends OwnServerApi
      *
      * @return list<array{id: string, username: string}>
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|OwnServerUnavailable
      */
     public function users(PinnedAddress $address, string $key): array
     {

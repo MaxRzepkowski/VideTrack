@@ -48,7 +48,7 @@ class StorytellerClient extends OwnServerApi implements NamesKeyOwner
      *
      * @return string|null the username, when Storyteller gives one
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|OwnServerUnavailable
      */
     public function owner(PinnedAddress $address, string $key): ?string
     {

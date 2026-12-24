@@ -476,7 +476,7 @@ return [
             // A volume ComicVine no longer has (status 101) is asked about by
             // every refresh; a short memory keeps it off the hourly budget.
             'not_found' => 60 * 10,
-            'changes' => 60 * 60, // read once a morning; an hour covers a run asked again
+            'changes' => 60 * 60, // read once a morning; covers a run asked again within the same hour
         ],
     ],
 

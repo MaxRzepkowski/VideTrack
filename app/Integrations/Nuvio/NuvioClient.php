@@ -63,6 +63,8 @@ class NuvioClient
     /** What the discovery document may weigh: a few keys, nothing more. */
     private const DISCOVERY_MAX_BYTES = 16384;
 
+    private const TOKEN_PATH = '/auth/v1/token';
+
     public function __construct(
         private readonly UserAddresses $addresses,
         private readonly OwnServerClient $server,
@@ -76,7 +78,7 @@ class NuvioClient
      * announces. The address the document gives is not taken: on a server
      * run on one machine it reads localhost.
      *
-     * @throws ConnectionRejected|UnusableAddress
+     * @throws ConnectionRejected|OwnServerUnavailable|UnusableAddress
      */
     public function server(string $typed, User $owner): NuvioServer
     {
@@ -106,25 +108,23 @@ class NuvioClient
      *
      * @return array{access_token: string, refresh_token: string, expires_at: int}
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|NuvioUnavailable
      */
     public function signIn(NuvioServer $server, string $email, string $password): array
     {
         $grant = $this->grant($server);
 
         try {
-            $response = $this->tokens->post($grant, '/auth/v1/token?grant_type=password', ['email' => $email, 'password' => $password]);
+            $response = $this->tokens->post($grant, self::TOKEN_PATH.'?grant_type=password', ['email' => $email, 'password' => $password]);
         } catch (GrantUnavailable) {
-            throw new ConnectionRejected('import.service_could_not_be_reached_at', ['service' => self::NAME]);
+            throw new NuvioUnavailable('import.service_could_not_be_reached_at', ['service' => self::NAME]);
         }
 
         if (in_array($response->status(), [400, 401, 422], true)) {
             throw new ConnectionRejected('import.nuvio_did_not_accept_this_email_and_password');
         }
 
-        if (! $response->successful()) {
-            throw new ConnectionRejected('import.service_answered_try_later', ['service' => self::NAME, 'status' => $response->status()]);
-        }
+        self::mustSucceed($response, self::TOKEN_PATH);
 
         try {
             return $this->tokens->readTokens($grant, $response, null);
@@ -138,7 +138,7 @@ class NuvioClient
      *
      * @return list<array{index: int, name: string}>
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|NuvioUnavailable
      */
     public function profiles(NuvioServer $server, string $accessToken): array
     {
@@ -159,7 +159,7 @@ class NuvioClient
     /**
      * Where one of the profile's change feeds stands now, read while connecting.
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|NuvioUnavailable
      */
     public function cursorNow(NuvioServer $server, string $accessToken, int $profile, NuvioFeed $feed): int
     {
@@ -262,7 +262,7 @@ class NuvioClient
             baseUrl: $server->url,
             clientId: $server->key,
             clientSecret: null,
-            tokenPath: '/auth/v1/token?grant_type=refresh_token',
+            tokenPath: self::TOKEN_PATH.'?grant_type=refresh_token',
             revokePath: self::SIGN_OUT_PATH,
             expiredKey: 'import.nuvio_stopped_accepting_this_connection',
             style: TokenRequestStyle::SupabaseJson,
@@ -330,21 +330,35 @@ class NuvioClient
      *
      * @param  array<string, int>|null  $body
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|NuvioUnavailable
      */
     private function firstCall(NuvioServer $server, string $accessToken, string $function, ?array $body): mixed
     {
         try {
             $response = $this->send($this->request($server, $accessToken), $function, $body);
         } catch (ConnectionException) {
-            throw new ConnectionRejected('import.service_could_not_be_reached_at', ['service' => self::NAME]);
+            throw new NuvioUnavailable('import.service_could_not_be_reached_at', ['service' => self::NAME]);
+        }
+
+        self::mustSucceed($response, $function);
+
+        return $response->json();
+    }
+
+    /**
+     * What an answer while connecting means when it is no success.
+     *
+     * @throws ConnectionRejected|NuvioUnavailable
+     */
+    private static function mustSucceed(Response $response, string $path): void
+    {
+        if (HttpRetry::isOutage($response)) {
+            throw new NuvioUnavailable('import.service_answered_try_later', ['service' => self::NAME, 'status' => $response->status()]);
         }
 
         if (! $response->successful()) {
-            throw new ConnectionRejected('import.service_answered_try_later', ['service' => self::NAME, 'status' => $response->status()]);
+            throw new ConnectionRejected('import.service_answered_to', ['service' => self::NAME, 'status' => $response->status(), 'path' => $path]);
         }
-
-        return $response->json();
     }
 
     /** @param  array<string, int>|null  $body */
