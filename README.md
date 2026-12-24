@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="docs/screenshots/banner-ui.webp" alt="VideTrack: the dashboard with stats and the Up next to watch shelf" width="100%" />
+<picture>
+  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/screenshots/banner-ui.avif" type="image/avif">
+  <img src="docs/screenshots/banner-ui.webp" alt="VideTrack: the dashboard with stats and the Up next to watch shelf" width="100%" />
+</picture>
 
 **A self-hosted tracker for movies, TV, games, books, manga and comics.**
 
