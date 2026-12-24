@@ -3,11 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Models\TaskRun;
+use App\Support\QueryRow;
 use App\Tasks\AbandonedRuns;
 use App\Tasks\Maintenance\MaintenanceChecks;
 use App\Tasks\ScheduledTasks;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use stdClass;
 
 /**
  * Recovers missed recurring runs. Laravel's scheduler only fires
@@ -41,16 +43,19 @@ class CatchUpTasks extends Command
             $this->info("Closed {$closed} task runs whose job left the queue.");
         }
 
+        $lastQueued = TaskRun::query()
+            ->toBase()
+            ->selectRaw('name, max(queued_at) as last_queued_at')
+            ->groupBy('name')
+            ->get()
+            ->mapWithKeys(fn (stdClass $row): array => [QueryRow::text($row, 'name') => QueryRow::moment($row, 'last_queued_at')]);
+
         foreach (ScheduledTasks::all() as $task) {
             $due = $task->previousRunAt($now);
 
-            $lastQueued = TaskRun::query()
-                ->where('name', $task->name->value)
-                ->max('queued_at');
-
             // Already ran (or is running) in the current window — leave it to
             // the regular scheduler.
-            if (is_string($lastQueued) && Carbon::parse($lastQueued)->gte($due)) {
+            if ($lastQueued->get($task->name->value)?->gte($due) === true) {
                 continue;
             }
 

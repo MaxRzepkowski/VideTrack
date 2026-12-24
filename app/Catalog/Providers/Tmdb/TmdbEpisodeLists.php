@@ -48,7 +48,7 @@ final readonly class TmdbEpisodeLists
                     episode: Payload::int($episode, 'episode_number') ?? 0,
                     title: Payload::text($episode, 'name'),
                     rating: $this->payload->rating($episode),
-                    airDate: Payload::string($episode, 'air_date'),
+                    airDate: Payload::calendarDate($episode, 'air_date'),
                 );
             }
 

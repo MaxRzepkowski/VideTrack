@@ -176,9 +176,6 @@ final class HltbCsvSource implements ExplainsSetup, ReadsFile
      */
     private function date(array $row, string $column): ?CarbonImmutable
     {
-        $value = $row[$column] ?? null;
-
-        // HLTB writes "--" for a date it never had.
-        return $value === '--' ? null : Payload::instant($value);
+        return Payload::instant($row[$column] ?? null);
     }
 }

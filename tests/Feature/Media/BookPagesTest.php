@@ -154,3 +154,20 @@ test('discover interleaves book sections with the other providers', function () 
             ->where('availableTypes', fn ($types) => collect($types)->contains('book'))
         );
 });
+
+test('an author born before the common era has a page without the birth date, and one with a day keeps it', function (string $born, ?string $shown) {
+    enableBooksModule();
+    $answer = jsonFixture('hardcover/author');
+    $answer['data']['authors_by_pk']['born_date'] = $born;
+    Http::fake(['api.hardcover.app/*' => Http::response($answer)]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('person.details', ['provider' => 'hardcover', 'ref' => '132049']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('media/CreatorPage')
+            ->where('creator.birthday', $shown));
+})->with([
+    'before the common era' => ['0384-01-01 BC', null],
+    'a day' => ['1892-01-03', '1892-01-03'],
+]);

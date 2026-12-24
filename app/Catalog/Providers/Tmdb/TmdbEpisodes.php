@@ -65,7 +65,7 @@ final readonly class TmdbEpisodes
 
         // Same air-date hole as in showDetails: fall back to the first
         // episode, which is already in this payload.
-        $airDate = Payload::string($data, 'air_date')
+        $airDate = Payload::calendarDate($data, 'air_date')
             ?? ($episodes[0]->releaseDate ?? null);
 
         return new MediaDetails(
@@ -146,7 +146,7 @@ final readonly class TmdbEpisodes
             closesEndedShow: $this->titles->lastSeasonOfEndedShow($seasonNumber, $show->extra['seasonCount'] ?? null, $show->status),
         );
 
-        $airDate = Payload::string($data, 'air_date');
+        $airDate = Payload::calendarDate($data, 'air_date');
         $externalIds = $this->titles->externalIds($data);
 
         return new MediaDetails(

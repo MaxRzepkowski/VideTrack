@@ -170,7 +170,7 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
                 'alternativeTitles' => array_values(array_filter($summary->alternativeTitles, fn (string $name): bool => $name !== $original)) ?: null,
                 'authorRoles' => $this->payload->authorRoles($data) ?: null,
                 // The last chapter's date: with the first, the years it ran.
-                'endDate' => $this->payload->paddedDate($data, 'end_date'),
+                'endDate' => MalDate::read($data['end_date'] ?? null)?->day->toDateString(),
                 // Without an end, whether the years read "since 1989" or just "1989".
                 'stillPublishing' => $status?->isRunning() ?? false,
                 // Awards, sales, where it was published abroad: MAL's own notes, in English as the synopsis is.

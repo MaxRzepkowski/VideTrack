@@ -115,8 +115,8 @@ final readonly class HardcoverAuthors
             // Bios carry the same light HTML markup as book descriptions.
             biography: PlainText::fromHtml($data['bio'] ?? null),
             knownForDepartment: $this->knownFor($credits),
-            birthday: Payload::string($data, 'born_date'),
-            deathday: Payload::string($data, 'death_date'),
+            birthday: Payload::calendarDate($data, 'born_date'),
+            deathday: Payload::calendarDate($data, 'death_date'),
             origin: Payload::string($data, 'location'),
             externalLinks: array_filter([
                 ...$this->links($data),

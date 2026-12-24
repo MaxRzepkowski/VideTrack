@@ -354,7 +354,7 @@ final readonly class TmdbTitleParts
             year: $this->payload->yearOf($episode, 'air_date'),
             backdropPath: Payload::string($episode, 'still_path'),
             communityRating: $this->payload->rating($episode),
-            releaseDate: Payload::string($episode, 'air_date'),
+            releaseDate: Payload::calendarDate($episode, 'air_date'),
             number: $number,
             seasonNumber: $seasonNumber,
             runtime: Payload::positiveInt($episode, 'runtime'),

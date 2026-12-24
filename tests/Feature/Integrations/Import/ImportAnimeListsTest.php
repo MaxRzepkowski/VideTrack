@@ -143,6 +143,30 @@ test('an entry the map starts part-way into a TVDB season ticks the episodes aft
         ->and($user->plays()->where('media_item_id', episodeOf($show, 1, 2)->id)->count())->toBe(1);
 });
 
+test('a MyAnimeList date known only in part lands on its first day', function (string $start, string $day) {
+    enableMangaModule();
+    seedAnimeIdMap();
+
+    Http::fake([
+        '*/users/tester/animelist*' => Http::response(['data' => [
+            malItem(16498, 'Shingeki no Kyojin', ['status' => 'watching', 'num_episodes_watched' => 1, 'start_date' => $start]),
+        ], 'paging' => []]),
+        '*/users/tester/mangalist*' => Http::response(['data' => [], 'paging' => []]),
+        ...tmdbAnimeFakes(),
+    ]);
+
+    animeCatalog();
+    $user = User::factory()->create();
+
+    runListImport($user, 'mal', 'tester');
+
+    expect($user->plays()->sole()->watched_at->toDateString())->toBe($day);
+})->with([
+    'a year, zeros for the rest' => ['2004-00-00', '2004-01-01'],
+    'a month, zeros for the day' => ['2004-03-00', '2004-03-01'],
+    'a month' => ['2004-03', '2004-03-01'],
+]);
+
 test('a dropped season keeps its drop after the watched episodes', function () {
     enableMangaModule();
     seedAnimeIdMap();

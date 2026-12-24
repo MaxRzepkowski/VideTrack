@@ -131,9 +131,9 @@ final readonly class TmdbReleases
                 // TMDB dates are full ISO 8601 ("2026-08-18T00:00:00.000Z");
                 // only the day matters here. Undated entries (a certification
                 // filed without a date) carry an empty string — skip them.
-                $date = substr(Payload::text($entry, 'release_date'), 0, 10);
+                $date = Payload::calendarDate($entry, 'release_date');
 
-                if ($date === '') {
+                if ($date === null) {
                     continue;
                 }
 

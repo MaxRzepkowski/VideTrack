@@ -2,11 +2,11 @@
 
 namespace App\Integrations\Anime;
 
+use App\Catalog\Providers\Mal\MalDate;
 use App\Integrations\Export\ListStatus;
 use App\Integrations\Import\Data\SetupNote;
 use App\Support\PageTrail;
 use App\Support\Payload;
-use Carbon\CarbonImmutable;
 
 /**
  * A public MyAnimeList profile: `GET /users/{name}/animelist|mangalist` with
@@ -121,28 +121,9 @@ final class MalListSource extends AnimeProfileSource
             Payload::positiveInt($list, 'score'),
             Payload::int($list, $medium === ListMedium::Anime ? 'num_episodes_watched' : 'num_chapters_read') ?? 0,
             Payload::positiveInt($node, $medium === ListMedium::Anime ? 'num_episodes' : 'num_chapters'),
-            $this->date($list['start_date'] ?? null),
-            $this->date($list['finish_date'] ?? null),
-            $this->date($list['updated_at'] ?? null),
+            MalDate::read($list['start_date'] ?? null)?->day,
+            MalDate::read($list['finish_date'] ?? null)?->day,
+            Payload::instant($list['updated_at'] ?? null),
         );
-    }
-
-    /**
-     * MAL dates are partial when the user left them so: "2020", "2020-03",
-     * "2020-03-04", or a full timestamp for updated_at.
-     */
-    private function date(mixed $value): ?CarbonImmutable
-    {
-        if (! is_string($value) || $value === '') {
-            return null;
-        }
-
-        $value = match (strlen($value)) {
-            4 => "{$value}-01-01",
-            7 => "{$value}-01",
-            default => $value,
-        };
-
-        return Payload::instant($value);
     }
 }
