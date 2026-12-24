@@ -40,7 +40,6 @@ class PrefetchTrending implements CarriesTaskRun, ShouldQueue
     {
         $this->taskRun->markStarted();
 
-        /** @var array<string, SupportsTrending> $supporting provider code => provider */
         $supporting = $providers->allSupporting(SupportsTrending::class);
 
         if ($supporting === []) {

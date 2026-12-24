@@ -332,7 +332,7 @@ final readonly class ExternalIdResolver
 
         $provider = $this->providers->firstSupporting(SupportsIsbnLookup::class);
 
-        if (! $provider instanceof SupportsIsbnLookup) {
+        if ($provider === null) {
             return null;
         }
 

@@ -30,7 +30,7 @@ final readonly class MatureContentOptions
         $levels = [];
 
         foreach ($this->providers->allSupporting(SupportsMatureFilter::class) as $code => $provider) {
-            if ($provider instanceof SupportsMatureFilter && $this->typesOf($code) !== []) {
+            if ($this->typesOf($code) !== []) {
                 $levels[$code] = $provider->matureLevels();
             }
         }

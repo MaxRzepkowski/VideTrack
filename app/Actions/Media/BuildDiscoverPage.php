@@ -162,7 +162,7 @@ final readonly class BuildDiscoverPage
     {
         $provider = $this->providers->firstSupporting(SupportsPeopleBrowsing::class);
 
-        $listing = $provider instanceof SupportsPeopleBrowsing
+        $listing = $provider !== null
             ? $calls->attempt(fn (): Paginated => $provider->popularPeople($locale, $query->page), null)
             : null;
 

@@ -3,7 +3,7 @@
 namespace App\Integrations\OutgoingWebhooks;
 
 use App\Events\Media\MediaEventDetected;
-use App\Library\MutationSource;
+use App\Library\MutationKind;
 use App\Models\OutgoingWebhook;
 use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,7 +36,7 @@ final class AnnounceToWebhooks implements ShouldQueue
             return $this->anyListening($event->userId, WebhookEventType::NotificationCreated);
         }
 
-        return ! $event->source->is(MutationSource::IMPORT)
+        return ! $event->source->is(MutationKind::Import)
             && $this->anyListening($event->userId, WebhookMessages::typeOf($event));
     }
 

@@ -65,10 +65,6 @@ final readonly class ProviderProbe implements MaintenanceCheck
         $now = now()->toImmutable();
 
         foreach ($this->providers->allSupporting(SupportsHealthProbe::class) as $code => $provider) {
-            if (! $provider instanceof SupportsHealthProbe) {
-                continue;
-            }
-
             if ($report->cause === RunCause::Admin || $this->due($this->health->of($code), $now)) {
                 $this->probe($code, $provider);
             }

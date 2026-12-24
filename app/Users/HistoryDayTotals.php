@@ -59,8 +59,8 @@ final readonly class HistoryDayTotals
             );
 
             if ($cost !== null) {
-                [$unit, $amount] = $cost;
-                $totals[$day][$unit] = ($totals[$day][$unit] ?? 0) + $amount;
+                $bucket = $cost->bucket();
+                $totals[$day][$bucket] = ($totals[$day][$bucket] ?? 0) + $cost->amount;
             }
         }
 

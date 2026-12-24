@@ -1,5 +1,6 @@
 <?php
 
+use App\Library\MutationKind;
 use App\Library\MutationSource;
 
 test('plain kinds carry no code', function () {
@@ -29,11 +30,11 @@ test('rejects codes outside the lowercase slug format', function (string $code) 
 test('is() matches the kind and optionally the code', function () {
     $source = MutationSource::scrobble('jellyfin');
 
-    expect($source->is('scrobble'))->toBeTrue()
-        ->and($source->is('scrobble', 'jellyfin'))->toBeTrue()
-        ->and($source->is('scrobble', 'plex'))->toBeFalse()
-        ->and($source->is('import'))->toBeFalse()
-        ->and(MutationSource::ui()->is('ui', 'trakt'))->toBeFalse();
+    expect($source->is(MutationKind::Scrobble))->toBeTrue()
+        ->and($source->is(MutationKind::Scrobble, 'jellyfin'))->toBeTrue()
+        ->and($source->is(MutationKind::Scrobble, 'plex'))->toBeFalse()
+        ->and($source->is(MutationKind::Import))->toBeFalse()
+        ->and(MutationSource::ui()->is(MutationKind::Ui, 'trakt'))->toBeFalse();
 });
 
 test('a stored value this version cannot read is no source, rather than an error', function () {
@@ -41,4 +42,12 @@ test('a stored value this version cannot read is no source, rather than an error
         ->and(MutationSource::tryFromValue(null))->toBeNull()
         ->and(MutationSource::tryFromValue('carrier-pigeon'))->toBeNull()
         ->and(MutationSource::tryFromValue('import:Not Valid'))->toBeNull();
+});
+
+test('a queued copy that names its kind as plain text is read back', function () {
+    $source = unserialize('O:26:"App\Library\MutationSource":2:{s:4:"kind";s:6:"import";s:4:"code";s:5:"trakt";}');
+
+    expect($source)->toBeInstanceOf(MutationSource::class)
+        ->and($source->value())->toBe('import:trakt')
+        ->and($source->is(MutationKind::Import))->toBeTrue();
 });

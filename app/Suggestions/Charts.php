@@ -35,10 +35,6 @@ final readonly class Charts
         $keys = [];
 
         foreach ($this->providers->allSupporting(SupportsCharts::class) as $code => $provider) {
-            if (! $provider instanceof SupportsCharts) {
-                continue;
-            }
-
             foreach ($provider->chartedTypes() as $type) {
                 if ($this->types->has($type)) {
                     $keys[] = (new ChartRef($type, $order, $size, $fromYear, $toYear))->key($code);

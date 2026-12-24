@@ -152,7 +152,7 @@ final readonly class BuildStatisticsPage
         foreach ($scope->type === null ? $this->types->titleCodes() : [$scope->type] as $code) {
             $entries = array_filter($scope->shown, fn (HistoryEntry $entry): bool => $entry->rootType === $code);
             $counted = array_filter($entries, fn (HistoryEntry $entry): bool => $entry->countsTitle);
-            $amount = array_sum(array_map(fn (HistoryEntry $entry): int => $entry->amount, $entries));
+            $amount = array_sum(array_map(fn (HistoryEntry $entry): int => $entry->cost->amount ?? 0, $entries));
 
             $tiles[$code] = new WatchStats(
                 amount: $amount,

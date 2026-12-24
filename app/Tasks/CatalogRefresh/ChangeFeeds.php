@@ -37,7 +37,6 @@ final readonly class ChangeFeeds
         $errors = [];
 
         foreach ($this->providers->allSupporting(SupportsChangeFeed::class) as $code => $provider) {
-            /** @var SupportsChangeFeed $provider */
             $served = array_intersect($provider->changeFeedTypes(), $this->types->rootCodes());
             $isComplete = array_intersect($provider->completeChangeFeedTypes(), $served);
             $complete = [...$complete, ...$isComplete];

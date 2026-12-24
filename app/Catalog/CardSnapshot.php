@@ -42,8 +42,6 @@ final readonly class CardSnapshot
     /** The card back from a row of one of those tables. */
     public static function of(CatalogSetTitle|RelatedTitle|FranchiseMember|CatalogEventTitle $row): MediaSummary
     {
-        $rating = $row->card['communityRating'] ?? null;
-
         return new MediaSummary(
             type: $row->type,
             ref: $row->ref,
@@ -52,7 +50,7 @@ final readonly class CardSnapshot
             year: Payload::positiveInt($row->card, 'year'),
             posterPath: Payload::string($row->card, 'posterPath'),
             backdropPath: Payload::string($row->card, 'backdropPath'),
-            communityRating: is_numeric($rating) ? (float) $rating : null,
+            communityRating: Payload::float($row->card, 'communityRating'),
             releaseDate: $row->release_date?->toDateString(),
             votes: $row->votes,
         );

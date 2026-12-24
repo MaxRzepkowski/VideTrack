@@ -89,8 +89,7 @@ final readonly class UserHistory
                 outcome: $outcome,
                 completed: $definition->playable && $outcome === PlayOutcome::Completed,
                 countsTitle: $definition->playable && ($definition->countsEveryAttempt() || $outcome === PlayOutcome::Completed),
-                unit: $cost[0] ?? null,
-                amount: $cost[1] ?? 0,
+                cost: $cost,
                 at: $at,
                 day: $at->toDateString(),
             );

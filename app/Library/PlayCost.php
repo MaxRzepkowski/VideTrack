@@ -5,6 +5,7 @@ namespace App\Library;
 use App\Catalog\MediaTypeDefinition;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
+use App\Library\Data\EntryCost;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -27,15 +28,10 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class PlayCost
 {
-    /** The unit of a viewing's cost, beside the progress units. */
-    public const WATCH = 'watch';
-
     public function __construct(private MediaTypeRegistry $types) {}
 
-    /**
-     * @return array{0: string, 1: int}|null [unit, amount]; null when the entry cost nothing countable
-     */
-    public function of(string $type, PlayOutcome $outcome, ?int $amount, ?int $runtime, ?int $titleRuntime): ?array
+    /** Null when the entry cost nothing countable. */
+    public function of(string $type, PlayOutcome $outcome, ?int $amount, ?int $runtime, ?int $titleRuntime): ?EntryCost
     {
         $definition = $this->types->has($type) ? $this->types->get($type) : null;
 
@@ -48,7 +44,7 @@ final readonly class PlayCost
             default => $amount ?? $runtime ?? $titleRuntime ?? 0,
         };
 
-        return $cost > 0 ? [$definition->progressUnit->value ?? self::WATCH, $cost] : null;
+        return $cost > 0 ? new EntryCost($definition->progressUnit, $cost) : null;
     }
 
     /**

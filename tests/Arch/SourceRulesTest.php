@@ -30,6 +30,17 @@ function appSources(): array
     return $sources;
 }
 
+/** @return array<string, string> the same files without their comments, which may name what the code may not */
+function appCode(): array
+{
+    static $code = null;
+
+    return $code ??= array_map(fn (string $source): string => implode('', array_map(
+        fn (PhpToken $token): string => $token->is([T_COMMENT, T_DOC_COMMENT]) ? '' : $token->text,
+        PhpToken::tokenize($source),
+    )), appSources());
+}
+
 /**
  * Files where a pattern matches, outside the given path prefixes and files.
  *
@@ -40,7 +51,7 @@ function filesMatching(string $pattern, array $allowed = []): array
 {
     $hits = [];
 
-    foreach (appSources() as $path => $contents) {
+    foreach (appCode() as $path => $contents) {
         foreach ($allowed as $prefix) {
             if (str_starts_with($path, $prefix)) {
                 continue 2;
@@ -109,7 +120,8 @@ test('every request to an outside service names the instance', function () {
 test('provider codes are spoken only by providers, integrations and service providers', function () {
     $codes = implode('|', ['tmdb', 'igdb', 'hardcover', 'mal', 'comicvine', 'tvmaze', 'wikidata', 'justwatch']);
 
-    expect(filesMatching("/'({$codes})'/", [
+    // A code opening a longer string counts too (a cache key, "tmdb:603").
+    expect(filesMatching("/['\"](?:{$codes})\\b/", [
         'app/Catalog/Providers/',
         'app/Catalog/Wikidata/',
         'app/Integrations/',
@@ -190,8 +202,12 @@ test('the library is written through its actions alone', function () {
         "/\\b(?:{$models})::(?:query\\(\\))?[^;]*?->\\s*(?:{$writes})\\(|\\b(?:{$models})::(?:create|insert|upsert|firstOrCreate|updateOrCreate|destroy)\\(|->(?:{$relations})\\(\\)[^;]*?->\\s*(?:{$writes})\\(/s",
         [
             'app/Actions/Library/',
-            // The rules the actions share (attempts, backfill, sponsorships, list membership).
-            'app/Library/',
+            // The cycle a backfilled entry belongs to, opened for every backfill action alike.
+            'app/Library/BackfillRules.php',
+            // The entries a list action adds and removes, whoever the list holds.
+            'app/Library/ListMembership.php',
+            // The bells a followed creator backs, rung and withdrawn by several actions.
+            'app/Library/Sponsorships.php',
             // A collection's list belongs to no user: it mirrors the provider.
             'app/Actions/Media/SyncCollectionList.php',
             // A new account starts with its watchlist.
@@ -200,6 +216,14 @@ test('the library is written through its actions alone', function () {
     );
 
     expect($offenders)->toBe([]);
+});
+
+test('the projection of the library is written by its projector alone', function () {
+    $writes = 'create|forceCreate|insert|insertOrIgnore|upsert|firstOrCreate|updateOrCreate|update|delete|forceDelete|increment|decrement|truncate|destroy|updateOrInsert|insertUsing';
+
+    expect(filesMatching("/\\bnew\\s+LibraryEntry\\b|\\bLibraryEntry::[^;]*?(?:{$writes})\\(|\\btable\\(\\s*['\"]library_entries['\"][^;]*?->\\s*(?:{$writes})\\(/s", [
+        'app/Library/LibraryProjector.php',
+    ]))->toBe([]);
 });
 
 test('PHPStan is answered with a typed read, never silenced', function () {

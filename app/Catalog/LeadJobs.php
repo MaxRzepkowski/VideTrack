@@ -18,9 +18,7 @@ final readonly class LeadJobs
         $jobs = [];
 
         foreach ($this->providers->allSupporting(SupportsCrewRoles::class) as $provider) {
-            if ($provider instanceof SupportsCrewRoles) {
-                array_push($jobs, ...$provider->leadJobs($department));
-            }
+            array_push($jobs, ...$provider->leadJobs($department));
         }
 
         return array_values(array_unique($jobs));

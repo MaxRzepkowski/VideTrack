@@ -48,7 +48,7 @@ class PreferencesController extends Controller
     {
         $provider = $providers->firstSupporting(SupportsWatchProviders::class);
 
-        if (! $provider instanceof SupportsWatchProviders) {
+        if ($provider === null) {
             return [];
         }
 

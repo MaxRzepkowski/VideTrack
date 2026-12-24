@@ -10,45 +10,41 @@ use InvalidArgumentException;
  * (outgoing webhooks, push) can tell a user's click from a bulk import.
  *
  * A class rather than an enum because two of the kinds are parameterized —
- * "import:trakt", "scrobble:jellyfin". There is deliberately no sync kind:
- * VideTrack never synchronizes with another service.
+ * "import:trakt", "scrobble:jellyfin".
  */
 final readonly class MutationSource
 {
-    public const UI = 'ui';
-
-    public const API = 'api';
-
-    public const IMPORT = 'import';
-
-    public const SCROBBLE = 'scrobble';
-
     /** Concrete sources name themselves in lowercase — "trakt", "jellyfin". */
     private const CODE_FORMAT = '/^[a-z0-9][a-z0-9_-]*$/';
 
+    /** The kind's value rather than the enum: queued events carry this object, and one queued by an older version has to be readable. */
+    private string $kind;
+
     private function __construct(
-        public string $kind,
+        MutationKind $kind,
         public ?string $code = null,
-    ) {}
+    ) {
+        $this->kind = $kind->value;
+    }
 
     public static function ui(): self
     {
-        return new self(self::UI);
+        return new self(MutationKind::Ui);
     }
 
     public static function api(): self
     {
-        return new self(self::API);
+        return new self(MutationKind::Api);
     }
 
     public static function import(string $code): self
     {
-        return new self(self::IMPORT, self::validCode($code));
+        return new self(MutationKind::Import, self::validCode($code));
     }
 
     public static function scrobble(string $code): self
     {
-        return new self(self::SCROBBLE, self::validCode($code));
+        return new self(MutationKind::Scrobble, self::validCode($code));
     }
 
     /**
@@ -67,12 +63,13 @@ final readonly class MutationSource
     public static function fromValue(string $value): self
     {
         [$kind, $code] = array_pad(explode(':', $value, 2), 2, null);
+        $kind = MutationKind::tryFrom((string) $kind);
 
         return match (true) {
-            $kind === self::UI && $code === null => self::ui(),
-            $kind === self::API && $code === null => self::api(),
-            $kind === self::IMPORT && $code !== null => self::import($code),
-            $kind === self::SCROBBLE && $code !== null => self::scrobble($code),
+            $kind === MutationKind::Ui && $code === null => self::ui(),
+            $kind === MutationKind::Api && $code === null => self::api(),
+            $kind === MutationKind::Import && $code !== null => self::import($code),
+            $kind === MutationKind::Scrobble && $code !== null => self::scrobble($code),
             default => throw new InvalidArgumentException("Unknown mutation source [{$value}]."),
         };
     }
@@ -96,12 +93,12 @@ final readonly class MutationSource
     }
 
     /**
-     * Kind test, optionally narrowed to one code: is('import') covers every
-     * import, is('scrobble', 'jellyfin') only that source.
+     * Kind test, optionally narrowed to one code: is(Import) covers every
+     * import, is(Scrobble, 'jellyfin') only that source.
      */
-    public function is(string $kind, ?string $code = null): bool
+    public function is(MutationKind $kind, ?string $code = null): bool
     {
-        return $this->kind === $kind && ($code === null || $this->code === $code);
+        return $this->kind === $kind->value && ($code === null || $this->code === $code);
     }
 
     private static function validCode(string $code): string

@@ -9,6 +9,7 @@ use App\Catalog\ItemMetadata;
 use App\Catalog\TitleStatus;
 use App\Models\MediaItem;
 use Illuminate\Support\Collection;
+use LogicException;
 
 /**
  * What an Up Next card marks its episode with: a premiere or a finale, and
@@ -55,8 +56,7 @@ final readonly class EpisodeMarkers
                 continue;
             }
 
-            /** @var MediaItem $root */
-            $root = $roots[$season->parent_id];
+            $root = $roots->get($season->parent_id) ?? throw new LogicException('An episode to mark came without its show.');
             $siblings = $episodesBySeason->get($season->id);
             $seasons = $seasonsByRoot->get($root->id);
             $place = [

@@ -17,6 +17,7 @@ use App\Tracking\Surface;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
+use LogicException;
 
 /**
  * A series' releases are its episodes airing in the window — specials
@@ -77,10 +78,8 @@ final readonly class EpisodeReleases implements ReleaseSource
         return $episodes
             ->toBase()
             ->map(function (MediaItem $episode) use ($shows, $seasons, $window): ReleaseEntry {
-                /** @var MediaItem $season the seasons were read by these episodes' parents */
-                $season = $seasons->get($episode->parent_id);
-                /** @var MediaItem $show a season's parent is one of the shows asked about */
-                $show = $shows->get($season->parent_id);
+                $season = $seasons->get($episode->parent_id) ?? throw new LogicException('The seasons were read by these episodes\' parents.');
+                $show = $shows->get($season->parent_id) ?? throw new LogicException('The shows were read by these seasons\' parents.');
                 $showTitle = $show->titleIn(App::getLocale());
                 $metadata = ItemMetadata::fromStored($episode->metadata);
 
