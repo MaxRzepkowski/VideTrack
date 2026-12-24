@@ -55,3 +55,23 @@ test('a task or a check named by a list is one that does not exist', function (s
     'a task' => ['settings.tasks.run', 'name'],
     'a check' => ['settings.instance.checks.run', 'code'],
 ]);
+
+test('a day that does not exist, or is no day at all, reads as one left out', function (string $route, string $day) {
+    $viewer = User::factory()->create();
+    $list = MediaList::factory()->for($viewer)->create();
+    $this->actingAs($viewer);
+    $place = match ($route) {
+        'users.lists.show' => ['user' => $viewer->username, 'list' => $list->id],
+        'users.history' => ['user' => $viewer->username],
+        default => [],
+    };
+
+    expect(pagePropsAt($route, [...$place, 'from' => $day, 'to' => $day]))->toEqual(pagePropsAt($route, $place));
+})->with(['users.history', 'users.lists.show', 'statistics'])->with(['2026-02-31', '2026-13-01', '2026-1-5', 'yesterday']);
+
+test('a day that exists reaches the page', function () {
+    $viewer = User::factory()->create();
+    $this->actingAs($viewer);
+
+    expect(json_encode(pagePropsAt('users.history', ['user' => $viewer->username, 'from' => '2024-02-29'])))->toContain('2024-02-29');
+});

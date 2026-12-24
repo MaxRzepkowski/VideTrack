@@ -7,8 +7,6 @@ use App\Catalog\MediaTypeRegistry;
 use App\Enums\SortDirection;
 use App\Library\Data\ListBrowse;
 use App\Library\ListSort;
-use Carbon\Exceptions\InvalidFormatException;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
@@ -35,8 +33,8 @@ trait ReadsListBrowse
             q: $this->searchTerm('q', self::MAX_LIST_QUERY),
             type: in_array($type, $this->listTypes(), true) ? $type : null,
             genre: $this->text('genre'),
-            from: $this->listDay('from'),
-            to: $this->listDay('to'),
+            from: $this->day('from'),
+            to: $this->day('to'),
             hideRated: $this->boolean('hide_rated'),
             hideCompleted: $this->boolean('hide_completed'),
             editing: $this->boolean('edit'),
@@ -65,20 +63,5 @@ trait ReadsListBrowse
     private function listTypes(): array
     {
         return [...array_keys(app(MediaTypeRegistry::class)->all()), CreatorKind::PERSON_CARD, CreatorKind::COMPANY_CARD];
-    }
-
-    private function listDay(string $key): ?string
-    {
-        $value = $this->text($key);
-
-        if ($value === null) {
-            return null;
-        }
-
-        try {
-            return Carbon::createFromFormat('Y-m-d', $value)?->toDateString();
-        } catch (InvalidFormatException) {
-            return null;
-        }
     }
 }

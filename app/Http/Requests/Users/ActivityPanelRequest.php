@@ -11,9 +11,7 @@ use App\Http\Requests\Concerns\ReadsForgivingQuery;
 use App\Users\ActivitySource;
 use App\Users\Data\ActivityFilters;
 use App\Users\PanelReader;
-use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Carbon;
 
 /**
  * The address of an activity panel (history, ratings, favorites). Everything
@@ -53,20 +51,5 @@ class ActivityPanelRequest extends FormRequest
     public function page(): int
     {
         return max(1, $this->integer('page', 1));
-    }
-
-    private function day(string $key): ?string
-    {
-        $value = $this->text($key);
-
-        if ($value === null) {
-            return null;
-        }
-
-        try {
-            return Carbon::createFromFormat('Y-m-d', $value)?->toDateString();
-        } catch (InvalidFormatException) {
-            return null;
-        }
     }
 }

@@ -35,13 +35,4 @@ class StatisticsRequest extends FormRequest
 
         return in_array($type, app(MediaTypeRegistry::class)->titleCodes(), true) ? $type : null;
     }
-
-    private function day(string $key): ?string
-    {
-        $value = $this->text($key) ?? '';
-
-        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 && checkdate((int) substr($value, 5, 2), (int) substr($value, 8, 2), (int) substr($value, 0, 4))
-            ? $value
-            : null;
-    }
 }

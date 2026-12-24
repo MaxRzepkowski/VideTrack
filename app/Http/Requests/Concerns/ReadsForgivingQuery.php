@@ -23,4 +23,14 @@ trait ReadsForgivingQuery
 
         return $term === null ? null : mb_substr($term, 0, $maxLength);
     }
+
+    /** A calendar day written `YYYY-MM-DD`; null for any other text and for a day no month has. */
+    private function day(string $key): ?string
+    {
+        $value = $this->text($key) ?? '';
+
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $parts) === 1 && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])
+            ? $value
+            : null;
+    }
 }
