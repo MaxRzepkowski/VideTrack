@@ -11,7 +11,6 @@ use App\Library\RecentViews;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 /**
  * What the command palette shows, as plain JSON. Not a partial reload of the
@@ -27,10 +26,9 @@ class PaletteController extends Controller
     /** Every group stays short enough to scan without scrolling the overlay. */
     public const LIMIT = 8;
 
-    public function __invoke(#[CurrentUser] User $viewer, Request $request, SearchLibrary $library, SearchLists $lists, RecentViews $recentViews): JsonResponse
+    public function __invoke(#[CurrentUser] User $viewer, SearchRequest $request, SearchLibrary $library, SearchLists $lists, RecentViews $recentViews): JsonResponse
     {
-        // A pasted wall of text is cut like on the search page, not refused.
-        $query = mb_substr(trim((string) $request->string('q')), 0, SearchRequest::MAX_TERM);
+        $query = $request->term();
 
         // An empty palette is a dead end, so it opens on the history instead.
         if ($query === '') {

@@ -14,7 +14,6 @@ use App\Support\QueryRow;
 use App\Users\Data\ActivityFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
@@ -92,7 +91,6 @@ final readonly class CompletionsFeed
             ->orderBy('library_entries.id')
             ->paginate(ActivityFeed::PER_PAGE, page: $page);
 
-        /** @var Collection<int, LibraryEntry> $entries */
         $entries = $paginator->getCollection();
         $entries->load('mediaItem.parent.parent');
 

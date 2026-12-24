@@ -384,12 +384,7 @@ final class Payload
      */
     public static function stringMap(mixed $value): array
     {
-        if (! is_array($value)) {
-            return [];
-        }
-
-        /** @var array<string, string> */
-        return array_filter($value, fn (mixed $entry, mixed $key): bool => is_string($key) && is_string($entry), ARRAY_FILTER_USE_BOTH);
+        return array_filter(self::named($value), is_string(...));
     }
 
     /** The year a date (`2026-10-10`, `2026`) opens with; null for none. */

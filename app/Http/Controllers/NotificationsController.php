@@ -11,7 +11,6 @@ use App\Support\PageInfo;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\App;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -48,7 +47,6 @@ class NotificationsController extends Controller
      */
     public function show(#[CurrentUser] User $viewer, string $notification, BuildNotificationPage $page, NotificationCopy $copy): Response
     {
-        /** @var DatabaseNotification $found */
         $found = $viewer->notifications()->findOrFail($notification);
 
         $found->markAsRead();

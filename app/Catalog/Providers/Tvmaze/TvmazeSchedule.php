@@ -37,10 +37,9 @@ final readonly class TvmazeSchedule implements SupportsAirSchedule
 
     public function cachedAirTimes(int $showId): ?array
     {
-        /** @var list<array<string, mixed>>|null $episodes */
         $episodes = $this->client->getCached("/shows/{$showId}/episodes");
 
-        return $episodes === null ? null : $this->parseTimes($episodes);
+        return $episodes === null ? null : $this->parseTimes(Payload::list($episodes));
     }
 
     /**

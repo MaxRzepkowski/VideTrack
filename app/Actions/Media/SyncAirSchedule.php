@@ -5,7 +5,6 @@ namespace App\Actions\Media;
 use App\Catalog\AirSchedule;
 use App\Catalog\MediaKind;
 use App\Models\MediaItem;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,7 +37,6 @@ final readonly class SyncAirSchedule
      */
     private function applyTimes(MediaItem $show, array $times): void
     {
-        /** @var Collection<int, MediaItem> $seasons */
         $seasons = MediaItem::query()->where('parent_id', $show->id)->get();
         $seasonNumbers = $seasons->mapWithKeys(fn (MediaItem $season): array => [$season->id => $season->number]);
 

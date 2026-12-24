@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use LogicException;
 
 class NewPasswordController extends Controller
 {
@@ -38,7 +39,6 @@ class NewPasswordController extends Controller
         $disconnected = 0;
 
         // Broker validates the token, then runs the callback to persist the new password.
-        /** @var string $status the broker answers with a translation key */
         $status = Password::reset(
             $credentials,
             function (User $user, string $password) use ($recover, &$disconnected): void {
@@ -48,7 +48,11 @@ class NewPasswordController extends Controller
             }
         );
 
-        if ($status == Password::PasswordReset) {
+        if (! is_string($status)) {
+            throw new LogicException('The password broker answers with a translation key.');
+        }
+
+        if ($status === Password::PasswordReset) {
             return to_route('login')->with('status', $disconnected > 0 ? __('account.password_reset_providers_disconnected') : __($status));
         }
 

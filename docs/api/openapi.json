@@ -1498,6 +1498,11 @@
                                                     "type": [
                                                         "string",
                                                         "null"
+                                                    ],
+                                                    "enum": [
+                                                        "follow",
+                                                        "mute",
+                                                        null
                                                     ]
                                                 }
                                             },
@@ -1694,18 +1699,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "list_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        }
-                                    }
-                                },
-                                "required": [
-                                    "list_ids"
-                                ]
+                                "$ref": "#/components/schemas/UpdateCreatorListsRequest"
                             }
                         }
                     }
@@ -1781,11 +1775,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -1918,18 +1912,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "list_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        }
-                                    }
-                                },
-                                "required": [
-                                    "list_ids"
-                                ]
+                                "$ref": "#/components/schemas/UpdateCreatorListsRequest"
                             }
                         }
                     }
@@ -2005,11 +1988,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2142,18 +2125,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "list_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        }
-                                    }
-                                },
-                                "required": [
-                                    "list_ids"
-                                ]
+                                "$ref": "#/components/schemas/UpdateCreatorListsRequest"
                             }
                         }
                     }
@@ -2229,11 +2201,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -9549,6 +9521,22 @@
                     "remainingEpisodes"
                 ],
                 "title": "UpNextResource"
+            },
+            "UpdateCreatorListsRequest": {
+                "type": "object",
+                "description": "Every list a person, a studio or a network should sit on: it leaves a list that is not named.",
+                "properties": {
+                    "list_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "required": [
+                    "list_ids"
+                ],
+                "title": "UpdateCreatorListsRequest"
             },
             "UpdateFavoriteRequest": {
                 "type": "object",

@@ -20,10 +20,8 @@ class UserListsController extends Controller
     {
         Gate::authorize('view', $user);
 
-        $isOwner = PanelReader::of($viewer, $user) === PanelReader::Owner;
-
         return Inertia::render('lists/ListIndex', [
-            'lists' => $summaries->execute($user, includePrivate: $isOwner),
+            'lists' => $summaries->execute($user, PanelReader::of($viewer, $user)),
             'owner' => $user->username,
             // Reached as a panel of a user view, so it wears that view's header.
             ...$this->profileHeader($viewer, $user),

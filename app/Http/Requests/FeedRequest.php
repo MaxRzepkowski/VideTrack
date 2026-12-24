@@ -15,14 +15,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class FeedRequest extends FormRequest
 {
-    /**
-     * @return array<string, mixed>
-     */
-    public function rules(): array
-    {
-        return [];
-    }
-
     public function feedFilter(FeedScope $defaultScope): FeedFilter
     {
         $types = $this->query('types');

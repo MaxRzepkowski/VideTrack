@@ -29,7 +29,7 @@ class IntegrationsController extends Controller
     public function index(#[CurrentUser] User $viewer, Request $request, BuildIntegrationsPage $page): Response
     {
         // A trip to a service's site comes back here naming its source.
-        return Inertia::render('settings/Integrations', ['page' => $page->execute($viewer, $request->string('source')->value() ?: null)]);
+        return Inertia::render('settings/Integrations', ['page' => $page->execute($viewer, $request->string('source', strict: true)->value() ?: null)]);
     }
 
     public function store(#[CurrentUser] User $viewer, ScrobbleSourceRegistry $registry, AddWebhookEndpoint $add, string $source): RedirectResponse
@@ -45,10 +45,7 @@ class IntegrationsController extends Controller
     {
         Gate::authorize('update', $endpoint);
 
-        /** @var array{label: string|null, enabled: bool, server_username: string|null} $validated */
-        $validated = $request->validated();
-
-        $update->execute($endpoint, $validated['label'] ?? null, $validated['enabled'], $validated['server_username'] ?? null);
+        $update->execute($endpoint, $request->label(), $request->boolean('enabled'), $request->serverUsername());
 
         return back();
     }

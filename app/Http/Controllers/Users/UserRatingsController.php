@@ -15,7 +15,6 @@ use App\Users\ActivitySource;
 use App\Users\Data\ActivityEntry;
 use App\Users\PanelReader;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -45,8 +44,7 @@ class UserRatingsController extends Controller
         $filters = $request->activityFilters(ActivitySource::Ratings, PanelReader::of($viewer, $user));
         $page = $feed->page(ActivitySource::Ratings, $user, $viewer, $filters, $request->page(), UserCalendar::of($viewer));
 
-        /** @var Collection<int, Rating> $ratings */
-        $ratings = $page['models'];
+        $ratings = $page['models']->whereInstanceOf(Rating::class);
         $entries = $ratings
             ->map(fn (Rating $rating): ActivityEntry => new ActivityEntry(
                 id: $rating->id,

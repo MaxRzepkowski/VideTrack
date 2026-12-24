@@ -59,7 +59,6 @@ final readonly class BuildFollowingPanel
 
         // The kind filter answers "what did I silence?" as much as "what am I
         // following?" — its counts come from the full set, like the type ones.
-        /** @var array<string, int> $kindCounts */
         $kindCounts = $entries->countBy(fn (FollowEntry $entry) => $entry->kind->value)->all();
         $kinds = array_values(array_map(
             fn (BellEntryKind $kind): array => ['kind' => $kind->value, 'count' => $kindCounts[$kind->value]],
@@ -75,7 +74,6 @@ final readonly class BuildFollowingPanel
         // Type options count BEFORE the type filter, so switching types stays
         // possible (within the active kind). Creators first, then media types
         // in the registry's order.
-        /** @var array<string, int> $counts */
         $counts = $entries->countBy(fn (FollowEntry $entry) => $entry->media->type)->all();
         $creatorTypes = array_map(fn (BellEntryKind $kind): string => $kind->value, self::CREATOR_TYPES);
         $types = array_map(

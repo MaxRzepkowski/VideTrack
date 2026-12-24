@@ -360,7 +360,6 @@ final readonly class ImportRunner
                 return $user->watchlist();
             }
 
-            /** @var MediaList|null $existing */
             $existing = $user->lists()->where('title', $ref->title)->whereNull('system_key')
                 ->orderBy('position')->orderBy('id')->skip($ref->occurrence - 1)->first();
 

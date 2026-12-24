@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Http\Requests\Concerns\ReadsIds;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -10,15 +11,14 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class ReorderListsRequest extends FormRequest
 {
+    use ReadsIds;
+
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
-        return [
-            'list_ids' => ['present', 'array'],
-            'list_ids.*' => ['integer'],
-        ];
+        return $this->idRules('list_ids');
     }
 
     /**
@@ -26,9 +26,6 @@ class ReorderListsRequest extends FormRequest
      */
     public function listIds(): array
     {
-        /** @var list<int|string> $ids the rules let only integers through */
-        $ids = $this->array('list_ids');
-
-        return array_map(fn (int|string $id): int => (int) $id, $ids);
+        return $this->ids('list_ids');
     }
 }

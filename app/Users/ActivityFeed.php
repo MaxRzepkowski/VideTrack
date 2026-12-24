@@ -94,7 +94,6 @@ final readonly class ActivityFeed
 
         $paginator = $query->paginate(self::PER_PAGE, page: $page);
 
-        /** @var Collection<int, Model> $models */
         $models = $paginator->getCollection();
         $models->load('mediaItem.parent.parent');
 
@@ -142,7 +141,6 @@ final readonly class ActivityFeed
             ->groupByRaw($expression, $bindings)
             ->get());
 
-        /** @var Collection<int, MediaItem> $items */
         $items = MediaItem::query()
             ->whereIn('id', $rows->pluck('groupId')->all())
             ->with('parent.parent')
@@ -349,7 +347,6 @@ final readonly class ActivityFeed
 
         $pageDays = array_slice($days, ($currentPage - 1) * self::DAYS_PER_PAGE, self::DAYS_PER_PAGE, true);
 
-        /** @var Collection<int, Model> $models */
         $models = $query
             ->whereIn("{$table}.id", collect($pageDays)->flatten()->all())
             ->get();

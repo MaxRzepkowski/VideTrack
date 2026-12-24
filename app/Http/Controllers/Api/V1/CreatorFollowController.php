@@ -28,10 +28,9 @@ class CreatorFollowController extends Controller
     /** A person, a studio / publisher or a network: the route says which. */
     public function update(#[CurrentUser] User $viewer, Request $request, SetCreatorFollow $setFollow, string $provider, string $ref, string $kind): JsonResponse
     {
-        /** @var array{mode: string|null} $validated */
-        $validated = $request->validate(['mode' => ['present', 'nullable', Rule::in([FollowMode::Follow->value])]]);
+        $request->validate(['mode' => ['present', 'nullable', Rule::in([FollowMode::Follow->value])]]);
 
-        $mode = $validated['mode'] === null ? null : FollowMode::Follow;
+        $mode = $request->enum('mode', FollowMode::class) === null ? null : FollowMode::Follow;
 
         return $this->ring($viewer, new CreatorRef(CreatorKind::from($kind), $provider, $ref), $mode, $setFollow);
     }
@@ -39,12 +38,9 @@ class CreatorFollowController extends Controller
     /** A collection can also be muted, like a title. */
     public function collection(#[CurrentUser] User $viewer, Request $request, SetCreatorFollow $setFollow, string $provider, string $ref): JsonResponse
     {
-        /** @var array{mode: string|null} $validated */
-        $validated = $request->validate(['mode' => ['present', 'nullable', 'string', Rule::enum(FollowMode::class)]]);
+        $request->validate(['mode' => ['present', 'nullable', 'string', Rule::enum(FollowMode::class)]]);
 
-        $mode = $validated['mode'] === null ? null : FollowMode::from($validated['mode']);
-
-        return $this->ring($viewer, new CreatorRef(CreatorKind::Collection, $provider, $ref), $mode, $setFollow);
+        return $this->ring($viewer, new CreatorRef(CreatorKind::Collection, $provider, $ref), $request->enum('mode', FollowMode::class), $setFollow);
     }
 
     private function ring(User $viewer, CreatorRef $creator, ?FollowMode $mode, SetCreatorFollow $setFollow): JsonResponse

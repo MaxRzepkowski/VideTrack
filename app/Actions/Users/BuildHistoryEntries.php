@@ -15,7 +15,6 @@ use App\Users\Data\ActivityFilters;
 use App\Users\HistoryDayTotals;
 use App\Users\OwnerRatings;
 use App\Users\PanelReader;
-use Illuminate\Database\Eloquent\Collection;
 
 /**
  * One page of the history panel, in whichever of its three forms the
@@ -79,8 +78,7 @@ final readonly class BuildHistoryEntries
         // The day scan needs what a play cost, on top of its date.
         $result = $this->feed->page(ActivitySource::Plays, $user, $viewer, $filters, $page, $calendar, $this->totals->columns());
 
-        /** @var Collection<int, Play> $plays */
-        $plays = $result['models'];
+        $plays = $result['models']->whereInstanceOf(Play::class);
         $ratings = $this->ownerRatings->shownUnder($user, $reader, $filters, $plays->map(fn (Play $play) => $play->mediaItem));
 
         return [

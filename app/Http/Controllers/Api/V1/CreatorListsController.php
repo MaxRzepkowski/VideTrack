@@ -6,11 +6,11 @@ use App\Actions\Library\SyncCreatorLists;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\UpdateCreatorListsRequest;
 use App\Library\CreatorStateQuery;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 
 /**
@@ -26,21 +26,15 @@ class CreatorListsController extends Controller
 
     public function update(
         #[CurrentUser] User $viewer,
-        Request $request,
+        UpdateCreatorListsRequest $request,
         SyncCreatorLists $sync,
         CreatorStateQuery $states,
         string $provider,
         string $ref,
         string $kind,
     ): JsonResponse {
-        /** @var array{list_ids: list<int>} $validated */
-        $validated = $request->validate([
-            'list_ids' => ['present', 'array'],
-            'list_ids.*' => ['integer'],
-        ]);
-
         $creator = new CreatorRef(CreatorKind::from($kind), $provider, $ref);
-        $sync->execute($viewer, $creator, $validated['list_ids'], App::getLocale());
+        $sync->execute($viewer, $creator, $request->listIds(), App::getLocale());
 
         return $this->membership($viewer, $states, $creator);
     }

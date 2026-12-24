@@ -119,7 +119,7 @@ test('an admin can run a scheduled task now', function () {
     Queue::fake();
 
     $this->actingAs(User::factory()->admin()->create())
-        ->post('/settings/tasks/run', ['name' => 'refresh-catalog'])
+        ->post(route('settings.tasks.run'), ['name' => 'refresh-catalog'])
         ->assertRedirect();
 
     expect(TaskRun::query()->where('name', 'refresh-catalog')->where('status', TaskRunStatus::Pending)->count())
@@ -133,7 +133,7 @@ test('run now is skipped when the task is already in flight', function () {
     TaskRun::queueTask('refresh-catalog');
 
     $this->actingAs(User::factory()->admin()->create())
-        ->post('/settings/tasks/run', ['name' => 'refresh-catalog'])
+        ->post(route('settings.tasks.run'), ['name' => 'refresh-catalog'])
         ->assertRedirect();
 
     // No duplicate dispatched.
@@ -144,11 +144,11 @@ test('a non-admin cannot run tasks and unknown tasks are rejected', function () 
     Queue::fake();
 
     $this->actingAs(User::factory()->create())
-        ->post('/settings/tasks/run', ['name' => 'refresh-catalog'])
-        ->assertForbidden();
+        ->post(route('settings.tasks.run'), ['name' => 'refresh-catalog'])
+        ->assertNotFound();
 
     $this->actingAs(User::factory()->admin()->create())
-        ->post('/settings/tasks/run', ['name' => 'not-a-task'])
+        ->post(route('settings.tasks.run'), ['name' => 'not-a-task'])
         ->assertNotFound();
 
     expect(TaskRun::query()->count())->toBe(0);

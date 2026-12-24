@@ -13,7 +13,6 @@ use App\Models\MediaItem;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Collection;
 
 /**
  * Everything the user has in their library, one tab at a time: history,
@@ -29,7 +28,6 @@ class LibraryController extends Controller
             ->paginate($request->perPage())
             ->withQueryString();
 
-        /** @var Collection<int, MediaItem> $items Every row is a media_item row, whatever the tab joined to get here. */
         $items = $page->getCollection();
         $summaries = $items->map(fn (MediaItem $item) => $cards->inContext($item))->all();
         $resolved = $states->resolve($viewer, $summaries);

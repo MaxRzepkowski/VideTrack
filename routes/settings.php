@@ -131,11 +131,11 @@ Route::middleware(['auth', 'throttle:web'])->name('settings.')->group(function (
         Route::get('settings/instance/maintenance', [InstanceController::class, 'maintenance'])->name('instance.maintenance');
         Route::get('settings/instance/checks', [InstanceController::class, 'checks'])->name('instance.checks.index');
         Route::post('settings/instance/checks/run', [InstanceController::class, 'runCheck'])->middleware('throttle:library-heavy')->name('instance.checks.run');
+        Route::post('settings/tasks/run', [TasksController::class, 'run'])->middleware('throttle:library-heavy')->name('tasks.run');
     });
 
     Route::get('settings/tasks', [TasksController::class, 'index'])->name('tasks.index');
     Route::get('settings/tasks/page', [TasksController::class, 'page'])->name('tasks.page');
-    Route::post('settings/tasks/run', [TasksController::class, 'run'])->middleware('throttle:library-heavy')->name('tasks.run');
     Route::delete('settings/tasks', [TasksController::class, 'destroy'])->name('tasks.destroy');
 
     Route::get('settings/about', [AboutController::class, 'show'])->name('about.show');

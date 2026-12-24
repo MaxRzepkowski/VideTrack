@@ -120,7 +120,6 @@ final readonly class ScrobbleIntake
         ?DeliveryNote $note = null,
         ?array $payload = null,
     ): WebhookDelivery {
-        /** @var WebhookDelivery */
         return $endpoint->deliveries()->create([
             'status' => $status,
             'kind' => $event?->kind->value,

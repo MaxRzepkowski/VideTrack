@@ -50,7 +50,7 @@ class InstanceController extends Controller
     /** Runs a check now, so the admin need not wait for its window; one already queued or at work is left to finish. */
     public function runCheck(Request $request, MaintenanceRegistry $registry, MaintenanceChecks $checks): RedirectResponse
     {
-        $code = (string) $request->string('code');
+        $code = (string) $request->string('code', strict: true);
 
         abort_unless(array_key_exists($code, $registry->applicable()), 404);
 

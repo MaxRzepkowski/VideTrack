@@ -22,6 +22,7 @@ use App\Integrations\Import\Rows\ListRow;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\PersonListRow;
 use App\Integrations\Import\Rows\SkipRow;
+use App\Support\Numbers;
 use App\Support\Payload;
 use Generator;
 
@@ -259,18 +260,18 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
     {
         $root = in_array($type, ['season', 'episode'], true) ? 'show' : $type;
         $object = $entry[$root] ?? null;
-        $path = match ($type) {
+        $numbers = match ($type) {
             'season' => [$this->number($entry['season'] ?? null, 'number')],
             'episode' => [$this->number($entry['episode'] ?? null, 'season'), $this->number($entry['episode'] ?? null, 'number')],
             'movie', 'show' => [],
             default => null,
         };
 
-        if ($path === null || in_array(null, $path, true)) {
+        if ($numbers === null || in_array(null, $numbers, true)) {
             return null;
         }
 
-        /** @var list<int> $path */
+        $path = Numbers::ints($numbers);
         $tmdb = $this->tmdbId($object);
 
         if ($tmdb !== null) {

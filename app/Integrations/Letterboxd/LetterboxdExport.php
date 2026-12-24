@@ -4,7 +4,6 @@ namespace App\Integrations\Letterboxd;
 
 use App\Integrations\Export\CsvExport;
 use App\Integrations\Export\ExportShelf;
-use App\Integrations\Export\TitleRecord;
 use App\Integrations\Export\TitleRecords;
 use App\Models\User;
 
@@ -44,7 +43,6 @@ final class LetterboxdExport extends CsvExport
     protected function rows(User $user): iterable
     {
         foreach ($this->records->of($user, ['movie']) as $record) {
-            /** @var TitleRecord $record */
             yield [$record->title, $record->year, $record->rating, $record->watchedOn, $record->provider === 'tmdb' ? $record->ref : null];
         }
     }

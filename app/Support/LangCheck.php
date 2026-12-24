@@ -3,9 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Translation\MessageSelector;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use SplFileInfo;
+use Symfony\Component\Finder\Finder;
 
 /**
  * Checks the translation files the way the repo writes them. Our texts live
@@ -331,10 +329,7 @@ final class LangCheck
         $files = [];
 
         foreach ($this->sourceDirs as $dir) {
-            /** @var iterable<SplFileInfo> $iterator */
-            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS));
-
-            foreach ($iterator as $file) {
+            foreach (Finder::create()->files()->in($dir) as $file) {
                 if (in_array($file->getExtension(), self::SOURCE_EXTENSIONS, true)) {
                     $files[$file->getPathname()] = (string) file_get_contents($file->getPathname());
                 }

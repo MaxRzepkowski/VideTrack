@@ -8,6 +8,7 @@ use App\Catalog\ProviderHealth;
 use App\Catalog\Providers\Concerns\MakesCachedRequests;
 use App\Catalog\Providers\Concerns\SendsHttpRequests;
 use App\Catalog\Providers\Concerns\ThrottlesRequests;
+use App\Support\Payload;
 
 /**
  * Thin HTTP client for the Hardcover GraphQL API. All requests go through
@@ -47,13 +48,12 @@ class HardcoverClient
     {
         $key = $this->cacheKey('hardcover', $graphql, $variables);
 
-        /** @var array<string, mixed> */
-        return $this->cached(
+        return Payload::named($this->cached(
             $key,
             $ttl,
             fn (): array => $this->fetch($graphql, $variables),
             $requireKey === null ? null : fn (mixed $data): bool => empty(data_get($data, $requireKey)),
-        );
+        ));
     }
 
     /**
@@ -91,8 +91,7 @@ class HardcoverClient
             throw new ProviderException("Hardcover request failed: {$error}");
         }
 
-        /** @var array<string, mixed> */
-        return (array) $response->json('data', []);
+        return Payload::named($response->json('data'));
     }
 
     /**

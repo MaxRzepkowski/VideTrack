@@ -275,7 +275,6 @@ final readonly class Hierarchy
     {
         $today = today();
 
-        /** @var list<array{node: CascadeLeaf, container: int}> $level */
         $level = $containers->map(fn (MediaItem $item): array => [
             'node' => CascadeLeaf::fromItem($item, $item->hasAired($today), []),
             'container' => $item->id,
@@ -366,7 +365,6 @@ final readonly class Hierarchy
             inCascade: true,
         );
 
-        /** @var Collection<int, SubtreeNode> $nodes */
         $nodes = collect([$root]);
         $level = [$root->id => $root];
         $depth = 0;

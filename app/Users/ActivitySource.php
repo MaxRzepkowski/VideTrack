@@ -73,6 +73,16 @@ enum ActivitySource: string
         };
     }
 
+    /** @return class-string<Model> */
+    private function model(): string
+    {
+        return match ($this) {
+            self::Plays => Play::class,
+            self::Ratings => Rating::class,
+            self::Favorites => Favorite::class,
+        };
+    }
+
     /**
      * The user's entries, joined to their media items.
      *
@@ -80,14 +90,7 @@ enum ActivitySource: string
      */
     public function entriesOf(User $user): Builder
     {
-        /** @var class-string<Model> $model */
-        $model = match ($this) {
-            self::Plays => Play::class,
-            self::Ratings => Rating::class,
-            self::Favorites => Favorite::class,
-        };
-
-        return $model::query()
+        return $this->model()::query()
             ->where("{$this->value}.user_id", $user->id)
             ->join('media_items', 'media_items.id', '=', "{$this->value}.media_item_id")
             ->select("{$this->value}.*");

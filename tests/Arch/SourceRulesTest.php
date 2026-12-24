@@ -247,6 +247,28 @@ test('PHPStan is answered with a typed read, never silenced', function () {
         ->and((string) file_get_contents("{$root}/phpstan.neon"))->not->toMatch('/ignoreErrors|baseline/i');
 });
 
+test('the type of a result is checked, never declared over it', function () {
+    // A `@var` over a value is believed, not verified: a wrong one hides the
+    // mistake from the analysis. A reader checks the type instead (Payload,
+    // Numbers, QueryRow, a request's own method). Only an empty array about
+    // to be filled has nothing to check yet.
+    $declared = array_keys(array_filter(
+        appSources(),
+        fn (string $source): bool => preg_match('~/\*\*(?:(?!\*/).)*@var\b(?:(?!\*/).)*\*/\s*(?:(?:return|yield|foreach|if)\b|\$(?!\w+\s*=\s*\[\];))~s', $source) === 1,
+    ));
+
+    expect($declared)->toBe([
+        // An open bag whose named keys were each checked just above, which the analysis cannot follow.
+        'app/Catalog/Data/MediaSummary.php',
+        // Known debt: a branch of a title's tree holds branches of its own shape, which an array type cannot say.
+        'app/Catalog/TitleStore.php',
+        // Known debt: a device attempt is kept in the cache as an array instead of being read back field by field.
+        'app/Integrations/Connections/DeviceAttempts.php',
+        // Known debt: a validated payload is read as one shape instead of field by field.
+        'app/Integrations/Generic/GenericScrobbleSource.php',
+    ]);
+});
+
 test('PHPStan runs at its top level', function () {
     // Like the coverage floors, the level only goes up: 10 also checks the
     // values nobody typed (a raw row's column, an untyped closure parameter).

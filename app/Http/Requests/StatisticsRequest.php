@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Catalog\MediaTypeRegistry;
+use App\Http\Requests\Concerns\ReadsForgivingQuery;
 use App\Users\Statistics\StatisticsPeriod;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -14,18 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StatisticsRequest extends FormRequest
 {
-    /**
-     * @return array<string, mixed>
-     */
-    public function rules(): array
-    {
-        return [
-            'period' => ['nullable', 'string'],
-            'from' => ['nullable', 'string'],
-            'to' => ['nullable', 'string'],
-            'type' => ['nullable', 'string'],
-        ];
-    }
+    use ReadsForgivingQuery;
 
     public function period(int $currentYear): StatisticsPeriod
     {
@@ -36,22 +26,13 @@ class StatisticsRequest extends FormRequest
             return StatisticsPeriod::between($from, $to);
         }
 
-        return StatisticsPeriod::fromCode((string) $this->string('period')) ?? StatisticsPeriod::ofYear($currentYear);
+        return StatisticsPeriod::fromCode($this->text('period') ?? '') ?? StatisticsPeriod::ofYear($currentYear);
     }
 
     public function type(): ?string
     {
-        $type = (string) $this->string('type');
+        $type = $this->text('type');
 
         return in_array($type, app(MediaTypeRegistry::class)->titleCodes(), true) ? $type : null;
-    }
-
-    private function day(string $key): ?string
-    {
-        $value = (string) $this->string($key);
-
-        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 && checkdate((int) substr($value, 5, 2), (int) substr($value, 8, 2), (int) substr($value, 0, 4))
-            ? $value
-            : null;
     }
 }

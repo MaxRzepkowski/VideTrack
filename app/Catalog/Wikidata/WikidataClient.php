@@ -8,6 +8,7 @@ use App\Catalog\ProviderException;
 use App\Catalog\ProviderRejected;
 use App\Catalog\Providers\Concerns\MakesCachedRequests;
 use App\Catalog\Providers\Concerns\SendsHttpRequests;
+use App\Support\Payload;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -46,8 +47,7 @@ class WikidataClient
         $failed = "{$key}:failed";
 
         try {
-            /** @var list<array<array-key, mixed>> */
-            return $this->cached($key, config()->integer('tracker.wikidata.cache.query'), function () use ($failed, $sparql, $timeoutSeconds): array {
+            return Payload::list($this->cached($key, config()->integer('tracker.wikidata.cache.query'), function () use ($failed, $sparql, $timeoutSeconds): array {
                 // A question failed a moment ago stays failed for a short while,
                 // read only where no answer is kept: a slow or unreachable
                 // Wikidata costs one timeout per window, not one per question,
@@ -58,7 +58,7 @@ class WikidataClient
                 }
 
                 return $this->fetch($sparql, $timeoutSeconds);
-            });
+            }));
         } catch (ProviderBusy $e) {
             // A limit is no failure: the caller waits it out and asks again, and is answered.
             throw $e;
