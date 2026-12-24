@@ -195,6 +195,8 @@ test('a start MAL knows only to the year or the month says so, rather than a sta
     'a year' => ['1989', DatePrecision::Year, '1989-01-01'],
     'a month' => ['1989-08', DatePrecision::Month, '1989-08-01'],
     'a day' => ['1989-08-25', DatePrecision::Day, '1989-08-25'],
+    'a year, zeros for the rest' => ['2004-00-00', DatePrecision::Year, '2004-01-01'],
+    'a month, zeros for the day' => ['2004-03-00', DatePrecision::Month, '2004-03-01'],
 ]);
 
 test('a manga without an English title keeps the name MAL gives it', function () {

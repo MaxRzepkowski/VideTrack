@@ -12,6 +12,8 @@ use App\Integrations\Scrobble\Data\SetupStep;
 use App\Integrations\Scrobble\ScrobbleEventKind;
 use App\Library\PlaybackCompletion;
 use App\Library\RatingScale;
+use App\Support\Payload;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -152,9 +154,20 @@ class GenericScrobbleSource implements ScrobbleSource
             ],
             'rating' => ['required_if:event,rate', 'nullable', 'integer', 'between:'.RatingScale::MIN.','.RatingScale::MAX],
             // A clock a little off is normal; a viewing next week is a bug.
-            'occurred_at' => ['nullable', 'date', 'before_or_equal:'.now()->addDay()->toIso8601String()],
+            'occurred_at' => ['nullable', 'date', $this->namesItsDay(...), 'before_or_equal:'.now()->addDay()->toIso8601String()],
             'user' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    /**
+     * Laravel's `date` also takes "today" and "10/11/2026": a moment
+     * {@see Payload::instant()} does not read would be recorded as now.
+     */
+    private function namesItsDay(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (Payload::instant($value) === null) {
+            $fail('The '.$attribute.' field must name its whole day, such as 2026-09-26T20:15:00Z.');
+        }
     }
 
     /**

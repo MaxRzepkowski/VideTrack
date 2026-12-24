@@ -209,7 +209,7 @@ test('a rating is carried over', function () {
         ->and(Play::count())->toBe(0);
 });
 
-test('the moment it happened is the moment of the play', function () {
+test('the moment it happened is the moment of the play', function (string $written) {
     Http::fake(providerDictionaryFakes());
 
     $user = User::factory()->create();
@@ -217,11 +217,16 @@ test('the moment it happened is the moment of the play', function () {
     postGeneric(genericEndpoint($user), genericPayload(
         'complete',
         ['kind' => 'movie', 'ids' => ['tmdb' => 603]],
-        ['occurred_at' => '2026-01-02T20:15:00Z'],
+        ['occurred_at' => $written],
     ))->assertStatus(Response::HTTP_ACCEPTED);
 
     expect(Play::where('user_id', $user->id)->firstOrFail()->watched_at->toIso8601ZuluString())->toBe('2026-01-02T20:15:00Z');
-});
+})->with([
+    'ISO 8601' => ['2026-01-02T20:15:00Z'],
+    'RFC 2822' => ['Fri, 02 Jan 2026 20:15:00 +0000'],
+    'what the date command prints' => ['Fri Jan  2 20:15:00 UTC 2026'],
+    'an epoch marked as one' => ['@1767384900'],
+]);
 
 test('unknown fields are ignored, so a newer script still works', function () {
     Http::fake(providerDictionaryFakes());
@@ -290,6 +295,8 @@ test('a payload it cannot use is refused with the reason, and logged', function 
     'a rating off the scale' => [genericPayload('rate', ['kind' => 'movie', 'ids' => ['tmdb' => 603]], ['rating' => 11]), 'rating'],
     'a percentage over a hundred' => [genericPayload('stop', ['kind' => 'movie', 'ids' => ['tmdb' => 603]], ['progress' => 140]), 'progress'],
     'a viewing next week' => [genericPayload('complete', ['kind' => 'movie', 'ids' => ['tmdb' => 603]], ['occurred_at' => now()->addWeek()->toIso8601String()]), 'occurred_at'],
+    'a day the sender leaves us to guess' => [genericPayload('complete', ['kind' => 'movie', 'ids' => ['tmdb' => 603]], ['occurred_at' => 'today']), 'occurred_at'],
+    'a day and month in an order only the sender knows' => [genericPayload('complete', ['kind' => 'movie', 'ids' => ['tmdb' => 603]], ['occurred_at' => '10/09/2026 20:00']), 'occurred_at'],
     'a version from the future' => [genericPayload('complete', ['kind' => 'movie', 'ids' => ['tmdb' => 603]], ['version' => 2]), 'version'],
 ]);
 

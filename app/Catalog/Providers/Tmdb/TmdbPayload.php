@@ -260,7 +260,7 @@ final readonly class TmdbPayload
             posterPath: Payload::string($data, 'poster_path'),
             backdropPath: Payload::string($data, 'backdrop_path'),
             communityRating: $this->rating($data),
-            releaseDate: Payload::string($data, 'release_date'),
+            releaseDate: Payload::calendarDate($data, 'release_date'),
             votes: Payload::positiveInt($data, 'vote_count'),
         );
     }
@@ -279,7 +279,7 @@ final readonly class TmdbPayload
             posterPath: Payload::string($data, 'poster_path'),
             backdropPath: Payload::string($data, 'backdrop_path'),
             communityRating: $this->rating($data),
-            releaseDate: Payload::string($data, 'first_air_date'),
+            releaseDate: Payload::calendarDate($data, 'first_air_date'),
             votes: Payload::positiveInt($data, 'vote_count'),
         );
     }
@@ -412,7 +412,7 @@ final readonly class TmdbPayload
      */
     public function yearOf(array $data, string $key): ?int
     {
-        return Payload::yearOf(Payload::string($data, $key));
+        return Payload::yearOf(Payload::calendarDate($data, $key));
     }
 
     /**

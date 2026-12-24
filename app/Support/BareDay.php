@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * A calendar day written with no hour (2026-03-01, 2026/03/01): a source that
+ * A calendar day written with no hour (2026-03-01, 2026/3/1): a source that
  * dates by day alone names no moment of it ({@see Payload::day()}).
  */
 final class BareDay
@@ -16,7 +16,7 @@ final class BareDay
      */
     public static function parts(mixed $value): ?array
     {
-        if (! is_string($value) || preg_match('#^(\d{4})[-/](\d{2})[-/](\d{2})$#', trim($value), $parts) !== 1) {
+        if (! is_string($value) || preg_match('#^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$#', trim($value), $parts) !== 1) {
             return null;
         }
 

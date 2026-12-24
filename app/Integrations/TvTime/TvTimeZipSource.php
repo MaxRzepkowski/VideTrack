@@ -178,7 +178,7 @@ final readonly class TvTimeZipSource implements ExplainsSetup, ReadsFile
             if (Payload::text($row, 'is_for_later') === self::TRUE || (Payload::text($row, 'is_followed') === self::TRUE && ! isset($watched[$show]))) {
                 $listed[$show] = true;
 
-                yield $this->laterShow($show, Payload::text($row, 'series_name'), Payload::instant(Payload::text($row, 'created_at')));
+                yield $this->laterShow($show, Payload::text($row, 'series_name'), TvTimeArchive::moment($row));
             }
         }
 
@@ -192,7 +192,7 @@ final readonly class TvTimeZipSource implements ExplainsSetup, ReadsFile
 
             $listed[$show] = true;
 
-            yield $this->laterShow($show, Payload::text($row, 'tv_show_name'), Payload::instant(Payload::text($row, 'created_at')));
+            yield $this->laterShow($show, Payload::text($row, 'tv_show_name'), TvTimeArchive::moment($row));
         }
 
         yield from $this->films->savedForLater($archive);
@@ -231,7 +231,7 @@ final readonly class TvTimeZipSource implements ExplainsSetup, ReadsFile
             Payload::positiveInt($row, 's_id'),
             $season,
             $episode,
-            Payload::instant(Payload::text($row, 'created_at')),
+            TvTimeArchive::moment($row),
         );
     }
 

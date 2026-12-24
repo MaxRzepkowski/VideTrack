@@ -2,6 +2,7 @@
 
 namespace App\Integrations\Anime;
 
+use App\Catalog\Providers\Mal\MalDate;
 use App\Integrations\Import\Contracts\ReadsFile;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportManifest;
@@ -9,7 +10,6 @@ use App\Integrations\Import\Data\SetupNote;
 use App\Integrations\Import\Rows\SkipRow;
 use App\Integrations\Import\UnpackedFileLimit;
 use App\Support\Payload;
-use Carbon\CarbonImmutable;
 use LogicException;
 use XMLReader;
 
@@ -239,24 +239,8 @@ final class MalXmlSource extends AnimeListSource implements ReadsFile
             Payload::positiveInt($fields, 'my_score'),
             Payload::positiveInt($fields, $anime ? 'my_watched_episodes' : 'my_read_chapters') ?? 0,
             Payload::positiveInt($fields, $anime ? 'series_episodes' : 'manga_chapters'),
-            $this->date($fields['my_start_date'] ?? null),
-            $this->date($fields['my_finish_date'] ?? null),
+            MalDate::read($fields['my_start_date'] ?? null)?->day,
+            MalDate::read($fields['my_finish_date'] ?? null)?->day,
         );
-    }
-
-    /**
-     * MyAnimeList writes an unknown day as 0000-00-00, and a day the user
-     * knew only in part with zeros for the rest: 2020-03-00, 2020-00-00. A
-     * part known is read from its first day; a day no calendar has is none.
-     */
-    private function date(?string $value): ?CarbonImmutable
-    {
-        if ($value === null || preg_match('#^(\d{4})-(\d{2})-(\d{2})$#', $value, $parts) !== 1 || $parts[1] === '0000') {
-            return null;
-        }
-
-        [, $year, $month, $day] = $parts;
-
-        return Payload::instant($month === '00' ? "{$year}-01-01" : "{$year}-{$month}-".($day === '00' ? '01' : $day));
     }
 }

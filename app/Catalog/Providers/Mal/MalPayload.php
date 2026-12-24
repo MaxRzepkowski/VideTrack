@@ -54,7 +54,7 @@ final readonly class MalPayload
      */
     public function card(array $data): MediaSummary
     {
-        $releaseDate = $this->paddedDate($data, 'start_date');
+        $start = MalDate::read($data['start_date'] ?? null);
         $title = $this->shownTitle($data);
 
         return new MediaSummary(
@@ -62,13 +62,13 @@ final readonly class MalPayload
             ref: Payload::id($data['id'] ?? null) ?? throw ProviderException::missingId('MyAnimeList'),
             provider: MalProvider::CODE,
             title: $title,
-            year: Payload::yearOf($releaseDate),
+            year: $start?->day->year,
             posterPath: $this->pictureUrl(Payload::map($data['main_picture'] ?? null)),
             communityRating: (($mean = Payload::float($data, 'mean') ?? 0.0) > 0) ? round($mean, 1) : null,
-            releaseDate: $releaseDate,
+            releaseDate: $start?->day->toDateString(),
             // Asked for by the manga's own page, not by listings.
             votes: Payload::positiveInt($data, 'num_scoring_users'),
-            releasePrecision: $this->datePrecision($data, 'start_date'),
+            releasePrecision: $start->precision ?? DatePrecision::Day,
             extra: array_filter(['chapters' => Payload::positiveInt($data, 'num_chapters')]),
             progressTotal: Payload::positiveInt($data, 'num_chapters'),
             authors: $this->authors($data),
@@ -184,39 +184,6 @@ final readonly class MalPayload
         $node = Payload::map($author['node'] ?? null);
 
         return trim(Payload::text($node, 'first_name').' '.Payload::text($node, 'last_name'));
-    }
-
-    /**
-     * MAL dates may be a full date, year-month or bare year — pad the
-     * short forms so the app always sees Y-m-d.
-     *
-     * @param  array<array-key, mixed>  $data
-     */
-    public function paddedDate(array $data, string $key): ?string
-    {
-        $date = Payload::string($data, $key);
-
-        return match (true) {
-            $date === null => null,
-            strlen($date) === 4 => "{$date}-01-01",
-            strlen($date) === 7 => "{$date}-01",
-            default => $date,
-        };
-    }
-
-    /**
-     * How much of a date MAL knows: "1989" is a year, so the page writes the
-     * year rather than the 1 January it is padded to.
-     *
-     * @param  array<array-key, mixed>  $data
-     */
-    private function datePrecision(array $data, string $key): DatePrecision
-    {
-        return match (strlen(Payload::text($data, $key))) {
-            4 => DatePrecision::Year,
-            7 => DatePrecision::Month,
-            default => DatePrecision::Day,
-        };
     }
 
     /**

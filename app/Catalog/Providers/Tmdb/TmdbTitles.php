@@ -156,7 +156,7 @@ final readonly class TmdbTitles
         $undatedSeasons = [];
 
         foreach ($rawSeasons as $season) {
-            if (Payload::string($season, 'air_date') === null) {
+            if (Payload::calendarDate($season, 'air_date') === null) {
                 $undatedSeasons[] = Payload::int($season, 'season_number') ?? 0;
             }
         }
@@ -166,7 +166,7 @@ final readonly class TmdbTitles
         foreach ($rawSeasons as $season) {
             $number = Payload::int($season, 'season_number') ?? 0;
 
-            $airDate = Payload::string($season, 'air_date') ?? ($firstEpisodeDates[$number] ?? null);
+            $airDate = Payload::calendarDate($season, 'air_date') ?? ($firstEpisodeDates[$number] ?? null);
 
             $seasons[] = new MediaSummary(
                 type: 'season',
@@ -296,7 +296,7 @@ final readonly class TmdbTitles
             return null;
         }
 
-        $airDate = Payload::string($episode, 'air_date');
+        $airDate = Payload::calendarDate($episode, 'air_date');
         $episodeType = Payload::enum($episode, 'episode_type', EpisodeType::class);
 
         // TMDB's episode_type marks finales but never a premiere, which is
@@ -356,7 +356,7 @@ final readonly class TmdbTitles
 
             foreach ($chunk as $number) {
                 foreach (Payload::list(data_get($data, "season/{$number}.episodes")) as $episode) {
-                    $date = Payload::string($episode, 'air_date');
+                    $date = Payload::calendarDate($episode, 'air_date');
 
                     if ($date !== null) {
                         $dates[$number] = $date;

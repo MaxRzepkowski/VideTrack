@@ -69,7 +69,18 @@ final class TvTimeArchive
             return Payload::epochSeconds($epoch[1]);
         }
 
-        return Payload::instant(Payload::text($row, 'created_at'));
+        return self::moment($row);
+    }
+
+    /**
+     * A row's own moment. TV Time writes it without a zone and kept its tables
+     * in UTC: on rows that carry the epoch too, the two name the same instant.
+     *
+     * @param  array<string, string>  $row
+     */
+    public static function moment(array $row): ?CarbonImmutable
+    {
+        return Payload::instant(Payload::text($row, 'created_at'), 'UTC');
     }
 
     /** @return Generator<int, array<string, string>> */

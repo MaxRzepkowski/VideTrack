@@ -4,7 +4,6 @@ namespace App\Support;
 
 use BackedEnum;
 use Carbon\CarbonImmutable;
-use Carbon\Exceptions\InvalidFormatException;
 use Closure;
 
 /**
@@ -208,10 +207,11 @@ final class Payload
     }
 
     /**
-     * A moment in any format Carbon reads. Blank is absent rather than "now",
-     * which is what Carbon would make of an empty string. A moment written
-     * without a zone is read in `$zone`: a service that keeps UTC (SQLite's
-     * CURRENT_TIMESTAMP) passes 'UTC', whatever the instance's own zone.
+     * A moment as services and exports write one ({@see WrittenMoment} lists
+     * the ways). Null for blank and for a text that names no whole day, which
+     * is never guessed at. A moment written without a zone is read in `$zone`:
+     * a service that keeps UTC (SQLite's CURRENT_TIMESTAMP) passes 'UTC',
+     * whatever the instance's own zone.
      * Every moment comes back on the stored clock ({@see StoredTime}); a bare
      * day stays the day it names ({@see day()}).
      */
@@ -225,15 +225,7 @@ final class Payload
         $day = BareDay::parts($value);
 
         // A calendar day with no hour names no moment of it.
-        if ($day !== null) {
-            return self::validDay(...$day);
-        }
-
-        try {
-            return StoredTime::of(CarbonImmutable::parse($value, $zone));
-        } catch (InvalidFormatException) {
-            return null;
-        }
+        return $day === null ? WrittenMoment::read($value, $zone) : self::validDay(...$day);
     }
 
     /**
@@ -276,7 +268,8 @@ final class Payload
      * "2024/4/25", "2024-04-25T06:54:47Z"), as {@see day()} reads it. Null
      * for anything else, a year or a month alone, a placeholder ("None") and
      * a day before the common era (PostgreSQL writes "0701-01-01 BC")
-     * included: unlike {@see instant()} it never guesses at a value.
+     * included. An hour and a zone after the day are left out of it, where
+     * {@see instant()} keeps them.
      */
     public static function calendarDay(mixed $value): ?CarbonImmutable
     {
@@ -285,6 +278,16 @@ final class Payload
         }
 
         return self::validDay((int) $parts[1], (int) $parts[2], (int) $parts[3]);
+    }
+
+    /**
+     * {@see calendarDay()} as the text the catalog keeps a day in ("2024-04-25").
+     *
+     * @param  array<array-key, mixed>  $data
+     */
+    public static function calendarDate(array $data, string $key): ?string
+    {
+        return self::calendarDay($data[$key] ?? null)?->toDateString();
     }
 
     /** {@see day()} for numbers read from a file, which may name no day of the calendar (2023-02-30). */

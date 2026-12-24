@@ -54,6 +54,67 @@ test('an instant is read in any format and blank is not now', function () {
         ->and(Payload::instant(1700000000))->toBeNull();
 });
 
+test('an instant is read in every way services and exports write one', function (string $written, string $expected) {
+    expect(Payload::instant($written)?->toIso8601ZuluString())->toBe($expected);
+})->with([
+    'ISO 8601 in UTC' => ['2025-01-10T20:00:00Z', '2025-01-10T20:00:00Z'],
+    'with milliseconds' => ['2025-01-10T20:00:00.123Z', '2025-01-10T20:00:00Z'],
+    'with the seven digits .NET writes' => ['2025-01-10T20:00:00.1234567Z', '2025-01-10T20:00:00Z'],
+    'with an offset' => ['2025-01-10T20:00:00+02:00', '2025-01-10T18:00:00Z'],
+    'without a zone' => ['2025-01-10T20:00:00', '2025-01-10T20:00:00Z'],
+    'a database column' => ['2025-01-10 20:00:00', '2025-01-10T20:00:00Z'],
+    'a database column with seven digits' => ['2025-01-10 20:00:00.1234567', '2025-01-10T20:00:00Z'],
+    'a database column with an offset' => ['2025-01-10 20:00:00.123456+00:00', '2025-01-10T20:00:00Z'],
+    'a space and a Z' => ['2025-01-10 20:00:00Z', '2025-01-10T20:00:00Z'],
+    'to the minute' => ['2025-01-10 20:00', '2025-01-10T20:00:00Z'],
+    'slashes' => ['2025/01/10 20:00:00', '2025-01-10T20:00:00Z'],
+    'single digits' => ['2025-1-9 20:00:00', '2025-01-09T20:00:00Z'],
+    'RFC 2822' => ['Fri, 10 Jan 2025 20:00:00 +0000', '2025-01-10T20:00:00Z'],
+    'RFC 2822 without a weekday' => ['10 Jan 2025 20:00:00 GMT', '2025-01-10T20:00:00Z'],
+    'RFC 2822 with a one-digit hour' => ['10 Jan 2025 8:00:00 GMT', '2025-01-10T08:00:00Z'],
+    'ISO 8601 without separators' => ['20250110T200000Z', '2025-01-10T20:00:00Z'],
+    'what the date command prints' => ['Fri Jan 10 20:00:00 UTC 2025', '2025-01-10T20:00:00Z'],
+    'an epoch marked as one' => ['@1736539200', '2025-01-10T20:00:00Z'],
+    'spaces around' => [' 2025-01-10T20:00:00Z ', '2025-01-10T20:00:00Z'],
+]);
+
+test('an instant is never guessed from a text that names no whole day', function (string $written) {
+    expect(Payload::instant($written))->toBeNull();
+})->with([
+    'a year, an hour to Carbon' => ['2019'],
+    'a year and a month' => ['2019-03'],
+    'an epoch as text' => ['1700000000'],
+    'a word for today' => ['today'],
+    'a word for this moment' => ['now'],
+    'a letter, a military zone to Carbon' => ['a'],
+    'an hour alone' => ['20:15'],
+    'a day and month in an order only the writer knows' => ['10/11/2024 20:00'],
+    'a day and an hour without minutes' => ['2024-03-01 2019'],
+    'a day and a bare T' => ['2024-03-01T'],
+    'a day and a letter' => ['2024-03-01 a'],
+    'a day moved by a word' => ['2024-03-01 tomorrow'],
+    'a day moved by an interval' => ['2024-03-01 +1 day'],
+    'the zero date of a database' => ['0000-00-00 00:00:00'],
+    'a day no calendar has' => ['2024-02-30 10:00:00'],
+    'the same in RFC 2822' => ['30 Feb 2024 10:00:00 +0000'],
+    'a day before the common era' => ['0384-01-01 00:00:00 BC'],
+]);
+
+test('a wrong weekday does not move the day it stands before', function () {
+    expect(Payload::instant('Mon, 10 Jan 2025 20:00:00 +0000')?->toDateString())->toBe('2025-01-10');
+});
+
+test('a calendar date is the day alone, whatever follows it', function (mixed $value, ?string $expected) {
+    expect(Payload::calendarDate(['on' => $value], 'on'))->toBe($expected);
+})->with([
+    'a day' => ['2024-04-25', '2024-04-25'],
+    'midnight in UTC' => ['2026-08-18T00:00:00.000Z', '2026-08-18'],
+    'blank' => ['', null],
+    'missing' => [null, null],
+    'a year' => ['2024', null],
+    'before the common era' => ['0384-01-01 BC', null],
+]);
+
 test('a moment written without a zone is read in the zone its service keeps, whatever the instance\'s', function () {
     onClock('Europe/Warsaw', fn () => expect(Payload::instant('2025-09-01 18:00:00', 'UTC')?->toIso8601ZuluString())->toBe('2025-09-01T18:00:00Z')
         ->and(Payload::instant('2025-09-01T18:00:00+02:00', 'UTC')?->toIso8601ZuluString())->toBe('2025-09-01T16:00:00Z'));

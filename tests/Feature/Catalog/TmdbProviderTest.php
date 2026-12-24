@@ -77,6 +77,18 @@ test('movie details map shared fields and type-specific extras', function () {
         ->and($movie->extra['logoPath'])->toBe('/matrix-logo.png');
 });
 
+test('a movie date that names no day of the calendar gives neither a date nor a year', function () {
+    Http::fake([
+        '*/movie/603*' => Http::response([...jsonFixture('tmdb/movie'), 'release_date' => '0000-00-00']),
+        ...providerDictionaryFakes(),
+    ]);
+
+    $movie = tmdbProvider()->details('movie', '603', 'en')->summary;
+
+    expect($movie->releaseDate)->toBeNull()
+        ->and($movie->year)->toBeNull();
+});
+
 test('movie home-release dates take the earliest across every region', function () {
     Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie')), ...providerDictionaryFakes()]);
 

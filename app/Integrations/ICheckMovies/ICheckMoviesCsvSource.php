@@ -201,9 +201,7 @@ final class ICheckMoviesCsvSource implements ExplainsSetup, ReadsFile
      */
     private function checkedAt(array $row): ?CarbonImmutable
     {
-        $value = trim($row['checked']);
-
-        return preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1 ? Payload::instant($value) : null;
+        return Payload::instant($row['checked']);
     }
 
     /** The list as the file was called, without its extension. */

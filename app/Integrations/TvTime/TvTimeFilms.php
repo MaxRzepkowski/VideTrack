@@ -58,7 +58,7 @@ final readonly class TvTimeFilms
     {
         foreach ($archive->rows(TvTimeTracking::Named) as $row) {
             if ($this->is($row, self::LATER)) {
-                yield $this->film($row, fn (MediaSubject $subject): MediaRow => new MediaRow($subject, watchlist: new ImportMark(Payload::instant(Payload::text($row, 'created_at')))));
+                yield $this->film($row, fn (MediaSubject $subject): MediaRow => new MediaRow($subject, watchlist: new ImportMark(TvTimeArchive::moment($row))));
             }
         }
     }
