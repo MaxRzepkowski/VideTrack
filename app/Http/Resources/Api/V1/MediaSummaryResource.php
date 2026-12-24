@@ -21,7 +21,7 @@ use LogicException;
  */
 class MediaSummaryResource extends ApiResource
 {
-    public function __construct(MediaSummary $summary, private readonly ?UserMediaState $state = null)
+    public function __construct(private readonly MediaSummary $summary, private readonly ?UserMediaState $state = null)
     {
         parent::__construct($summary);
     }
@@ -90,11 +90,8 @@ class MediaSummaryResource extends ApiResource
      */
     public function toArray(Request $request): array
     {
-        /** @var MediaSummary $summary */
-        $summary = $this->resource;
-
         return [
-            ...PublicShapes::card($summary),
+            ...PublicShapes::card($this->summary),
             ...($this->state === null ? [] : ['state' => $this->state]),
         ];
     }

@@ -45,10 +45,7 @@ class IntegrationsController extends Controller
     {
         Gate::authorize('update', $endpoint);
 
-        /** @var array{label: string|null, enabled: bool, server_username: string|null} $validated */
-        $validated = $request->validated();
-
-        $update->execute($endpoint, $validated['label'] ?? null, $validated['enabled'], $validated['server_username'] ?? null);
+        $update->execute($endpoint, $request->label(), $request->boolean('enabled'), $request->serverUsername());
 
         return back();
     }

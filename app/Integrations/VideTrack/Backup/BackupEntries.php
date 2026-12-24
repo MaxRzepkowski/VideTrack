@@ -6,13 +6,7 @@ use App\Accounts\Preferences\UserPreferences;
 use App\Accounts\ProfileField;
 use App\Enums\FollowMode;
 use App\Library\MutationSource;
-use App\Models\CatalogEvent;
-use App\Models\Favorite;
 use App\Models\Follow;
-use App\Models\MediaList;
-use App\Models\MediaUserState;
-use App\Models\Play;
-use App\Models\Rating;
 use App\Models\User;
 use App\Models\WatchCycle;
 use App\Tracking\Events\VisibleEvents;
@@ -98,7 +92,6 @@ final readonly class BackupEntries
             ->lazy(self::CHUNK);
 
         foreach ($plays as $play) {
-            /** @var Play $play */
             yield new BackupPlay(
                 BackupPosition::of($play->mediaItem),
                 CarbonImmutable::instance($play->watched_at),
@@ -117,7 +110,6 @@ final readonly class BackupEntries
     public function ratings(User $user): Generator
     {
         foreach ($user->ratings()->with('mediaItem')->lazyById(self::CHUNK) as $rating) {
-            /** @var Rating $rating */
             yield new BackupRating(BackupPosition::of($rating->mediaItem), $rating->rating, $this->moment($rating->updated_at));
         }
     }
@@ -128,7 +120,6 @@ final readonly class BackupEntries
     public function favorites(User $user): Generator
     {
         foreach ($user->favorites()->with('mediaItem')->lazyById(self::CHUNK) as $favorite) {
-            /** @var Favorite $favorite */
             yield new BackupFavorite(BackupPosition::of($favorite->mediaItem), $this->moment($favorite->created_at));
         }
     }
@@ -139,7 +130,6 @@ final readonly class BackupEntries
     public function statuses(User $user): Generator
     {
         foreach ($user->mediaStates()->with('mediaItem')->lazyById(self::CHUNK) as $state) {
-            /** @var MediaUserState $state */
             yield new BackupStatus(
                 BackupPosition::of($state->mediaItem),
                 $state->status,
@@ -164,7 +154,6 @@ final readonly class BackupEntries
             ->lazy(self::CHUNK);
 
         foreach ($lists as $list) {
-            /** @var MediaList $list */
             yield BackupList::of($list);
         }
     }
@@ -180,7 +169,6 @@ final readonly class BackupEntries
             ->lazyById(self::CHUNK);
 
         foreach ($cycles as $cycle) {
-            /** @var WatchCycle $cycle */
             yield new BackupCycle(BackupPosition::of($cycle->mediaItem), $cycle->number, CarbonImmutable::instance($cycle->started_at));
         }
     }
@@ -201,7 +189,6 @@ final readonly class BackupEntries
             ->lazyById(self::CHUNK);
 
         foreach ($follows as $follow) {
-            /** @var Follow $follow */
             yield BackupFollow::of($follow);
         }
     }
@@ -214,7 +201,6 @@ final readonly class BackupEntries
         $events = $this->events->hiddenBy($user)->lazyById(self::CHUNK);
 
         foreach ($events as $event) {
-            /** @var CatalogEvent $event */
             yield BackupHiddenEvent::of($event);
         }
     }

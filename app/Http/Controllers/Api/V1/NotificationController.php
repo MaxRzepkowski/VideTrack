@@ -35,7 +35,6 @@ class NotificationController extends Controller
     public function read(#[CurrentUser] User $viewer, string $notification): Response
     {
         // Scoped to the caller's own feed — a foreign id just 404s.
-        /** @var DatabaseNotification $found */
         $found = $viewer->notifications()->findOrFail($notification);
 
         $found->markAsRead();

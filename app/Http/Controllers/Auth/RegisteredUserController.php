@@ -23,10 +23,12 @@ class RegisteredUserController extends Controller
 
     public function store(RegisterRequest $request, RegisterAccount $register): RedirectResponse
     {
-        /** @var array{name: string, username: string, email: string, password: string} $account */
-        $account = $request->safe()->only(['name', 'username', 'email', 'password']);
-
-        $user = $register->execute(...$account);
+        $user = $register->execute(
+            name: $request->string('name')->value(),
+            username: $request->string('username')->value(),
+            email: $request->string('email')->value(),
+            password: $request->string('password')->value(),
+        );
 
         event(new Registered($user));
 

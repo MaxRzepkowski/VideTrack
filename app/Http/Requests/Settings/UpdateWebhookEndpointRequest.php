@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Support\Payload;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -22,5 +23,15 @@ class UpdateWebhookEndpointRequest extends FormRequest
             // one person on it wants.
             'server_username' => ['nullable', 'string', 'max:100'],
         ];
+    }
+
+    public function label(): ?string
+    {
+        return Payload::string($this->all(), 'label');
+    }
+
+    public function serverUsername(): ?string
+    {
+        return Payload::string($this->all(), 'server_username');
     }
 }

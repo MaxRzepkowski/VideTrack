@@ -39,8 +39,7 @@ final class Locales
      */
     public static function supported(): array
     {
-        /** @var list<string> */
-        return config('tracker.supported_locales');
+        return Payload::strings(config('tracker.supported_locales'));
     }
 
     /**
@@ -84,9 +83,17 @@ final class Locales
     /** @return array{language: string, region: string, capitalized_nouns: bool} */
     private static function entry(string $locale): array
     {
-        /** @var array<string, array{language: string, region: string, capitalized_nouns: bool}> $locales */
-        $locales = config('tracker.locales');
+        $locales = config()->array('tracker.locales');
+        $known = match (true) {
+            isset($locales[$locale]) => $locale,
+            isset($locales[config()->string('tracker.default_locale')]) => config()->string('tracker.default_locale'),
+            default => 'en',
+        };
 
-        return $locales[$locale] ?? $locales[config()->string('tracker.default_locale')] ?? $locales['en'];
+        return [
+            'language' => config()->string("tracker.locales.{$known}.language"),
+            'region' => config()->string("tracker.locales.{$known}.region"),
+            'capitalized_nouns' => config()->boolean("tracker.locales.{$known}.capitalized_nouns"),
+        ];
     }
 }

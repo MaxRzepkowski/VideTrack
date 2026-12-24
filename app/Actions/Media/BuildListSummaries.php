@@ -7,6 +7,8 @@ use App\Library\ListTitles;
 use App\Models\ListItem;
 use App\Models\MediaList;
 use App\Models\User;
+use App\Users\PanelReader;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\App;
 use LogicException;
@@ -21,13 +23,13 @@ final readonly class BuildListSummaries
     /**
      * @return list<ListOverview>
      */
-    public function execute(User $owner, bool $includePrivate): array
+    public function execute(User $owner, PanelReader $reader): array
     {
         // The collage needs a handful of posters, not the whole list — the
         // per-parent eager-load limit keeps big lists cheap. 12 leaves slack
         // for leading items without a poster (filtered below).
         return array_values($owner->lists()
-            ->when(! $includePrivate, fn ($query) => $query->where('is_public', true))
+            ->when($reader === PanelReader::Visitor, fn (Builder $query) => $query->where('is_public', true))
             ->withCount('items')
             ->with(['items' => fn (Relation $query) => $query->with(['mediaItem', 'person', 'company'])->limit(12)])
             ->inManualOrder()

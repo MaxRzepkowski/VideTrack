@@ -33,4 +33,10 @@ trait ReadsForgivingQuery
             ? $value
             : null;
     }
+
+    /** Which page of the listing is asked for; the first when it names none. */
+    private function pageNumber(): int
+    {
+        return max(1, $this->integer('page', 1));
+    }
 }

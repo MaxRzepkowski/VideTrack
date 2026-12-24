@@ -67,7 +67,6 @@ final readonly class SyncCreatorTitles
         $ref = new CreatorRef($kind, $creator->provider, $creator->provider_ref);
         $source = $creator instanceof Person ? $this->people : $this->companies;
 
-        /** @var Collection<int, User> $followers */
         $followers = Follow::query()
             ->ringingFor($kind, $creator->id)
             ->with('user')

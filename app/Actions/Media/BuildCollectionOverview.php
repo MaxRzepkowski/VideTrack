@@ -31,8 +31,7 @@ final readonly class BuildCollectionOverview
 
         $list->loadMissing('items.mediaItem');
 
-        /** @var list<MediaItem> $parts */
-        $parts = $list->items->map(fn (ListItem $item): ?MediaItem => $item->mediaItem)->filter()->values()->all();
+        $parts = array_values($list->items->map(fn (ListItem $item): ?MediaItem => $item->mediaItem)->filter()->all());
         $metadata = array_map(fn (MediaItem $part): ItemMetadata => ItemMetadata::fromStored($part->metadata), $parts);
 
         $released = count(array_filter($parts, fn (MediaItem $part): bool => $part->hasAired(today())));

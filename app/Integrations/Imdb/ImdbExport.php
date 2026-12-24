@@ -4,7 +4,6 @@ namespace App\Integrations\Imdb;
 
 use App\Integrations\Export\CsvExport;
 use App\Integrations\Export\ExportShelf;
-use App\Integrations\Export\TitleRecord;
 use App\Integrations\Export\TitleRecords;
 use App\Models\User;
 
@@ -43,7 +42,6 @@ final class ImdbExport extends CsvExport
     protected function rows(User $user): iterable
     {
         foreach ($this->records->of($user, ['movie', 'show']) as $record) {
-            /** @var TitleRecord $record */
             yield [
                 $record->imdbId,
                 $record->rating,

@@ -38,6 +38,17 @@ test('a person joins custom lists through the endpoint, never the watchlist', fu
     expect(ListItem::query()->where('person_id', $person->id)->count())->toBe(0);
 });
 
+test('a list id sent as text names the same list', function (string $written) {
+    $user = User::factory()->create();
+    $list = customList($user);
+    Person::factory()->create(['provider' => 'tmdb', 'provider_ref' => '6384', 'name' => 'Keanu Reeves']);
+
+    $this->actingAs($user)
+        ->putJson(route('ui.people.lists.update', ['provider' => 'tmdb', 'ref' => '6384']), ['list_ids' => [sprintf($written, $list->id)]])
+        ->assertSuccessful()
+        ->assertJsonPath('data.listIds', [$list->id]);
+})->with(['%d', '+%d', ' %d']);
+
 test('the membership endpoint reports the person\'s current lists as JSON', function () {
     $user = User::factory()->create();
     $list = customList($user);

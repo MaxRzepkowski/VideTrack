@@ -56,7 +56,6 @@ final readonly class TitleRecords
         $calendar = UserCalendar::of($user);
 
         foreach ($items as $item) {
-            /** @var MediaItem $item */
             $rating = $ratings->get($item->id);
 
             yield new TitleRecord(

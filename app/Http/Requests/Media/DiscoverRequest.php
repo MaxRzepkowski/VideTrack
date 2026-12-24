@@ -24,7 +24,7 @@ class DiscoverRequest extends FormRequest
             type: $this->text('type') ?? app(Discovery::class)->defaultType() ?? '',
             genre: $this->text('genre'),
             filters: is_array($filters) ? $filters : null,
-            page: max(1, $this->integer('page', 1)),
+            page: $this->pageNumber(),
         );
     }
 }

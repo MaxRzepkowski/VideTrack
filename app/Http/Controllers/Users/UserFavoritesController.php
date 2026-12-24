@@ -45,8 +45,7 @@ class UserFavoritesController extends Controller
         $filters = $request->activityFilters(ActivitySource::Favorites, $reader);
         $page = $feed->page(ActivitySource::Favorites, $user, $viewer, $filters, $request->page(), UserCalendar::of($viewer));
 
-        /** @var Collection<int, Favorite> $favorites */
-        $favorites = $page['models'];
+        $favorites = $page['models']->whereInstanceOf(Favorite::class);
         $ratings = $ownerRatings->shownUnder($user, $reader, $filters, $favorites->map(fn (Favorite $favorite) => $favorite->mediaItem));
         $entries = $favorites
             ->map(fn (Favorite $favorite): ActivityEntry => new ActivityEntry(

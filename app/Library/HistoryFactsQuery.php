@@ -66,8 +66,7 @@ final readonly class HistoryFactsQuery
             $cycleIdOf[$itemId] = ($activeCycles[$rootId] ?? null)?->id;
         }
 
-        /** @var Collection<int, CascadeLeaf> $allLeaves */
-        $allLeaves = collect($leaves)->flatten(1);
+        $allLeaves = collect(array_merge(...array_values($leaves)));
         [$history, $current, $byCycle] = $this->plays(
             $user,
             [...$playable->map(fn (MediaItem $item): int => $item->id)->values(), ...$allLeaves->map(fn (CascadeLeaf $leaf): int => $leaf->id)],

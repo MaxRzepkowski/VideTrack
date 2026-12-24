@@ -30,7 +30,6 @@ final readonly class DuplicateList
     public function execute(User $user, MediaList $source): MediaList
     {
         return DB::transaction(function () use ($user, $source): MediaList {
-            /** @var MediaList $copy */
             $copy = $user->lists()->create([
                 'title' => __('media.title_copy', ['title' => ListTitles::shown($source)]),
                 'description' => $source->description,

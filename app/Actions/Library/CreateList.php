@@ -19,7 +19,6 @@ final readonly class CreateList
 
     public function execute(User $user, string $title, ?string $description = null, bool $isPublic = true): MediaList
     {
-        /** @var MediaList $list */
         $list = $user->lists()->create([
             'title' => $title,
             'description' => $description,

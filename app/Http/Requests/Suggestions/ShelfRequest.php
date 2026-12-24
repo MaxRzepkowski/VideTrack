@@ -32,7 +32,7 @@ class ShelfRequest extends FormRequest
             origin: $this->text('origin'),
             decade: $decade > 0 && $decade % 10 === 0 ? $decade : null,
             q: $this->searchTerm('q', self::MAX_QUERY),
-            page: max(1, $this->integer('page', 1)),
+            page: $this->pageNumber(),
         );
     }
 }
