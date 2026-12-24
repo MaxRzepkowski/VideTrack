@@ -5,10 +5,13 @@ namespace App\Catalog\Providers\Hardcover;
 use App\Catalog\ProviderCacheContext;
 use App\Catalog\ProviderException;
 use App\Catalog\ProviderHealth;
+use App\Catalog\ProviderKeyRejected;
+use App\Catalog\ProviderRejected;
 use App\Catalog\Providers\Concerns\MakesCachedRequests;
 use App\Catalog\Providers\Concerns\SendsHttpRequests;
 use App\Catalog\Providers\Concerns\ThrottlesRequests;
 use App\Support\Payload;
+use Illuminate\Support\Str;
 
 /**
  * Thin HTTP client for the Hardcover GraphQL API. All requests go through
@@ -25,6 +28,20 @@ class HardcoverClient
     use ThrottlesRequests;
 
     private const RATE_LIMIT_PER_MINUTE = 55;
+
+    /**
+     * What Hasura, the engine behind the API, calls a key it does not take
+     * and a query it will not run (`extensions.code`; graphql-engine,
+     * Hasura.Base.Error). Asking the same again would change nothing. Any
+     * other code may pass, or be about one title's values alone, so it is
+     * told as a failure.
+     */
+    private const KEY_REFUSALS = ['access-denied', 'invalid-jwt', 'jwt-invalid-claims', 'jwt-missing-role-claims'];
+
+    private const QUERY_REFUSALS = [
+        'bad-request', 'invalid-json', 'invalid-params', 'not-supported', 'parse-failed',
+        'permission-denied', 'permission-error', 'unexpected-payload', 'validation-failed',
+    ];
 
     public function __construct(
         private readonly ProviderCacheContext $cacheContext,
@@ -85,10 +102,17 @@ class HardcoverClient
         }
 
         // GraphQL transports errors in a 200 body.
-        $error = $response->json('errors.0.message');
+        $error = Payload::list($response->json('errors'))[0] ?? null;
 
-        if (is_string($error) && $error !== '') {
-            throw new ProviderException("Hardcover request failed: {$error}");
+        if ($error !== null) {
+            $reason = Str::limit(Payload::text($error, 'message'), self::REASON_LENGTH);
+            $code = Payload::string(Payload::map($error['extensions'] ?? null), 'code');
+
+            throw match (true) {
+                in_array($code, self::KEY_REFUSALS, true) => new ProviderKeyRejected("Hardcover refused the key: {$reason}", ['status' => $response->status(), 'reason' => $reason]),
+                in_array($code, self::QUERY_REFUSALS, true) => new ProviderRejected("Hardcover refused the query: {$reason}"),
+                default => new ProviderException("Hardcover request failed: {$reason}"),
+            };
         }
 
         return Payload::named($response->json('data'));

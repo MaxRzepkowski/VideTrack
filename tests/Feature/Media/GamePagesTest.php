@@ -179,3 +179,11 @@ test('discover with the game filter builds sections from IGDB capabilities', fun
             ->where('genres', [['ref' => '12', 'name' => 'Role-playing (RPG)']])
         );
 });
+
+test('a franchise or a platform IGDB does not know is not found', function (string $route) {
+    $this->travelBack();
+    enableGamesModule();
+    Http::fake(['*' => Http::response([])]);
+
+    $this->actingAs(User::factory()->create())->get(route($route, ['provider' => 'igdb', 'ref' => '999999999']))->assertNotFound();
+})->with(['franchises.show', 'platforms.show']);

@@ -67,7 +67,7 @@ class NuvioService implements AuthorizesByForm, RevokesAccess
 
         try {
             return $this->grant($server, $session, $values, $choice);
-        } catch (ConnectionRejected $refused) {
+        } catch (ConnectionRejected|NuvioUnavailable $refused) {
             // Not connected after all: the session made for it goes too.
             $this->client->endSession($server, $session['access_token']);
 
@@ -79,7 +79,7 @@ class NuvioService implements AuthorizesByForm, RevokesAccess
      * @param  array{access_token: string, refresh_token: string, expires_at: int}  $session
      * @param  array<string, string>  $values
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|NuvioUnavailable
      */
     private function grant(NuvioServer $server, array $session, array $values, ?string $choice): ConnectionGrant
     {
@@ -112,7 +112,7 @@ class NuvioService implements AuthorizesByForm, RevokesAccess
      *
      * @return non-empty-list<array{index: int, name: string}>
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|NuvioUnavailable
      */
     private function profiles(NuvioServer $server, string $accessToken): array
     {

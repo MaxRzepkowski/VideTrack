@@ -111,6 +111,7 @@ test('an answer that is not the games is said so, and a refusal is asked once', 
 })->with([
     'a key it turns down' => [fn () => Http::response(['message' => 'Unauthenticated.'], 401), 'RetroAchievements did not accept this web API key.', 1],
     'a username it does not take' => [fn () => Http::response(['message' => 'The u field is invalid.'], 422), 'RetroAchievements does not take this username.', 1],
+    'a request it refuses' => [fn () => Http::response(['message' => 'Bad request.'], 400), 'RetroAchievements answered 400 to /API_GetUserCompletionProgress.php.', 1],
     'a pause it asks for' => [fn () => Http::response(['message' => 'Too Many Attempts.'], 429, ['Retry-After' => '30']), 'RetroAchievements asked to wait before more requests. Try again later.', 1],
     'down, after asking again' => [fn () => Http::response([], 503), 'RetroAchievements answered 503; try again later.', 3],
     'no games for the username' => [fn () => Http::response(['Count' => 0, 'Total' => 0, 'Results' => []]), 'RetroAchievements shows no games for this username.', 1],

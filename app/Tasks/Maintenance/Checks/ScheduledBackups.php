@@ -20,6 +20,7 @@ use App\Tasks\Maintenance\Contracts\MaintenanceCheck;
 use App\Tasks\Maintenance\Data\CheckLine;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use Carbon\CarbonImmutable;
+use ErrorException;
 use Illuminate\Support\Facades\File;
 use Throwable;
 
@@ -120,6 +121,7 @@ final readonly class ScheduledBackups implements MaintenanceCheck
 
         try {
             $sha256 = $database->compressedCopy($backup);
+            $this->writeManifest($backup, new BackupManifest(config()->string('tracker.version'), $this->lastMigration($database), $madeAt, $this->accounts($database), $sha256));
         } catch (BackupFailed $e) {
             // The log keeps what SQLite or the disk said; the row says what it means.
             report($e);
@@ -128,7 +130,6 @@ final readonly class ScheduledBackups implements MaintenanceCheck
             return false;
         }
 
-        $this->writeManifest($backup, new BackupManifest(config()->string('tracker.version'), $this->lastMigration($database), $madeAt, $this->accounts($database), $sha256));
         $report->add(self::line(BackupRow::Database, new TaskLine('tasks.megabytes', ['size' => Bytes::megabytes(File::size($backup))])));
 
         return true;
@@ -214,9 +215,14 @@ final readonly class ScheduledBackups implements MaintenanceCheck
     private function writeManifest(string $backup, BackupManifest $manifest): void
     {
         $path = BackupManifest::pathFor($backup);
-        File::put("{$path}.part", json_encode($manifest->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
-        chmod("{$path}.part", SqliteFile::OWNER_ONLY);
-        File::move("{$path}.part", $path);
+
+        try {
+            File::put("{$path}.part", json_encode($manifest->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            chmod("{$path}.part", SqliteFile::OWNER_ONLY);
+            File::move("{$path}.part", $path);
+        } catch (ErrorException $e) {
+            throw new BackupFailed('The manifest of a backup could not be written.', previous: $e);
+        }
     }
 
     /** Read from the database backed up, which a restore brings back to this migration. */

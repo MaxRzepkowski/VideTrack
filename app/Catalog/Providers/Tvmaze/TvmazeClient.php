@@ -3,6 +3,7 @@
 namespace App\Catalog\Providers\Tvmaze;
 
 use App\Catalog\ProviderCacheContext;
+use App\Catalog\ProviderException;
 use App\Catalog\Providers\Concerns\MakesCachedRequests;
 use App\Catalog\Providers\Concerns\SendsHttpRequests;
 use App\Catalog\Providers\Concerns\ThrottlesRequests;
@@ -78,6 +79,7 @@ class TvmazeClient
 
         $answer = $response->json();
 
-        return is_array($answer) ? $answer : null;
+        // A page in place of the answer is a failure to try again, not a show TVmaze does not know.
+        return is_array($answer) ? $answer : throw new ProviderException("TVmaze request [{$path}] was answered with no JSON.");
     }
 }

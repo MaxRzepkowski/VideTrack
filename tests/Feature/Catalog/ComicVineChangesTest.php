@@ -75,6 +75,18 @@ test('the window reaches from a day before the last reading to a day ahead', fun
         && sentParameter($request, 'sort') === 'id:asc');
 });
 
+test('a run asked again within the hour reads the pages already answered', function () {
+    $provider = comicVineChanges();
+    Http::fake(['comicvine.gamespot.com/api/volumes/*' => Http::response(comicVineList([]))]);
+    $since = CarbonImmutable::now()->subDay();
+
+    $provider->changedAmong('comic', ['4207'], $since);
+    $this->travel(20)->minutes();
+    $provider->changedAmong('comic', ['4207'], $since);
+
+    Http::assertSentCount(1);
+});
+
 test('our volumes edited and our volumes with a new issue', function () {
     // Each list is a request at the client's pace of one a second.
     $this->travelBack();

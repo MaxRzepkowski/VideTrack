@@ -49,13 +49,13 @@ final readonly class IgdbPlatforms
             throw new ItemNotFoundException("IGDB has no platform [{$ref}].");
         }
 
-        $platform = Payload::map($this->client->query(
+        $platform = $this->client->query(
             'platforms',
             'fields name, abbreviation, generation, summary, platform_logo.image_id, platform_family.name, platform_type.name; '
             ."where id = {$ref};",
             $this->payload->ttl('details'),
             requireResults: true,
-        )[0] ?? null);
+        )[0] ?? throw new ItemNotFoundException("IGDB has no platform [{$ref}].");
 
         $games = fn (string $where, string $sort): array => array_map(
             fn (array $game) => $this->payload->summary($game),

@@ -158,8 +158,9 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
             return ChangeReport::of([]);
         }
 
+        // To the hour: a run asked again soon after reads the pages the first one was answered.
         $window = $since->subDays(self::CHANGES_MARGIN_DAYS)->utc()->format('Y-m-d H:i:s')
-            .'|'.now()->addDays(self::CHANGES_MARGIN_DAYS)->utc()->format('Y-m-d H:i:s');
+            .'|'.now()->startOfHour()->addDays(self::CHANGES_MARGIN_DAYS)->utc()->format('Y-m-d H:i:s');
         $wanted = array_flip($refs);
         $changed = [];
         $pages = 0;

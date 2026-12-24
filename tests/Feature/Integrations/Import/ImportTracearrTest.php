@@ -329,6 +329,20 @@ test('a public address is open to every account, and a redirect it answers with 
     Http::assertSentCount(1);
 });
 
+test('a server out of reach or failing is an outage while connecting, not a refusal', function (?int $status, string $message) {
+    Http::fake(['tracearr.lan:3000/*' => $status === null ? Http::failedConnection() : Http::response('', $status)]);
+    $server = app(OwnServerClient::class);
+    $request = $server->to($server->pinTyped('http://tracearr.lan:3000', '/api', User::factory()->create()), '');
+
+    expect(fn () => $server->check($request, 'Tracearr', '/users'))
+        ->toThrow(fn (OwnServerUnavailable $e) => expect($e->wording())->toBe($message));
+
+    Http::assertSentCount(1);
+})->with([
+    'out of reach' => [null, 'Tracearr could not be reached at this address.'],
+    'failing' => [503, 'Tracearr answered 503; try again later.'],
+]);
+
 test('a run checks the address again, so a host the operator stopped allowing is no longer read', function () {
     config(['tracker.integrations.private_hosts' => 'tracearr']);
     $connection = tracearrConnection(User::factory()->create(), [

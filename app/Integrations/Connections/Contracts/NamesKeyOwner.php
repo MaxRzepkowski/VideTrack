@@ -4,6 +4,7 @@ namespace App\Integrations\Connections\Contracts;
 
 use App\Integrations\Connections\ConnectionRejected;
 use App\Integrations\Connections\Data\PinnedAddress;
+use App\Integrations\Connections\OwnServerUnavailable;
 
 /**
  * A client contract (an `OwnServerApi` that can say whose key a key is), not
@@ -18,7 +19,7 @@ interface NamesKeyOwner
      *
      * @return string|null the account's name, when the server gives one
      *
-     * @throws ConnectionRejected
+     * @throws ConnectionRejected|OwnServerUnavailable
      */
     public function owner(PinnedAddress $address, string $key): ?string;
 }

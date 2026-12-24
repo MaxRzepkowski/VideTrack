@@ -54,7 +54,8 @@ final readonly class IgdbFranchises
             throw new ItemNotFoundException("IGDB has no franchise [{$ref}].");
         }
 
-        $franchise = Payload::map($this->client->query('franchises', "fields name, games; where id = {$ref};", $this->payload->ttl('details'), requireResults: true)[0] ?? null);
+        $franchise = $this->client->query('franchises', "fields name, games; where id = {$ref};", $this->payload->ttl('details'), requireResults: true)[0]
+            ?? throw new ItemNotFoundException("IGDB has no franchise [{$ref}].");
         $ids = $this->payload->numericIds(Payload::idList($franchise['games'] ?? null));
 
         $games = $ids === [] ? [] : Payload::rows($this->client->query(
