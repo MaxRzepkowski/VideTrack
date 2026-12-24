@@ -63,21 +63,27 @@ class ServiceConnection extends Model
 
     public function credential(string $key): ?string
     {
-        $value = $this->credentials[$key] ?? null;
-
-        return is_scalar($value) ? (string) $value : null;
+        return $this->text($this->credentials, $key);
     }
 
     public function setting(string $key): ?string
     {
-        $value = $this->settings[$key] ?? null;
-
-        return is_scalar($value) ? (string) $value : null;
+        return $this->text($this->settings, $key);
     }
 
     public function stateValue(string $key): ?string
     {
-        $value = $this->state[$key] ?? null;
+        return $this->text($this->state, $key);
+    }
+
+    /**
+     * A kept value as text: a service's numeric id is stored as the number it sent.
+     *
+     * @param  array<string, mixed>|null  $bag
+     */
+    private function text(?array $bag, string $key): ?string
+    {
+        $value = $bag[$key] ?? null;
 
         return is_scalar($value) ? (string) $value : null;
     }

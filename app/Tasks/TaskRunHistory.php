@@ -3,7 +3,6 @@
 namespace App\Tasks;
 
 use App\Enums\TaskRunStatus;
-use App\Integrations\Import\Contracts\ImportSource;
 use App\Integrations\Import\ImportSourceRegistry;
 use App\Models\TaskRun;
 use App\Models\User;
@@ -76,7 +75,6 @@ final readonly class TaskRunHistory
         }
 
         foreach ($this->imports->all() as $source) {
-            /** @var ImportSource $source */
             if ($name === ImportSourceRegistry::taskName($source->code())) {
                 return $source->taskLabel();
             }

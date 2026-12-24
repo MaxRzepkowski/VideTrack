@@ -250,7 +250,9 @@ final readonly class HistoryFactsQuery
      */
     private function plays(User $user, array $itemIds, array $cycleIdOf): array
     {
-        $lastDrop = "max(case when outcome = 'dropped' then watched_at || printf('%020d', id) || '|' || coalesce(amount, '') end)";
+        $completed = "outcome = '".PlayOutcome::Completed->value."'";
+        $dropped = "outcome = '".PlayOutcome::Dropped->value."'";
+        $lastDrop = "max(case when {$dropped} then watched_at || printf('%020d', id) || '|' || coalesce(amount, '') end)";
 
         $rows = Play::query()
             ->where('user_id', $user->id)
@@ -259,13 +261,13 @@ final readonly class HistoryFactsQuery
                 'media_item_id',
                 'watch_cycle_id',
                 'count(*) as entry_count',
-                "sum(case when outcome = 'completed' then 1 else 0 end) as play_count",
-                "max(case when outcome = 'completed' then watched_at end) as last_watched_at",
-                "max(case when outcome = 'dropped' then watched_at end) as last_dropped_at",
+                "sum(case when {$completed} then 1 else 0 end) as play_count",
+                "max(case when {$completed} then watched_at end) as last_watched_at",
+                "max(case when {$dropped} then watched_at end) as last_dropped_at",
                 // Sortable (watched_at, id) key per outcome so "which entry is
                 // latest" tiebreaks on creation order, not a bare timestamp —
                 // a completion sharing an explicit date with a drop must win.
-                "max(case when outcome = 'completed' then watched_at || printf('%020d', id) end) as last_watched_key",
+                "max(case when {$completed} then watched_at || printf('%020d', id) end) as last_watched_key",
                 "substr({$lastDrop}, 1, instr({$lastDrop}, '|') - 1) as last_dropped_key",
                 // The newest drop's amount rides on its key: the frozen hours
                 // are the last attempt's, not the largest of every attempt.

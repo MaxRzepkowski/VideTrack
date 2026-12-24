@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Suggestions\Data\Craft;
 use App\Suggestions\Data\PersonStanding;
 use App\Suggestions\Data\PersonWork;
+use App\Support\Numbers;
 use App\Support\QueryRow;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -85,13 +86,11 @@ final readonly class PeopleWork
     /** The user's average rating of the films they rated; null before the first. */
     public function ownAverage(User $user): ?float
     {
-        $average = DB::table('ratings')
+        return Numbers::float(DB::table('ratings')
             ->join('media_items', 'media_items.id', '=', 'ratings.media_item_id')
             ->where('ratings.user_id', $user->id)
             ->where('media_items.type', MediaKind::Movie->value)
-            ->avg('ratings.rating');
-
-        return is_numeric($average) ? (float) $average : null;
+            ->avg('ratings.rating'));
     }
 
     /**

@@ -4,7 +4,6 @@ namespace App\Catalog\Providers\Tmdb;
 
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
-use App\Catalog\EpisodeBadge;
 use App\Catalog\EpisodeType;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\ProviderException;
@@ -140,7 +139,7 @@ final readonly class TmdbEpisodes
         // The badge rides the episode summary (as in seasonDetails), so the
         // premiere / finale chip renders identically wherever the summary goes.
         $episodeType = Payload::enum($data, 'episode_type', EpisodeType::class);
-        $badge = EpisodeBadge::of(
+        $badge = TmdbEpisodeBadges::of(
             $episodeType,
             $seasonNumber,
             opensSeason: $index === 0,

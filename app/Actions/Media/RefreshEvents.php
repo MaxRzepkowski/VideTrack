@@ -29,10 +29,6 @@ final readonly class RefreshEvents
         $failed = [];
 
         foreach ($this->providers->allSupporting(SupportsEvents::class) as $code => $provider) {
-            if (! $provider instanceof SupportsEvents) {
-                continue;
-            }
-
             try {
                 $events = $provider->events(today()->subDays(self::RECENT_DAYS)->toImmutable());
             } catch (ProviderException|ProviderRejected) {

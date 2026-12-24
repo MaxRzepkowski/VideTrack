@@ -2,9 +2,8 @@
 
 namespace App\Users\Statistics\Data;
 
-use App\Catalog\ProgressUnit;
 use App\Enums\PlayOutcome;
-use App\Library\PlayCost;
+use App\Library\Data\EntryCost;
 use App\Library\ReadingTime;
 use Carbon\CarbonImmutable;
 
@@ -22,9 +21,8 @@ final readonly class HistoryEntry
         public bool $completed,
         /** Whether it makes its title one of the period's (see UserHistory). */
         public bool $countsTitle,
-        /** The cost's unit (PlayCost::WATCH or a progress unit); null when it cost nothing countable. */
-        public ?string $unit,
-        public int $amount,
+        /** Null when it cost nothing countable. */
+        public ?EntryCost $cost,
         /** On the user's clock. */
         public CarbonImmutable $at,
         /** Y-m-d of `$at`. */
@@ -34,13 +32,13 @@ final readonly class HistoryEntry
     /** The minutes it took as logged, watched or played; nothing for an entry counted in a unit that is read. */
     public function loggedMinutes(): int
     {
-        return $this->unit === PlayCost::WATCH || $this->unit === ProgressUnit::Minutes->value ? $this->amount : 0;
+        return $this->cost?->loggedMinutes() ?? 0;
     }
 
     /** The minutes its reading took, estimated; null for an entry that was not read. */
     public function readMinutes(ReadingTime $reading): ?int
     {
-        return $reading->of($this->unit === null ? null : ProgressUnit::tryFrom($this->unit), $this->amount);
+        return $reading->of($this->cost?->unit, $this->cost->amount ?? 0);
     }
 
     /** The time it took: as logged for what was watched or played, estimated for what was read. */

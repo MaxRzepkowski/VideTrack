@@ -16,4 +16,14 @@ enum EpisodeType: string
     case Standard = 'standard';
     case Finale = 'finale';
     case MidSeason = 'mid_season';
+
+    /**
+     * Whether an episode ends its season: the provider calls it the finale,
+     * or calls it nothing and it is the last one known. An ordinary episode
+     * ends nothing, however new: its season is still running.
+     */
+    public static function closesSeason(?self $type, bool $lastKnown): bool
+    {
+        return $type === self::Finale || ($type === null && $lastKnown);
+    }
 }

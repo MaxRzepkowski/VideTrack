@@ -83,7 +83,7 @@ final readonly class BuildStatisticsTaste
     /** What an entry read, in the unit of the one type on show. */
     private function amountRead(ProgressUnit $unit, HistoryEntry $entry): int
     {
-        return $entry->unit === $unit->value ? $entry->amount : 0;
+        return $entry->cost?->unit === $unit ? $entry->cost->amount : 0;
     }
 
     /**

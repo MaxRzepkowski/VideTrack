@@ -119,6 +119,17 @@ class LibraryEntry extends Model
      */
     public function scopeFinishedTitlesOf(Builder $query, User $user): void
     {
-        $query->ofRoots()->where('user_id', $user->id)->where('watched', true);
+        $query->ofRoots()->finishedBy($user);
+    }
+
+    /**
+     * The positions a user has finished, whatever they are: a title, a
+     * season, an episode.
+     *
+     * @param  Builder<LibraryEntry>  $query
+     */
+    public function scopeFinishedBy(Builder $query, User $user): void
+    {
+        $query->where('library_entries.user_id', $user->id)->where('library_entries.watched', true);
     }
 }

@@ -25,28 +25,43 @@ final class ProviderRegistry extends ServiceRegistry
     /**
      * First registered provider implementing a capability interface.
      *
-     * @param  class-string  $capability
+     * @template TCapability of object
+     *
+     * @param  class-string<TCapability>  $capability
+     * @return (MetadataProvider&TCapability)|null
      */
     public function firstSupporting(string $capability): ?MetadataProvider
     {
-        $codes = $this->codesImplementing($capability);
+        foreach ($this->codesImplementing($capability) as $code) {
+            $provider = $this->get($code);
 
-        return $codes === [] ? null : $this->get($codes[0]);
+            if ($provider instanceof $capability) {
+                return $provider;
+            }
+        }
+
+        return null;
     }
 
     /**
      * Every registered provider implementing a capability interface, in
      * registration order, by its code.
      *
-     * @param  class-string  $capability
-     * @return array<string, MetadataProvider>
+     * @template TCapability of object
+     *
+     * @param  class-string<TCapability>  $capability
+     * @return array<string, MetadataProvider&TCapability>
      */
     public function allSupporting(string $capability): array
     {
         $providers = [];
 
         foreach ($this->codesImplementing($capability) as $code) {
-            $providers[$code] = $this->get($code);
+            $provider = $this->get($code);
+
+            if ($provider instanceof $capability) {
+                $providers[$code] = $provider;
+            }
         }
 
         return $providers;
