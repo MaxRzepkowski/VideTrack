@@ -42,14 +42,12 @@ class TasksController extends Controller
     }
 
     /**
-     * Runs a scheduled task now (admin only), so an operator doesn't have to
+     * Runs a scheduled task now (the route lets only an admin in), so an operator doesn't have to
      * wait for the next cron window. Skipped when a run is already queued or in
      * progress for that task.
      */
-    public function run(#[CurrentUser] User $viewer, Request $request): RedirectResponse
+    public function run(Request $request): RedirectResponse
     {
-        abort_unless($viewer->isAdmin(), 403);
-
         $name = TaskName::tryFrom((string) $request->string('name', strict: true));
         $task = $name === null ? null : ScheduledTasks::find($name);
 
