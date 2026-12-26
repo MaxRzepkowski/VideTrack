@@ -7,6 +7,7 @@ use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Data\CreatorLink;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\Department;
+use App\Catalog\ProviderException;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 use LogicException;
@@ -69,14 +70,13 @@ final readonly class HardcoverPayload
     {
         $summaries = [];
 
-        foreach ((array) data_get($data, 'search.results.hits', []) as $hit) {
-            $document = is_array($hit) ? ($hit['document'] ?? null) : null;
+        foreach (Payload::list(data_get($data, 'search.results.hits')) as $hit) {
+            $document = Payload::map($hit['document'] ?? null);
 
-            if (! is_array($document)) {
-                continue;
+            // A document without an id is no book a card could lead to.
+            if (Payload::positiveInt($document, 'id') !== null) {
+                $summaries[] = $this->summary($document);
             }
-
-            $summaries[] = $this->summary($document);
         }
 
         return $summaries;
@@ -92,13 +92,24 @@ final readonly class HardcoverPayload
     {
         $summaries = [];
 
-        foreach ((array) ($data['books'] ?? []) as $book) {
-            if (is_array($book) && $this->coverUrl($book) !== null) {
+        foreach (Payload::list($data['books'] ?? null) as $book) {
+            if (Payload::positiveInt($book, 'id') !== null && $this->coverUrl($book) !== null) {
                 $summaries[] = $this->summary($book);
             }
         }
 
         return array_slice($summaries, 0, 20);
+    }
+
+    /**
+     * The id a book or an author goes by. Hardcover gives every row one, so
+     * an answer that does not is not one we can read.
+     *
+     * @param  array<array-key, mixed>  $data
+     */
+    public function ref(array $data): string
+    {
+        return (string) (Payload::positiveInt($data, 'id') ?? throw ProviderException::missingId('Hardcover'));
     }
 
     /**
@@ -112,9 +123,9 @@ final readonly class HardcoverPayload
     {
         return new MediaSummary(
             type: 'book',
-            ref: (string) (Payload::positiveInt($data, 'id') ?? 0),
+            ref: $this->ref($data),
             provider: $this->code(),
-            title: Payload::string($data, 'title') ?? '',
+            title: Payload::text($data, 'title'),
             year: $this->year($data),
             posterPath: $this->coverUrl($data),
             communityRating: $this->rating($data),
@@ -159,10 +170,7 @@ final readonly class HardcoverPayload
     private function authors(array $data): array
     {
         // Search documents: flat author_names.
-        $names = array_values(array_filter(
-            (array) ($data['author_names'] ?? []),
-            fn ($name): bool => is_string($name) && $name !== '',
-        ));
+        $names = Payload::texts($data['author_names'] ?? null);
 
         if ($names !== []) {
             return $names;
@@ -295,12 +303,12 @@ final readonly class HardcoverPayload
     {
         $grouped = [];
 
-        foreach ((array) ($data['cached_tags'] ?? []) as $category => $tags) {
-            foreach ((array) $tags as $tag) {
-                $name = is_array($tag) ? Payload::string($tag, 'tag') : null;
+        foreach (Payload::named($data['cached_tags'] ?? null) as $category => $tags) {
+            foreach (Payload::list($tags) as $tag) {
+                $name = Payload::string($tag, 'tag');
 
                 if ($name !== null) {
-                    $grouped[(string) $category][] = $name;
+                    $grouped[$category][] = $name;
                 }
             }
         }
@@ -316,9 +324,7 @@ final readonly class HardcoverPayload
      */
     public function coverUrl(array $data): ?string
     {
-        $url = data_get($data, 'cached_image.url') ?? data_get($data, 'image.url');
-
-        return is_string($url) && str_starts_with($url, 'http') ? $url : null;
+        return Payload::webAddress(Payload::map($data['cached_image'] ?? null), 'url') ?? Payload::webAddress(Payload::map($data['image'] ?? null), 'url');
     }
 
     /**
@@ -326,9 +332,9 @@ final readonly class HardcoverPayload
      */
     public function coverColor(array $data): ?string
     {
-        $color = data_get($data, 'cached_image.color');
+        $color = Payload::string(Payload::map($data['cached_image'] ?? null), 'color');
 
-        return is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/', $color) === 1 ? $color : null;
+        return $color !== null && preg_match('/^#[0-9a-fA-F]{6}$/', $color) === 1 ? $color : null;
     }
 
     /**
@@ -337,7 +343,7 @@ final readonly class HardcoverPayload
     private function rating(array $data): ?float
     {
         // Hardcover ratings are 0–5; the app uses the 0–10 scale everywhere.
-        $rating = is_numeric($data['rating'] ?? null) ? (float) $data['rating'] : 0.0;
+        $rating = Payload::float($data, 'rating') ?? 0.0;
 
         return $rating > 0 ? round($rating * 2, 1) : null;
     }

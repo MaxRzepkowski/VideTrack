@@ -39,7 +39,7 @@ final readonly class MalPayload
                 continue;
             }
 
-            if (in_array($node['media_type'] ?? '', self::NOVEL_TYPES, true) || ! $this->rating($node)->allowedAt($mature)) {
+            if (in_array(Payload::string($node, 'media_type'), self::NOVEL_TYPES, true) || ! $this->rating($node)->allowedAt($mature)) {
                 continue;
             }
 
@@ -221,14 +221,7 @@ final readonly class MalPayload
      */
     public function publicationStatus(array $data): ?TitleStatus
     {
-        return match ($data['status'] ?? null) {
-            'finished' => TitleStatus::Finished,
-            'currently_publishing' => TitleStatus::Publishing,
-            'not_yet_published' => TitleStatus::NotYetPublished,
-            'on_hiatus' => TitleStatus::OnHiatus,
-            'discontinued' => TitleStatus::Discontinued,
-            default => null,
-        };
+        return Payload::enum($data, 'status', MangaPublicationStatus::class)?->titleStatus();
     }
 
     /**
@@ -238,8 +231,6 @@ final readonly class MalPayload
      */
     public function pictureUrl(array $picture): ?string
     {
-        $url = $picture['large'] ?? $picture['medium'] ?? null;
-
-        return is_string($url) && str_starts_with($url, 'http') ? $url : null;
+        return Payload::webAddress($picture, 'large') ?? Payload::webAddress($picture, 'medium');
     }
 }

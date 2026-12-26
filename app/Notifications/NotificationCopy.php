@@ -120,7 +120,7 @@ final readonly class NotificationCopy
 
         return Payload::string($media, 'posterPath')
             ?? Payload::string($media, 'backdropPath')
-            ?? Payload::string(is_array($media['extra'] ?? null) ? $media['extra'] : [], 'showBackdrop');
+            ?? Payload::string(Payload::map($media['extra'] ?? null), 'showBackdrop');
     }
 
     /** The detail as one line of plain text; null when there is none. */

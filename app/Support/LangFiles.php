@@ -108,18 +108,17 @@ final readonly class LangFiles
         $entries = [];
 
         foreach ($this->groupFiles($locale) as $group => $file) {
-            foreach (Arr::dot((array) require $file) as $path => $value) {
+            foreach (Arr::dot(Payload::map(require $file)) as $path => $value) {
                 $entries["{$group}.{$path}"] = $value;
             }
         }
 
         $json = $this->jsonFile($locale);
 
-        foreach (is_file($json) ? (array) json_decode((string) file_get_contents($json), true) : [] as $key => $value) {
-            $entries[(string) $key] = $value;
-        }
-
-        return $entries;
+        // A broken file must not pass for a language without the framework's texts.
+        return is_file($json)
+            ? [...$entries, ...Payload::named(json_decode((string) file_get_contents($json), true, flags: JSON_THROW_ON_ERROR))]
+            : $entries;
     }
 
     /** @return array<string, string> group => file, in the order the directory lists them */

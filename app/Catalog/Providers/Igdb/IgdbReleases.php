@@ -151,10 +151,10 @@ final readonly class IgdbReleases
                 continue;
             }
 
-            $platform = data_get($release, 'platform.abbreviation') ?? data_get($release, 'platform.name');
-            $platform = is_string($platform) && $platform !== '' ? $platform : null;
-            $status = data_get($release, 'status.name');
-            $status = is_string($status) && $status !== '' && $status !== self::PLAIN_RELEASE ? $status : null;
+            $platform = Payload::map($release['platform'] ?? null);
+            $platform = Payload::string($platform, 'abbreviation') ?? Payload::string($platform, 'name');
+            $status = Payload::string(Payload::map($release['status'] ?? null), 'name');
+            $status = $status === self::PLAIN_RELEASE ? null : $status;
             $region = self::RELEASE_REGIONS[Payload::int($release, 'release_region') ?? 0] ?? null;
 
             $entry = new PlatformRelease($this->payload->utcDate($date), $platform, $status, $region, $this->precision($release));

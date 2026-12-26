@@ -97,7 +97,7 @@ final readonly class IgdbEvents
                 endsAt: $end === null || $end <= $start ? null : $end,
                 description: Payload::string($row, 'description'),
                 timeZone: Payload::string($row, 'time_zone'),
-                liveStreamUrl: $this->web(Payload::string($row, 'live_stream_url')),
+                liveStreamUrl: Payload::webAddress($row, 'live_stream_url'),
                 // The event's key art (16:9), large enough for its page's header.
                 logoPath: $this->payload->imageUrl($row, 'event_logo', 'screenshot_big'),
                 titles: array_map(fn (array $game) => $this->payload->summary($game), array_values(array_filter(
@@ -108,10 +108,5 @@ final readonly class IgdbEvents
         }
 
         return $events;
-    }
-
-    private function web(?string $url): ?string
-    {
-        return $url !== null && (str_starts_with($url, 'https://') || str_starts_with($url, 'http://')) ? $url : null;
     }
 }

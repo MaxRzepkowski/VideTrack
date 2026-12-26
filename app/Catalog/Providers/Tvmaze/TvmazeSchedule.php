@@ -112,10 +112,10 @@ final readonly class TvmazeSchedule implements SupportsAirSchedule
         }
 
         foreach (Payload::list($this->client->get('/search/shows', ['q' => $title])) as $result) {
-            $premiered = data_get($result, 'show.premiered');
-            $id = data_get($result, 'show.id');
+            $show = Payload::map($result['show'] ?? null);
+            $id = Payload::int($show, 'id');
 
-            if (is_string($premiered) && Payload::yearOf($premiered) === $year && is_int($id)) {
+            if ($id !== null && Payload::yearOf(Payload::string($show, 'premiered')) === $year) {
                 return $id;
             }
         }

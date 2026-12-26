@@ -80,6 +80,34 @@ test('search maps book summaries including coverless hits', function () {
         ->and($results[2]->posterPath)->toBeNull();
 });
 
+test('a search result without an id is left out, as no card could lead to it', function () {
+    enableBooksModule();
+    Http::fake(['api.hardcover.app/*' => Http::response(['data' => ['search' => ['results' => ['hits' => [
+        ['document' => ['title' => 'Nameless']],
+        ['document' => ['id' => '312460', 'title' => 'Dune']],
+    ]]]]])]);
+
+    expect(array_column(hardcoverProvider()->search('dune', 'en', MatureContent::Suggestive), 'ref'))->toBe(['312460']);
+});
+
+test('a shelf longer than one page is read on from where the first ended', function () {
+    enableBooksModule();
+    $book = fn (int $id): array => ['id' => $id, 'title' => "Book {$id}"];
+    $offsets = [];
+    Http::fake(['api.hardcover.app/*' => function (Request $request) use ($book, &$offsets) {
+        if (! str_contains($request['query'], 'query AuthorBooks')) {
+            return Http::response(['data' => ['authors_by_pk' => ['id' => 7, 'name' => 'Jane Example'], 'books' => array_map($book, range(1, 1000)), 'upcoming' => []]]);
+        }
+
+        $offsets[] = data_get($request->data(), 'variables.offset');
+
+        return Http::response(['data' => ['books' => array_map($book, [1001, 1002])]]);
+    }]);
+
+    expect(hardcoverProvider()->person('7', 'en', MatureContent::Suggestive)->credits)->toHaveCount(1002)
+        ->and($offsets)->toBe([1000]);
+});
+
 test('book details map hardcover fields to the shared shape', function () {
     enableBooksModule();
     fakeHardcover(['Details' => 'book']);

@@ -3,6 +3,7 @@
 namespace App\Casts;
 
 use App\Catalog\Data\LocalizedTitle;
+use App\Support\Payload;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,12 +23,12 @@ final class AsLocalizedTitles implements CastsAttributes
     {
         $titles = [];
 
-        foreach (is_string($value) ? (array) json_decode($value, true) : [] as $locale => $row) {
-            if (is_array($row) && is_string($row['title'] ?? null)) {
-                $titles[(string) $locale] = new LocalizedTitle(
-                    $row['title'],
-                    is_string($row['posterPath'] ?? null) ? $row['posterPath'] : null,
-                );
+        foreach (Payload::named(is_string($value) ? json_decode($value, true) : null) as $locale => $row) {
+            $row = Payload::map($row);
+            $title = Payload::string($row, 'title');
+
+            if ($title !== null) {
+                $titles[$locale] = new LocalizedTitle($title, Payload::string($row, 'posterPath'));
             }
         }
 

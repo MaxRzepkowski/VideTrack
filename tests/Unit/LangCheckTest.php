@@ -142,3 +142,13 @@ test("the framework's own plural strings are left as they come", function () {
 
     expect(langCheck($root)->problems())->toBe([]);
 });
+
+test("a broken file of the framework's texts stops the check instead of passing for an empty one", function () {
+    $root = langFixture([
+        'lang/en/fruit.php' => "<?php return ['apple' => 'Apple'];",
+        'lang/en.json' => '{"Whoops!": ',
+        'src/a.php' => "<?php __('fruit.apple');",
+    ]);
+
+    expect(fn () => langCheck($root)->problems())->toThrow(JsonException::class);
+});

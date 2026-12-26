@@ -199,7 +199,7 @@ final readonly class TmdbCredits
         // productions a director can sit past position 200. Pull Directing +
         // Writing rows to the front so those tabs lead the crew modal and the
         // director tops the key-crew block. No cap: the full crew ships.
-        $isKey = fn (array $entry): bool => in_array($entry['department'] ?? null, ['Directing', 'Writing'], true);
+        $isKey = fn (array $entry): bool => in_array($this->payload->department($entry), [Department::Directing, Department::Writing], true);
         $rawCrew = array_merge(
             array_values(array_filter($rawCrew, $isKey)),
             array_values(array_filter($rawCrew, fn (array $entry): bool => ! $isKey($entry))),

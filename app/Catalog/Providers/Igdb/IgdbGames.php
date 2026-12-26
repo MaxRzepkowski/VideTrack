@@ -282,10 +282,11 @@ final readonly class IgdbGames
 
         $companies = Payload::list($data['involved_companies'] ?? null);
 
-        foreach ($companies as $company) {
-            $name = data_get($company, 'company.name');
+        foreach ($companies as $involved) {
+            $company = Payload::map($involved['company'] ?? null);
+            $name = Payload::string($company, 'name');
 
-            if (($company[$role] ?? false) !== true || ! is_string($name) || $name === '' || isset($seen[$name])) {
+            if (Payload::bool($involved, $role) !== true || $name === null || isset($seen[$name])) {
                 continue;
             }
 
@@ -294,7 +295,7 @@ final readonly class IgdbGames
             $links[] = new CreatorLink(
                 name: $name,
                 kind: CreatorKind::Company,
-                ref: Payload::id(data_get($company, 'company.id')),
+                ref: Payload::id($company['id'] ?? null),
                 provider: 'igdb',
             );
         }

@@ -59,12 +59,14 @@ final readonly class ShowStatus implements EventKind
     /** The status it moved to, from the one before when there was one. */
     private function change(MediaEventPayload $event, string $locale): ?ValueChange
     {
-        $status = TitleStatus::tryFrom((string) $event->status);
+        $status = self::statusOf($event->status);
 
-        if ($status === null) {
-            return null;
-        }
+        return $status === null ? null : new ValueChange(from: self::statusOf($event->oldStatus)?->label($locale), to: $status->label($locale));
+    }
 
-        return new ValueChange(from: TitleStatus::tryFrom((string) $event->oldStatus)?->label($locale), to: $status->label($locale));
+    /** A stored status; null when there was none, or it is one this version does not know. */
+    private static function statusOf(?string $status): ?TitleStatus
+    {
+        return $status === null ? null : TitleStatus::tryFrom($status);
     }
 }

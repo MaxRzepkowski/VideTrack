@@ -122,7 +122,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
             externalLinks: $site === null ? [] : ['comicvine' => $site],
             extra: [
                 'creators' => $this->creators($data),
-                'publisher' => Payload::string((array) ($data['publisher'] ?? []), 'name'),
+                'publisher' => Payload::string(Payload::map($data['publisher'] ?? null), 'name'),
                 'issues' => Payload::positiveInt($data, 'count_of_issues'),
             ],
             posters: array_filter([$poster]),
@@ -223,7 +223,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
             // community ratings at all.
             extra: array_filter([
                 'issues' => Payload::positiveInt($data, 'count_of_issues'),
-                'publisher' => Payload::string((array) ($data['publisher'] ?? []), 'name'),
+                'publisher' => Payload::string(Payload::map($data['publisher'] ?? null), 'name'),
             ]),
             progressTotal: Payload::positiveInt($data, 'count_of_issues'),
         );
@@ -240,8 +240,8 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
     {
         $names = [];
 
-        foreach ((array) ($data['people'] ?? []) as $person) {
-            $name = is_array($person) ? Payload::string($person, 'name') : null;
+        foreach (Payload::list($data['people'] ?? null) as $person) {
+            $name = Payload::string($person, 'name');
 
             if ($name !== null && ! in_array($name, $names, true)) {
                 $names[] = $name;
@@ -260,10 +260,9 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
      */
     private function coverUrl(array $data): ?string
     {
-        $image = (array) ($data['image'] ?? []);
-        $url = $image['super_url'] ?? $image['medium_url'] ?? $image['original_url'] ?? null;
+        $image = Payload::map($data['image'] ?? null);
 
-        return is_string($url) && str_starts_with($url, 'http') ? $url : null;
+        return Payload::webAddress($image, 'super_url') ?? Payload::webAddress($image, 'medium_url') ?? Payload::webAddress($image, 'original_url');
     }
 
     private function ttl(string $kind): int

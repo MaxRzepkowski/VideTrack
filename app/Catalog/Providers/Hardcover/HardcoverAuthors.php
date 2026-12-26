@@ -83,12 +83,12 @@ final readonly class HardcoverAuthors
         $seen = [];
 
         $rows = array_merge(
-            $this->authorBooks((int) $ref, (array) ($payload['books'] ?? [])),
-            (array) ($payload['upcoming'] ?? []),
+            $this->authorBooks((int) $ref, Payload::list($payload['books'] ?? null)),
+            Payload::list($payload['upcoming'] ?? null),
         );
 
         foreach ($rows as $book) {
-            $id = is_array($book) ? Payload::positiveInt($book, 'id') : null;
+            $id = Payload::positiveInt($book, 'id');
 
             if ($id === null || isset($seen[$id])) {
                 continue;
@@ -109,8 +109,8 @@ final readonly class HardcoverAuthors
         usort($credits, fn (PersonCredit $a, PersonCredit $b) => $b->popularity <=> $a->popularity);
 
         return new PersonDetails(
-            ref: (string) (Payload::positiveInt($data, 'id') ?? 0),
-            name: Payload::string($data, 'name') ?? '',
+            ref: $this->payload->ref($data),
+            name: Payload::text($data, 'name'),
             profilePath: $this->payload->coverUrl($data),
             // Bios carry the same light HTML markup as book descriptions.
             biography: PlainText::fromHtml($data['bio'] ?? null),
@@ -200,12 +200,12 @@ final readonly class HardcoverAuthors
      * the thousands of books tied at zero readers could reshuffle between
      * requests and a page boundary would drop one.
      *
-     * @param  array<array-key, mixed>  $first  the first page, already in hand
-     * @return list<mixed>
+     * @param  list<array<array-key, mixed>>  $first  the first page, already in hand
+     * @return list<array<array-key, mixed>>
      */
     private function authorBooks(int $id, array $first): array
     {
-        $rows = array_values($first);
+        $rows = $first;
 
         // The ceiling is a runaway stop, not a shelf cap: it sits far above the
         // longest shelf Hardcover has (the `Unknown` bucket, ~18k books), and is
@@ -213,7 +213,7 @@ final readonly class HardcoverAuthors
         $ceiling = self::AUTHOR_BOOKS_PER_REQUEST * 50;
 
         while ($rows !== [] && count($rows) < $ceiling && count($rows) % self::AUTHOR_BOOKS_PER_REQUEST === 0) {
-            $page = (array) ($this->client->query(
+            $page = Payload::list($this->client->query(
                 'query AuthorBooks($id: Int!, $offset: Int!) {
                     books(
                         where: {contributions: {author_id: {_eq: $id}}}
@@ -224,13 +224,13 @@ final readonly class HardcoverAuthors
                 }',
                 ['id' => $id, 'offset' => count($rows)],
                 $this->payload->ttl('details'),
-            )['books'] ?? []);
+            )['books'] ?? null);
 
             if ($page === []) {
                 break;
             }
 
-            $rows = array_merge($rows, array_values($page));
+            $rows = array_merge($rows, $page);
         }
 
         return $rows;
