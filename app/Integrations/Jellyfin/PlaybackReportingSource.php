@@ -164,7 +164,7 @@ final class PlaybackReportingSource implements ExplainsSetup, ReadsFile
      */
     private function playbacks(ImportInput $input): Generator
     {
-        $path = (string) $input->path;
+        $path = $input->filePath();
         $stream = is_file($path) ? fopen($path, 'r') : false;
 
         if ($stream === false) {

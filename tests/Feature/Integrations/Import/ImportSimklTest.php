@@ -404,6 +404,16 @@ test('a grant Simkl no longer honours expires the connection and stops asking', 
         ->assertSessionHasErrors(['source' => 'Connect your account first.']);
 });
 
+test('a connection kept without its refresh token expires instead of sending Simkl a blank one', function () {
+    Http::fake(['api.simkl.com/*' => Http::response(['error' => 'invalid_token'], 401)]);
+    $connection = activeConnection(User::factory()->create(), 'simkl', ['client_id' => 'app-of-alex', 'access_token' => 'access-of-alex-one']);
+
+    runConnectionImport($connection, 'simkl');
+
+    expect($connection->refresh()->status)->toBe(ConnectionStatus::Expired)
+        ->and(requestsTo('/oauth2/token'))->toBe(0);
+});
+
 test('a 429 is waited out', function () {
     $user = User::factory()->create();
     $connection = simklConnection($user);

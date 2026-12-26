@@ -172,7 +172,7 @@ final class LibraryThingTsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['book id', 'title', 'primary author', 'collections'], lowercase: true);
+        return new CsvStream($input->filePath(), ['book id', 'title', 'primary author', 'collections'], lowercase: true);
     }
 
     /**

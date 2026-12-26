@@ -91,7 +91,7 @@ final class VideTrackSource implements ReadsFile
 
     public function analyze(ImportInput $input): ImportManifest
     {
-        $path = (string) $input->path;
+        $path = $input->filePath();
 
         if (is_file($path) && filesize($path) > UnpackedFileLimit::bytes()) {
             return ImportManifest::invalid(__('import.a_file_in_this_export_is'));
@@ -112,7 +112,7 @@ final class VideTrackSource implements ReadsFile
             // Every list item is a row of its own.
             if ($section === BackupSection::Lists) {
                 foreach ($entries as $list) {
-                    $count += is_array($list['items'] ?? null) ? count($list['items']) : 0;
+                    $count += count(Payload::map($list['items'] ?? null));
                 }
             }
 
@@ -171,7 +171,7 @@ final class VideTrackSource implements ReadsFile
      */
     private function data(ImportInput $input): ?array
     {
-        $path = (string) $input->path;
+        $path = $input->filePath();
 
         if ($this->decoded !== null && $this->decoded['path'] === $path) {
             return $this->decoded['data'];

@@ -29,6 +29,9 @@ class SteamClient
 
     private const FIRST_RETRY_MS = 2000;
 
+    /** Steam's `success` for a name it knows; 42 is one it does not. */
+    private const FOUND = 1;
+
     /** Steam names no window for its limit: a 429 without a Retry-After waits a minute. */
     private const DEFAULT_WAIT_SECONDS = 60;
 
@@ -41,10 +44,10 @@ class SteamClient
      */
     public function resolveVanityName(string $key, string $name): string
     {
-        $response = $this->get($key, '/ISteamUser/ResolveVanityURL/v1/', ['vanityurl' => $name]);
-        $steamId = $response->json('response.steamid');
+        $answer = Payload::map($this->get($key, '/ISteamUser/ResolveVanityURL/v1/', ['vanityurl' => $name])->json('response'));
+        $steamId = Payload::string($answer, 'steamid');
 
-        if ($response->json('response.success') !== 1 || ! is_string($steamId)) {
+        if (Payload::int($answer, 'success') !== self::FOUND || $steamId === null) {
             throw new SteamNotFound('import.steam_knows_no_profile_by_that');
         }
 

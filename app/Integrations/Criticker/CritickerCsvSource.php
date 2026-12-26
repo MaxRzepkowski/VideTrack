@@ -164,7 +164,7 @@ final class CritickerCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return CsvStream::mapped((string) $input->path, new ColumnMap(self::COLUMNS), ['score', 'title']);
+        return CsvStream::mapped($input->filePath(), new ColumnMap(self::COLUMNS), ['score', 'title']);
     }
 
     /**

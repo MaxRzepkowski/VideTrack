@@ -9,9 +9,10 @@ use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
-use DateTimeInterface;
+use App\Support\QueryRow;
 use Generator;
 use Illuminate\Database\Eloquent\Builder;
+use stdClass;
 
 /**
  * What a user rated or watched to the end, one record per title of the given types,
@@ -41,7 +42,9 @@ final readonly class TitleRecords
             ->where('outcome', PlayOutcome::Completed->value)
             ->selectRaw('media_item_id, MAX(watched_at) as watched_at')
             ->groupBy('media_item_id')
-            ->pluck('watched_at', 'media_item_id');
+            ->toBase()
+            ->get()
+            ->mapWithKeys(fn (stdClass $row): array => [QueryRow::int($row, 'media_item_id') => QueryRow::moment($row, 'watched_at')]);
 
         $items = MediaItem::query()
             ->whereIn('type', $types)
@@ -67,7 +70,7 @@ final readonly class TitleRecords
                 ItemMetadata::fromStored($item->metadata)->imdbId(),
                 $rating?->rating,
                 $calendar->day($rating?->updated_at),
-                ($watchedAt = $watched->get($item->id)) instanceof DateTimeInterface ? $calendar->day($watchedAt) : null,
+                $calendar->day($watched->get($item->id)),
             );
         }
     }

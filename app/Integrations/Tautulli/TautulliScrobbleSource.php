@@ -10,6 +10,7 @@ use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Integrations\Scrobble\Data\SetupStep;
 use App\Integrations\Scrobble\ScrobbleEventKind;
 use App\Integrations\Scrobble\UnrecognizedPayload;
+use App\Support\Numbers;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -97,7 +98,7 @@ class TautulliScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
             default => null,
         };
 
-        $mediaKind = match (mb_strtolower((string) $this->text($payload['media_type'] ?? null))) {
+        $mediaKind = match ($this->lowercase($payload['media_type'] ?? null)) {
             'movie' => MediaKind::Movie,
             'episode' => MediaKind::Episode,
             // Shows and seasons (from Recently Added), music and clips.
@@ -135,7 +136,9 @@ class TautulliScrobbleSource implements ProvidesSamplePayload, ScrobbleSource
 
     private function percent(mixed $value): ?float
     {
-        return is_numeric($value) ? min(100.0, max(0.0, (float) $value)) : null;
+        $percent = Numbers::float($value);
+
+        return $percent === null ? null : min(100.0, max(0.0, $percent));
     }
 
     /** `{unixtime}` is epoch seconds in a string, which a date parser misreads. */

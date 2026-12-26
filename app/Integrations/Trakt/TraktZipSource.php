@@ -2,6 +2,7 @@
 
 namespace App\Integrations\Trakt;
 
+use App\Catalog\Creators\CreatorKind;
 use App\Catalog\MediaKind;
 use App\Integrations\Import\Contracts\ExplainsSetup;
 use App\Integrations\Import\Contracts\ReadsFile;
@@ -129,7 +130,7 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
 
     private function archive(ImportInput $input): TraktArchive
     {
-        return new TraktArchive((string) $input->path);
+        return new TraktArchive($input->filePath());
     }
 
     /**
@@ -140,7 +141,7 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
         foreach ($archive->category(ImportCategory::History) as $entry) {
             // History carries movie and episode watch events; only those are
             // playable positions.
-            if (! in_array($entry['type'] ?? null, ['movie', 'episode'], true)) {
+            if (! in_array(Payload::enum($entry, 'type', MediaKind::class), [MediaKind::Movie, MediaKind::Episode], true)) {
                 yield new SkipRow('import.skip_trakt_not_a_viewing', ['label' => $this->entryLabel($entry)]);
 
                 continue;
@@ -167,9 +168,9 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
     private function ratings(TraktArchive $archive): Generator
     {
         foreach ($archive->category(ImportCategory::Ratings) as $entry) {
-            $rating = $entry['rating'] ?? null;
+            $rating = Payload::int($entry, 'rating');
 
-            if (! is_int($rating)) {
+            if ($rating === null) {
                 yield new SkipRow('import.skip_trakt_no_rating', ['label' => $this->entryLabel($entry)]);
 
                 continue;
@@ -200,12 +201,12 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
         // Trakt sorts list items by `rank`; restore that order so the
         // imported list reads the same way it did on Trakt.
         $items = iterator_to_array($archive->listItems($id), false);
-        usort($items, fn (array $a, array $b) => ($a['rank'] ?? 0) <=> ($b['rank'] ?? 0));
+        usort($items, fn (array $a, array $b) => (Payload::int($a, 'rank') ?? 0) <=> (Payload::int($b, 'rank') ?? 0));
 
         foreach ($items as $entry) {
             $addedAt = Payload::instant($entry['listed_at'] ?? null);
 
-            if (($entry['type'] ?? null) === 'person') {
+            if (Payload::enum($entry, 'type', CreatorKind::class) === CreatorKind::Person) {
                 $person = Payload::map($entry['person'] ?? null);
                 $ref = $this->tmdbId($person);
                 $name = Payload::string($person, 'name');
@@ -233,15 +234,15 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
      */
     private function media(array $entry, callable $build): MediaRow|SkipRow
     {
-        $type = $entry['type'] ?? null;
         $label = $this->entryLabel($entry);
 
         // An entry without a type is not a position; the report still says it was there.
-        if (! is_string($type)) {
+        if (Payload::string($entry, 'type') === null) {
             return SkipRow::unrecognized('import.skip_trakt_entry_without_type', ['label' => $label]);
         }
 
-        $subject = $this->subject($type, $entry, $label);
+        $kind = Payload::enum($entry, 'type', MediaKind::class);
+        $subject = $kind === null ? null : $this->subject($kind, $entry, $label);
 
         return $subject === null
             ? SkipRow::unrecognized('import.skip_no_id_to_look_up', ['label' => $label])
@@ -256,14 +257,15 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
      *
      * @param  array<array-key, mixed>  $entry
      */
-    private function subject(string $type, array $entry, string $label): ?MediaSubject
+    private function subject(MediaKind $kind, array $entry, string $label): ?MediaSubject
     {
-        $root = in_array($type, ['season', 'episode'], true) ? 'show' : $type;
-        $object = $entry[$root] ?? null;
-        $numbers = match ($type) {
-            'season' => [$this->number($entry['season'] ?? null, 'number')],
-            'episode' => [$this->number($entry['episode'] ?? null, 'season'), $this->number($entry['episode'] ?? null, 'number')],
-            'movie', 'show' => [],
+        $root = in_array($kind, [MediaKind::Season, MediaKind::Episode], true) ? MediaKind::Show : $kind;
+        $object = Payload::map($entry[$root->value] ?? null);
+        $position = Payload::map($entry[$kind->value] ?? null);
+        $numbers = match ($kind) {
+            MediaKind::Season => [Payload::int($position, 'number')],
+            MediaKind::Episode => [Payload::int($position, 'season'), Payload::int($position, 'number')],
+            MediaKind::Movie, MediaKind::Show => [],
             default => null,
         };
 
@@ -276,7 +278,7 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
 
         if ($tmdb !== null) {
             return $path === []
-                ? MediaSubject::direct($type, 'tmdb', $tmdb, $label)
+                ? MediaSubject::direct($kind->value, 'tmdb', $tmdb, $label)
                 : MediaSubject::below('show', 'tmdb', $tmdb, $path, $label);
         }
 
@@ -287,30 +289,25 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
         }
 
         return $path === []
-            ? MediaSubject::external(MediaKind::from($type), $ids, $label)
-            : MediaSubject::external(MediaKind::from($type), [], $label, $ids, $path[0], $path[1] ?? null);
+            ? MediaSubject::external($kind, $ids, $label)
+            : MediaSubject::external($kind, [], $label, $ids, $path[0], $path[1] ?? null);
     }
 
     /**
      * Every id in an object's bag, as strings.
      *
+     * @param  array<array-key, mixed>  $object
      * @return array<string, string>
      */
-    private function ids(mixed $object): array
+    private function ids(array $object): array
     {
-        return Payload::ids(is_array($object) ? ($object['ids'] ?? null) : null);
+        return Payload::ids($object['ids'] ?? null);
     }
 
-    private function tmdbId(mixed $object): ?string
+    /** @param  array<array-key, mixed>  $object */
+    private function tmdbId(array $object): ?string
     {
-        return Payload::id(data_get($object, 'ids.tmdb'));
-    }
-
-    private function number(mixed $object, string $key): ?int
-    {
-        $value = is_array($object) ? ($object[$key] ?? null) : null;
-
-        return is_int($value) ? $value : null;
+        return $this->ids($object)['tmdb'] ?? null;
     }
 
     /**
@@ -321,13 +318,13 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
     private function entryLabel(array $entry): string
     {
         foreach (['movie', 'show', 'episode', 'season', 'person'] as $key) {
-            $object = $entry[$key] ?? null;
+            $title = Payload::string(Payload::map($entry[$key] ?? null), 'title');
 
-            if (is_array($object) && is_string($object['title'] ?? null) && $object['title'] !== '') {
-                return $object['title'];
+            if ($title !== null) {
+                return $title;
             }
         }
 
-        return is_string($entry['type'] ?? null) ? $entry['type'] : 'entry';
+        return Payload::string($entry, 'type') ?? 'entry';
     }
 }

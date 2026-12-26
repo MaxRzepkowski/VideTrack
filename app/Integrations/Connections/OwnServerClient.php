@@ -12,6 +12,7 @@ use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use LogicException;
 
 /**
  * The transport to a server the user runs (Tracearr and the like) at an
@@ -45,8 +46,10 @@ final readonly class OwnServerClient
      */
     public function address(ServiceConnection $connection, string $service): PinnedAddress
     {
+        $url = $connection->credential('url') ?? throw new LogicException("A {$service} connection without its address.");
+
         try {
-            return $this->addresses->pin((string) $connection->credential('url'), $connection->user);
+            return $this->addresses->pin($url, $connection->user);
         } catch (AddressRefused $refused) {
             throw new ConnectionExpired($refused->key);
         } catch (AddressNotFound) {

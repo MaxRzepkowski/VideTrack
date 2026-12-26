@@ -262,10 +262,6 @@ test('the type of a result is checked, never declared over it', function () {
         'app/Catalog/Data/MediaSummary.php',
         // Known debt: a branch of a title's tree holds branches of its own shape, which an array type cannot say.
         'app/Catalog/TitleStore.php',
-        // Known debt: a device attempt is kept in the cache as an array instead of being read back field by field.
-        'app/Integrations/Connections/DeviceAttempts.php',
-        // Known debt: a validated payload is read as one shape instead of field by field.
-        'app/Integrations/Generic/GenericScrobbleSource.php',
     ]);
 });
 

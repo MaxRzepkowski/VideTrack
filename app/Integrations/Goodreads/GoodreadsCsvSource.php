@@ -174,7 +174,7 @@ final class GoodreadsCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['book id', 'title', 'exclusive shelf'], lowercase: true);
+        return new CsvStream($input->filePath(), ['book id', 'title', 'exclusive shelf'], lowercase: true);
     }
 
     /**
@@ -214,7 +214,7 @@ final class GoodreadsCsvSource implements ExplainsSetup, ReadsFile
             MediaKind::Book,
             $ids,
             $this->bookLabel($row),
-            byTitle: new TitleQuery(self::workTitle($row['title']), creator: trim($row['author'] ?? '') ?: null),
+            byTitle: new TitleQuery(self::workTitle($row['title']), creator: Payload::string($row, 'author')),
         );
     }
 
@@ -265,7 +265,7 @@ final class GoodreadsCsvSource implements ExplainsSetup, ReadsFile
      */
     private function ownShelves(array $row): array
     {
-        $shelves = array_map('trim', explode(',', $row['bookshelves'] ?? ''));
+        $shelves = array_map('trim', explode(',', Payload::text($row, 'bookshelves')));
 
         return array_values(array_filter(
             $shelves,
@@ -291,9 +291,7 @@ final class GoodreadsCsvSource implements ExplainsSetup, ReadsFile
      */
     private function pages(array $row): ?int
     {
-        $pages = trim($row['number of pages'] ?? '');
-
-        return ctype_digit($pages) && (int) $pages > 0 ? (int) $pages : null;
+        return Payload::positiveInt($row, 'number of pages');
     }
 
     /**
@@ -305,7 +303,7 @@ final class GoodreadsCsvSource implements ExplainsSetup, ReadsFile
      */
     private function isbn13(array $row): ?string
     {
-        return Isbn::thirteen($row['isbn13'] ?? '') ?? Isbn::thirteen($row['isbn'] ?? '');
+        return Isbn::thirteen(Payload::text($row, 'isbn13')) ?? Isbn::thirteen(Payload::text($row, 'isbn'));
     }
 
     /**

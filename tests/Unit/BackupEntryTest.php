@@ -93,6 +93,10 @@ test('a list keeps the positions it can read and says why it left the others out
         ->and(BackupList::fromArray(['items' => []]))->toBeNull();
 });
 
+test('a list keeps its title to the letter, as the restore looks it up by it', function () {
+    expect(BackupList::fromArray(['title' => 'Best of ', 'items' => []])?->title)->toBe('Best of ');
+});
+
 test('only our own format of a version this instance knows is read', function (mixed $data, bool $reads) {
     expect(BackupFormat::reads($data))->toBe($reads);
 })->with([

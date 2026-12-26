@@ -12,6 +12,7 @@ use App\Integrations\Scrobble\Data\SetupStep;
 use App\Integrations\Scrobble\ScrobbleEventKind;
 use App\Library\PlaybackCompletion;
 use App\Library\RatingScale;
+use App\Support\Numbers;
 use App\Support\Payload;
 use Closure;
 use Illuminate\Http\Request;
@@ -96,31 +97,31 @@ class GenericScrobbleSource implements ScrobbleSource
 
         $validator->after(fn (ValidatorInstance $validator) => $this->checkIds($validator, $payload));
 
-        /** @var array{event: string, media: array{kind: string, ids: array<string, string|int>, season?: int|null, episode?: int|null, title?: string|null, year?: int|null}, progress?: float|int|null, amount?: int|null, rating?: int|null, occurred_at?: string|null, user?: string|null} $valid */
-        $valid = $validator->validate();
-
-        $media = $valid['media'];
-        $kind = ScrobbleEventKind::from($valid['event']);
-        $ids = array_map(fn (string|int $id): string => trim((string) $id), $media['ids']);
-        $episode = $media['kind'] === 'episode';
-        $title = $this->text($media['title'] ?? null);
-        $season = $media['season'] ?? null;
-        $number = $media['episode'] ?? null;
+        $valid = Payload::map($validator->validate());
+        $media = Payload::map($valid['media'] ?? null);
+        // Both words passed the rules above, which list them.
+        $kind = ScrobbleEventKind::from(Payload::text($valid, 'event'));
+        $mediaKind = MediaKind::from(Payload::text($media, 'kind'));
+        $ids = Payload::ids(array_map(self::id(...), Payload::map($media['ids'] ?? null)));
+        $episode = $mediaKind === MediaKind::Episode;
+        $title = Payload::string($media, 'title');
+        $season = Payload::int($media, 'season');
+        $number = Payload::int($media, 'episode');
 
         return new ScrobbleEvent(
             kind: $kind,
-            mediaKind: MediaKind::from($media['kind']),
+            mediaKind: $mediaKind,
             externalIds: $episode ? [] : $ids,
             seriesExternalIds: $episode ? $ids : [],
             title: $episode ? $this->episodeLabel($title, $season, $number) : $title,
-            year: $media['year'] ?? null,
+            year: Payload::int($media, 'year'),
             seasonNumber: $season,
             episodeNumber: $number,
-            progressPercent: isset($valid['progress']) ? (float) $valid['progress'] : null,
-            position: $valid['amount'] ?? null,
-            rating: $kind === ScrobbleEventKind::Rate ? $valid['rating'] ?? null : null,
+            progressPercent: Payload::float($valid, 'progress'),
+            position: Payload::int($valid, 'amount'),
+            rating: $kind === ScrobbleEventKind::Rate ? Payload::int($valid, 'rating') : null,
             occurredAt: $this->moment($valid['occurred_at'] ?? null),
-            serverUsername: $this->text($valid['user'] ?? null),
+            serverUsername: Payload::string($valid, 'user'),
         );
     }
 
@@ -139,7 +140,7 @@ class GenericScrobbleSource implements ScrobbleSource
             'media.kind' => ['required', 'string', Rule::in(array_keys($this->kinds()))],
             'media.ids' => ['required', 'array', 'min:1'],
             // Strings or numbers alike: `"tmdb": 603` is what people type.
-            'media.ids.*' => ['required', 'regex:/^\S{1,64}$/'],
+            'media.ids.*' => ['required', 'regex:/^\S{1,64}$/', $this->isAnId(...)],
             'media.season' => ['required_if:media.kind,episode', 'nullable', 'integer', 'min:0'],
             'media.episode' => ['required_if:media.kind,episode', 'nullable', 'integer', 'min:0'],
             'media.title' => ['nullable', 'string', 'max:255'],
@@ -157,6 +158,21 @@ class GenericScrobbleSource implements ScrobbleSource
             'occurred_at' => ['nullable', 'date', $this->namesItsDay(...), 'before_or_equal:'.now()->addDay()->toIso8601String()],
             'user' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    /** An id as text; a script in a language of floats sends 603.0 for 603. */
+    private static function id(mixed $value): ?string
+    {
+        $id = Payload::id(is_float($value) ? Numbers::int($value) : $value);
+
+        return $id === null ? null : trim($id);
+    }
+
+    private function isAnId(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (self::id($value) === null) {
+            $fail('The '.$attribute.' field must be an id, as a string or a whole number.');
+        }
     }
 
     /**

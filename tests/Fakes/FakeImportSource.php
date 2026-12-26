@@ -7,6 +7,7 @@ use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportManifest;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\Data\ManifestCategory;
+use App\Integrations\Import\ImportInputKind;
 use App\Integrations\Import\Rows\ImportRow;
 use App\Support\Forms\CredentialField;
 use Generator;
@@ -62,7 +63,7 @@ class FakeImportSource implements ReadsCredentials
 
     public function rows(ImportInput $input, ImportSelection $selection): Generator
     {
-        self::$seenUsername = $input->credential('username');
+        self::$seenUsername = $input->kind === ImportInputKind::Credentials ? $input->credential('username') : null;
 
         if (self::$failure !== null) {
             throw self::$failure;

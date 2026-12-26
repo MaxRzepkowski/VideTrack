@@ -96,7 +96,7 @@ final readonly class BackupEntries
                 BackupPosition::of($play->mediaItem),
                 CarbonImmutable::instance($play->watched_at),
                 $play->outcome,
-                $play->amount === null ? null : (int) $play->amount,
+                $play->amount,
                 $play->cycleNumber(),
                 MutationSource::tryFromValue($play->source),
                 $play->date_precision,
@@ -134,7 +134,7 @@ final readonly class BackupEntries
                 BackupPosition::of($state->mediaItem),
                 $state->status,
                 $this->moment($state->created_at),
-                $state->progress === null ? null : (int) $state->progress,
+                $state->progress,
             );
         }
     }

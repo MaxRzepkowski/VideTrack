@@ -278,11 +278,9 @@ class NuvioClient
      */
     private function stored(ServiceConnection $connection): NuvioServer
     {
-        return new NuvioServer(
-            (string) $connection->credential('url'),
-            $connection->credential('key') ?? self::CLOUD_KEY,
-            $this->server->address($connection, self::NAME),
-        );
+        $address = $this->server->address($connection, self::NAME);
+
+        return new NuvioServer($address->url, $connection->credential('key') ?? self::CLOUD_KEY, $address);
     }
 
     /** The profile the user picked while connecting; a connection without one was never made by this form. */

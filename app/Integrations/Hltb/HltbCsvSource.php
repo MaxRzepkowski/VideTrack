@@ -43,9 +43,6 @@ final class HltbCsvSource implements ExplainsSetup, ReadsFile
 {
     public const CODE = 'hltb';
 
-    /** Status columns, in the order a mark wins. */
-    private const STATUSES = ['completed', 'playing', 'replay', 'retired', 'backlog'];
-
     public function code(): string
     {
         return self::CODE;
@@ -97,7 +94,7 @@ final class HltbCsvSource implements ExplainsSetup, ReadsFile
     private function csv(ImportInput $input): CsvStream
     {
         return new CsvStream(
-            (string) $input->path,
+            $input->filePath(),
             ['title', 'completed', 'playing', 'backlog', 'retired', 'progress'],
             lowercase: true,
         );
@@ -109,8 +106,8 @@ final class HltbCsvSource implements ExplainsSetup, ReadsFile
     private function row(array $row): MediaRow|SkipRow
     {
         $title = trim($row['title']);
-        $platform = trim($row['platform'] ?? '');
-        $label = $platform === '' ? $title : "{$title} ({$platform})";
+        $platform = Payload::string($row, 'platform');
+        $label = $platform === null ? $title : "{$title} ({$platform})";
         $status = $this->status($row);
 
         if ($title === '') {
@@ -125,34 +122,28 @@ final class HltbCsvSource implements ExplainsSetup, ReadsFile
         $updated = $this->date($row, 'updated');
         $completed = $this->date($row, 'completion date');
         $started = $this->date($row, 'start date');
-        $rating = RatingScale::readPercent($row['review'] ?? '');
+        $rating = RatingScale::readPercent(Payload::text($row, 'review'));
 
         return new MediaRow(
             MediaSubject::external(MediaKind::Game, [], $label, byTitle: new TitleQuery($title, exactTitle: true)),
-            plays: $status === 'completed'
+            plays: $status === HltbStatus::Completed
                 ? [$completed === null ? new ImportPlay($updated, amount: $minutes, dating: PlayDating::Activity) : ImportPlay::onDay($completed, $minutes)]
                 : [],
             rating: $rating === null ? null : new ImportRating($rating, $updated),
-            status: in_array($status, ['playing', 'replay'], true)
+            status: in_array($status, [HltbStatus::Playing, HltbStatus::Replay], true)
                 ? new ImportStatus(MediaUserStatus::InProgress, $started ?? $updated, $minutes)
                 : null,
-            drop: $status === 'retired' ? new ImportDrop($updated, $minutes) : null,
-            watchlist: $status === 'backlog' ? new ImportMark($this->date($row, 'added')) : null,
+            drop: $status === HltbStatus::Retired ? new ImportDrop($updated, $minutes) : null,
+            watchlist: $status === HltbStatus::Backlog ? new ImportMark($this->date($row, 'added')) : null,
         );
     }
 
     /**
      * @param  array<string, string>  $row
      */
-    private function status(array $row): ?string
+    private function status(array $row): ?HltbStatus
     {
-        foreach (self::STATUSES as $column) {
-            if (strtoupper(trim($row[$column] ?? '')) === 'X') {
-                return $column;
-            }
-        }
-
-        return null;
+        return array_find(HltbStatus::cases(), fn (HltbStatus $status): bool => strtoupper(Payload::text($row, $status->value)) === 'X');
     }
 
     /**
@@ -165,7 +156,7 @@ final class HltbCsvSource implements ExplainsSetup, ReadsFile
         $longest = 0;
 
         foreach (['progress', 'main story', 'main + extras', 'completionist'] as $column) {
-            $longest = max($longest, Playtime::read($row[$column] ?? '') ?? 0);
+            $longest = max($longest, Playtime::read(Payload::text($row, $column)) ?? 0);
         }
 
         return $longest > 0 ? $longest : null;

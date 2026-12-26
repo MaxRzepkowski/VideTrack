@@ -127,7 +127,7 @@ final class ImdbCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['const', 'title type'], lowercase: true);
+        return new CsvStream($input->filePath(), ['const', 'title type'], lowercase: true);
     }
 
     /**
@@ -135,8 +135,8 @@ final class ImdbCsvSource implements ExplainsSetup, ReadsFile
      */
     private function row(array $row, ?int $rating): MediaRow|SkipRow
     {
-        $title = trim($row['title'] ?? '');
-        $year = $this->year($row);
+        $title = Payload::text($row, 'title');
+        $year = Payload::int($row, 'year');
         $label = $title === '' ? trim($row['const']) : TitleLabel::of($title, $year);
 
         // Older exports drop the tt prefix; TMDB's find needs it.
@@ -179,15 +179,5 @@ final class ImdbCsvSource implements ExplainsSetup, ReadsFile
     private function rating(array $row): ?int
     {
         return RatingScale::readPoints(Payload::text($row, 'your rating'));
-    }
-
-    /**
-     * @param  array<string, string>  $row
-     */
-    private function year(array $row): ?int
-    {
-        $year = trim($row['year'] ?? '');
-
-        return ctype_digit($year) ? (int) $year : null;
     }
 }

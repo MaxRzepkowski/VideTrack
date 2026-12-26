@@ -108,7 +108,7 @@ final class BackloggdCsvSource implements ExplainsSetup, ReadsFile
     private function csv(ImportInput $input): ?CsvStream
     {
         foreach ([self::TOOLKITTD_COLUMNS, self::EXPORTER_COLUMNS] as $columns) {
-            $csv = new CsvStream((string) $input->path, $columns);
+            $csv = new CsvStream($input->filePath(), $columns);
 
             if ($csv->isValid()) {
                 return $csv;

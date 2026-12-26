@@ -151,7 +151,7 @@ final class AnimePlanetJsonSource implements ExplainsSetup, ReadsFile
      */
     private function entries(ImportInput $input): ?array
     {
-        $path = (string) $input->path;
+        $path = $input->filePath();
         $export = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
 
         return is_array($export) && is_array($export['entries'] ?? null) ? Payload::list($export['entries']) : null;

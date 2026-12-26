@@ -71,7 +71,7 @@ final class CalibreSource implements ExplainsSetup, ReadsFile
 
     public function analyze(ImportInput $input): ImportManifest
     {
-        $library = CalibreLibrary::open((string) $input->path);
+        $library = CalibreLibrary::open($input->filePath());
 
         if ($library === null) {
             return ImportManifest::invalid(__('import.the_file_is_not_a_calibre'));
@@ -91,7 +91,7 @@ final class CalibreSource implements ExplainsSetup, ReadsFile
 
     public function rows(ImportInput $input, ImportSelection $selection): Generator
     {
-        $calibre = CalibreLibrary::open((string) $input->path) ?? throw new LogicException('Rows of a Calibre library the analysis refused.');
+        $calibre = CalibreLibrary::open($input->filePath()) ?? throw new LogicException('Rows of a Calibre library the analysis refused.');
         $library = new LibraryList(self::SERVICE);
         $list = $library->ref();
         $listing = $library->isPicked($selection);

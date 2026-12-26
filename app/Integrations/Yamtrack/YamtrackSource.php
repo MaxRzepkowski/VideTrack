@@ -19,6 +19,7 @@ use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
 use App\Support\BareDay;
+use App\Support\Numbers;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 use Generator;
@@ -42,9 +43,6 @@ use Generator;
 final readonly class YamtrackSource implements ReadsFile
 {
     public const CODE = 'yamtrack';
-
-    /** Yamtrack media_type → VideTrack type code. */
-    private const TYPE_MAP = ['tv' => 'show'];
 
     /** Where a viewing's date stands: when it ended, else when it began. */
     private const VIEWING_DATES = ['end_date', 'start_date'];
@@ -110,7 +108,7 @@ final readonly class YamtrackSource implements ReadsFile
         $latest = [];
 
         foreach ($this->csv($input)->rows() as $row) {
-            $at = $row['media_type'] === 'episode' ? $this->watchedAt($row) : null;
+            $at = $this->mediaType($row) === YamtrackMediaType::Episode ? $this->watchedAt($row) : null;
             $key = "{$row['source']}:{$row['media_id']}";
 
             if ($at !== null && (! isset($latest[$key]) || $at->gt($latest[$key]))) {
@@ -123,7 +121,7 @@ final readonly class YamtrackSource implements ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['media_id', 'source', 'media_type']);
+        return new CsvStream($input->filePath(), ['media_id', 'source', 'media_type']);
     }
 
     /**
@@ -132,9 +130,10 @@ final readonly class YamtrackSource implements ReadsFile
      */
     private function row(array $row, array $lastViewings): MediaRow|SkipRow
     {
-        $mediaType = $row['media_type'];
-        $type = self::TYPE_MAP[$mediaType] ?? $mediaType;
-        $label = ($row['title'] ?? '') !== '' ? $row['title'] : "{$mediaType}:{$row['media_id']}";
+        $mediaType = $this->mediaType($row);
+        // A type a later Yamtrack added is reported under the name it goes by there.
+        $type = $mediaType?->type() ?? $row['media_type'];
+        $label = Payload::string($row, 'title') ?? "{$row['media_type']}:{$row['media_id']}";
         $subject = $this->subject($row, $type, $label);
 
         if ($subject === null) {
@@ -146,14 +145,14 @@ final readonly class YamtrackSource implements ReadsFile
             return new MediaRow($subject);
         }
 
-        if ($mediaType === 'episode') {
+        if ($mediaType === YamtrackMediaType::Episode) {
             return new MediaRow($subject, plays: [$this->viewing($row)]);
         }
 
         $definition = $this->types->get($type);
-        $score = (float) ($row['score'] ?? 0);
+        $score = Payload::float($row, 'score') ?? 0.0;
         $trackedAt = $this->trackedAt($row);
-        $status = $row['status'] ?? '';
+        $status = Payload::enum($row, 'status', YamtrackStatus::class);
         $lastViewing = $lastViewings["{$row['source']}:{$row['media_id']}"] ?? null;
         // The status a show is in stands over the viewings the file lists.
         $statusAt = $lastViewing !== null && ($trackedAt === null || $lastViewing->gt($trackedAt)) ? $lastViewing : $trackedAt;
@@ -168,16 +167,16 @@ final readonly class YamtrackSource implements ReadsFile
             $subject,
             // Playable roots (movies, games): "Completed" logs a play; shows
             // derive their state from episode rows instead.
-            plays: $status === 'Completed' && $definition->playable && $definition->isRoot()
+            plays: $status === YamtrackStatus::Completed && $definition->playable && $definition->isRoot()
                 ? [$this->viewing($row, $progress)]
                 : [],
             rating: $score >= 1 ? new ImportRating(min(10, (int) round($score)), $trackedAt) : null,
             status: match ($status) {
-                'Paused' => new ImportStatus(MediaUserStatus::OnHold, $statusAt, $progress),
+                YamtrackStatus::Paused => new ImportStatus(MediaUserStatus::OnHold, $statusAt, $progress),
                 // Shows derive their in-progress state from episode rows; only
                 // flat progress types (games, books, manga, comics) store it as
                 // a manual status — with the counter they were left at.
-                'In progress' => $definition->progressUnit !== null
+                YamtrackStatus::InProgress => $definition->progressUnit !== null
                     ? new ImportStatus(MediaUserStatus::InProgress, $trackedAt, $progress)
                     : null,
                 default => null,
@@ -187,9 +186,15 @@ final readonly class YamtrackSource implements ReadsFile
             // container. Here a dropped season MEANS a skipped one and settles
             // every episode inside it — importing it reads a show abandoned at
             // 25 episodes as 79 of 79.
-            drop: $status === 'Dropped' && $definition->isRoot() ? new ImportDrop($statusAt, $progress) : null,
-            watchlist: $status === 'Planning' && $definition->isRoot() ? new ImportMark($trackedAt) : null,
+            drop: $status === YamtrackStatus::Dropped && $definition->isRoot() ? new ImportDrop($statusAt, $progress) : null,
+            watchlist: $status === YamtrackStatus::Planning && $definition->isRoot() ? new ImportMark($trackedAt) : null,
         );
+    }
+
+    /** @param  array<string, string>  $row */
+    private function mediaType(array $row): ?YamtrackMediaType
+    {
+        return Payload::enum($row, 'media_type', YamtrackMediaType::class);
     }
 
     /**
@@ -271,9 +276,9 @@ final readonly class YamtrackSource implements ReadsFile
             return null;
         }
 
-        $path = match ($row['media_type']) {
-            'season' => [$row['season_number'] ?? ''],
-            'episode' => [$row['season_number'] ?? '', $row['episode_number'] ?? ''],
+        $path = match ($this->mediaType($row)) {
+            YamtrackMediaType::Season => [Payload::int($row, 'season_number')],
+            YamtrackMediaType::Episode => [Payload::int($row, 'season_number'), Payload::int($row, 'episode_number')],
             default => [],
         };
 
@@ -281,10 +286,10 @@ final readonly class YamtrackSource implements ReadsFile
             return MediaSubject::direct($type, $row['source'], $id, $label);
         }
 
-        if (in_array('', $path, true)) {
+        if (in_array(null, $path, true)) {
             return null;
         }
 
-        return MediaSubject::below('show', $row['source'], $id, array_map('intval', $path), $label);
+        return MediaSubject::below('show', $row['source'], $id, Numbers::ints($path), $label);
     }
 }

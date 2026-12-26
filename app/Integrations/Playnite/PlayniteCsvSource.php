@@ -179,7 +179,7 @@ final class PlayniteCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return CsvStream::mapped((string) $input->path, new ColumnMap(self::COLUMNS), ['name']);
+        return CsvStream::mapped($input->filePath(), new ColumnMap(self::COLUMNS), ['name']);
     }
 
     private function category(string $status, int $count): ManifestCategory

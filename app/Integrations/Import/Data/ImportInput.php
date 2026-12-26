@@ -3,7 +3,9 @@
 namespace App\Integrations\Import\Data;
 
 use App\Integrations\Import\ImportInputKind;
+use App\Support\Payload;
 use Illuminate\Support\Facades\Crypt;
+use LogicException;
 
 /**
  * What a run reads from. It travels in the job payload, so credentials are
@@ -14,7 +16,7 @@ final readonly class ImportInput
 {
     private function __construct(
         public ImportInputKind $kind,
-        public ?string $path = null,
+        private ?string $path = null,
         private ?string $sealedCredentials = null,
         public ?int $connectionId = null,
         public ?string $fileName = null,
@@ -37,7 +39,7 @@ final readonly class ImportInput
     {
         return new self(
             ImportInputKind::Credentials,
-            sealedCredentials: Crypt::encryptString((string) json_encode($values)),
+            sealedCredentials: Crypt::encryptString(json_encode($values, JSON_THROW_ON_ERROR)),
         );
     }
 
@@ -46,14 +48,20 @@ final readonly class ImportInput
         return new self(ImportInputKind::Connection, connectionId: $connectionId);
     }
 
+    /** Where the uploaded export lies; only an input made from a file has one. */
+    public function filePath(): string
+    {
+        return $this->path ?? throw new LogicException('An import input that is not a file was read as one.');
+    }
+
+    /**
+     * What the user typed into a field of the source's form, blank when they
+     * left it blank; a field the form does not have is a mistake in the source.
+     */
     public function credential(string $key): string
     {
-        if ($this->sealedCredentials === null) {
-            return '';
-        }
+        $values = $this->sealedCredentials === null ? [] : Payload::stringMap(json_decode(Crypt::decryptString($this->sealedCredentials), true));
 
-        $values = json_decode(Crypt::decryptString($this->sealedCredentials), true);
-
-        return is_array($values) && is_string($values[$key] ?? null) ? $values[$key] : '';
+        return $values[$key] ?? throw new LogicException("An import input without the credential [{$key}].");
     }
 }

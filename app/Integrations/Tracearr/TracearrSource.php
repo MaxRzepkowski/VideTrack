@@ -46,6 +46,9 @@ class TracearrSource extends ConnectionSource
 {
     public const CODE = 'tracearr';
 
+    /** What the report calls a viewing Tracearr names no title for. */
+    private const UNNAMED = 'Tracearr item';
+
     /** @var array<string, array<string, string>> show media id => the show's ids, per run */
     private array $shows = [];
 
@@ -100,7 +103,7 @@ class TracearrSource extends ConnectionSource
 
         $startedAt = CarbonImmutable::now();
         $query = array_filter([
-            'user_id' => (string) $connection->setting('user_id'),
+            'user_id' => $connection->setting('user_id'),
             'watched' => 'true',
             'since' => $connection->stateValue('since'),
         ], fn (?string $value): bool => $value !== null && $value !== '');
@@ -129,16 +132,16 @@ class TracearrSource extends ConnectionSource
      */
     private function row(ServiceConnection $connection, PinnedAddress $address, array $viewing): MediaRow|SkipRow|null
     {
-        if (($viewing['watched'] ?? null) !== true) {
+        if (Payload::bool($viewing, 'watched') !== true) {
             return null;
         }
 
         $at = Payload::instant($viewing['stopped_at'] ?? null) ?? Payload::instant($viewing['started_at'] ?? null);
         $play = [new ImportPlay($at, record: RecordKind::PlaybackLog)];
 
-        return match ($viewing['media_type'] ?? null) {
-            'movie' => $this->movie($viewing, $play),
-            'episode' => $this->episode($connection, $address, $viewing, $play),
+        return match (Payload::enum($viewing, 'media_type', MediaKind::class)) {
+            MediaKind::Movie => $this->movie($viewing, $play),
+            MediaKind::Episode => $this->episode($connection, $address, $viewing, $play),
             default => null,
         };
     }
@@ -150,7 +153,7 @@ class TracearrSource extends ConnectionSource
     private function movie(array $viewing, array $play): MediaRow|SkipRow
     {
         $ids = $this->ids($viewing);
-        $label = $this->titleLabel($viewing['media_title'] ?? null, $viewing['year'] ?? null);
+        $label = TitleLabel::of(Payload::string($viewing, 'media_title') ?? self::UNNAMED, Payload::int($viewing, 'year'));
 
         if (isset($ids['tmdb'])) {
             return new MediaRow(MediaSubject::direct('movie', 'tmdb', $ids['tmdb'], $label), plays: $play);
@@ -169,16 +172,16 @@ class TracearrSource extends ConnectionSource
      */
     private function episode(ServiceConnection $connection, PinnedAddress $address, array $viewing, array $play): MediaRow|SkipRow
     {
-        $season = $viewing['season_number'] ?? null;
-        $number = $viewing['episode_number'] ?? null;
-        $show = $this->titleLabel($viewing['show_title'] ?? null, null);
-        $label = EpisodeLabel::of($show, is_int($season) ? $season : null, is_int($number) ? $number : null);
+        $season = Payload::int($viewing, 'season_number');
+        $number = Payload::int($viewing, 'episode_number');
+        $label = EpisodeLabel::of(Payload::string($viewing, 'show_title') ?? self::UNNAMED, $season, $number);
 
         // TMDB cannot look an episode up by its own TMDB id; imdb and tvdb it can.
         $own = ExternalIdSource::only($this->ids($viewing), ExternalIdSource::Imdb, ExternalIdSource::Tvdb);
-        $series = is_string($viewing['show_media_id'] ?? null) ? $this->showIds($connection, $address, $viewing['show_media_id']) : [];
+        $showId = Payload::string($viewing, 'show_media_id');
+        $series = $showId === null ? [] : $this->showIds($connection, $address, $showId);
 
-        if ($series !== [] && is_int($season) && is_int($number)) {
+        if ($series !== [] && $season !== null && $number !== null) {
             return new MediaRow(
                 isset($series['tmdb'])
                     ? MediaSubject::below('show', 'tmdb', $series['tmdb'], [$season, $number], $label)
@@ -222,12 +225,5 @@ class TracearrSource extends ConnectionSource
         }
 
         return $ids;
-    }
-
-    private function titleLabel(mixed $title, mixed $year): string
-    {
-        $title = is_string($title) && $title !== '' ? $title : 'Tracearr item';
-
-        return TitleLabel::of($title, is_int($year) ? $year : null);
     }
 }
