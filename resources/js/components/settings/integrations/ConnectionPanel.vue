@@ -1,30 +1,26 @@
 <script setup lang="ts">
-import ExactTime from '@/components/ExactTime.vue';
 import LiveMessage from '@/components/LiveMessage.vue';
 import CredentialFields from '@/components/settings/CredentialFields.vue';
-import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
+import ConnectedAccount from '@/components/settings/integrations/ConnectedAccount.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { ToggleSwitch } from '@/components/ui/toggle-switch';
-import { confirm } from '@/composables/useConfirm';
-import { relativeTime } from '@/lib/dates';
 import { isLostAnswer } from '@/lib/failures';
 import { jsonFetch } from '@/lib/http';
-import { deviceCodeNotice, importPace } from '@/lib/integrations';
+import { deviceCodeNotice } from '@/lib/integrations';
 import { displayUrl } from '@/lib/urls';
 import { SETTINGS_FIELD_CLASS } from '@/lib/ui';
 import type { ConnectAttemptStatus } from '@/types/generated';
 import type { ConnectDef, ConnectionCard } from '@/types/integrations';
-import { router, useForm, usePage } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 
 /**
- * Connecting the account an import source reads through, and what is held
- * once it is connected. Everything this card asks while it waits (the device
- * code, its approval, a key check) goes through plain fetch() against JSON
- * endpoints — never router.*, whose redirect would repaint the page under
- * the user. Only their own clicks (save, disconnect) go through Inertia.
+ * Connecting the account an import source reads through; once connected,
+ * ConnectedAccount takes over. Everything this card asks while it waits (the
+ * device code, its approval, a key check) goes through plain fetch() against
+ * JSON endpoints — never router.*, whose redirect would repaint the page
+ * under the user.
  */
 const props = defineProps<{ connect: ConnectDef }>();
 const connection = defineModel<ConnectionCard | null>('connection', { required: true });
@@ -256,77 +252,11 @@ async function connectByForm(): Promise<void> {
         busy.value = false;
     }
 }
-
-// Auto-import follows the settings rule: an explicit save.
-const settings = useForm({ auto_import: connection.value?.autoImport ?? false });
-
-watch(
-    () => connection.value?.autoImport,
-    (autoImport) => {
-        settings.defaults({ auto_import: autoImport ?? false });
-        settings.reset();
-    },
-);
-
-function save(): void {
-    if (!connection.value) {
-        return;
-    }
-
-    settings.patch(route('settings.connections.update', { connection: connection.value.id }), {
-        preserveScroll: true,
-        onSuccess: () => settings.defaults(),
-    });
-}
-
-async function disconnect(): Promise<void> {
-    const held = connection.value;
-
-    if (held === null) {
-        return;
-    }
-
-    const confirmed = await confirm({
-        message: trans('import.disconnect_service_nothing_imported_so_far', { service: props.connect.name }),
-        confirmLabel: trans('common.disconnect'),
-    });
-
-    if (!confirmed) {
-        return;
-    }
-
-    router.delete(route('settings.connections.destroy', { connection: held.id }), { preserveScroll: true });
-}
 </script>
 
 <template>
     <div class="space-y-4">
-        <template v-if="connection && !needsConnecting">
-            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <p class="text-ink text-sm">{{ trans('import.connected_as_account', { account: connection.account ?? connect.name }) }}</p>
-                <button type="button" class="text-danger text-sm font-medium hover:underline" @click="disconnect">
-                    {{ trans('common.disconnect') }}
-                </button>
-            </div>
-
-            <label class="flex items-center justify-between gap-3">
-                <span class="min-w-0">
-                    <span class="text-ink block text-sm">{{ trans('import.import_automatically') }}</span>
-                    <span class="text-ink-muted block text-sm">{{ importPace(connect.autoImportMinutes) }}</span>
-                </span>
-                <ToggleSwitch v-model="settings.auto_import" />
-            </label>
-
-            <ExactTime v-if="connection.lastImportedAt" :at="connection.lastImportedAt" class="text-ink-muted block text-sm">
-                {{ trans('import.last_import_time', { time: relativeTime(connection.lastImportedAt) ?? '' }) }}
-            </ExactTime>
-            <!-- Written by a background run, in the instance's language rather than
-                 the viewer's: a known message is translated here, anything else
-                 (an upstream error) shows as it came. -->
-            <p v-if="connection.lastError" class="text-danger text-sm">{{ connection.lastError }}</p>
-
-            <SettingsSaveBar placement="card" :dirty="settings.isDirty" :processing="settings.processing" @save="save" @discard="settings.reset()" />
-        </template>
+        <ConnectedAccount v-if="connection && !needsConnecting" :connect="connect" :connection="connection" />
 
         <template v-else>
             <p v-if="connection?.status === 'expired'" class="text-danger text-sm">

@@ -16,7 +16,7 @@ import type {
     WebhookEventGroup,
     WebhookGroupOption,
 } from '@/types/generated';
-import type { ScrobbleSourceData, WebhookEndpointData } from '@/types/integrations';
+import type { ConnectDef, ConnectionCard, ScrobbleSourceData, WebhookEndpointData } from '@/types/integrations';
 import type { MediaDetails, MediaSummary, ProfileData, VideoData } from '@/types/media';
 import type { NotificationEntry } from '@/types/notifications';
 import { trans } from 'laravel-vue-i18n';
@@ -238,6 +238,34 @@ export function listItemEntry(overrides: Partial<ListItemEntry> = {}): ListItemE
 /** The episode a show or a season is at, as its state points to it. */
 export function episodePointer(overrides: Partial<EpisodePointer> = {}): EpisodePointer {
     return { type: 'episode', ref: '1:2:5', title: 'The Return', number: 5, seasonNumber: 2, ...overrides };
+}
+
+/** How an account an import source reads through is connected: by a form, nothing held yet. */
+export function connectDef(overrides: Partial<ConnectDef> = {}): ConnectDef {
+    return {
+        service: 'tracearr',
+        name: 'Tracearr',
+        method: 'form',
+        fields: [],
+        autoImportMinutes: 60,
+        connection: null,
+        errorKey: 'connection_tracearr',
+        ...overrides,
+    };
+}
+
+/** An account held, reading fine, that imports only when asked. */
+export function connectionCard(overrides: Partial<ConnectionCard> = {}): ConnectionCard {
+    return {
+        id: 7,
+        service: 'tracearr',
+        account: 'alex',
+        status: 'active',
+        autoImport: false,
+        lastImportedAt: null,
+        lastError: null,
+        ...overrides,
+    };
 }
 
 /** One address a media server posts to, enabled, nothing received yet. */

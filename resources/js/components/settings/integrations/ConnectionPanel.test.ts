@@ -1,6 +1,6 @@
 import ConnectionPanel from '@/components/settings/integrations/ConnectionPanel.vue';
 import { jsonFetch } from '@/lib/http';
-import { credentialField } from '@/test/factories';
+import { connectDef, connectionCard, credentialField } from '@/test/factories';
 import { testPage } from '@/test/page';
 import type { ConnectDef, ConnectionCard } from '@/types/integrations';
 import { router } from '@inertiajs/vue3';
@@ -12,15 +12,7 @@ vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
 const fetchMock = vi.mocked(jsonFetch);
 
-const simkl: ConnectDef = {
-    service: 'simkl',
-    name: 'Simkl',
-    method: 'device',
-    fields: [],
-    autoImportMinutes: 360,
-    connection: null,
-    errorKey: 'connection_simkl',
-};
+const simkl = connectDef({ service: 'simkl', name: 'Simkl', method: 'device', autoImportMinutes: 360, errorKey: 'connection_simkl' });
 
 const json = (body: unknown, status = 200): Response =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -28,28 +20,14 @@ const json = (body: unknown, status = 200): Response =>
 const started = (userCode: string) =>
     json({ userCode, verificationUri: 'https://simkl.com/pin', verificationUriComplete: null, expiresIn: 900, interval: 5 });
 
-const tracearr: ConnectDef = {
-    service: 'tracearr',
-    name: 'Tracearr',
-    method: 'form',
+const tracearr = connectDef({
     fields: [
         credentialField({ key: 'url', label: 'Address' }),
         credentialField({ key: 'key', label: 'API key', type: 'password', help: 'Settings – API' }),
     ],
-    autoImportMinutes: 60,
-    connection: null,
-    errorKey: 'connection_tracearr',
-};
+});
 
-const card: ConnectionCard = {
-    id: 7,
-    service: 'tracearr',
-    account: 'alex',
-    status: 'active',
-    autoImport: false,
-    lastImportedAt: null,
-    lastError: null,
-};
+const card = connectionCard();
 
 // The page holds the connection; the panel hands a new one back through v-model.
 const mountPanel = (connect: ConnectDef = simkl, connection: ConnectionCard | null = null) => {
@@ -217,6 +195,22 @@ describe('ConnectionPanel', () => {
             body: { values: { url: 'https://tracearr.example.test', key: 'trr_pub_alex' }, choice: null },
         });
         expect(panel.emitted('update:connection')?.[0]).toEqual([card]);
+        expect(panel.text()).toContain('Connected as alex');
+    });
+
+    it('asks to connect again once the connection stopped working, and holds the account as soon as it does', async () => {
+        const expired = connectionCard({ status: 'expired' });
+        fetchMock.mockResolvedValueOnce(json({ choices: [] })).mockResolvedValueOnce(json({ status: 'connected', connection: card }));
+        const panel = mountPanel(tracearr, expired);
+
+        expect(panel.text()).toContain('This connection stopped working.');
+        expect(panel.text()).not.toContain('Connected as alex');
+
+        await panel.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(panel.text()).not.toContain('This connection stopped working.');
+        expect(panel.text()).toContain('Connected as alex');
     });
 
     it('keeps the form ready to send again when connecting after a check with nothing to pick is refused', async () => {

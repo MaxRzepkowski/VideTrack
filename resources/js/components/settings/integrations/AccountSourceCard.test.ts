@@ -1,4 +1,5 @@
 import AccountSourceCard from '@/components/settings/integrations/AccountSourceCard.vue';
+import { connectDef, connectionCard } from '@/test/factories';
 import type { ConnectionCard, ConnectionSourceData } from '@/types/integrations';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -9,26 +10,10 @@ const source: ConnectionSourceData = {
     label: 'Tracearr',
     description: 'What your household watched.',
     notes: [{ text: 'Needs an API key.', url: null, linkText: null }],
-    connect: {
-        service: 'tracearr',
-        name: 'Tracearr',
-        method: 'form',
-        fields: [],
-        autoImportMinutes: 60,
-        connection: null,
-        errorKey: 'connection_tracearr',
-    },
+    connect: connectDef(),
 };
 
-const card = (status: ConnectionCard['status']): ConnectionCard => ({
-    id: 7,
-    service: 'tracearr',
-    account: 'alex',
-    status,
-    autoImport: false,
-    lastImportedAt: null,
-    lastError: null,
-});
+const card = (status: ConnectionCard['status']) => connectionCard({ status });
 
 const mountCard = (connection: ConnectionCard | null) =>
     mount(AccountSourceCard, { props: { source, connection }, global: { stubs: { ConnectionPanel: true } } });
