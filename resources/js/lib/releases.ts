@@ -1,6 +1,7 @@
 import { formatCalendarDate, formatNumber, localDateKey, todayDateKey } from '@/lib/format';
 import { showRefOf } from '@/lib/hierarchy';
 import { MEDIA_TYPE_META } from '@/lib/mediaTypes';
+import { listed } from '@/lib/names';
 import type { EpisodeImage, NonEmpty } from '@/types';
 import type { CalendarEntry, MediaSummary } from '@/types/media';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -46,15 +47,16 @@ export function releaseStatusChip(media: MediaSummary): string | null {
  * name + a counter, the full list riding along for the tooltip.
  */
 export function compactFollowedVia(media: MediaSummary): { compact: string; full: string } | null {
-    const raw = media.extra.followedVia;
+    const [first, ...others] = media.extra.followedVia ?? [];
 
-    if (typeof raw !== 'string' || raw === '') {
+    if (first === undefined) {
         return null;
     }
 
-    const names = raw.split(', ');
-
-    return { full: raw, compact: names.length > 1 ? `${names[0]} +${names.length - 1}` : raw };
+    return {
+        full: listed([first, ...others]),
+        compact: others.length > 0 ? `${first} +${others.length}` : first,
+    };
 }
 
 /**

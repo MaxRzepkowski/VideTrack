@@ -184,7 +184,7 @@ final readonly class BuildFollowingPanel
                     return null;
                 }
 
-                $viaNames = BellSponsors::names($follow);
+                $viaNames = BellSponsors::line($follow);
 
                 return new FollowEntry(
                     media: $this->cards->inContext($follow->mediaItem),

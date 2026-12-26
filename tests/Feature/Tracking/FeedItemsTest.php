@@ -22,7 +22,7 @@ test('the facts under a release follow the calendar card, one per line, the empt
         ref: '7:2:1',
         provider: 'tmdb',
         title: 'Opening',
-        extra: ['releaseNote' => 'Prime Video', 'followedVia' => 'Alex Doe'],
+        extra: ['releaseNote' => 'Prime Video', 'followedVia' => ['Alex Doe', 'Studio, Inc.']],
         number: 1,
         seasonNumber: 2,
         overview: 'Everything starts again.',
@@ -33,7 +33,7 @@ test('the facts under a release follow the calendar card, one per line, the empt
     expect(app(FeedItems::class)->facts($entry))->toBe([
         'Season premiere',
         'Prime Video',
-        __('calendar.because_you_follow_name', ['name' => 'Alex Doe']),
+        __('calendar.because_you_follow_name', ['name' => 'Alex Doe, Studio, Inc.']),
         'Everything starts again.',
     ])
         ->and(app(FeedItems::class)->facts($home))->toBe([__('common.outside_cinemas')]);

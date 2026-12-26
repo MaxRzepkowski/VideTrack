@@ -374,7 +374,9 @@
                 "platform": null,
                 "releaseStatus": null,
                 "extra": {
-                    "followedVia": "Keanu Reeves"
+                    "followedVia": [
+                        "Keanu Reeves"
+                    ]
                 },
                 "progressTotal": null,
                 "episodeType": null,
@@ -958,7 +960,9 @@
                 "platform": null,
                 "releaseStatus": null,
                 "extra": {
-                    "followedVia": "Keanu Reeves"
+                    "followedVia": [
+                        "Keanu Reeves"
+                    ]
                 },
                 "progressTotal": null,
                 "episodeType": null,

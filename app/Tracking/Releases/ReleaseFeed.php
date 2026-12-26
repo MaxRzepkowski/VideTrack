@@ -116,7 +116,7 @@ final readonly class ReleaseFeed
      * can say "because you follow X, Y".
      *
      * @param  array<int, int|string>  $rootIds
-     * @return array<int, string> root id => names
+     * @return array<int, list<string>> root id => names
      */
     private function followedVia(User $user, array $rootIds): array
     {

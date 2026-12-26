@@ -109,6 +109,14 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
 - **An attempt open on top of a drop is a new attempt.** A title whose history ends with a drop and which has
   an open session since (logged through the API before this version, or brought in by an import) now reads as
   started over: completing it adds a play beside the drop instead of turning the drop into a completion.
+- **`extra.followedVia` is a list of names.** On a release that is there because of someone you follow it was
+  one string, `"Keanu Reeves, HBO"`; now it is `["Keanu Reeves", "HBO"]`, so a name with a comma of its own
+  stays one name. It comes with `GET /api/v1/calendar` and `GET /api/v1/countdowns`, with the MCP tools
+  `get_calendar`, `get_countdowns` and `get_notifications`, and in the cards a notification keeps: `data.media`
+  and `data.items` of each notification in `GET /api/v1/notifications`, `data.notification.data.media` and
+  `data.notification.data.items` in the `notification.created` webhook. A script that shows it joins the names
+  itself. A notification from before the upgrade lists its old line as one name. A title's `state.followVia`
+  is still one string.
 
 ## Going back
 

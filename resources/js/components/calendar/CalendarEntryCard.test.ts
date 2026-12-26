@@ -106,7 +106,7 @@ describe('what the card says beside the title', () => {
     });
 
     it('says which followed person brought it, the first by name and the rest counted', () => {
-        const movie = mediaSummary({ title: 'Dune', extra: { followedVia: 'Denis Villeneuve, Zendaya' } });
+        const movie = mediaSummary({ title: 'Dune', extra: { followedVia: ['Denis Villeneuve', 'Zendaya'] } });
 
         expect(card({ media: movie, showTitle: null }).text()).toContain('Because you follow Denis Villeneuve +1');
     });

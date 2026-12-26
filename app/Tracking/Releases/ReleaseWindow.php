@@ -16,7 +16,7 @@ use App\Tracking\Surface;
 final readonly class ReleaseWindow
 {
     /**
-     * @param  array<int, string>  $followedVia  root id => the followed creators backing it, by name
+     * @param  array<int, list<string>>  $followedVia  root id => the followed creators backing it, by name
      */
     public function __construct(
         public User $viewer,
@@ -33,7 +33,7 @@ final readonly class ReleaseWindow
     /**
      * The card's "because you follow X, Y", when creators back the title.
      *
-     * @return array{followedVia?: string}
+     * @return array{followedVia?: list<string>}
      */
     public function followedViaOf(MediaItem $root): array
     {

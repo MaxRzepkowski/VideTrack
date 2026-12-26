@@ -1,4 +1,4 @@
-import { pageLocale } from '@/lib/pageContext';
+import { listed } from '@/lib/names';
 import type { UserPreferences } from '@/types';
 import type { FollowMode, Surface, TypeOption, TypeOptionSwitch, TypePanel, UserMediaState } from '@/types/generated';
 import type { TrackingSource } from '@/types/media';
@@ -257,10 +257,10 @@ function optionsInWords(options: { option: TypeOption; switches: TypeOptionSwitc
 
         return where.length === switches.length
             ? [trans(option.phrase)]
-            : [trans('settings.summary_option_where', { option: trans(option.phrase), where: list(where.map((at) => surfacePhrase(at.surface))) })];
+            : [trans('settings.summary_option_where', { option: trans(option.phrase), where: listed(where.map((at) => surfacePhrase(at.surface))) })];
     });
 
-    return on.length > 0 ? list(on) : trans('settings.summary_options_off', { options: list(options.map(({ option }) => trans(option.phrase))) });
+    return on.length > 0 ? listed(on) : trans('settings.summary_options_off', { options: listed(options.map(({ option }) => trans(option.phrase))) });
 }
 
 /** A surface inside a summary line ("in the calendar"). */
@@ -273,10 +273,6 @@ function surfacePhrase(surface: Surface): string {
         case 'notifications':
             return trans('settings.summary_in_notifications');
     }
-}
-
-function list(items: string[]): string {
-    return new Intl.ListFormat(pageLocale(), { type: 'conjunction' }).format(items);
 }
 
 /**

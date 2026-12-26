@@ -664,7 +664,7 @@ export type MediaDetails = {
         readonly showPoster?: string | null;
         readonly showBackdrop?: string | null;
         readonly coverColor?: string | null;
-        readonly followedVia?: string;
+        readonly followedVia?: string[];
         readonly releaseNote?: string;
         readonly episodeCount?: number | null;
         readonly gameType?: GameKind;
@@ -741,7 +741,7 @@ export type MediaSummary = {
         readonly showPoster?: string | null;
         readonly showBackdrop?: string | null;
         readonly coverColor?: string | null;
-        readonly followedVia?: string;
+        readonly followedVia?: string[];
         readonly releaseNote?: string;
         readonly episodeCount?: number | null;
         readonly gameType?: GameKind;

@@ -12,9 +12,11 @@ use App\Http\Requests\Api\V1\SearchRequest;
 use App\Library\RatingScale;
 use App\Library\WatchedAt;
 use App\Models\CatalogEvent;
+use App\Models\Company;
 use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\MediaList;
+use App\Models\Person;
 use App\Models\Play;
 use App\Models\User;
 use App\Notifications\Events\DateChanged;
@@ -347,6 +349,18 @@ test('the countdowns run soonest first, years ahead, with every kind counted', f
         ->assertJsonPath('meta.lastPage', 3);
 });
 
+test('a release followed through someone lists each of them by name', function () {
+    $user = apiUser(['read']);
+    $movie = MediaItem::factory()->movie()->create(['release_date' => '2026-10-12']);
+    $follow = Follow::factory()->for($user)->create(['media_item_id' => $movie->id]);
+    $follow->viaPeople()->attach(Person::factory()->create(['name' => 'Keanu Reeves']));
+    $follow->viaCompanies()->attach(Company::factory()->create(['name' => 'Studio, Inc.']));
+
+    $this->getJson('/api/v1/countdowns')
+        ->assertOk()
+        ->assertJsonPath('data.0.media.extra.followedVia', ['Keanu Reeves', 'Studio, Inc.']);
+});
+
 test('a kind with nothing counting down answers none, not everything', function () {
     $user = apiUser(['read']);
     $movie = MediaItem::factory()->movie()->create(['release_date' => '2026-10-12']);
@@ -442,6 +456,19 @@ test('notifications page newest first', function () {
         ->assertJsonPath('data.0.data.key', 'released:movie:603:2026-10-10')
         ->assertJsonPath('data.0.readAt', null)
         ->assertJsonPath('meta.total', 1);
+});
+
+test('a notification of a release followed through someone lists each of them by name', function () {
+    $user = apiUser();
+    $movie = MediaItem::factory()->movie()->create(['release_date' => today()->toDateString()]);
+    $follow = Follow::factory()->for($user)->create(['media_item_id' => $movie->id]);
+    $follow->viaCompanies()->attach(Company::factory()->create(['name' => 'Studio, Inc.']));
+
+    runNotifyReleases();
+
+    $this->getJson('/api/v1/notifications')
+        ->assertOk()
+        ->assertJsonPath('data.0.data.media.extra.followedVia', ['Studio, Inc.']);
 });
 
 test('a notification names its title, the event and the value it moved, each apart', function () {
