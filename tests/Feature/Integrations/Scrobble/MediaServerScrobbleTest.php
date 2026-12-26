@@ -121,6 +121,11 @@ test('a stop in the closing minutes of what the server played counts, by the len
         'position_ticks' => (string) ($position * 10_000_000),
         'runtime_ticks' => (string) ($length * 10_000_000),
     ]],
+    'Jellyfin, in ticks with a fraction' => [JellyfinScrobbleSource::CODE, fn (int $position, int $length) => [
+        ...jsonFixture('scrobble/jellyfin/movie-stop-partial'),
+        'position_ticks' => ($position * 10_000_000).'.4',
+        'runtime_ticks' => ($length * 10_000_000).'.4',
+    ]],
     'Emby, in ticks' => [EmbyScrobbleSource::CODE, function (int $position, int $length) {
         $payload = jsonFixture('scrobble/emby/movie-stop-completed');
 
@@ -480,6 +485,21 @@ test("a Tautulli episode is placed through the show's ids and its numbers", func
 
     expect(Play::query()->with('mediaItem')->firstOrFail()->mediaItem->provider_ref)->toBe('1399:1:1')
         ->and(lastDelivery()->media_label)->toBe('Game of Thrones S01E01 (2011)');
+});
+
+test('an episode number that is no whole number is not cut down to another episode', function () {
+    Http::fake(providerDictionaryFakes());
+
+    fakeTmdbForScrobbles();
+
+    $endpoint = scrobbleEndpoint(User::factory()->create(), TautulliScrobbleSource::CODE);
+
+    postToServerEndpoint($endpoint, [...jsonFixture('scrobble/tautulli/episode-watched'), 'episode' => '1.5'])
+        ->assertStatus(Response::HTTP_ACCEPTED);
+
+    expect(Play::count())->toBe(0)
+        ->and(lastDelivery()->status)->toBe(WebhookDeliveryStatus::Unmatched)
+        ->and(lastDelivery()->media_label)->toBe('Game of Thrones (2011)');
 });
 
 test('a Tautulli episode with only the show tvdb id is not taken for the episode itself', function () {

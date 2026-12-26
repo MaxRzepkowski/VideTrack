@@ -54,7 +54,7 @@ return [
     | turns it off.
     */
 
-    'check_for_updates' => (bool) env('CHECK_FOR_UPDATES', true),
+    'check_for_updates' => filter_var(env('CHECK_FOR_UPDATES', true), FILTER_VALIDATE_BOOL),
 
     /*
     | The API reference linked from Settings → API. It lives with the source, so
@@ -506,7 +506,11 @@ return [
     'loopback_hosts' => ['localhost', '127.0.0.1', '::1', '0.0.0.0', 'app'],
 
     'scrobble' => [
-        'completion_threshold' => (int) env('SCROBBLE_COMPLETION_THRESHOLD', 85),
+        // A share ("0.85") or a blank is zero as a whole number, and zero would
+        // count every stop as watched: outside 1 to 100 the default stands.
+        'completion_threshold' => filter_var((int) env('SCROBBLE_COMPLETION_THRESHOLD'), FILTER_VALIDATE_INT, [
+            'options' => ['default' => 85, 'min_range' => 1, 'max_range' => 100],
+        ]),
         'credits_minutes' => 5,
         'credits_floor' => 75,
         'next_episode_floor' => 50,

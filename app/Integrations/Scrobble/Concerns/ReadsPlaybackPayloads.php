@@ -5,6 +5,7 @@ namespace App\Integrations\Scrobble\Concerns;
 use App\Catalog\ExternalIdSource;
 use App\Integrations\EpisodeLabel;
 use App\Library\PlaybackCompletion;
+use App\Support\Numbers;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -79,9 +80,18 @@ trait ReadsPlaybackPayloads
         );
     }
 
+    /** A whole number, also as text; "12.7" is no episode's number, so it reads as none rather than as 12. */
     protected function number(mixed $value): ?int
     {
-        return is_numeric($value) ? (int) $value : null;
+        return Numbers::int($value);
+    }
+
+    /** A position or a length in the server's units; a fraction of one is rounding, not another moment. */
+    protected function measure(mixed $value): ?int
+    {
+        $units = Numbers::float($value);
+
+        return $units === null ? null : (int) round($units);
     }
 
     /** The text in lower case, for matching a server's own words (`Episode`, `episode`). */
@@ -109,8 +119,8 @@ trait ReadsPlaybackPayloads
      */
     protected function percentFromTicks(mixed $position, mixed $runtime): ?float
     {
-        $position = $this->number($position);
-        $runtime = $this->number($runtime);
+        $position = $this->measure($position);
+        $runtime = $this->measure($runtime);
 
         if ($position === null || $runtime === null || $runtime <= 0) {
             return null;
@@ -122,7 +132,7 @@ trait ReadsPlaybackPayloads
     /** A runtime the server counts in units of which $unitsPerSecond make a second, in seconds; null unless it is one. */
     protected function lengthSeconds(mixed $runtime, int $unitsPerSecond): ?int
     {
-        $runtime = $this->number($runtime);
+        $runtime = $this->measure($runtime);
 
         return $runtime === null || $runtime <= 0 ? null : intdiv($runtime, $unitsPerSecond);
     }
