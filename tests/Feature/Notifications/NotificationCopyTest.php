@@ -137,6 +137,31 @@ test('every event in both languages', function (array $data, array $en, array $p
         ['New part of Dune Collection', ['Dune']],
         ['Nowa część serii Dune Collection', ['Dune']],
     ],
+    'a followed person stored without a name' => [
+        ['event' => 'person_new_title'],
+        ['New title from a creator you follow', ['Dune']],
+        ['Nowy tytuł od obserwowanego twórcy', ['Dune']],
+    ],
+    'a followed company stored without a name' => [
+        ['event' => 'company_new_title'],
+        ['New title from a creator you follow', ['Dune']],
+        ['Nowy tytuł od obserwowanego twórcy', ['Dune']],
+    ],
+    'one new part of a collection stored without a name' => [
+        ['event' => 'collection_new_item'],
+        ['New part of a collection you follow', ['Dune']],
+        ['Nowa część obserwowanej serii', ['Dune']],
+    ],
+    'several new parts of a collection stored without a name' => [
+        ['event' => 'collection_new_item', 'items' => notifiedTitles(5)],
+        ['5 new parts of a collection you follow', ['T0', 'T1', 'T2', '2 more']],
+        ['5 nowych części obserwowanej serii', ['T0', 'T1', 'T2', 'i jeszcze 2']],
+    ],
+    'a removed collection stored without a name' => [
+        ['event' => 'collection_removed', 'items' => notifiedTitles(1)],
+        ['A collection is no longer available at its data source', ['T0']],
+        ['Kolekcja zniknęła ze swojego źródła danych', ['T0']],
+    ],
     'a collection counts several and previews a few' => [
         ['event' => 'collection_new_item', 'collectionTitle' => 'Dune', 'collectionProvider' => 'tmdb', 'collectionRef' => '9', 'items' => notifiedTitles(6)],
         ['6 new parts of Dune', ['T0', 'T1', 'T2', '3 more']],

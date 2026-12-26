@@ -37,11 +37,17 @@ final readonly class CreatorNewTitle implements EventKind
         return "new_title:{$item->type}:{$item->provider_ref}";
     }
 
+    /** Named after the creator; a stored event that lost the name still says a creator brought it. */
     public function title(MediaEventPayload $event, string $locale): string
     {
-        return $event->type === MediaEventType::CompanyNewTitle
-            ? __('notifications.new_title_from_name', ['name' => $event->companyName ?? ''], $locale)
-            : __('notifications.new_title_with_name', ['name' => $event->personName ?? ''], $locale);
+        $company = $event->type === MediaEventType::CompanyNewTitle;
+        $name = $company ? $event->companyName : $event->personName;
+
+        return match (true) {
+            $name === null => __('notifications.new_title_from_a_creator', [], $locale),
+            $company => __('notifications.new_title_from_name', ['name' => $name], $locale),
+            default => __('notifications.new_title_with_name', ['name' => $name], $locale),
+        };
     }
 
     public function detail(MediaEventPayload $event, string $locale): array

@@ -5,6 +5,7 @@ use App\Models\Follow;
 use App\Models\MediaList;
 use App\Models\User;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
 test('whoever follows a collection hears once that it is gone from its source, with the parts it held', function () {
@@ -57,6 +58,21 @@ test('the notification page of a gone collection says what became of its titles'
         ->get(route('notifications.show', ['notification' => $user->notifications()->sole()->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('NotificationDetails')->where('notification.title', 'The Matrix Collection is no longer available at its data source'));
+});
+
+test('a gone collection stored without its name leaves the notifications list readable', function () {
+    Http::fake(matrixSequence(null));
+    $user = User::factory()->create();
+    followCollection($user, openMatrix($user), FollowMode::Follow);
+    runRefresh();
+    $notification = $user->notifications()->sole();
+    $notification->update(['data' => Arr::except($notification->data, 'collectionTitle')]);
+
+    $this->actingAs($user)
+        ->getJson(route('notifications.feed'))
+        ->assertOk()
+        ->assertSee('A collection is no longer available at its data source');
+    $this->actingAs($user)->get(route('notifications.index'))->assertOk();
 });
 
 test('a followed collection with no parts left goes without a word', function () {
