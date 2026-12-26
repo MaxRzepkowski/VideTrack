@@ -4,6 +4,7 @@
 import { parse } from '@vue/compiler-sfc';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { hardcodedTexts } from './hardcoded-texts.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const SOURCE = join(ROOT, 'resources/js');
@@ -13,6 +14,19 @@ const SOURCE = join(ROOT, 'resources/js');
  * list only shrinks; new code never joins it.
  */
 const EXCEPTIONS = new Set([]);
+
+const PAINTS = '(?<![\\w-])(?:[a-z-]+:)*(?:bg|text|border|ring|fill|stroke|from|to|via|outline|divide|decoration|shadow|placeholder|accent|caret)';
+
+const NAMED_WHITE_OR_BLACK = new RegExp(`${PAINTS}-(?:white|black)(?![\\w-])`);
+
+// A hash is a colour as a value (`: #fff`, `="#fff"`), not in an entity
+// (`&#8211;`), an anchor (`href="#add"`, `url(#fade)`) or a selector (`#add {`);
+// white and black count as a value too.
+const LITERAL_COLOUR =
+    /(?<!&|\w|url\(["']?|href=["'])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-]|\s*\{)|\b(?:rgb|hsl|oklch)a?\([^)]*\)?|(?<=[\w-]:\s*|\b(?:solid|dashed|dotted)\s+|(?:fill|stroke|color)=["'])(?:white|black)(?=\s*(?:[;"'}!,)]|$))/g;
+
+// `from-${x}` and `to-${x}` stay out: they name a field's two ends as readily as a gradient's.
+const BUILT_COLOUR = new RegExp(`${PAINTS.replace('from|to|via|', '')}-(?:[a-z][a-z-]*-)?\\$\\{|--color-[\\w-]*\\$\\{`);
 
 const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
 
@@ -33,19 +47,6 @@ const RULES = [
         test: (line) => /\buppercase\b/.test(line) && /\btext-(xs|\[(9|10|11|12)px\])/.test(line),
     },
     {
-        // A small filled circle as a type or status marker. Allowed in two
-        // places, where a dot is the established sign: the unread mark on a notification's row,
-        // and the red "live" mark of an event on the air (`bg-live`).
-        id: 'coloured-dot',
-        why: 'a coloured dot as a marker — a type takes its glyph from mediaTypeMeta(), a separator is the hairline',
-        test: (line) =>
-            /\brounded-full\b/.test(line) &&
-            (/\bsize-(1|1\.5|2|2\.5)\b/.test(line) || (/\bh-(1|1\.5|2|2\.5)\b/.test(line) && /\bw-(1|1\.5|2|2\.5)\b/.test(line))) &&
-            /\bbg-(?!line\b|transparent\b)/.test(line) &&
-            !line.includes('!item.readAt') &&
-            !/\bbg-live\b/.test(line),
-    },
-    {
         id: 'palette-colour',
         why: 'a Tailwind palette colour — colours come from the tokens in resources/css/app.css',
         test: (line) =>
@@ -56,10 +57,7 @@ const RULES = [
         // on-accent, scrim, highlight, paper), never by name or as a literal.
         id: 'literal-colour',
         why: 'white, black or a literal colour — use a role token from resources/css/app.css (on-photo, on-accent, scrim, highlight, paper)',
-        test: (line) =>
-            /(?<![\w-])(?:[a-z-]+:)*(bg|text|border|ring|fill|stroke|from|to|via|outline|divide|decoration|shadow|placeholder)-(white|black)(?![\w-])/.test(
-                line,
-            ) || /rgba?\(|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?!-)/.test(line),
+        test: (line) => NAMED_WHITE_OR_BLACK.test(line) || line.search(LITERAL_COLOUR) !== -1,
     },
     {
         // Tailwind keeps a class or a colour token only where it sees it named in full; one put
@@ -67,7 +65,7 @@ const RULES = [
         // keeps it until it restarts, so the page looks right there and wrong in a build.
         id: 'built-colour-name',
         why: 'a colour class or token named at runtime (`bg-${x}`, `var(--color-${x})`) — write each name out in full',
-        test: (line) => /(?<![\w-])(?:[a-z-]+:)*(bg|text|border|ring|fill|stroke|outline|decoration|shadow)-\$\{|--color-\$\{/.test(line),
+        test: (line) => BUILT_COLOUR.test(line),
     },
     {
         // app.css defines no second palette, so these names would compile to
@@ -82,42 +80,52 @@ const RULES = [
 ];
 
 /**
- * Text a user reads, written into a template instead of a lang file. Read off
- * Vue's own template AST, so `>` inside an attribute cannot fool it. What
- * stays the same in every language is listed here once.
+ * Places where a dot is the established sign, or the thing itself: the file
+ * and what the element holds. Anywhere else it is a marker.
  */
-const SAME_IN_EVERY_LANGUAGE = new Set([
-    'VideTrack',
-    // The key's name on the keyboard.
-    'Esc',
-    // Sample values, not words.
-    'email@example.com',
-    'Authorization: Bearer <token>',
-    'https://discord.com/api/webhooks/…',
-    // Each language named in itself, so a reader finds their own.
-    'English',
-    'Polski',
-]);
+const ESTABLISHED_DOTS = [
+    // The unread mark on a notification's row.
+    ['resources/js/components/notifications/NotificationRow.vue', '!item.readAt'],
+    // The red "live" mark of an event on the air.
+    ['resources/js/components/events/LiveBadge.vue', 'bg-live'],
+    // The legend of a chart that draws each title as a dot of this colour.
+    ['resources/js/components/statistics/ReleaseChart.vue', 'ratingColor('],
+];
 
-const TEXT_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt', 'label'];
+const SMALL = '(1|1\\.5|2|2\\.5|3)(?![\\w.])';
+const SMALL_CIRCLE = [new RegExp(`\\bsize-${SMALL}`), new RegExp(`(?=.*\\bh-${SMALL})(?=.*\\bw-${SMALL})`, 's')];
 
-function hardcodedTexts(source) {
+const DOT = 'a coloured dot as a marker — a type takes its glyph from mediaTypeMeta(), a separator is the hairline';
+
+const isDot = (classes, colouredByStyle = false) =>
+    /\brounded-full\b/.test(classes) &&
+    (colouredByStyle || /\bbg-(?!line\b|transparent\b)/.test(classes)) &&
+    SMALL_CIRCLE.some((size) => size.test(classes));
+
+/** The same marker as classes kept in code, a line at a time. */
+const dotsInCode = (code, firstLine) => code.split('\n').flatMap((line, index) => (isDot(line) ? [{ line: firstLine + index, why: DOT }] : []));
+
+/** A small filled circle as a type or status marker, read off the whole element: its classes may span lines and its colour may be a style. */
+function colouredDots(source, file) {
+    if (!file.endsWith('.vue')) {
+        return dotsInCode(source, 1);
+    }
+
     const { descriptor } = parse(source);
-    const problems = [];
+    const problems = [descriptor.script, descriptor.scriptSetup]
+        .filter((block) => block !== null)
+        .flatMap((block) => dotsInCode(block.content, block.loc.start.line));
+    const written = (node, name) =>
+        (node.props ?? [])
+            .map((prop) => (prop.type === 6 ? prop.name === name && prop.value?.content : prop.arg?.content === name && prop.exp?.content) || '')
+            .join(' ');
+
     const visit = (node) => {
-        if (node.type === 2 && /\p{L}{2,}/u.test(node.content) && !SAME_IN_EVERY_LANGUAGE.has(node.content.trim())) {
-            problems.push({
-                line: node.loc.start.line,
-                why: `text "${node.content.trim()}" written into the template — name it in lang/{pl,en}/*.php`,
-            });
-        }
-
-        for (const prop of node.props ?? []) {
-            const value = prop.type === 6 && TEXT_ATTRIBUTES.includes(prop.name) ? prop.value?.content : undefined;
-
-            if (value && /\p{L}{2,}/u.test(value) && !SAME_IN_EVERY_LANGUAGE.has(value)) {
-                problems.push({ line: prop.loc.start.line, why: `${prop.name}="${value}" written into the template — bind it to trans()` });
-            }
+        if (
+            isDot(written(node, 'class'), /background/.test(written(node, 'style'))) &&
+            !ESTABLISHED_DOTS.some(([place, holds]) => place === file && node.loc.source.includes(holds))
+        ) {
+            problems.push({ line: node.loc.start.line, why: DOT });
         }
 
         (node.children ?? []).forEach(visit);
@@ -176,11 +184,68 @@ for (const path of files(SOURCE)) {
         violations.push({ rule: 'img-attributes', file, ...problem });
     }
 
-    if (path.endsWith('.vue')) {
-        for (const problem of hardcodedTexts(source)) {
-            violations.push({ rule: 'hardcoded-text', file, ...problem });
-        }
+    for (const problem of hardcodedTexts(source, file)) {
+        violations.push({ rule: 'hardcoded-text', file, ...problem });
     }
+
+    for (const problem of colouredDots(source, file)) {
+        violations.push({ rule: 'coloured-dot', file, ...problem });
+    }
+}
+
+// The stylesheet names the colours, so a literal belongs to a token's own line
+// there and nowhere else. A page drawn without the stylesheet (an error, the
+// health check) cannot read a token and repeats its value instead.
+const STYLESHEET = 'resources/css/app.css';
+const VIEWS = 'resources/views';
+
+// A quoted string is stepped over, so the `/*` of a glob opens no comment.
+const withoutComments = (source) =>
+    source.replace(/(?<=@(?:source|import) )'[^'\n]*'|\/\*.*?\*\/|\{\{--.*?--\}\}/gs, (found) =>
+        found.startsWith("'") ? found : found.replace(/[^\n]/g, ''),
+    );
+
+const stylesheet = withoutComments(readFileSync(join(ROOT, STYLESHEET), 'utf8'));
+const tokenValues = new Set([...stylesheet.matchAll(/^\s*--color-[\w-]+:\s*(#[0-9a-fA-F]{6});/gm)].map(([, value]) => value.toLowerCase()));
+
+const isToken = (file, line, colour) => (file === STYLESHEET ? /^\s*--[\w-]+:/.test(line) : tokenValues.has(colour.toLowerCase()));
+
+const sheets = [STYLESHEET, ...readdirSync(join(ROOT, VIEWS), { recursive: true }).map((name) => join(VIEWS, name))].filter((file) =>
+    /\.(css|blade\.php)$/.test(file),
+);
+
+for (const file of sheets) {
+    withoutComments(readFileSync(join(ROOT, file), 'utf8'))
+        .split('\n')
+        .forEach((line, index) => {
+            const at = { file, line: index + 1 };
+
+            for (const rule of RULES.filter((candidate) => candidate.id !== 'literal-colour' && candidate.test(line))) {
+                violations.push({ rule: rule.id, ...at, why: rule.why });
+            }
+
+            if (NAMED_WHITE_OR_BLACK.test(line)) {
+                violations.push({
+                    rule: 'literal-colour',
+                    ...at,
+                    why: 'white or black by name — use a role token (on-photo, on-accent, scrim, highlight, paper)',
+                });
+            }
+
+            for (const [colour] of line.matchAll(LITERAL_COLOUR)) {
+                if (!isToken(file, line, colour)) {
+                    violations.push({
+                        rule: 'literal-colour',
+                        ...at,
+                        why: `${colour} — a colour is a token of ${STYLESHEET}, repeated by its value only in a view drawn without it`,
+                    });
+                }
+            }
+
+            if (/text-transform:\s*uppercase/.test(line)) {
+                violations.push({ rule: 'tiny-uppercase', ...at, why: 'uppercase set in a stylesheet — normal case' });
+            }
+        });
 }
 
 // A sentence a user reads takes a colon, a comma or the en dash, never the em
