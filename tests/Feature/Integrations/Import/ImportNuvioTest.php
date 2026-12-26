@@ -17,7 +17,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia;
 
 /*
@@ -26,7 +25,6 @@ use Inertia\Testing\AssertableInertia;
  */
 
 beforeEach(function () {
-    Sleep::fake();
     Http::preventStrayRequests();
 });
 

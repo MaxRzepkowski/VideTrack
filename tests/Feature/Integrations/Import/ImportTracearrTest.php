@@ -152,29 +152,27 @@ test('a run reads the finished films and episodes of that one person', function 
     $user = User::factory()->create();
     $connection = tracearrConnection($user);
 
-    $this->freezeTime(function () use ($connection, $user, $matrix) {
-        $taskRun = runConnectionImport($connection, 'tracearr');
+    $taskRun = runConnectionImport($connection, 'tracearr');
 
-        expect($taskRun->status)->toBe(TaskRunStatus::Success)
-            ->and($user->plays()->where('media_item_id', $matrix->id)->sole()->watched_at->toIso8601String())->toBe('2026-09-20T21:16:00+00:00');
+    expect($taskRun->status)->toBe(TaskRunStatus::Success)
+        ->and($user->plays()->where('media_item_id', $matrix->id)->sole()->watched_at->toIso8601String())->toBe('2026-09-20T21:16:00+00:00');
 
-        $episodes = $user->plays()->whereHas('mediaItem', fn ($q) => $q->where('type', 'episode'))
-            ->with('mediaItem')->orderBy('watched_at')->get();
+    $episodes = $user->plays()->whereHas('mediaItem', fn ($q) => $q->where('type', 'episode'))
+        ->with('mediaItem')->orderBy('watched_at')->get();
 
-        expect($episodes->map(fn ($play) => $play->mediaItem->provider_ref)->all())->toBe(['1399:1:1', '1399:1:2'])
-            ->and($taskRun->errors)->toContain('Home Video (2019): Tracearr knows no TMDB, IMDb or TVDB id for it.');
+    expect($episodes->map(fn ($play) => $play->mediaItem->provider_ref)->all())->toBe(['1399:1:1', '1399:1:2'])
+        ->and($taskRun->errors)->toContain('Home Video (2019): Tracearr knows no TMDB, IMDb or TVDB id for it.');
 
-        // Only this person, only finished viewings; the first run has no since.
-        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/history')
-            && $request['user_id'] === TRACEARR_ME
-            && $request['watched'] === 'true'
-            && ! isset($request['since']));
+    // Only this person, only finished viewings; the first run has no since.
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/history')
+        && $request['user_id'] === TRACEARR_ME
+        && $request['watched'] === 'true'
+        && ! isset($request['since']));
 
-        // One lookup for the show behind both episodes.
-        expect(requestsTo('/media/'))->toBe(1)
-            ->and(requestsTo('/history'))->toBe(2)
-            ->and($connection->refresh()->state)->toBe(['since' => now()->subDay()->toIso8601ZuluString()]);
-    });
+    // One lookup for the show behind both episodes.
+    expect(requestsTo('/media/'))->toBe(1)
+        ->and(requestsTo('/history'))->toBe(2)
+        ->and($connection->refresh()->state)->toBe(['since' => now()->subDay()->toIso8601ZuluString()]);
 });
 
 test('the next run starts from the saved position', function () {

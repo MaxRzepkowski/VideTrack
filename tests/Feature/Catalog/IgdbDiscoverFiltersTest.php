@@ -76,8 +76,6 @@ function igdbFilter(array $filters, string $key): DiscoverFilter
 }
 
 test('game filters are genres, platform, years and sort', function () {
-    // Five dictionaries, more than the limiter's window lets a frozen clock pass.
-    $this->travelBack();
     fakeIgdbFilterEndpoints();
 
     $filters = app(IgdbProvider::class)->discoverFilters('game', 'en', 'US');
@@ -97,8 +95,6 @@ test('game filters are genres, platform, years and sort', function () {
 });
 
 test("languages are named in the reader's language, the rest of the play filters as IGDB words them", function () {
-    // Five dictionaries, more than the limiter's window lets a frozen clock pass.
-    $this->travelBack();
     fakeIgdbFilterEndpoints();
 
     $filters = app(IgdbProvider::class)->discoverFilters('game', 'pl', 'PL');
@@ -122,8 +118,6 @@ test('platforms are fetched in one alphabetical page', function () {
 });
 
 test('a dead platform dictionary costs its own filter, not the rest', function () {
-    // Five dictionaries, more than the limiter's window lets a frozen clock pass.
-    $this->travelBack();
     enableGamesModule();
 
     Http::fake([
@@ -143,8 +137,6 @@ test('a dead platform dictionary costs its own filter, not the rest', function (
 });
 
 test('a dead genre dictionary costs its own filter, not the rest', function () {
-    // Five dictionaries, more than the limiter's window lets a frozen clock pass.
-    $this->travelBack();
     enableGamesModule();
 
     Http::fake([
@@ -190,10 +182,6 @@ test('the where clause carries every filter and the listing is paged by offset',
 });
 
 test('the quality floor belongs to the rating sorts only', function () {
-    // More requests than the provider allows per second: its rate limiter
-    // waits for the window to pass, which a frozen clock never lets happen.
-    $this->travelBack();
-
     fakeIgdbFilterEndpoints();
 
     app(IgdbProvider::class)->discoverFiltered('game', ['sort' => 'total_rating desc'], 'en', 'US', MatureContent::Suggestive);

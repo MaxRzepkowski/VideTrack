@@ -56,14 +56,15 @@ test('it puts forward their unseen films where they are near the top of the cast
     ordinaryTaste($user);
     $actor = actorRated($user, 'Liked Actor', films: 6, rating: 8);
     $acting = ['department' => Department::Acting, 'role' => 'A Character', 'billing' => 0];
+    // Refs no factory hands out: a rated film sharing one would read as seen.
     filmographySet($actor, [
-        [...$acting, 'ref' => '900', 'title' => 'Lead', 'released' => '2020-01-01'],
-        [...$acting, 'ref' => '901', 'title' => 'Earlier lead', 'released' => '2010-01-01'],
-        [...$acting, 'ref' => '902', 'billing' => config('tracker.suggestions.actors.max_billing')],
-        [...$acting, 'ref' => '903', 'billing' => null],
-        [...$acting, 'ref' => '904', 'role' => 'Self'],
-        [...$acting, 'ref' => '905', 'role' => 'Liked Actor'],
-        [...$acting, 'ref' => '906', 'department' => Department::Directing, 'role' => 'Director'],
+        [...$acting, 'ref' => 'f-900', 'title' => 'Lead', 'released' => '2020-01-01'],
+        [...$acting, 'ref' => 'f-901', 'title' => 'Earlier lead', 'released' => '2010-01-01'],
+        [...$acting, 'ref' => 'f-902', 'billing' => config('tracker.suggestions.actors.max_billing')],
+        [...$acting, 'ref' => 'f-903', 'billing' => null],
+        [...$acting, 'ref' => 'f-904', 'role' => 'Self'],
+        [...$acting, 'ref' => 'f-905', 'role' => 'Liked Actor'],
+        [...$acting, 'ref' => 'f-906', 'department' => Department::Directing, 'role' => 'Director'],
     ]);
 
     $groups = app(ActorsRatedWell::class)->groups($user, 'en');
@@ -78,8 +79,8 @@ test('the best liked actor comes first', function () {
     $user = User::factory()->create();
     ordinaryTaste($user);
     $acting = ['department' => Department::Acting, 'role' => 'A Character', 'billing' => 0];
-    filmographySet(actorRated($user, 'Liked', films: 6, rating: 8), [[...$acting, 'ref' => '900']]);
-    filmographySet(actorRated($user, 'Loved', films: 6, rating: 10), [[...$acting, 'ref' => '901']]);
+    filmographySet(actorRated($user, 'Liked', films: 6, rating: 8), [[...$acting, 'ref' => 'f-900']]);
+    filmographySet(actorRated($user, 'Loved', films: 6, rating: 10), [[...$acting, 'ref' => 'f-901']]);
 
     expect(array_map(fn ($group) => $group->title, app(ActorsRatedWell::class)->groups($user, 'en')))->toBe(['Loved', 'Liked']);
 });
@@ -98,8 +99,8 @@ test('a film where the actor plays a name they also go by is them as themselves,
     $actor->update(['metadata' => (new PersonMetadata(alsoKnownAs: ['Lex Example']))->toStored()]);
     $acting = ['department' => Department::Acting, 'role' => 'A Character', 'billing' => 0];
     filmographySet($actor, [
-        [...$acting, 'ref' => '900', 'title' => 'Lead'],
-        [...$acting, 'ref' => '901', 'title' => 'Concert film', 'role' => 'Lex Example'],
+        [...$acting, 'ref' => 'f-900', 'title' => 'Lead'],
+        [...$acting, 'ref' => 'f-901', 'title' => 'Concert film', 'role' => 'Lex Example'],
     ]);
 
     $groups = app(ActorsRatedWell::class)->groups($user, 'en');

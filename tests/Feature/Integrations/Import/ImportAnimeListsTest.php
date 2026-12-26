@@ -273,10 +273,6 @@ test('a tracker still busy after the tries says it asked to wait', function () {
 });
 
 test('a Kitsu library is read page by page and placed by its MyAnimeList mappings', function () {
-    // More requests than the provider allows per second: its rate limiter
-    // waits for the window to pass, which a frozen clock never lets happen.
-    $this->travelBack();
-
     seedAnimeIdMap();
 
     $page = fn (array $entries, array $included, ?string $next) => ['data' => $entries, 'included' => $included, 'links' => $next === null ? [] : ['next' => $next]];

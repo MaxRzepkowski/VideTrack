@@ -719,8 +719,6 @@ test('a series holds the games of its line in release order, announced ones last
 });
 
 test("a franchise holds its series' games apart from the rest under its name", function () {
-    // Three queries, close to the limiter's window under a frozen clock.
-    $this->travelBack();
     enableGamesModule();
     $game = fn (int $id, string $name, ?int $date): array => ['id' => $id, 'name' => $name, 'first_release_date' => $date, 'game_type' => 0, 'cover' => ['image_id' => "c{$id}"]];
     Http::fake([
@@ -759,8 +757,6 @@ test("a game's page names its franchises, its main one first", function () {
 });
 
 test('a platform says what machine it is, with the games coming and the best rated', function () {
-    // Three queries, close to the limiter's window under a frozen clock.
-    $this->travelBack();
     enableGamesModule();
     Http::fake([
         '*/platforms' => Http::response([[

@@ -12,10 +12,8 @@ use App\Tasks\TaskName;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Sleep;
 
 test('a provider that cannot serve trending is named by its code in the run', function () {
-    Sleep::fake();
     Http::fake(['*trending*' => Http::response(null, 503)]);
     $run = TaskRun::queueTask(TaskName::PrefetchTrending->value);
 

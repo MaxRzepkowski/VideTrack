@@ -23,6 +23,7 @@ use App\Tasks\Maintenance\MaintenanceChecks;
 use App\Tasks\QueuedJobs;
 use App\Tasks\RunFailure;
 use App\Tasks\TaskName;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Queue\Events\Looping;
@@ -79,6 +80,9 @@ test('the worker leaves a sign of life when it finishes a job', function () {
 });
 
 test('the scheduler leaves a sign of life every minute', function () {
+    // A minute no task is due at: only the sign of life runs.
+    $this->travelTo(CarbonImmutable::parse('2026-10-10 12:01'));
+
     $this->artisan('schedule:run')->assertSuccessful();
 
     expect(app(Heartbeat::class)->lastBeat(BeatingProcess::Scheduler)?->eq(now()))->toBeTrue();

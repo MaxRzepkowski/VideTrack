@@ -3,8 +3,11 @@
 use App\Integrations\Connections\HostResolver;
 use App\Integrations\Connections\ServerNetworks;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\StrayRequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Tests\Fakes\FakeHostResolver;
 use Tests\Fakes\FakeServerNetworks;
 use Tests\TestCase;
@@ -19,6 +22,8 @@ pest()->extend(TestCase::class)
     // burst of 401s that gets an address banned.
     ->beforeEach(function () {
         Http::preventStrayRequests();
+        // Not even where the code would log the failure and carry on.
+        app(ExceptionHandler::class)->reportable(fn (StrayRequestException $e) => throw $e);
         resetFakes();
         // Nor DNS: a connect form's address resolves from a fixed table.
         app()->instance(HostResolver::class, new FakeHostResolver);
@@ -44,6 +49,9 @@ pest()->extend(TestCase::class)
         // "upcoming" stays upcoming, and nothing flips at midnight. A test
         // that needs another moment travels from here.
         $this->travelTo(CarbonImmutable::parse('2026-10-10 12:00:00'));
+        // Nobody waits for real: a sleep (a provider's rate window, a retry)
+        // moves the frozen clock on by its length instead.
+        Sleep::fake(syncWithCarbon: true);
     })
     ->afterEach(function () {
         removeScratch();

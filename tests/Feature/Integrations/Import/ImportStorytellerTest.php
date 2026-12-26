@@ -11,17 +11,12 @@ use App\Models\ServiceConnection;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia;
 
 /*
  * Storyteller is exercised on shapes taken from its own source (fixtures in
  * tests/Fixtures/transfer/storyteller, see the README there) — never live.
  */
-
-beforeEach(function () {
-    Sleep::fake();
-});
 
 function storytellerConnection(User $user): ServiceConnection
 {

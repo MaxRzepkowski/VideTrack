@@ -31,8 +31,8 @@ function rateLimitedClient(): object
 
 /**
  * $requests requests to a service booked now, through the limiter every
- * client shares; past a window's worth they are booked ahead. Sleeps are
- * faked from here on, so booking ahead takes no time.
+ * client shares; past a window's worth they are booked ahead. The clock
+ * stands still from here on, or each wait would open the window it books.
  */
 function bookRateWindow(string $limiter, int $perWindow, int $windowSeconds, int $requests): void
 {

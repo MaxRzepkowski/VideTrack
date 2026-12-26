@@ -404,15 +404,13 @@ test('the ingest route carries no session and needs no csrf token', function () 
 });
 
 test('the ingest route is throttled per token', function () {
-    $this->freezeTime();
-
+    config(['tracker.rate_limits.webhooks_per_endpoint' => 1]);
     $endpoint = fakeScrobbleEndpoint(User::factory()->create());
+    $another = fakeScrobbleEndpoint(User::factory()->create());
 
-    foreach (range(1, config()->integer('tracker.rate_limits.webhooks_per_endpoint')) as $ignored) {
-        postScrobble($endpoint, ['kind' => 'noise'])->assertNoContent();
-    }
-
+    postScrobble($endpoint, ['kind' => 'noise'])->assertNoContent();
     postScrobble($endpoint, ['kind' => 'noise'])->assertStatus(429);
+    postScrobble($another, ['kind' => 'noise'])->assertNoContent();
 });
 
 test('deliveries are pruned by age and by count', function () {

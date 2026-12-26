@@ -77,17 +77,14 @@ test('a browser hitting an api route still gets json', function () {
     expect($response->headers->get('Content-Type'))->toContain('application/json');
 });
 
-test('the api carries its own rate limit', function () {
-    // The limiter counts per minute — without freezing the clock a slow run
-    // can cross into the next window and reset the counter mid-test.
-    $this->freezeTime();
-
+test('the api and the pages count their requests apart', function () {
+    config(['tracker.rate_limits.api' => 1, 'tracker.rate_limits.web' => 1]);
     $user = User::factory()->create();
+
+    $this->actingAs($user)->get(route('settings.about.show'))->assertOk();
+    $this->get(route('settings.about.show'))->assertTooManyRequests();
+
     Sanctum::actingAs($user, ['read']);
-
-    foreach (range(1, config('tracker.rate_limits.api')) as $ignored) {
-        $this->getJson('/api/v1/me')->assertOk();
-    }
-
-    $this->getJson('/api/v1/me')->assertStatus(429);
+    $this->getJson('/api/v1/me')->assertOk();
+    $this->getJson('/api/v1/me')->assertTooManyRequests();
 });

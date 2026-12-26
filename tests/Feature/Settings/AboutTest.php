@@ -9,11 +9,9 @@ use App\Tasks\Updates\UpdateState;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    Sleep::fake();
     config([
         'tracker.version' => '0.6.0',
         'tracker.source_url' => 'https://github.com/example/videtrack',

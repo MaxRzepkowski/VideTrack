@@ -67,5 +67,8 @@
         <env name="GITHUB_CLIENT_ID" value=""/>
         <env name="GITLAB_CLIENT_ID" value=""/>
         <env name="PASSWORD_LOGIN_ENABLED" value="true"/>
+        <!-- Nothing a test provokes belongs in the log of a running instance. -->
+        <env name="LOG_CHANNEL" value="null" force="true"/>
+        <env name="LOG_DEPRECATIONS_CHANNEL" value="null" force="true"/>
     </php>
 </phpunit>

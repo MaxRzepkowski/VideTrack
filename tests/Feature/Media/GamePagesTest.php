@@ -29,8 +29,6 @@ test('the game details page renders from shared components data', function () {
 });
 
 test('a game page carries the banner of its series, counted in games', function () {
-    // Five queries, more than the limiter's window lets a frozen clock pass.
-    $this->travelBack();
     enableGamesModule();
     $game = jsonFixture('igdb/game');
     $game[0]['collections'] = [['id' => 62, 'name' => 'The Witcher']];
@@ -56,7 +54,6 @@ test('a game page carries the banner of its series, counted in games', function 
 });
 
 test('a franchise page shows its games from the provider, and a provider without franchises has none', function () {
-    $this->travelBack();
     enableGamesModule();
     Http::fake([
         '*/franchises' => Http::response([['id' => 7, 'name' => 'Resident Evil', 'games' => [1]]]),
@@ -80,7 +77,6 @@ test('a franchise page shows its games from the provider, and a provider without
 });
 
 test('a platform page shows the machine and its games, and a provider without platforms has none', function () {
-    $this->travelBack();
     enableGamesModule();
     Http::fake([
         '*/platforms' => Http::response([['id' => 167, 'name' => 'PlayStation 5']]),
@@ -150,10 +146,6 @@ test('search still serves TMDB results when IGDB is down', function () {
 });
 
 test('discover with the game filter builds sections from IGDB capabilities', function () {
-    // More requests than the provider allows per second: its rate limiter
-    // waits for the window to pass, which a frozen clock never lets happen.
-    $this->travelBack();
-
     enableGamesModule();
     Http::fake([
         '*/popularity_primitives' => Http::response(jsonFixture('igdb/popularity')),
@@ -181,7 +173,6 @@ test('discover with the game filter builds sections from IGDB capabilities', fun
 });
 
 test('a franchise or a platform IGDB does not know is not found', function (string $route) {
-    $this->travelBack();
     enableGamesModule();
     Http::fake(['*' => Http::response([])]);
 

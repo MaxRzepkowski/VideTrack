@@ -41,7 +41,6 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Sleep;
 
 /*
  * What a webhook hears: the library's changes as the API shows what changed,
@@ -168,7 +167,6 @@ test('an import tells no webhook, a scrobble does and says so', function () {
 });
 
 test('a receiver that says the address is closed for good switches the webhook off; a 404 only tells', function (int $status, DeliveryAnswer $failure, bool $enabled) {
-    Sleep::fake();
     fakeReceiver($status);
     $webhook = OutgoingWebhook::factory()->create();
 
@@ -183,7 +181,6 @@ test('a receiver that says the address is closed for good switches the webhook o
 ]);
 
 test('a receiver that is down is tried again later with the same message, a refusal is not', function () {
-    Sleep::fake();
     // Down for every quick try of the first delivery, then a refusal.
     $answers = Http::sequence();
     foreach (range(1, DeliveryHttpClient::TRIES) as $try) {

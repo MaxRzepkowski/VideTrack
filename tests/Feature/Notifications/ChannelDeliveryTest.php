@@ -17,7 +17,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Sleep;
 
 /*
  * Where a notification goes once the bell has it: each instant channel at
@@ -87,7 +86,6 @@ test('an instant message waits in the queue for its own delivery and carries no 
 });
 
 test('a message the service could not take is tried again later, one to an address gone is not', function () {
-    Sleep::fake();
     Http::fake([
         'discord.com/api/webhooks/1/*' => Http::response(null, 503),
         'discord.com/api/webhooks/2/*' => Http::response(null, 404),
@@ -110,7 +108,6 @@ test('a message the service could not take is tried again later, one to an addre
 });
 
 test('a throttled message comes back a moment later instead of being lost', function () {
-    Sleep::fake();
     Http::fake(['discord.com/*' => Http::response(['retry_after' => 1.5], 429)]);
     $channel = discordChannel(User::factory()->create(), ChannelMode::Instant);
 
@@ -210,8 +207,6 @@ test('a digest the service could not take is sent on the next run, not lost', fu
     Http::fake(['discord.com/*' => function () use (&$down) {
         return $down ? Http::response(null, 503) : Http::response(null, 204);
     }]);
-    Sleep::fake();
-
     $this->travelTo('2026-07-22 23:00:00');
     $tokyo = User::factory()->create(['preferences' => ['timezone' => 'Asia/Tokyo']]);
     $channel = discordChannel($tokyo);

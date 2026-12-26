@@ -96,7 +96,7 @@ test('an answer ends a refused key, an outage does not', function () {
     expect(tmdbAnswering(503))->toBe(ProviderState::KeyRejected)
         ->and(app(ProviderHealth::class)->of('tmdb')->since->eq($since))->toBeTrue()
         ->and(tmdbAnswering(200))->toBe(ProviderState::Healthy)
-        ->and(app(ProviderHealth::class)->of('tmdb')->answeredAt->eq(now()))->toBeTrue();
+        ->and(app(ProviderHealth::class)->of('tmdb')->answeredAt->eq(now()->startOfSecond()))->toBeTrue();
 });
 
 test('a refresh writes the same state down once a minute, not once a request', function () {

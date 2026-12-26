@@ -14,7 +14,6 @@ use App\Models\TaskRun;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia;
 
 /*
@@ -99,7 +98,6 @@ test('a look at the games counts what was finished, what is being played and eve
 
 test('an answer that is not the games is said so, and a refusal is asked once', function (mixed $answer, string $error, int $requests) {
     enableGamesModule();
-    Sleep::fake();
     fakeRetroAchievements([], $answer);
 
     $manifest = app(ImportSourceRegistry::class)->get(RetroAchievementsSource::CODE)
@@ -119,8 +117,6 @@ test('an answer that is not the games is said so, and a refusal is asked once', 
 
 test('games are placed by their title: an award is a finished play on its day, achievements without one are being played', function () {
     enableGamesModule();
-    // Each title is a search, and IGDB's limiter waits on the real clock.
-    $this->travelBack();
     fakeRetroAchievements(['The Legend of Zelda: A Link to the Past' => 1026, 'Sonic the Hedgehog' => 1155, 'Castlevania: Dracula X' => 1127]);
 
     $user = User::factory()->create();
@@ -146,7 +142,6 @@ test('games are placed by their title: an award is a finished play on its day, a
 
 test('only what was ticked comes over', function () {
     enableGamesModule();
-    $this->travelBack();
     fakeRetroAchievements(['The Legend of Zelda: A Link to the Past' => 1026, 'Castlevania: Dracula X' => 1127]);
 
     $user = User::factory()->create();
@@ -162,7 +157,6 @@ test('only what was ticked comes over', function () {
 
 test('reading the same games again adds nothing', function () {
     enableGamesModule();
-    $this->travelBack();
     fakeRetroAchievements(['The Legend of Zelda: A Link to the Past' => 1026]);
 
     $user = User::factory()->create();
