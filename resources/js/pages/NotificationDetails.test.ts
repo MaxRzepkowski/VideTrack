@@ -37,6 +37,7 @@ describe('NotificationDetails', () => {
         const wrapper = details(removed, [true, false]);
 
         expect(wrapper.find('h1').text()).toBe(removed.title);
+        expect(wrapper.find('nav a[href="/notifications.index"]').text()).toBe('Notifications');
         expect(wrapper.findAll('media-card-stub')).toHaveLength(1);
         expect(wrapper.text()).toContain('1 of them has been deleted');
     });

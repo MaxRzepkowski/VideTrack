@@ -1,3 +1,4 @@
+import PageHeading from '@/components/PageHeading.vue';
 import Notifications from '@/pages/Notifications.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { notificationEntry } from '@/test/factories';
@@ -31,6 +32,10 @@ function page(notifications: NotificationEntry[]) {
 }
 
 describe('Notifications', () => {
+    it('says under its heading what it lists', () => {
+        expect(page([]).findComponent(PageHeading).text()).toContain('Releases, date changes');
+    });
+
     it('shows what the server wrote, by day: the title, the event, its facts and the picture', () => {
         const wrapper = page([notification()]);
 

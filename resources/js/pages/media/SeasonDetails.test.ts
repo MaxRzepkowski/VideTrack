@@ -161,10 +161,10 @@ describe('around the season', () => {
         const rows = page(season(), { totalRuntime: 480 }).findComponent(DetailsModal).props('rows');
 
         expect(rows.map((row) => [row.label, row.value])).toEqual([
+            ['Release date', null],
             ['Season', '1'],
             ['Episodes', '2'],
             ['Total runtime', '8h 0min'],
-            ['Release date', null],
         ]);
     });
 });

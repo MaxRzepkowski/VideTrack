@@ -39,9 +39,9 @@ const chips = computed(() =>
 );
 
 const detailRows = computed<DetailRow[]>(() => [
+    { label: trans('media.first_issue_year'), value: props.comic.year !== null ? String(props.comic.year) : null },
     { label: trans('media.publisher'), value: publisher.value },
     { label: trans('media.creators'), value: creators.value.join(', ') || null },
-    { label: trans('media.first_issue_year'), value: props.comic.year !== null ? String(props.comic.year) : null },
     { label: trans('media.issues'), value: issues.value !== null ? formatNumber(issues.value) : null },
 ]);
 </script>

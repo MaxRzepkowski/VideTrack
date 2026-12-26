@@ -3,7 +3,7 @@ import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import ShowDetails from '@/pages/media/ShowDetails.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
-import { chipLabels, detailValue } from '@/test/details';
+import { chipLabels, detailValue, shownLabels } from '@/test/details';
 import { credit, mediaDetails, mediaSummary, useMediaTypes, video, type MediaDetailsFields } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { titlePageStubs } from '@/test/stubs';
@@ -46,6 +46,23 @@ const detail = (label: string, details: MediaDetails<ShowExtra>, totalRuntime: n
     detailValue(header(details, totalRuntime).props('detailRows'), label);
 
 describe('the header', () => {
+    it('opens the details with its status, date, original title and creators', () => {
+        const details = show({
+            status: 'returning_series',
+            releaseDate: '2022-02-17',
+            originalLanguage: 'en',
+            extra: { originalTitle: 'Severance', createdBy: [{ kind: 'person', provider: 'tmdb', ref: '1', name: 'Dan Erickson', logoPath: null }] },
+        });
+
+        expect(shownLabels(header(details).props('detailRows')).slice(0, 5)).toEqual([
+            'Status',
+            'First air date',
+            'Original title',
+            'Created by',
+            'Original language',
+        ]);
+    });
+
     it('names its languages in the reader’s language', () => {
         setPageProps({ locale: 'pl', languageTag: 'pl-PL' });
         const details = show({ originalLanguage: 'de', extra: { spokenLanguages: ['German'], spokenLanguageCodes: ['de'] } });

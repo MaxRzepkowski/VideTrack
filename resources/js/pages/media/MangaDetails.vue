@@ -53,11 +53,12 @@ const chips = computed(() =>
 );
 
 const detailRows = computed<DetailRow[]>(() => [
-    { label: trans('media.authors'), value: authors.value.join(', ') || null },
+    { label: trans('common.status'), value: titleStatusLabel(props.manga.status) },
+    { label: trans('common.release_date'), value: formatReleaseDate(props.manga.releaseDate, props.manga.extra.releasePrecision) },
     { label: trans('media.original_title'), value: props.manga.extra.originalTitle ?? null },
+    { label: trans('media.authors'), value: authors.value.join(', ') || null },
     { label: trans('media.format'), value: format.value },
     { label: trans('media.magazine'), value: props.manga.extra.magazine ?? null },
-    { label: trans('common.release_date'), value: formatReleaseDate(props.manga.releaseDate, props.manga.extra.releasePrecision) },
     {
         label: trans('media.publication_years'),
         // A manga still to come has no years yet: its date is the release date above.
@@ -66,7 +67,6 @@ const detailRows = computed<DetailRow[]>(() => [
                 ? null
                 : formatYearSpan(props.manga.releaseDate, props.manga.extra.endDate ?? null, props.manga.extra.stillPublishing ?? false),
     },
-    { label: trans('common.status'), value: titleStatusLabel(props.manga.status) },
     { label: trans('media.chapters'), value: chapters.value !== null ? formatNumber(chapters.value) : null },
     { label: trans('media.volumes'), value: volumes.value !== null ? formatNumber(volumes.value) : null },
     { label: trans('media.readers'), value: formatCountOrNull(props.manga.extra.readersCount) },

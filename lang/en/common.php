@@ -183,4 +183,5 @@ return [
     'country_zaire' => 'Zaire',
     'language_moldavian' => 'Moldavian',
     'language_serbo_croatian' => 'Serbo-Croatian',
+    'way_back' => 'The way back',
 ];

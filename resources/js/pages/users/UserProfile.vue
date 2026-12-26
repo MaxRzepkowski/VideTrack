@@ -13,9 +13,9 @@ import { countLabel } from '@/lib/counts';
 import { formatCalendarDate } from '@/lib/format';
 import { inRegistryOrder } from '@/lib/mediaTypes';
 import type { MediaSummary, ProfileData, WatchStats } from '@/types/media';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { ChartNoAxesColumnIncreasing, ChevronRight, Heart } from '@lucide/vue';
+import { ChartNoAxesColumnIncreasing, Heart } from '@lucide/vue';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -37,8 +37,8 @@ const favoritesLabel = computed(() => countLabel('common.count_title', props.fav
 
 // The dashboard's tile set, counted for whoever this profile belongs to:
 // the two core types always, the optional modules only where this instance
-// has them configured. Layout rule from the dashboard as well — columns are
-// half the tiles, so 5–6 types wrap to 3×2 and 3–4 to 2×2.
+// has them configured. The dashboard scrolls them in a row; here they stand in
+// a grid whose columns are half the tiles, so 5–6 types wrap to 3×2 and 3–4 to 2×2.
 const statKinds = computed(() => inRegistryOrder(Object.keys(props.stats)));
 const statColumns = computed(() => (Math.ceil(statKinds.value.length / 2) >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'));
 </script>
@@ -96,24 +96,12 @@ const statColumns = computed(() => (Math.ceil(statKinds.value.length / 2) >= 3 ?
         <PageSection v-if="favorites.length > 0" tone="subtle" class="pb-20">
             <SectionHeading :title="trans('common.favorites')" :subtitle="favoritesLabel">
                 <template #icon><Heart class="size-6" /></template>
-                <Link
-                    :href="favoritesHref"
-                    class="text-brand-soft hover:text-ink hidden items-center gap-1.5 text-base font-semibold transition-colors sm:inline-flex"
-                >
-                    {{ trans('users.see_all') }}
-                    <ChevronRight class="size-4" :stroke-width="2.5" aria-hidden="true" />
-                </Link>
+                <SectionMoreLink :href="favoritesHref" :label="trans('users.see_all')" placement="heading" />
             </SectionHeading>
             <MediaGrid>
                 <MediaCard v-for="media in favorites" :key="`${media.type}-${media.ref}`" :media="media" :with-actions="false" />
             </MediaGrid>
-            <Link
-                :href="favoritesHref"
-                class="text-brand-soft hover:text-ink mt-5 ml-auto flex w-fit items-center gap-1.5 text-base font-semibold transition-colors sm:hidden"
-            >
-                {{ trans('users.see_all') }}
-                <ChevronRight class="size-4" :stroke-width="2.5" aria-hidden="true" />
-            </Link>
+            <SectionMoreLink :href="favoritesHref" :label="trans('users.see_all')" placement="below" />
         </PageSection>
 
         <!-- The page must still fill the viewport when the shelf is empty. -->

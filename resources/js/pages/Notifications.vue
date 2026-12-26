@@ -75,7 +75,7 @@ function goto(page: number): void {
 
         <PageMasthead>
             <div class="max-w-content mx-auto w-full px-4 pt-8 pb-6 md:px-10">
-                <PageHeading :title="trans('common.notifications')">
+                <PageHeading :title="trans('common.notifications')" :subtitle="trans('notifications.subtitle')">
                     <template #icon><Bell class="size-6" /></template>
                 </PageHeading>
             </div>

@@ -3,7 +3,7 @@ import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
 import MovieDetails from '@/pages/media/MovieDetails.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
-import { detailValue } from '@/test/details';
+import { detailValue, shownLabels } from '@/test/details';
 import { credit, mediaDetails, mediaSummary, useMediaTypes, video, type MediaDetailsFields } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import { titlePageStubs } from '@/test/stubs';
@@ -121,6 +121,25 @@ describe('MovieDetails', () => {
                 .props('chips'),
         ).toEqual(['2h 35min', { label: 'PG-13', certification: true }]);
         expect(page(movie()).findComponent(MediaTitleHeader).props('chips')).toEqual([]);
+    });
+
+    it('opens the details with its status, date, original title and makers', () => {
+        const details = movie({
+            status: 'released',
+            releaseDate: '2021-09-15',
+            originalLanguage: 'en',
+            crew: [VILLENEUVE, SPAIHTS],
+            extra: { originalTitle: 'Dune: Part One', budget: 165_000_000 },
+        });
+
+        expect(shownLabels(page(details).findComponent(MediaTitleHeader).props('detailRows')).slice(0, 6)).toEqual([
+            'Status',
+            'Release date',
+            'Original title',
+            'Director',
+            'Writers',
+            'Original language',
+        ]);
     });
 
     it('names its languages in the reader’s language', () => {

@@ -55,4 +55,5 @@ return [
     'collection_is_no_longer_at_its_source' => 'Kolekcja :collection zniknęła ze swojego źródła danych',
     'its_titles_stay_you_no_longer_follow' => 'Tytuły zostają. Kolekcja nie jest już śledzona; tytuły, na których sam włączyłeś dzwonek, dalej powiadamiają.',
     'read_all' => 'Przeczytane',
+    'subtitle' => 'Premiery, zmiany dat i inne nowości o tytułach, osobach, firmach i kolekcjach, które śledzisz.',
 ];

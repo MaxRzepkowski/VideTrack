@@ -59,10 +59,10 @@ const totalRuntimeText = computed(() => formatTotalRuntime(props.totalRuntime));
 // Details modal rows from the data the season already carries, so every media
 // page exposes the same "Details" surface (and its Refresh action).
 const detailRows = computed<DetailRow[]>(() => [
+    { label: trans('common.release_date'), value: formatCalendarDate(props.season.releaseDate) },
     { label: trans('media.season'), value: props.season.number != null ? String(props.season.number) : null },
     { label: trans('media.episodes'), value: formatNumber(props.season.children.length) },
     { label: trans('common.total_runtime'), value: totalRuntimeText.value },
-    { label: trans('common.release_date'), value: formatCalendarDate(props.season.releaseDate) },
 ]);
 
 const showTitle = computed(() => props.season.extra.showTitle ?? '');

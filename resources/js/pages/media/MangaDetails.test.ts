@@ -6,7 +6,7 @@ import RecommendationsBand from '@/components/media/RecommendationsBand.vue';
 import RelatedTitles from '@/components/media/RelatedTitles.vue';
 import MangaDetails from '@/pages/media/MangaDetails.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
-import { detailValue } from '@/test/details';
+import { detailValue, shownLabels } from '@/test/details';
 import { mediaDetails, mediaSummary, useMediaTypes } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
 import type { MangaExtra } from '@/types/extras';
@@ -79,6 +79,22 @@ describe('MangaDetails', () => {
         const wrapper = mount(MangaDetails, { props: { manga: details, relatedTitles, otherMedia }, global: { stubs: titlePageStubs } });
 
         await expectAccessible(wrapper);
+    });
+
+    it('opens the details with its status, date, original title and authors', () => {
+        const details = mediaDetails<MangaExtra>({
+            type: 'manga',
+            status: 'finished',
+            releaseDate: '2009-09-09',
+            extra: { originalTitle: '進撃の巨人', authors: ['Hajime Isayama'], magazine: 'Bessatsu Shounen Magazine' },
+        });
+
+        expect(shownLabels(render(details).findComponent(MediaTitleHeader).props('detailRows')).slice(0, 4)).toEqual([
+            'Status',
+            'Release date',
+            'Original title',
+            'Authors',
+        ]);
     });
 
     it('names the original title and the other names the manga goes by', () => {
