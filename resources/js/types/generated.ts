@@ -998,6 +998,8 @@ export type ScrobbleSourceData = {
     readonly instructions: SetupStep[];
     readonly canTest: boolean;
     readonly endpointLimit: number;
+    readonly labelMax: number;
+    readonly usernameMax: number;
     readonly endpoints: WebhookEndpointData[];
 };
 export type SeasonRatings = {

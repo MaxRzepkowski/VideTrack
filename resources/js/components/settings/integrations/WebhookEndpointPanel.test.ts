@@ -6,6 +6,7 @@ import type { WebhookEndpointData } from '@/types/integrations';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
@@ -30,6 +31,41 @@ describe('WebhookEndpointPanel', () => {
             { label: 'Bedroom', enabled: true, server_username: 'alex' },
             expect.objectContaining({ preserveScroll: true }),
         );
+    });
+
+    it('says it is saved once the server took it', async () => {
+        vi.spyOn(router, 'visit').mockImplementation(((_url: string, options: { onSuccess?: (page: unknown) => void }) =>
+            options.onSuccess?.({ props: {} })) as never);
+        const said = vi.spyOn(toast, 'success').mockImplementation(() => 1);
+        const wrapper = panel();
+
+        await wrapper.find('#label-3').setValue('Bedroom');
+        await buttonNamed(wrapper, 'Save').trigger('click');
+        await flushPromises();
+
+        expect(said).toHaveBeenCalledWith('Saved.');
+        expect((wrapper.find('#label-3').element as HTMLInputElement).value).toBe('Bedroom');
+        expect(buttonTexts(wrapper)).not.toContain('Save');
+    });
+
+    it('takes no more letters than the server does, and says under a field what is wrong with it', async () => {
+        vi.spyOn(router, 'visit').mockImplementation(((_url: string, options: { onError?: (errors: Record<string, string>) => void }) =>
+            options.onError?.({ server_username: 'This account does not exist.' })) as never);
+        const wrapper = mount(WebhookEndpointPanel, {
+            props: { source: scrobbleSource({ labelMax: 12, usernameMax: 34 }), endpoint: living() },
+            attachTo: document.body,
+        });
+
+        expect(wrapper.get('#label-3').attributes('maxlength')).toBe('12');
+        expect(wrapper.get('#username-3').attributes('maxlength')).toBe('34');
+
+        await wrapper.get('#username-3').setValue('nobody');
+        await buttonNamed(wrapper, 'Save').trigger('click');
+        await flushPromises();
+
+        expect(wrapper.get('#username-3-error').text()).toBe('This account does not exist.');
+        expect(wrapper.get('#username-3').attributes('aria-describedby')).toBe('username-3-error');
+        wrapper.unmount();
     });
 
     it('puts the fields back when the changes are discarded', async () => {

@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import ExactTime from '@/components/ExactTime.vue';
+import SavingFieldset from '@/components/SavingFieldset.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { confirm } from '@/composables/useConfirm';
+import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { relativeTime } from '@/lib/dates';
 import { importPace } from '@/lib/integrations';
 import type { ConnectDef, ConnectionCard } from '@/types/integrations';
 import { router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { watch } from 'vue';
+import { toast } from 'vue-sonner';
 
 /** An account an import source reads through: whose it is, whether it imports by itself, and letting it go. */
 const props = defineProps<{ connect: ConnectDef; connection: ConnectionCard }>();
 
 // Auto-import follows the settings rule: an explicit save.
 const settings = useForm({ auto_import: props.connection.autoImport });
+
+useUnsavedChanges(() => settings.isDirty);
 
 watch(
     () => props.connection.autoImport,
@@ -27,7 +32,10 @@ watch(
 function save(): void {
     settings.patch(route('settings.connections.update', { connection: props.connection.id }), {
         preserveScroll: true,
-        onSuccess: () => settings.defaults(),
+        onSuccess: () => {
+            settings.defaults();
+            toast.success(trans('settings.saved_2'));
+        },
     });
 }
 
@@ -56,13 +64,15 @@ async function disconnect(): Promise<void> {
             </button>
         </div>
 
-        <label class="flex items-center justify-between gap-3">
-            <span class="min-w-0">
-                <span class="text-ink block text-sm">{{ trans('import.import_automatically') }}</span>
-                <span class="text-ink-muted block text-sm">{{ importPace(props.connect.autoImportMinutes) }}</span>
-            </span>
-            <ToggleSwitch v-model="settings.auto_import" />
-        </label>
+        <SavingFieldset :processing="settings.processing" class="min-w-0">
+            <label class="flex items-center justify-between gap-3">
+                <span class="min-w-0">
+                    <span class="text-ink block text-sm">{{ trans('import.import_automatically') }}</span>
+                    <span class="text-ink-muted block text-sm">{{ importPace(props.connect.autoImportMinutes) }}</span>
+                </span>
+                <ToggleSwitch v-model="settings.auto_import" />
+            </label>
+        </SavingFieldset>
 
         <ExactTime v-if="props.connection.lastImportedAt" :at="props.connection.lastImportedAt" class="text-ink-muted block text-sm">
             {{ trans('import.last_import_time', { time: relativeTime(props.connection.lastImportedAt) ?? '' }) }}

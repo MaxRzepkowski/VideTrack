@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import ServiceLogo from '@/components/ServiceLogo.vue';
+import CopyField from '@/components/settings/CopyField.vue';
 import WebhookEndpointPanel from '@/components/settings/integrations/WebhookEndpointPanel.vue';
+import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useCopyToClipboard } from '@/composables/useCopyToClipboard';
 import { countLabel } from '@/lib/counts';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
 import type { ScrobbleSourceData } from '@/types/integrations';
@@ -16,8 +17,6 @@ import { ChevronDown, Webhook } from '@lucide/vue';
  * gets this card without a line of UI being written.
  */
 const props = defineProps<{ source: ScrobbleSourceData }>();
-
-const { copied, copy } = useCopyToClipboard();
 
 const form = useForm({});
 
@@ -45,15 +44,9 @@ function connect(): void {
         </div>
 
         <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 sm:pl-16">
-            <button
-                v-if="props.source.endpoints.length === 0"
-                v-busy="form.processing"
-                type="button"
-                class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold aria-busy:opacity-50"
-                @click="connect"
-            >
+            <Button v-if="props.source.endpoints.length === 0" type="button" size="sm" :busy="form.processing" @click="connect">
                 {{ trans('common.connect') }}
-            </button>
+            </Button>
             <button
                 v-else-if="props.source.endpoints.length < props.source.endpointLimit"
                 v-busy="form.processing"
@@ -77,14 +70,13 @@ function connect(): void {
                         <li v-for="(step, index) in props.source.instructions" :key="index" class="text-sm">
                             <div class="text-ink font-medium">{{ index + 1 }}. {{ step.title }}</div>
                             <p class="text-ink-muted mt-0.5">{{ step.body }}</p>
-                            <div v-if="step.code" class="mt-2">
-                                <pre
-                                    class="border-line-subtle bg-surface-base text-ink-secondary overflow-x-auto rounded-md border px-3 py-2 font-mono text-sm"
-                                ><code>{{ step.code }}</code></pre>
-                                <button type="button" class="text-brand-soft mt-1 text-sm font-medium hover:underline" @click="copy(step.code ?? '')">
-                                    {{ copied ? trans('common.copied') : trans('common.copy') }}
-                                </button>
-                            </div>
+                            <CopyField
+                                v-if="step.code"
+                                :id="`${props.source.code}-step-${index}`"
+                                class="mt-2"
+                                :value="step.code"
+                                :label="step.title"
+                            />
                         </li>
                     </ol>
                 </CollapsibleContent>

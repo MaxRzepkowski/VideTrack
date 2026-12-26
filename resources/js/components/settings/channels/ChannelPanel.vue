@@ -11,7 +11,7 @@ import { confirm } from '@/composables/useConfirm';
 import { useTestMessage } from '@/composables/useTestMessage';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { channelModes, configError, savedConfig } from '@/lib/channels';
-import { SETTINGS_CARD_CLASS, SETTINGS_FIELD_CLASS } from '@/lib/ui';
+import { SETTINGS_CARD_CLASS, SETTINGS_FIELD_CLASS, SETTINGS_LABEL_CLASS } from '@/lib/ui';
 import type { ChannelData, ChannelKindData } from '@/types/generated';
 import { router, useForm } from '@inertiajs/vue3';
 import { Check, Bell } from '@lucide/vue';
@@ -108,17 +108,17 @@ async function remove(): Promise<void> {
         <p v-if="props.channel.lastFailure" class="text-danger text-sm">{{ props.channel.lastFailure }}</p>
 
         <SavingFieldset :processing="form.processing" class="min-w-0 space-y-4">
-            <div>
-                <Label :for="`channel-${props.channel.id}-label`" class="text-ink text-sm font-medium">{{ trans('common.name') }}</Label>
+            <div class="grid gap-2">
+                <Label :for="`channel-${props.channel.id}-label`" :class="SETTINGS_LABEL_CLASS">{{ trans('common.name') }}</Label>
                 <input
                     :id="`channel-${props.channel.id}-label`"
                     v-model="form.label"
                     type="text"
                     :maxlength="props.labelMax"
                     :placeholder="props.channel.kindLabel ?? ''"
-                    :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']"
+                    :class="[SETTINGS_FIELD_CLASS, 'w-full']"
                 />
-                <InputError class="mt-1" :field="`channel-${props.channel.id}-label`" :message="form.errors.label" />
+                <InputError :field="`channel-${props.channel.id}-label`" :message="form.errors.label" />
             </div>
 
             <!-- A kind with nothing to fill in says what it does instead of offering settings to edit. -->
@@ -136,7 +136,7 @@ async function remove(): Promise<void> {
                     :error-of="(key) => configError(form.errors, key)"
                 />
                 <InputError v-if="editingSettings" :message="form.errors.config" />
-                <span v-if="!editingSettings" class="text-ink block text-sm font-medium">{{ trans('settings.service_settings') }}</span>
+                <span v-if="!editingSettings" :class="[SETTINGS_LABEL_CLASS, 'block']">{{ trans('settings.service_settings') }}</span>
                 <div v-if="!editingSettings" class="-mt-1 flex items-center justify-between gap-4">
                     <span class="text-ink-muted inline-flex items-center gap-1.5 text-sm">
                         <Check class="text-success size-4" aria-hidden="true" />
@@ -159,12 +159,12 @@ async function remove(): Promise<void> {
                 </div>
             </template>
 
-            <div>
-                <Label :for="`channel-${props.channel.id}-mode`" class="text-ink text-sm font-medium">{{ trans('settings.delivery') }}</Label>
-                <select :id="`channel-${props.channel.id}-mode`" v-model="form.mode" :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']">
+            <div class="grid gap-2">
+                <Label :for="`channel-${props.channel.id}-mode`" :class="SETTINGS_LABEL_CLASS">{{ trans('settings.delivery') }}</Label>
+                <select :id="`channel-${props.channel.id}-mode`" v-model="form.mode" :class="[SETTINGS_FIELD_CLASS, 'w-full']">
                     <option v-for="choice in channelModes(props.digestHour)" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
                 </select>
-                <InputError class="mt-1" :field="`channel-${props.channel.id}-mode`" :message="form.errors.mode" />
+                <InputError :field="`channel-${props.channel.id}-mode`" :message="form.errors.mode" />
             </div>
         </SavingFieldset>
 

@@ -25,6 +25,8 @@ final readonly class ScrobbleSourceData
         public bool $canTest,
         /** How many addresses one account may have for this server. */
         public int $endpointLimit,
+        public int $labelMax,
+        public int $usernameMax,
         public array $endpoints,
     ) {}
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Accounts\ProfileField;
 use App\Actions\Users\DeleteAccount;
 use App\Actions\Users\SetAvatar;
 use App\Http\Controllers\Controller;
@@ -23,7 +24,7 @@ class ProfileController extends Controller
      */
     public function edit(): Response
     {
-        return Inertia::render('settings/Profile', ['languages' => Locales::choices()]);
+        return Inertia::render('settings/Profile', ['languages' => Locales::choices(), 'bioMax' => ProfileField::BIO_MAX]);
     }
 
     /**

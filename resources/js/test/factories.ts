@@ -294,6 +294,8 @@ export function scrobbleSource(overrides: Partial<ScrobbleSourceData> = {}): Scr
         instructions: [],
         canTest: false,
         endpointLimit: 3,
+        labelMax: 60,
+        usernameMax: 100,
         endpoints: [],
         ...overrides,
     };

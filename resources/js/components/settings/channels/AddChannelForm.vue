@@ -4,10 +4,11 @@ import InputError from '@/components/InputError.vue';
 import ChannelKindDialog from '@/components/settings/channels/ChannelKindDialog.vue';
 import ServiceLogo from '@/components/ServiceLogo.vue';
 import CredentialFields from '@/components/settings/CredentialFields.vue';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { blankConfig, channelModes, configError } from '@/lib/channels';
-import { SETTINGS_CARD_CLASS, SETTINGS_FIELD_CLASS } from '@/lib/ui';
+import { SETTINGS_CARD_CLASS, SETTINGS_FIELD_CLASS, SETTINGS_LABEL_CLASS } from '@/lib/ui';
 import type { ChannelKindData, ChannelMode } from '@/types/generated';
 import { useForm } from '@inertiajs/vue3';
 import { ChevronRight, Plus, Bell } from '@lucide/vue';
@@ -106,35 +107,31 @@ function add(): void {
                 />
                 <InputError :message="form.errors.config" />
 
-                <div>
-                    <Label for="new-channel-label" class="text-ink text-sm font-medium">{{ trans('common.name') }}</Label>
+                <div class="grid gap-2">
+                    <Label for="new-channel-label" :class="SETTINGS_LABEL_CLASS">{{ trans('common.name') }}</Label>
                     <input
                         id="new-channel-label"
                         v-model="form.label"
                         type="text"
                         :maxlength="props.labelMax"
                         :placeholder="picked.label"
-                        :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']"
+                        :class="[SETTINGS_FIELD_CLASS, 'w-full']"
                     />
-                    <InputError class="mt-1" field="new-channel-label" :message="form.errors.label" />
+                    <InputError field="new-channel-label" :message="form.errors.label" />
                 </div>
 
-                <div>
-                    <Label for="new-channel-mode" class="text-ink text-sm font-medium">{{ trans('settings.delivery') }}</Label>
-                    <select id="new-channel-mode" v-model="form.mode" :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']">
+                <div class="grid gap-2">
+                    <Label for="new-channel-mode" :class="SETTINGS_LABEL_CLASS">{{ trans('settings.delivery') }}</Label>
+                    <select id="new-channel-mode" v-model="form.mode" :class="[SETTINGS_FIELD_CLASS, 'w-full']">
                         <option v-for="choice in channelModes(props.digestHour)" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
                     </select>
-                    <InputError class="mt-1" field="new-channel-mode" :message="form.errors.mode" />
+                    <InputError field="new-channel-mode" :message="form.errors.mode" />
                 </div>
             </SavingFieldset>
 
-            <button
-                v-busy="form.processing"
-                type="submit"
-                class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold aria-busy:opacity-50"
-            >
+            <Button type="submit" size="sm" :busy="form.processing">
                 {{ trans('settings.add_channel') }}
-            </button>
+            </Button>
         </form>
     </div>
 </template>

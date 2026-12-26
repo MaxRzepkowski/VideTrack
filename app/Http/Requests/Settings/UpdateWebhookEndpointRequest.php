@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Models\WebhookEndpoint;
 use App\Support\Payload;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,11 +18,11 @@ class UpdateWebhookEndpointRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'label' => ['nullable', 'string', 'max:60'],
+            'label' => ['nullable', 'string', 'max:'.WebhookEndpoint::LABEL_MAX],
             'enabled' => ['required', 'boolean'],
             // Empty means "whoever plays it", which is what a server with
             // one person on it wants.
-            'server_username' => ['nullable', 'string', 'max:100'],
+            'server_username' => ['nullable', 'string', 'max:'.WebhookEndpoint::USERNAME_MAX],
         ];
     }
 

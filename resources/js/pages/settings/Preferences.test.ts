@@ -93,6 +93,14 @@ describe('Preferences', () => {
         expect(wrapper.text()).toContain('pages per hour');
     });
 
+    it('names each reading pace above its field', () => {
+        useMediaTypes();
+        const label = page(null).find('label[for="reading_pace_pages"]');
+
+        expect(label.text()).toBe('Books');
+        expect(label.find('svg').attributes('aria-hidden')).toBe('true');
+    });
+
     it('reads the reading pace with its unit, not as a bare number', () => {
         useMediaTypes();
         const wrapper = page(null);

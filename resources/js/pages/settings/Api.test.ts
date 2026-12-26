@@ -2,8 +2,9 @@ import Api from '@/pages/settings/Api.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { settingsPageStubs } from '@/test/stubs';
 import type { ApiTokenItem } from '@/types/generated';
-import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { router } from '@inertiajs/vue3';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 
 function token(overrides: Partial<ApiTokenItem> = {}): ApiTokenItem {
     return { id: 1, name: 'Laptop script', abilities: ['read'], lastUsedAt: null, createdAt: '2026-10-01T10:00:00Z', expiresAt: null, ...overrides };
@@ -11,7 +12,7 @@ function token(overrides: Partial<ApiTokenItem> = {}): ApiTokenItem {
 
 function page(tokens: ApiTokenItem[] = [], createdToken: string | null = null, mcpUrl: string | null = 'https://tracker.example.com/api/mcp') {
     return mount(Api, {
-        props: { tokens, createdToken, docsUrl: 'https://github.com/example/fork/blob/main/docs/api.md', mcpUrl },
+        props: { tokens, createdToken, nameMax: 60, docsUrl: 'https://github.com/example/fork/blob/main/docs/api.md', mcpUrl },
         global: { stubs: { ...settingsPageStubs, Head: true } },
     });
 }
@@ -34,6 +35,36 @@ describe('the API settings page', () => {
         expect(link?.attributes('href')).toBe('https://github.com/example/fork/blob/main/docs/api.md');
         expect(link?.attributes('target')).toBe('_blank');
         expect(link?.attributes('rel')).toBe('noopener noreferrer');
+    });
+
+    it('makes a token with the name, the end and the writing chosen', async () => {
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
+        const wrapper = page();
+        expect(wrapper.get('#token-name').attributes('maxlength')).toBe('60');
+
+        const write = wrapper.get('input[role="switch"]');
+        expect(wrapper.get(`#${write.attributes('aria-describedby')}`).text()).toContain('rating');
+
+        await wrapper.get('#token-name').setValue('Laptop script');
+        await wrapper.get('#token-expires').setValue('2027-01-01');
+        await wrapper.get('input[role="switch"]').setValue(true);
+        await wrapper.get('form').trigger('submit');
+
+        expect(visit).toHaveBeenCalledWith(
+            '/settings.api-tokens.store',
+            expect.objectContaining({ method: 'post', data: { name: 'Laptop script', write: true, expires_at: '2027-01-01' } }),
+        );
+    });
+
+    it('says under the field what is wrong with it', async () => {
+        vi.spyOn(router, 'visit').mockImplementation(((_url: string, options: { onError?: (errors: Record<string, string>) => void }) =>
+            options.onError?.({ name: 'The name is required.' })) as never);
+        const wrapper = page();
+
+        await wrapper.get('form').trigger('submit');
+        await flushPromises();
+
+        expect(wrapper.get('#token-name-error').text()).toBe('The name is required.');
     });
 
     it('says there are no tokens yet', () => {
@@ -64,6 +95,7 @@ describe('the API settings page', () => {
             props: {
                 tokens: [],
                 createdToken: 'plain-token-shown-once',
+                nameMax: 60,
                 docsUrl: 'https://github.com/example/fork/blob/main/docs/api.md',
                 mcpUrl: null,
             },

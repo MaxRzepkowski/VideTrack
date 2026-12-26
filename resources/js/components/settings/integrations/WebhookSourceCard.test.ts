@@ -2,7 +2,7 @@ import WebhookSourceCard from '@/components/settings/integrations/WebhookSourceC
 import { scrobbleSource, webhookEndpoint } from '@/test/factories';
 import type { ScrobbleSourceData } from '@/types/integrations';
 import { router } from '@inertiajs/vue3';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const source = (endpoints: number, endpointLimit = 3): ScrobbleSourceData =>
@@ -17,7 +17,10 @@ const mountCard = (data: ScrobbleSourceData) =>
     mount(WebhookSourceCard, { props: { source: data }, global: { stubs: { WebhookEndpointPanel: true } } });
 
 describe('WebhookSourceCard', () => {
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
 
     it('offers to connect a server not connected yet, and asks for its first address', async () => {
         const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
@@ -43,6 +46,28 @@ describe('WebhookSourceCard', () => {
 
         expect(connect.attributes('aria-busy')).toBe('true');
         expect(visit).toHaveBeenCalledTimes(1);
+    });
+
+    it('says copied only beside the step that was', async () => {
+        vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+        const card = mountCard({
+            ...source(1),
+            instructions: [
+                { title: 'Say that it is JSON', body: 'Add a header.', code: 'application/json' },
+                { title: 'Paste the template', body: 'Replace what is there.', code: '{\n}' },
+            ],
+        });
+        await card
+            .findAll('button')
+            .find((button) => button.text() === 'How to set it up')!
+            .trigger('click');
+        const copies = card.findAll('button').filter((button) => button.text() === 'Copy');
+        expect(copies).toHaveLength(2);
+
+        await copies[1]!.trigger('click');
+        await flushPromises();
+
+        expect(copies.map((button) => button.text())).toEqual(['Copy', 'Copied']);
     });
 
     it('offers another address below the limit', () => {
