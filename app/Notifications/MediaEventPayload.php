@@ -169,7 +169,7 @@ final readonly class MediaEventPayload
     /** The name of the title the event is about. */
     public function title(): string
     {
-        return (string) Payload::string($this->media, 'title');
+        return Payload::text($this->media, 'title');
     }
 
     /**
@@ -180,7 +180,7 @@ final readonly class MediaEventPayload
      */
     public function titles(): array
     {
-        return array_map(fn (array $item): string => (string) Payload::string($item, 'title'), $this->items ?? [$this->media]);
+        return array_map(fn (array $item): string => Payload::text($item, 'title'), $this->items ?? [$this->media]);
     }
 
     /**

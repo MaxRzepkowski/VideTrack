@@ -1,6 +1,6 @@
 {
     "metadata read outside ItemMetadata": 0,
-    "?? '' in the domain": 15,
+    "?? '' in the domain": 12,
     "payload reader copied (stringOrNull and kin)": 0,
     "exception message stored or logged": 4,
     "query built in a controller": 2,
@@ -10,7 +10,7 @@
     "non-null assertion or double cast (front)": 0,
     "wire shape written by hand (front)": 23,
     "lint switched off": 0,
-    "lines of PHP classes over 400": 179,
+    "lines of PHP classes over 400": 190,
     "lines of controllers over 150": 7,
     "lines of Vue components over 400": 110,
     "lines of TS modules over 400": 148

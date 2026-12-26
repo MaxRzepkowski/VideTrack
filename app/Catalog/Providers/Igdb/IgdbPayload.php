@@ -218,11 +218,9 @@ final readonly class IgdbPayload
      */
     public function imageUrl(array $data, string $key, string $size, string $format = 'jpg'): ?string
     {
-        $imageId = data_get($data, "{$key}.image_id");
+        $imageId = Payload::string(Payload::map($data[$key] ?? null), 'image_id');
 
-        return is_string($imageId) && $imageId !== ''
-            ? self::IMAGE_BASE."/t_{$size}/{$imageId}.{$format}"
-            : null;
+        return $imageId === null ? null : self::IMAGE_BASE."/t_{$size}/{$imageId}.{$format}";
     }
 
     /**

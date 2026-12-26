@@ -44,6 +44,19 @@ final class Payload
     }
 
     /**
+     * A web address (http or https); null for anything else, so a path or
+     * another scheme never reaches a page as a link or an image.
+     *
+     * @param  array<array-key, mixed>  $data
+     */
+    public static function webAddress(array $data, string $key): ?string
+    {
+        $value = self::string($data, $key);
+
+        return $value !== null && preg_match('#^https?://#', $value) === 1 ? $value : null;
+    }
+
+    /**
      * A whole number, zero and below included (a season number, an offset):
      * an int, a float with nothing after the point, or digits sent as text.
      * Null for anything else, a fraction included.

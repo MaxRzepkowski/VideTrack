@@ -122,10 +122,10 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
             $this->payload->ttl('details'),
         );
 
-        foreach ((array) ($data['editions'] ?? []) as $edition) {
-            $book = is_array($edition) ? ($edition['book'] ?? null) : null;
+        foreach (Payload::list($data['editions'] ?? null) as $edition) {
+            $book = Payload::map($edition['book'] ?? null);
 
-            if (is_array($book) && isset($book['id'])) {
+            if (Payload::positiveInt($book, 'id') !== null) {
                 return $this->payload->summary($book);
             }
         }
@@ -255,8 +255,8 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
 
         $genres = [];
 
-        foreach ((array) ($data['tags'] ?? []) as $tag) {
-            $name = is_array($tag) ? Payload::string($tag, 'tag') : null;
+        foreach (Payload::list($data['tags'] ?? null) as $tag) {
+            $name = Payload::string($tag, 'tag');
 
             if ($name !== null) {
                 // The search index filters by genre NAME, so the name is the
@@ -290,8 +290,7 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
             requireKey: 'search.results.hits',
         );
 
-        $found = (array) data_get($data, 'search.results', []);
-        $found = Payload::positiveInt($found, 'found') ?? 0;
+        $found = Payload::positiveInt(Payload::map(data_get($data, 'search.results')), 'found') ?? 0;
 
         return new Paginated(
             // A genre shelf is curated: a book without a cover would break the even grid.

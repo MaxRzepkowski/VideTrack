@@ -116,9 +116,7 @@ class IgdbProvider implements MetadataProvider, SupportsCollections, SupportsCom
             $this->payload->ttl('details'),
         );
 
-        $game = $rows[0]['game'] ?? null;
-
-        return is_int($game) ? (string) $game : null;
+        return Payload::id($rows[0]['game'] ?? null);
     }
 
     public function search(string $query, string $locale, MatureContent $mature): array

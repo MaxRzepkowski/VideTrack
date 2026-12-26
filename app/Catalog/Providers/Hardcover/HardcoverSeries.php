@@ -111,7 +111,7 @@ final readonly class HardcoverSeries
             $position = Payload::float($member, 'position');
             $book = Payload::map($member['book'] ?? null);
 
-            if ($position !== null && floor($position) === $position && Payload::id($book['id'] ?? null) !== null) {
+            if ($position !== null && floor($position) === $position && Payload::positiveInt($book, 'id') !== null) {
                 $volumes[] = $this->payload->summary($book);
             }
         }

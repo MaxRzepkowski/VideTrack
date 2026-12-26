@@ -295,3 +295,15 @@ test('a yes or no written as text is yes for true and yes in any case', function
     'false' => ['False', false],
     'blank' => ['', false],
 ]);
+
+test('a web address is one of http or https, nothing else', function (mixed $value, ?string $address) {
+    expect(Payload::webAddress(['url' => $value], 'url'))->toBe($address);
+})->with([
+    'https' => ['https://example.com/cover.jpg', 'https://example.com/cover.jpg'],
+    'http' => [' http://example.com/cover.jpg ', 'http://example.com/cover.jpg'],
+    'a path' => ['/cover.jpg', null],
+    'another scheme' => ['javascript:alert(1)', null],
+    'a word that only opens like one' => ['httpfoo', null],
+    'blank' => ['', null],
+    'not text' => [['https://example.com'], null],
+]);
