@@ -12,6 +12,7 @@ import SortControl from '@/components/SortControl.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import { leafCode, showTitleOf } from '@/lib/badges';
 import { countLabel } from '@/lib/counts';
+import { emptyResults } from '@/lib/emptyResults';
 import { formatDayKey, formatNumber, formatRuntime } from '@/lib/format';
 import { unitGlyph } from '@/lib/progress';
 import { SELECT_CLASS } from '@/lib/ui';
@@ -316,7 +317,10 @@ function subtitle(entry: ActivityEntry): string | null {
     <!-- The results open in the page's own container, below the band. -->
     <div class="max-w-content mx-auto w-full flex-1 px-4 pb-20 md:px-10">
         <!-- Empty state -->
-        <EmptyState v-if="entries.length === 0" :message="trans('common.nothing_here_yet')" />
+        <EmptyState
+            v-if="entries.length === 0"
+            :message="emptyResults({ q: filters.q, filtered: activeFilterCount > 0 }, trans('common.nothing_here_yet'))"
+        />
 
         <div v-else data-results tabindex="-1" class="outline-none">
             <div v-for="group in filters.group === 'day' ? dayGroups : [{ day: '', entries }]" :key="group.day" class="mb-10">

@@ -41,7 +41,8 @@ const props = defineProps<{
 }>();
 
 // A row leaves or changes with its bell.
-useReloadAfterWrites(['entries', 'types', 'kinds', 'pagination', 'userStates']);
+// The server drops a filter whose last entry has gone, so the filters come back with the list.
+useReloadAfterWrites(['entries', 'types', 'activeType', 'kinds', 'activeKind', 'pagination', 'userStates']);
 
 const { setFollow } = useMediaActions();
 

@@ -30,7 +30,7 @@ withDefaults(
         :is="href === undefined ? 'button' : Link"
         :href="href"
         :type="href === undefined ? 'button' : undefined"
-        class="group/row hover:bg-surface-overlay focus-visible:bg-surface-overlay focus-visible:outline-ink data-highlighted:bg-surface-overlay flex w-full cursor-pointer items-center gap-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2"
+        class="group/row hover:bg-surface-overlay focus-visible:bg-surface-overlay focus-visible:outline-ink data-highlighted:bg-surface-overlay flex w-full cursor-pointer items-center gap-3 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-40"
         :class="inset === 'dialog' ? 'px-5' : 'px-3'"
     >
         <span class="bg-surface-overlay relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg">

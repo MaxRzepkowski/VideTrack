@@ -67,6 +67,14 @@ async function pressAction(followed: FollowEntry): Promise<string> {
 }
 
 describe('the action under a followed card', () => {
+    it('asks for the filters again too, as the server drops one whose last entry has gone', async () => {
+        await pressAction(entry('muted', { type: 'movie', ref: '9' }));
+
+        expect(router.reload).toHaveBeenCalledWith(
+            expect.objectContaining({ only: expect.arrayContaining(['entries', 'activeKind', 'activeType']) as unknown }),
+        );
+    });
+
     it('stops following a title followed by hand', async () => {
         expect(await pressAction(entry('manual', { type: 'show', ref: '7' }))).toBe('Stop following');
         expect(sent).toEqual([{ url: '/ui.media.follow.update/show/7', method: 'PUT', body: { mode: null } }]);

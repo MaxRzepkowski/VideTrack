@@ -243,6 +243,7 @@ return [
     'replace_calendar_address' => 'Replace address',
     'replace_calendar_address_confirm' => 'Replace the address of your calendar feeds? Every subscription made with the current one stops working. The calendar app and the feed reader have to subscribe again.',
     'replace_calendar_address_description' => 'A leaked address stops working at once, and every subscription made with it.',
+    'calendar_address_replaced' => 'The new address is ready. The old one no longer works.',
     'feed_address' => 'Address',
     'all_changes_saved' => 'All changes saved',
     'cinema_premiere' => 'Cinema premiere',

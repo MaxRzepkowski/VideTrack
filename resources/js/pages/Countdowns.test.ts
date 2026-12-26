@@ -34,12 +34,14 @@ const show = (ref: string, startsAt: string, endsAt: string): EventEntry => ({
 
 const countdown = (event: EventEntry): EventCountdown => ({ event, mediumType: 'game', filterType: 'event' });
 
-function page(entries: EventCountdown[] = [], types: TypeCount[] = []) {
+type Filters = InstanceType<typeof Countdowns>['$props']['filters'];
+
+function page(entries: EventCountdown[] = [], types: TypeCount[] = [], filters: Partial<Filters> = {}) {
     return mount(Countdowns, {
         props: {
             entries,
             types: [{ type: 'movie', count: 3 }, { type: 'show', count: 2 }, ...types],
-            filters: { type: null, q: null, sort: 'premiere', dir: 'asc' },
+            filters: { type: null, q: null, sort: 'premiere', dir: 'asc', ...filters },
             pagination: { currentPage: 1, totalPages: 1, total: 5 },
         },
         global: {
@@ -62,6 +64,11 @@ describe('Countdowns', () => {
         sort.vm.$emit('update:sort', 'popularity');
 
         expect(visits).toEqual([['/countdowns', { sort: 'title' }]]);
+    });
+
+    it('says why there is nothing to count down to', () => {
+        expect(page([], [], { q: 'lost' }).text()).toContain('No results for “lost”.');
+        expect(page().text()).toContain('No upcoming premieres or events to count down.');
     });
 
     it('names every type behind "All"', () => {

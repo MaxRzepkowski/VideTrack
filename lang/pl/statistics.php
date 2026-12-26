@@ -34,6 +34,7 @@ return [
     'genres_by_read' => 'Gatunki według przeczytanej ilości',
     'genres_by_titles' => 'Gatunki według liczby tytułów',
     'genres_rating_note' => 'Średnia tylko dla gatunków z co najmniej :count ocenami.',
+    'genres_rating_none' => 'Żaden gatunek nie ma wystarczająco wielu ocen.',
     'genres_subtitle' => ':period, :scope. Jeden tytuł może mieć kilka gatunków.',
     'hours_subtitle' => ':period, :scope, Twoja strefa czasowa. Najwięcej o :hour (:count).',
     'last_12_months' => 'Ostatnie 12 miesięcy',

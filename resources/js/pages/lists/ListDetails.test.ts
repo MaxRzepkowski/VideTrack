@@ -122,13 +122,14 @@ describe('the list header', () => {
 });
 
 describe('browsing the positions', () => {
-    it('tells an empty list from one the filters emptied', () => {
+    it('tells an empty list from one the filters or the search emptied', () => {
         expect(page([]).text()).toContain('This list is empty.');
 
         const emptied = page([], listDetails(), { itemCount: 3, total: 0, filters: { hideRated: true } });
 
         expect(cards(emptied)).toEqual([]);
-        expect(emptied.text()).toContain('Nothing here yet.');
+        expect(emptied.text()).toContain('Nothing matches these filters.');
+        expect(page([], listDetails(), { itemCount: 3, total: 0, filters: { q: 'lost' } }).text()).toContain('No results for “lost”.');
     });
 
     it('asks the server for what the filter panel leaves, from the first page', async () => {

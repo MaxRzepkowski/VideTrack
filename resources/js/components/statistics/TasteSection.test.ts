@@ -2,6 +2,7 @@ import GenresCard from '@/components/statistics/GenresCard.vue';
 import LengthCard from '@/components/statistics/LengthCard.vue';
 import ReleaseChart from '@/components/statistics/ReleaseChart.vue';
 import TasteSection from '@/components/statistics/TasteSection.vue';
+import { GENRE_RATINGS_MIN } from '@/lib/statistics';
 import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import type { GenreStat, PeriodSpan, StatisticsOrigins, StatisticsTaste } from '@/types/generated';
@@ -88,6 +89,17 @@ describe('TasteSection', () => {
         // Drama rests on two ratings: too few to rank by its average.
         expect(card.text()).not.toContain('Drama');
         expect(card.findAll('li')[0]?.text()).toContain('Genre 10');
+    });
+
+    it('says no genre has enough ratings instead of an empty ranking', async () => {
+        const genres = taste().genres.map((genre) => ({ ...genre, rated: GENRE_RATINGS_MIN - 1 }));
+        const card = mountSection({ taste: taste({ genres }) }).findComponent(GenresCard);
+
+        expect(card.text()).not.toContain('No genre has enough ratings.');
+        await card.find('select').setValue('rating');
+
+        expect(card.text()).toContain('No genre has enough ratings.');
+        expect(card.find('ul').exists()).toBe(false);
     });
 
     it('marks reading counted as time as an estimate, and says where the pace comes from', () => {

@@ -6,6 +6,7 @@ import { settingsPageStubs } from '@/test/stubs';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
@@ -71,19 +72,40 @@ describe('CalendarSubscription', () => {
         expect(boxes[1]!.attributes('disabled')).toBeUndefined();
     });
 
-    it('replaces the address only once confirmed', async () => {
-        const post = vi.spyOn(router, 'post').mockImplementation(() => undefined);
+    it('shows the replacement under way on its button', async () => {
+        vi.spyOn(router, 'visit').mockImplementation(((_url: string, options: { onStart?: (visit: unknown) => void }) =>
+            options.onStart?.({})) as never);
+        answerConfirm.mockResolvedValueOnce(true);
+        const replace = card()
+            .findAll('button')
+            .find((button) => button.text() === 'Replace address')!;
+
+        await replace.trigger('click');
+        await flushPromises();
+
+        expect(replace.attributes('aria-busy')).toBe('true');
+    });
+
+    it('replaces the address only once confirmed, and says it did', async () => {
+        const visit = vi
+            .spyOn(router, 'visit')
+            .mockImplementation(((_url: string, options: { onSuccess?: (page: unknown) => void }) => options.onSuccess?.({ props: {} })) as never);
+        const said = vi.spyOn(toast, 'success').mockImplementation(() => 1);
         const wrapper = card();
         const replace = wrapper.findAll('button').find((button) => button.text() === 'Replace address')!;
 
         answerConfirm.mockResolvedValueOnce(false);
         await replace.trigger('click');
         await flushPromises();
-        expect(post).not.toHaveBeenCalled();
+        expect(visit).not.toHaveBeenCalled();
 
         await replace.trigger('click');
         await flushPromises();
         expect(answerConfirm).toHaveBeenCalledTimes(2);
-        expect(post).toHaveBeenCalledWith('/settings.calendar-token.update', {}, { preserveScroll: true, preserveState: true });
+        expect(visit).toHaveBeenCalledWith(
+            '/settings.calendar-token.update',
+            expect.objectContaining({ method: 'post', preserveScroll: true, preserveState: true }),
+        );
+        expect(said).toHaveBeenCalledWith('The new address is ready. The old one no longer works.');
     });
 });

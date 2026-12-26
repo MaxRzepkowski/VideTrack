@@ -13,6 +13,8 @@ defineProps<{
     rows: StatusRowItem<Id>[];
     /** The row whose part is unfolded. */
     unfolded?: Id | null;
+    /** The row that cannot write yet, as it takes the date still missing. */
+    blocked?: Id | null;
 }>();
 
 defineEmits<{ press: [id: Id] }>();
@@ -28,6 +30,7 @@ function tint(row: StatusRowItem<string>): Record<string, string> {
             <MenuRow
                 inset="dialog"
                 :href="row.href"
+                :disabled="blocked === row.id || undefined"
                 :icon="row.look.icon"
                 :label="row.label"
                 :description="row.description || undefined"

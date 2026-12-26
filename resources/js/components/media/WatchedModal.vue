@@ -194,6 +194,12 @@ const counterShown = computed(
 /** The session field adds a game's hours; every other count overwrites. */
 const adding = computed(() => view.value.name === 'main' && !position.value);
 
+/** What the field logs, where zero is a real position (back to the start) but no session to add; null for nothing. */
+const counted = computed(() => (!adding.value && parseDecimal(amount.value) === 0 ? 0 : parseAmount(amount.value)));
+
+/** The moment the action's side picked; null while the picked date is not a date. */
+const pickedMoment = computed(() => watchedAtChoice(mode.value, customDate.value, recordedAt.value));
+
 const showEpisodes = computed(() => !isStep.value && media.value !== null && !isPlayable(media.value) && (state.value?.watchedEpisodes ?? 0) > 0);
 
 const releaseUnavailable = computed(() => media.value !== null && isPlayable(media.value) && !media.value.releaseDate);
@@ -327,20 +333,14 @@ function parseAmount(value: string | number): number | null {
     return media.value ? progressFromInput(media.value, value) : null;
 }
 
-/** The counter as typed, where zero is a real answer: back to the start. */
-function typedCounter(): number | null {
-    return parseDecimal(amount.value) === 0 ? 0 : parseAmount(amount.value);
-}
-
 /** A write that happens once, and is done. */
 function writeAndClose(write: () => void): void {
     write();
     close();
 }
 
-/** A write dated with the moment the action's side picked; nothing while the picked date is not a date. */
 function writeDated(write: (when: WatchedAtChoice) => void): void {
-    const when = watchedAtChoice(mode.value, customDate.value, recordedAt.value);
+    const when = pickedMoment.value;
 
     if (when !== null) {
         writeAndClose(() => write(when));
@@ -376,8 +376,7 @@ function drop(newAttempt: boolean): void {
 /** Position counters overwrite ("I'm on page X"); games add the session's hours on top. */
 function logSession(): void {
     const current = media.value;
-    // Zero is a real position ("back to the start"); a game session, which ADDS hours, has nothing to write there.
-    const logged = position.value ? typedCounter() : parseAmount(amount.value);
+    const logged = counted.value;
 
     if (current && logged !== null) {
         writeAndClose(() => logProgress(current, position.value ? { set: logged } : { add: logged }));
@@ -387,7 +386,7 @@ function logSession(): void {
 /** The counter correction alone: overwrite the total and close. */
 function saveCounter(): void {
     const current = media.value;
-    const stored = typedCounter();
+    const stored = counted.value;
 
     if (current && stored !== null && stored !== (state.value?.progress ?? 0)) {
         logProgress(current, { set: stored });
@@ -490,13 +489,14 @@ async function unmark(): Promise<void> {
                         :release-precision="media.extra.releasePrecision"
                         :release-unavailable="releaseUnavailable"
                         :recorded-at="recordedAt"
+                        :disabled="(primary.dated ? pickedMoment : counted) === null"
                         @act="primary.act()"
                     />
                 </div>
 
                 <template v-if="view.name === 'main' && rows.length">
                     <div v-if="primary || showEpisodes" class="border-line border-t" />
-                    <StatusRows :rows="rows" :unfolded="unfolded" @press="pressRow">
+                    <StatusRows :rows="rows" :unfolded="unfolded" :blocked="pickedMoment ? null : 'wholeRun'" @press="pressRow">
                         <template #unfolded>
                             <div class="px-5 pb-2">
                                 <WatchedHistory :media="media" :plays="plays" :with-progress="withProgress" @changed="loadPlays" @emptied="close" />

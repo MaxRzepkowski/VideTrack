@@ -8,6 +8,7 @@ import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import * as sonner from 'vue-sonner';
 
 vi.mock('@/lib/serviceLogos', () => ({ serviceIcon: () => null, serviceLogo: () => null }));
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
@@ -98,6 +99,20 @@ describe('PushDevices', () => {
             body: { ...BODY, previous_endpoint: 'https://push.example.com/old' },
         });
         expect(reload).toHaveBeenCalledWith(expect.objectContaining({ only: ['page'] }));
+    });
+
+    it('says so and frees the button when the renewal never got an answer', async () => {
+        const toast = vi.spyOn(sonner.toast, 'error').mockImplementation(() => 1);
+        vi.mocked(jsonFetch).mockRejectedValue(new TypeError('Failed to fetch'));
+        browser.fingerprint.value = 'here';
+        browser.subscribe.mockResolvedValue({ body: BODY, replaced: 'https://push.example.com/old' });
+        const devices = mountDevices([device({ stale: true })]);
+
+        await button(devices, 'Turn on again')?.trigger('click');
+        await flushPromises();
+
+        expect(toast).toHaveBeenCalledOnce();
+        expect(button(devices, 'Turn on again')?.attributes('aria-busy')).toBeUndefined();
     });
 
     it('says why push cannot be switched on, instead of the button', () => {

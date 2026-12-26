@@ -63,6 +63,17 @@ function row(label: string) {
     return found;
 }
 
+/** Picks when on the action's right side. */
+async function pickWhen(option: string): Promise<void> {
+    await screen().find('button[aria-label="Change the date"]').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    await screen()
+        .findAll('[role=menuitem]')
+        .find((item) => item.text() === option)!
+        .trigger('click');
+    await flushPromises();
+}
+
 const writes = () => sent.filter((call) => call.method !== undefined && call.method !== 'GET');
 const reads = (route: string) => sent.filter((call) => call.url.includes(route));
 
@@ -91,20 +102,42 @@ describe('completing', () => {
     it('dates the play to the release', async () => {
         await open(movie);
 
-        // The action's right side picks when.
-        await screen().find('button[aria-label="Change the date"]').trigger('keydown', { key: 'Enter' });
-        await flushPromises();
-        await screen()
-            .findAll('[role=menuitem]')
-            .find((item) => item.text() === 'Release date')!
-            .trigger('click');
-        await flushPromises();
+        await pickWhen('Release date');
 
         expect(screen().find('button[aria-label="Change the date"]').text()).toBe('Dec 15');
 
         await button('Mark as watched').trigger('click');
 
         expect(nth(writes(), 0).body).toMatchObject({ watched_at: 'release' });
+    });
+
+    it('waits for a date of its own while the field is empty, and takes the one typed then', async () => {
+        await open(movie);
+        await pickWhen('Specific date');
+
+        await screen().find('input[type="datetime-local"]').setValue('');
+        expect(button('Mark as watched').attributes('disabled')).toBeDefined();
+
+        await screen().find('input[type="datetime-local"]').setValue('2026-10-01T20:00');
+        expect(button('Mark as watched').attributes('disabled')).toBeUndefined();
+        await button('Mark as watched').trigger('click');
+
+        expect(nth(writes(), 0).body).toMatchObject({ watched_at: '2026-10-01T20:00:00.000Z' });
+    });
+
+    it('holds back the whole run of a show too while the date is missing', async () => {
+        await open(show, { airedEpisodes: 8, remainingEpisodes: 8, watchedEpisodes: 0 });
+        expect(row('Watch all 8 episodes').attributes('disabled')).toBeUndefined();
+
+        await pickWhen('Specific date');
+        await screen().find('input[type="datetime-local"]').setValue('');
+
+        expect(row('Watch all 8 episodes').attributes('disabled')).toBeDefined();
+        expect(
+            screen()
+                .findAll('button[disabled]')
+                .map((held) => held.text()),
+        ).toEqual([expect.stringContaining('Watch the first episode'), expect.stringContaining('Watch all 8 episodes')]);
     });
 
     it('starts an untouched show on its first episode', async () => {
@@ -183,13 +216,15 @@ describe('completing over a dropped attempt', () => {
 });
 
 describe('a session', () => {
-    it('writes nothing for a game session left empty', async () => {
+    it('has nothing to add for a game session left empty or at zero', async () => {
         await open(game, { status: 'in_progress', progress: 60 });
+        expect(button('Add session').attributes('disabled')).toBeDefined();
 
-        await button('Add session').trigger('click');
+        await screen().find('input[type="number"]').setValue('0');
+        expect(button('Add session').attributes('disabled')).toBeDefined();
 
-        expect(writes()).toEqual([]);
-        expect(useMediaModals().modals.watched).not.toBeNull();
+        await screen().find('input[type="number"]').setValue('1');
+        expect(button('Add session').attributes('disabled')).toBeUndefined();
     });
 
     it('takes a book back to its first page', async () => {
@@ -281,6 +316,9 @@ describe('the steps', () => {
         await open(game, { status: 'in_progress', progress: 60 });
 
         await row('Correct the total').trigger('click');
+        await screen().find('input[type="number"]').setValue('');
+        expect(button('Save').attributes('disabled')).toBeDefined();
+
         await screen().find('input[type="number"]').setValue('2');
         await button('Save').trigger('click');
 
@@ -559,6 +597,18 @@ describe('adding an attempt', () => {
 
         expect(writes()).toEqual([
             { url: '/ui.media.attempts.store/game/g1', method: 'POST', body: { status: 'completed', watched_at: 'now', amount: 720 } },
+        ]);
+    });
+
+    it('adds a finished one without its hours, as they are optional', async () => {
+        await open(game, { watched: true, plays: 1, canStartOver: true });
+
+        await row('Add a playthrough').trigger('click');
+        await row('Completed again').trigger('click');
+        await button('Add a playthrough').trigger('click');
+
+        expect(writes()).toEqual([
+            { url: '/ui.media.attempts.store/game/g1', method: 'POST', body: { status: 'completed', watched_at: 'now', amount: null } },
         ]);
     });
 

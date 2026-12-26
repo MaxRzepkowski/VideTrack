@@ -1,4 +1,5 @@
 import UserProgress from '@/pages/users/UserProgress.vue';
+import * as pageReloads from '@/stores/pageReloads';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { buttonNamed, fieldLabelled, openFilters } from '@/test/dom';
 import { episodePointer, mediaSummary, profile, upNextEntry, useMediaTypes } from '@/test/factories';
@@ -42,6 +43,14 @@ function page(entries: ProgressEntry[], filters: Partial<Filters> = {}): VueWrap
     });
 }
 
+it('asks for the filters again after a write, as the server drops a type that has left the shelves', () => {
+    const named = vi.spyOn(pageReloads, 'reloadAfterWrites');
+
+    page([]);
+
+    expect(named).toHaveBeenCalledWith(expect.arrayContaining(['entries', 'filters']));
+});
+
 describe('the shelves', () => {
     it('shows what is under way first and what is on hold after it, each under its heading', () => {
         const progress = page([entry('Dark', { section: 'on_hold' }), entry('Severance', { section: 'in_progress' })]);
@@ -75,8 +84,9 @@ describe('the shelves', () => {
         expect(progress.find('[role="progressbar"]').attributes('aria-valuetext')).toBe('11 of 26 episodes watched');
     });
 
-    it('says the search found nothing, or that there is nothing yet', () => {
+    it('says the search or the filters found nothing, or that there is nothing yet', () => {
         expect(page([], { q: 'lost' }).text()).toContain('No results for “lost”.');
+        expect(page([], { status: 'on_hold' }).text()).toContain('Nothing matches these filters.');
         expect(page([]).text()).toContain('Nothing here yet.');
     });
 

@@ -3,6 +3,7 @@ import ServiceLogo from '@/components/ServiceLogo.vue';
 import { confirm } from '@/composables/useConfirm';
 import { usePushSubscription, type NewPushSubscription } from '@/composables/usePushSubscription';
 import { describeBrowser } from '@/lib/browsers';
+import { isLostAnswer } from '@/lib/failures';
 import { formatTimestampDate } from '@/lib/format';
 import { jsonFetch } from '@/lib/http';
 import type { PushSupport } from '@/lib/push';
@@ -78,10 +79,22 @@ async function turnOn(): Promise<void> {
 
     // A subscription to an older key pair takes its old row's place, if the row is this account's.
     if (made.replaced !== null) {
-        const renewal = await jsonFetch(route('settings.channels.devices.renew'), {
-            method: 'POST',
-            body: { ...made.body, previous_endpoint: made.replaced },
-        });
+        let renewal: Response;
+
+        try {
+            renewal = await jsonFetch(route('settings.channels.devices.renew'), {
+                method: 'POST',
+                body: { ...made.body, previous_endpoint: made.replaced },
+            });
+        } catch (error) {
+            if (!isLostAnswer(error)) {
+                throw error;
+            }
+
+            failed();
+
+            return;
+        }
 
         if (renewal.ok) {
             router.reload({ only: ['page'], onFinish: () => (busy.value = false) });
