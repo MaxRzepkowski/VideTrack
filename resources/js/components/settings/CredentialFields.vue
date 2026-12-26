@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SETTINGS_FIELD_CLASS, SETTINGS_LABEL_CLASS } from '@/lib/ui';
 import type { CredentialField } from '@/types/generated';
 import { trans } from 'laravel-vue-i18n';
 
@@ -48,16 +48,17 @@ defineExpose({ focus: () => (props.fields[0] ? document.getElementById(fieldId(p
             </span>
         </label>
         <div v-else class="grid gap-2">
-            <Label :for="fieldId(field.key)">
+            <Label :for="fieldId(field.key)" :class="SETTINGS_LABEL_CLASS">
                 {{ field.label }}
                 <span v-if="field.optional" class="text-ink-muted font-normal">{{ trans('common.optional_field') }}</span>
             </Label>
-            <Input
+            <input
                 :id="fieldId(field.key)"
                 v-model="values[field.key]"
                 :type="field.type"
                 :placeholder="props.keepsSecrets && field.secret ? trans('settings.saved_leave_empty_to_keep') : undefined"
                 autocomplete="off"
+                :class="[SETTINGS_FIELD_CLASS, 'w-full']"
                 @input="emit('edit')"
             />
             <p v-if="field.help" class="text-ink-muted text-sm">{{ field.help }}</p>

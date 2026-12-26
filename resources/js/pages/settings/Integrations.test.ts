@@ -10,16 +10,7 @@ import { defineComponent, h } from 'vue';
 
 const held: ConnectionCard = { id: 3, service: 'simkl', account: 'alex', status: 'active', autoImport: true, lastImportedAt: null, lastError: null };
 
-const webhook = (code: string, name: string): ScrobbleSourceData => ({
-    code,
-    name,
-    description: '',
-    notice: null,
-    instructions: [],
-    canTest: false,
-    endpointLimit: 3,
-    endpoints: [],
-});
+const webhook = (code: string, name: string): ScrobbleSourceData => scrobbleSource({ code, name });
 
 const account = (code: string, label: string, connection: ConnectionCard | null = null): ConnectionSourceData => ({
     code,

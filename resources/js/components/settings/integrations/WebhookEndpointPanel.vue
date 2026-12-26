@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import ExactTime from '@/components/ExactTime.vue';
+import InputError from '@/components/InputError.vue';
+import SavingFieldset from '@/components/SavingFieldset.vue';
+import CopyField from '@/components/settings/CopyField.vue';
 import DeliveryLog from '@/components/settings/integrations/DeliveryLog.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
+import { Label } from '@/components/ui/label';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { confirm } from '@/composables/useConfirm';
-import { useCopyToClipboard } from '@/composables/useCopyToClipboard';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { relativeTime } from '@/lib/dates';
+import { SETTINGS_FIELD_CLASS, SETTINGS_LABEL_CLASS } from '@/lib/ui';
 import type { ScrobbleSourceData, WebhookEndpointData } from '@/types/integrations';
 import { router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import { toast } from 'vue-sonner';
 
 /**
  * One address and what has come in through it. Deliberately flat: an input,
@@ -27,12 +32,13 @@ const form = useForm({
 
 useUnsavedChanges(() => form.isDirty);
 
-const { copied, copy } = useCopyToClipboard();
-
 function save(): void {
     form.patch(route('settings.integrations.update', { endpoint: props.endpoint.id }), {
         preserveScroll: true,
-        onSuccess: () => form.defaults().reset(),
+        onSuccess: () => {
+            form.defaults().reset();
+            toast.success(trans('settings.saved_2'));
+        },
     });
 }
 
@@ -74,63 +80,54 @@ async function disconnect(): Promise<void> {
 
 <template>
     <div class="space-y-4">
-        <div class="flex gap-2">
-            <input
-                :id="`url-${props.endpoint.id}`"
-                readonly
-                :value="props.endpoint.url"
-                :aria-label="trans('integrations.address_for_your_server')"
-                class="border-line-subtle bg-surface-base text-ink-secondary focus:border-brand min-w-0 flex-1 rounded-md border px-3 py-2 font-mono text-sm focus:outline-none"
-                @focus="($event.target as HTMLInputElement).select()"
-            />
-            <button
-                type="button"
-                class="border-line-subtle bg-surface-base text-ink hover:border-brand shrink-0 rounded-md border px-4 py-2 text-sm font-medium"
-                @click="copy(props.endpoint.url)"
-            >
-                {{ copied ? trans('common.copied') : trans('common.copy') }}
-            </button>
-        </div>
+        <CopyField
+            :id="`url-${props.endpoint.id}`"
+            :value="props.endpoint.url"
+            :label="trans('integrations.address_for_your_server')"
+            :failure="trans('common.could_not_copy_the_link')"
+        />
 
         <p v-if="props.endpoint.loopback" class="text-status-onhold -mt-2 text-sm">
             {{ trans('integrations.a_server_running_in_its_own') }}
         </p>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-            <div>
-                <label :for="`label-${props.endpoint.id}`" class="text-ink mb-1 block text-sm font-medium">{{ trans('common.name') }}</label>
-                <input
-                    :id="`label-${props.endpoint.id}`"
-                    v-model="form.label"
-                    type="text"
-                    maxlength="60"
-                    :placeholder="trans('integrations.living_room')"
-                    class="border-line-subtle bg-surface-base text-ink focus:border-brand w-full rounded-md border px-3 py-2 text-base focus:outline-none"
-                />
-                <p v-if="form.errors.label" class="text-danger mt-1 text-sm">{{ form.errors.label }}</p>
+        <SavingFieldset :processing="form.processing" class="min-w-0 space-y-4">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid content-start gap-2">
+                    <Label :for="`label-${props.endpoint.id}`" :class="SETTINGS_LABEL_CLASS">{{ trans('common.name') }}</Label>
+                    <input
+                        :id="`label-${props.endpoint.id}`"
+                        v-model="form.label"
+                        type="text"
+                        :maxlength="props.source.labelMax"
+                        :placeholder="trans('integrations.living_room')"
+                        :class="[SETTINGS_FIELD_CLASS, 'w-full']"
+                    />
+                    <InputError :field="`label-${props.endpoint.id}`" :message="form.errors.label" />
+                </div>
+
+                <div class="grid content-start gap-2">
+                    <Label :for="`username-${props.endpoint.id}`" :class="SETTINGS_LABEL_CLASS">{{
+                        trans('integrations.account_on_the_server')
+                    }}</Label>
+                    <input
+                        :id="`username-${props.endpoint.id}`"
+                        v-model="form.server_username"
+                        type="text"
+                        :maxlength="props.source.usernameMax"
+                        autocomplete="off"
+                        :placeholder="trans('integrations.every_account')"
+                        :class="[SETTINGS_FIELD_CLASS, 'w-full']"
+                    />
+                    <InputError :field="`username-${props.endpoint.id}`" :message="form.errors.server_username" />
+                </div>
             </div>
 
-            <div>
-                <label :for="`username-${props.endpoint.id}`" class="text-ink mb-1 block text-sm font-medium">
-                    {{ trans('integrations.account_on_the_server') }}
-                </label>
-                <input
-                    :id="`username-${props.endpoint.id}`"
-                    v-model="form.server_username"
-                    type="text"
-                    maxlength="100"
-                    autocomplete="off"
-                    :placeholder="trans('integrations.every_account')"
-                    class="border-line-subtle bg-surface-base text-ink focus:border-brand w-full rounded-md border px-3 py-2 text-base focus:outline-none"
-                />
-                <p v-if="form.errors.server_username" class="text-danger mt-1 text-sm">{{ form.errors.server_username }}</p>
-            </div>
-        </div>
-
-        <label class="flex items-center justify-between gap-3">
-            <span class="text-ink text-sm">{{ trans('integrations.accept_deliveries') }}</span>
-            <ToggleSwitch v-model="form.enabled" />
-        </label>
+            <label class="flex items-center justify-between gap-3">
+                <span class="text-ink text-sm">{{ trans('integrations.accept_deliveries') }}</span>
+                <ToggleSwitch v-model="form.enabled" />
+            </label>
+        </SavingFieldset>
 
         <p v-if="props.endpoint.lastError" class="text-danger text-sm">{{ props.endpoint.lastError }}</p>
 

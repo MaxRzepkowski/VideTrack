@@ -25,6 +25,8 @@ import { toast } from 'vue-sonner';
 defineProps<{
     /** The UI languages, each under its own name. */
     languages: { value: string; label: string; lang: string }[];
+    /** How long the bio may be. */
+    bioMax: number;
 }>();
 
 const page = usePage<SharedData>();
@@ -202,7 +204,7 @@ function submit(): void {
                                 id="bio"
                                 v-model="form.bio"
                                 rows="3"
-                                maxlength="500"
+                                :maxlength="bioMax"
                                 :placeholder="trans('settings.a_few_words_about_you')"
                                 :class="[SETTINGS_FIELD_CLASS, 'block w-full']"
                             ></textarea>

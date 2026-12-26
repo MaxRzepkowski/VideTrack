@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SETTINGS_FIELD_CLASS } from '@/lib/ui';
+import { SETTINGS_FIELD_CLASS, SETTINGS_LABEL_CLASS } from '@/lib/ui';
 import { withGroup, type WebhookFormValues } from '@/lib/webhooks';
 import type { WebhookGroupOption } from '@/types/generated';
 import { trans } from 'laravel-vue-i18n';
@@ -44,28 +43,30 @@ function tick(group: WebhookGroupOption, ticked: boolean): void {
 
 <template>
     <div class="grid gap-2">
-        <Label :for="`${props.idPrefix}-url`">{{ trans('settings.webhook_address') }}</Label>
-        <Input
+        <Label :for="`${props.idPrefix}-url`" :class="SETTINGS_LABEL_CLASS">{{ trans('settings.webhook_address') }}</Label>
+        <input
             :id="`${props.idPrefix}-url`"
             v-model="values.url"
             type="url"
             :maxlength="props.urlMax"
             :placeholder="props.saved ? trans('settings.saved_leave_empty_to_keep') : trans('settings.webhook_address_placeholder')"
             autocomplete="off"
+            :class="[SETTINGS_FIELD_CLASS, 'w-full']"
         />
         <p class="text-ink-muted text-sm">{{ trans('settings.webhook_address_help') }}</p>
         <InputError :field="`${props.idPrefix}-url`" :message="props.errors.url" />
     </div>
 
     <div class="grid gap-2">
-        <Label :for="`${props.idPrefix}-secret`">{{ trans('settings.signing_secret') }}</Label>
+        <Label :for="`${props.idPrefix}-secret`" :class="SETTINGS_LABEL_CLASS">{{ trans('settings.signing_secret') }}</Label>
         <div class="flex items-center gap-3">
-            <Input
+            <input
                 :id="`${props.idPrefix}-secret`"
                 v-model="values.secret"
                 :type="generated ? 'text' : 'password'"
                 :placeholder="props.saved ? trans('settings.webhook_saved_secret') : undefined"
                 autocomplete="off"
+                :class="[SETTINGS_FIELD_CLASS, 'min-w-0 flex-1']"
             />
             <button type="button" class="text-brand-soft shrink-0 text-sm font-medium hover:underline" @click="generate">
                 {{ trans('settings.generate') }}
@@ -76,7 +77,7 @@ function tick(group: WebhookGroupOption, ticked: boolean): void {
     </div>
 
     <fieldset class="min-w-0 space-y-3">
-        <legend class="text-ink mb-2 text-sm font-medium">{{ trans('settings.webhook_events') }}</legend>
+        <legend :class="[SETTINGS_LABEL_CLASS, 'mb-2']">{{ trans('settings.webhook_events') }}</legend>
         <label v-for="group in props.groups" :key="group.code" class="flex cursor-pointer items-start gap-3">
             <Checkbox :checked="values.events.includes(group.code)" class="mt-0.5" @update:checked="(ticked: boolean) => tick(group, ticked)" />
             <span class="min-w-0">
@@ -87,15 +88,15 @@ function tick(group: WebhookGroupOption, ticked: boolean): void {
         <InputError :message="props.errors.events" />
     </fieldset>
 
-    <div>
-        <Label :for="`${props.idPrefix}-label`" class="text-ink text-sm font-medium">{{ trans('common.name') }}</Label>
+    <div class="grid gap-2">
+        <Label :for="`${props.idPrefix}-label`" :class="SETTINGS_LABEL_CLASS">{{ trans('common.name') }}</Label>
         <input
             :id="`${props.idPrefix}-label`"
             v-model="values.label"
             type="text"
             :maxlength="props.labelMax"
-            :class="[SETTINGS_FIELD_CLASS, 'mt-1 block w-full']"
+            :class="[SETTINGS_FIELD_CLASS, 'w-full']"
         />
-        <InputError class="mt-1" :field="`${props.idPrefix}-label`" :message="props.errors.label" />
+        <InputError :field="`${props.idPrefix}-label`" :message="props.errors.label" />
     </div>
 </template>

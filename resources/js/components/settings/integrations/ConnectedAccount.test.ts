@@ -6,6 +6,7 @@ import type { ConnectionCard } from '@/types/integrations';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
@@ -34,6 +35,32 @@ describe('ConnectedAccount', () => {
             '/settings.connections.update/7',
             expect.objectContaining({ method: 'patch', data: { auto_import: true }, preserveScroll: true }),
         );
+    });
+
+    it('says it is saved, and has nothing more to save', async () => {
+        vi.spyOn(router, 'visit').mockImplementation(((_url: string, options: { onSuccess?: (page: unknown) => void }) =>
+            options.onSuccess?.({ props: {} })) as never);
+        const said = vi.spyOn(toast, 'success').mockImplementation(() => 1);
+        const wrapper = account();
+
+        await wrapper.get('input[role="switch"]').setValue(true);
+        await buttonNamed(wrapper, 'Save').trigger('click');
+        await flushPromises();
+
+        expect(said).toHaveBeenCalledWith('Saved.');
+        expect(importsByItself(wrapper)).toBe(true);
+        expect(buttonTexts(wrapper)).not.toContain('Save');
+    });
+
+    it('holds the switch still while it saves', async () => {
+        vi.spyOn(router, 'visit').mockImplementation(((_url: string, options: { onStart?: (visit: unknown) => void }) =>
+            options.onStart?.({})) as never);
+        const wrapper = account();
+        await wrapper.get('input[role="switch"]').setValue(true);
+
+        await buttonNamed(wrapper, 'Save').trigger('click');
+
+        expect(wrapper.get('fieldset').attributes('disabled')).toBeDefined();
     });
 
     it('puts the switch back when the change is discarded', async () => {

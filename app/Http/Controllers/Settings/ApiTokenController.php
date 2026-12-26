@@ -30,6 +30,7 @@ class ApiTokenController extends Controller
                 ->all(),
             // Shown once, right after creation: the database keeps only its hash.
             'createdToken' => session('created_token'),
+            'nameMax' => StoreApiTokenRequest::NAME_MAX,
             'docsUrl' => config('tracker.api_docs_url'),
             // Where an AI assistant connects with the same token; nowhere when the operator closed it.
             'mcpUrl' => config('tracker.mcp_enabled') === true ? route('api.mcp') : null,

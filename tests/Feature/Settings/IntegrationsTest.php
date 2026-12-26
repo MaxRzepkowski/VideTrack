@@ -96,7 +96,25 @@ test('one server takes up to ten addresses per account, and the page says so', f
 
     $this->actingAs($user)
         ->get('/settings/integrations')
-        ->assertInertia(fn (Assert $page) => $page->where('page.webhooks.0.endpointLimit', 10));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('page.webhooks.0.endpointLimit', 10));
+});
+
+test('an address takes a name and an account as long as its form says', function () {
+    $user = User::factory()->create();
+    $endpoint = WebhookEndpoint::factory()->for($user)->create();
+    $longest = ['label' => str_repeat('a', WebhookEndpoint::LABEL_MAX), 'server_username' => str_repeat('b', WebhookEndpoint::USERNAME_MAX), 'enabled' => true];
+
+    $this->actingAs($user)
+        ->get(route('settings.integrations.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('page.webhooks.0.labelMax', WebhookEndpoint::LABEL_MAX)
+            ->where('page.webhooks.0.usernameMax', WebhookEndpoint::USERNAME_MAX));
+
+    $this->actingAs($user)->patch(route('settings.integrations.update', $endpoint), $longest)->assertSessionHasNoErrors();
+    $this->actingAs($user)
+        ->patch(route('settings.integrations.update', $endpoint), ['label' => $longest['label'].'a', 'server_username' => $longest['server_username'].'b', 'enabled' => true])
+        ->assertSessionHasErrors(['label', 'server_username']);
 });
 
 test('a source nobody registered cannot be connected', function () {

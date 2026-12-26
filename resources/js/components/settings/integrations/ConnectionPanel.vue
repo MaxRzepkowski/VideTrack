@@ -8,7 +8,7 @@ import { isLostAnswer } from '@/lib/failures';
 import { jsonFetch } from '@/lib/http';
 import { deviceCodeNotice } from '@/lib/integrations';
 import { displayUrl } from '@/lib/urls';
-import { SETTINGS_FIELD_CLASS } from '@/lib/ui';
+import { SETTINGS_FIELD_CLASS, SETTINGS_LABEL_CLASS } from '@/lib/ui';
 import type { ConnectAttemptStatus } from '@/types/generated';
 import type { ConnectDef, ConnectionCard } from '@/types/integrations';
 import { usePage } from '@inertiajs/vue3';
@@ -290,13 +290,13 @@ async function connectByForm(): Promise<void> {
                         :id-prefix="`connect-${connect.service}`"
                         :error-of="(key) => fieldErrors[key]"
                     />
-                    <Button type="submit" class="h-10 py-2" :busy="busy">
+                    <Button type="submit" size="sm" :busy="busy">
                         {{ trans('import.connect_service', { service: connect.name }) }}
                     </Button>
                 </form>
             </template>
 
-            <Button v-else-if="connect.method === 'redirect'" type="button" class="h-10 py-2" :busy="busy" @click="beginRedirect">
+            <Button v-else-if="connect.method === 'redirect'" type="button" size="sm" :busy="busy" @click="beginRedirect">
                 {{ trans('import.connect_service', { service: connect.name }) }}
             </Button>
 
@@ -310,14 +310,14 @@ async function connectByForm(): Promise<void> {
                 />
 
                 <div v-if="choices" class="grid gap-2">
-                    <Label :for="`connect-${connect.service}-choice`">{{ trans('import.which_user_are_you') }}</Label>
-                    <select :id="`connect-${connect.service}-choice`" v-model="choice" :class="[SETTINGS_FIELD_CLASS, 'text-ink w-full']">
+                    <Label :for="`connect-${connect.service}-choice`" :class="SETTINGS_LABEL_CLASS">{{ trans('import.which_user_are_you') }}</Label>
+                    <select :id="`connect-${connect.service}-choice`" v-model="choice" :class="[SETTINGS_FIELD_CLASS, 'w-full']">
                         <option value="" disabled>{{ trans('import.pick_one') }}</option>
                         <option v-for="option in choices" :key="option.id" :value="option.id">{{ option.label }}</option>
                     </select>
                 </div>
 
-                <Button type="submit" class="h-10 py-2" :busy="busy" :disabled="choices !== null && choice === ''">
+                <Button type="submit" size="sm" :busy="busy" :disabled="choices !== null && choice === ''">
                     {{ choices ? trans('common.connect') : trans('import.check') }}
                 </Button>
             </form>

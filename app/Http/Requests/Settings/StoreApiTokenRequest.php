@@ -12,13 +12,15 @@ class StoreApiTokenRequest extends FormRequest
 {
     use ReadsViewerCalendar;
 
+    public const NAME_MAX = 60;
+
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:60'],
+            'name' => ['required', 'string', 'max:'.self::NAME_MAX],
             // Read is implied — a token that cannot read is of no use.
             'write' => ['sometimes', 'boolean'],
             // After the viewer's today: past their midnight it is already tomorrow there.

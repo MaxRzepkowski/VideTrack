@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Requests\Settings\StoreApiTokenRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -13,6 +14,7 @@ test('the api settings page renders with an empty list', function () {
             ->component('settings/Api')
             ->where('tokens', [])
             ->where('createdToken', null)
+            ->where('nameMax', StoreApiTokenRequest::NAME_MAX)
             ->where('docsUrl', config('tracker.api_docs_url'))
             ->where('mcpUrl', route('api.mcp'))
         );

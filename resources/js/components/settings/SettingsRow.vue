@@ -20,8 +20,12 @@ const props = withDefaults(
 <template>
     <div :class="['py-5 first:pt-0 last:pb-0', { 'flex items-center justify-between gap-6': layout === 'inline' }]">
         <div class="min-w-0">
-            <Label v-if="props.for" :for="props.for" class="text-ink text-base font-semibold">{{ title }}</Label>
-            <div v-else class="text-ink text-base font-semibold">{{ title }}</div>
+            <Label v-if="props.for" :for="props.for" class="text-ink text-base font-semibold"
+                ><slot name="title">{{ title }}</slot></Label
+            >
+            <div v-else class="text-ink text-base font-semibold">
+                <slot name="title">{{ title }}</slot>
+            </div>
             <slot name="description">
                 <p v-if="description" class="text-ink-muted mt-0.5 text-sm">{{ description }}</p>
             </slot>

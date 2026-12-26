@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SavingFieldset from '@/components/SavingFieldset.vue';
 import WebhookFields from '@/components/settings/webhooks/WebhookFields.vue';
+import { Button } from '@/components/ui/button';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
 import type { WebhookFormValues } from '@/lib/webhooks';
@@ -43,12 +44,8 @@ function add(): void {
             />
         </SavingFieldset>
 
-        <button
-            v-busy="form.processing"
-            type="submit"
-            class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold aria-busy:opacity-50"
-        >
+        <Button type="submit" size="sm" :busy="form.processing">
             {{ trans('settings.add_webhook') }}
-        </button>
+        </Button>
     </form>
 </template>

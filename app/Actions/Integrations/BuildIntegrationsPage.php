@@ -69,6 +69,8 @@ final readonly class BuildIntegrationsPage
                 instructions: $source->instructions(),
                 canTest: $source instanceof ProvidesSamplePayload,
                 endpointLimit: config()->integer('tracker.scrobble.endpoints_per_source'),
+                labelMax: WebhookEndpoint::LABEL_MAX,
+                usernameMax: WebhookEndpoint::USERNAME_MAX,
                 endpoints: array_values($addresses
                     ?->map(fn (WebhookEndpoint $endpoint): WebhookEndpointData => $this->endpoint($endpoint))
                     ->all() ?? []),

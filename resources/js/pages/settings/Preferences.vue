@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import SavingFieldset from '@/components/SavingFieldset.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
-import InputError from '@/components/InputError.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import SettingsRow from '@/components/settings/SettingsRow.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
-import { Label } from '@/components/ui/label';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { usePreferences } from '@/composables/usePreferences';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
@@ -293,9 +291,15 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
                         :title="trans('settings.reading_pace')"
                         :description="trans('settings.reading_pace_description')"
                     >
-                        <div v-for="pace in readingPaces" :key="pace.unit" class="py-4 first:pt-0 last:pb-0">
-                            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                                <Label :for="pace.field" class="text-ink flex items-center gap-2.5 text-base font-semibold">
+                        <SettingsRow
+                            v-for="pace in readingPaces"
+                            :key="pace.unit"
+                            :title="mediaTypeMeta(pace.type).plural()"
+                            :for="pace.field"
+                            :error="form.errors[pace.field]"
+                        >
+                            <template #title>
+                                <span class="flex items-center gap-2.5">
                                     <component
                                         :is="mediaTypeMeta(pace.type).icon"
                                         class="size-5 shrink-0"
@@ -303,23 +307,22 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
                                         aria-hidden="true"
                                     />
                                     {{ mediaTypeMeta(pace.type).plural() }}
-                                </Label>
-                                <div class="flex items-center gap-3">
-                                    <input
-                                        :id="pace.field"
-                                        v-model.number="form[pace.field]"
-                                        :aria-describedby="`${pace.field}-unit`"
-                                        type="number"
-                                        inputmode="numeric"
-                                        min="1"
-                                        step="1"
-                                        :class="[SETTINGS_FIELD_CLASS, 'w-28 text-right tabular-nums']"
-                                    />
-                                    <span :id="`${pace.field}-unit`" class="text-ink-muted w-44 text-sm">{{ pace.perHour() }}</span>
-                                </div>
+                                </span>
+                            </template>
+                            <div class="flex items-center gap-3">
+                                <input
+                                    :id="pace.field"
+                                    v-model.number="form[pace.field]"
+                                    :aria-describedby="`${pace.field}-unit`"
+                                    type="number"
+                                    inputmode="numeric"
+                                    min="1"
+                                    step="1"
+                                    :class="[SETTINGS_FIELD_CLASS, 'w-28 text-right tabular-nums']"
+                                />
+                                <span :id="`${pace.field}-unit`" class="text-ink-muted text-sm">{{ pace.perHour() }}</span>
                             </div>
-                            <InputError class="mt-2" :field="pace.field" :message="form.errors[pace.field]" />
-                        </div>
+                        </SettingsRow>
                     </SettingsCard>
                 </SavingFieldset>
                 <SettingsSaveBar :dirty="form.isDirty" :processing="form.processing" @save="submit" @discard="discard" />

@@ -29,6 +29,29 @@ describe('CopyField', () => {
         expect(wrapper.get('button').text()).toBe('Copied');
     });
 
+    it('keeps the lines of a longer value, to read and to copy', async () => {
+        writeText.mockResolvedValue(undefined);
+        const template = '{\n  "name": "{{Name}}"\n}';
+        const wrapper = mount(CopyField, { props: { id: 'template', value: template, label: 'Paste the template' } });
+
+        expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe(template);
+        expect(wrapper.get('textarea').attributes('aria-label')).toBe('Paste the template');
+
+        await wrapper.get('button').trigger('click');
+
+        expect(writeText).toHaveBeenCalledWith(template);
+    });
+
+    it('leaves the cursor where it is unless asked to take it', () => {
+        const wrapper = mount(CopyField, { props: { id: 'feed', value: ADDRESS }, attachTo: document.body });
+        expect(document.activeElement).toBe(document.body);
+        wrapper.unmount();
+
+        const shownOnce = mount(CopyField, { props: { id: 'token', value: 'token-of-alex', takesCursor: true }, attachTo: document.body });
+        expect(document.activeElement).toBe(shownOnce.get('input').element);
+        shownOnce.unmount();
+    });
+
     it('selects the whole value as the cursor enters, for a browser that denies the clipboard', async () => {
         const input = field().get('input');
         const select = vi.spyOn(input.element, 'select');

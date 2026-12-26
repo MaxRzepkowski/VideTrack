@@ -31,6 +31,11 @@ class WebhookEndpoint extends Model
     /** @use HasFactory<WebhookEndpointFactory> */
     use HasFactory;
 
+    public const LABEL_MAX = 60;
+
+    /** The name of an account on the media server. */
+    public const USERNAME_MAX = 100;
+
     protected $guarded = [];
 
     /** @var list<string> */
