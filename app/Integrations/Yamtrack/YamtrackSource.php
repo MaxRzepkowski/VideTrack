@@ -3,6 +3,7 @@
 namespace App\Integrations\Yamtrack;
 
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProgressUnit;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Import\Contracts\ReadsFile;
 use App\Integrations\Import\CsvStream;
@@ -16,6 +17,7 @@ use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\Data\ImportStatus;
 use App\Integrations\Import\Data\ManifestCategory;
 use App\Integrations\Import\Data\MediaSubject;
+use App\Integrations\Import\Playtime;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
 use App\Support\BareDay;
@@ -157,11 +159,16 @@ final readonly class YamtrackSource implements ReadsFile
         // The status a show is in stands over the viewings the file lists.
         $statusAt = $lastViewing !== null && ($trackedAt === null || $lastViewing->gt($trackedAt)) ? $lastViewing : $trackedAt;
 
-        // Yamtrack's progress column carries the counter in the same unit
-        // the registry uses (games: minutes, books: pages, manga: chapters);
-        // for other types (shows: episode tallies, movies: 0/1) it must
-        // never leak into amounts — the backfill guards by progressUnit too.
-        $progress = $definition->progressUnit === null ? null : (int) ($row['progress'] ?? 0);
+        // Yamtrack's progress column carries the counter the registry counts
+        // (books: pages, manga: chapters), a game's time written out as
+        // "15h 05min"; for other types (shows: episode tallies, movies: 0/1)
+        // it must never leak into amounts — the backfill guards by
+        // progressUnit too.
+        $progress = match ($definition->progressUnit) {
+            null => null,
+            ProgressUnit::Minutes => Playtime::hoursAndMinutes(Payload::text($row, 'progress')),
+            default => Payload::int($row, 'progress'),
+        };
 
         return new MediaRow(
             $subject,

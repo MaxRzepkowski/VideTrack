@@ -162,10 +162,10 @@ test('game rows import plays, ratings and the playing status', function () {
     $planned = MediaItem::factory()->game()->create(['provider_ref' => '115289', 'title' => 'Silksong']);
 
     $csv = YAMTRACK_HEADER."\n"
-        // Yamtrack tracks game progress in minutes — the play freezes them.
-        ."\"7346\",\"igdb\",\"game\",\"Breath of the Wild\",\"img\",\"\",\"\",\"9.5\",\"3120\",\"Completed\",\"\",\"2026-02-01 18:00:00+00:00\",\"\",\"\",\"\"\n"
-        ."\"14593\",\"igdb\",\"game\",\"Hollow Knight\",\"img\",\"\",\"\",\"\",\"930\",\"In progress\",\"\",\"\",\"\",\"\",\"\"\n"
-        ."\"115289\",\"igdb\",\"game\",\"Silksong\",\"img\",\"\",\"\",\"\",\"0\",\"Planning\",\"\",\"\",\"\",\"\",\"\"\n";
+        // Yamtrack writes a game's time out in hours and minutes — the play freezes it in minutes.
+        ."\"7346\",\"igdb\",\"game\",\"Breath of the Wild\",\"img\",\"\",\"\",\"9.5\",\"52h 00min\",\"Completed\",\"\",\"2026-02-01 18:00:00+00:00\",\"\",\"\",\"\"\n"
+        ."\"14593\",\"igdb\",\"game\",\"Hollow Knight\",\"img\",\"\",\"\",\"\",\"15h 30min\",\"In progress\",\"\",\"\",\"\",\"\",\"\"\n"
+        ."\"115289\",\"igdb\",\"game\",\"Silksong\",\"img\",\"\",\"\",\"\",\"0min\",\"Planning\",\"\",\"\",\"\",\"\",\"\"\n";
 
     $taskRun = runYamtrackImport($user, $csv);
 
