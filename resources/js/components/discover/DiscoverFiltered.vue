@@ -262,7 +262,7 @@ function applyDraft(): void {
                             :subtitle="awaitedLabel(media)"
                         />
                     </MediaGrid>
-                    <EmptyState v-else-if="!failed" :message="trans('discover.nothing_to_show_right_now_please')" />
+                    <EmptyState v-else-if="!failed" :message="trans('common.nothing_matches_these_filters')" />
 
                     <div v-if="filteredPagination && filteredPagination.totalPages > 1" class="mt-10">
                         <Pagination :current-page="filteredPagination.currentPage" :total-pages="filteredPagination.totalPages" @goto="gotoPage" />

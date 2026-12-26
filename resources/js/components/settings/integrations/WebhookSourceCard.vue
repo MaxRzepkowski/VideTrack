@@ -6,7 +6,7 @@ import { useCopyToClipboard } from '@/composables/useCopyToClipboard';
 import { countLabel } from '@/lib/counts';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
 import type { ScrobbleSourceData } from '@/types/integrations';
-import { router } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { ChevronDown, Webhook } from '@lucide/vue';
 
@@ -19,8 +19,10 @@ const props = defineProps<{ source: ScrobbleSourceData }>();
 
 const { copied, copy } = useCopyToClipboard();
 
+const form = useForm({});
+
 function connect(): void {
-    router.post(route('settings.integrations.store', { source: props.source.code }), {}, { preserveScroll: true });
+    form.post(route('settings.integrations.store', { source: props.source.code }), { preserveScroll: true });
 }
 </script>
 
@@ -45,16 +47,18 @@ function connect(): void {
         <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 sm:pl-16">
             <button
                 v-if="props.source.endpoints.length === 0"
+                v-busy="form.processing"
                 type="button"
-                class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold"
+                class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold aria-busy:opacity-50"
                 @click="connect"
             >
                 {{ trans('common.connect') }}
             </button>
             <button
                 v-else-if="props.source.endpoints.length < props.source.endpointLimit"
+                v-busy="form.processing"
                 type="button"
-                class="text-brand-soft text-sm font-medium hover:underline"
+                class="text-brand-soft text-sm font-medium hover:underline aria-busy:opacity-50"
                 @click="connect"
             >
                 {{ trans('integrations.add_another_address') }}

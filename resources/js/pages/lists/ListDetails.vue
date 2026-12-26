@@ -25,6 +25,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { leafCode, showTitleOf } from '@/lib/badges';
 import { countLabel } from '@/lib/counts';
 import { creatorOf } from '@/lib/creators';
+import { emptyResults } from '@/lib/emptyResults';
 import { formatTimestampDate, formatTotalRuntime, getInitials } from '@/lib/format';
 import { listBrowseParams, type ListBrowseParams } from '@/lib/lists';
 import { posterGridClass } from '@/lib/ui';
@@ -271,9 +272,8 @@ function removeItem(id: number, event: MouseEvent): void {
                 </div>
             </TransitionGroup>
 
-            <!-- The list has positions, the controls left none of them — the
-                 log panels' wording for the same situation. -->
-            <EmptyState v-else-if="items.length === 0" :message="trans('common.nothing_here_yet')" />
+            <!-- The list has positions, so the search or the filters left none of them. -->
+            <EmptyState v-else-if="items.length === 0" :message="emptyResults({ q: filters.q, filtered: true }, trans('lists.this_list_is_empty'))" />
 
             <!-- View mode: full action cards -->
             <MediaGrid v-else>

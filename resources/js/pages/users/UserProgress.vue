@@ -14,6 +14,7 @@ import UserHeader from '@/components/users/UserHeader.vue';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { countLabel } from '@/lib/counts';
+import { emptyResults } from '@/lib/emptyResults';
 import { episodeCode } from '@/lib/format';
 import { activityProgress } from '@/lib/progress';
 import { SELECT_CLASS } from '@/lib/ui';
@@ -42,7 +43,8 @@ function shelfOf(value: string): MediaUserStatus | null {
 }
 
 // A title leaves or moves with its progress.
-useReloadAfterWrites(['entries', 'types', 'userStates']);
+// The server drops a type whose last title has left the shelves, so the filters come back with the list.
+useReloadAfterWrites(['entries', 'types', 'filters', 'userStates']);
 
 // ---- Controls: every one of them lives in the query string, so a shelf a
 // user narrowed down is a link they can keep. ----
@@ -154,7 +156,7 @@ function nextEpisodeLabel(entry: ProgressEntry): string[] {
         <div class="max-w-content mx-auto w-full flex-1 px-4 pb-20 md:px-10">
             <EmptyState
                 v-if="entries.length === 0"
-                :message="filters.q ? trans('common.no_results_for_query', { query: filters.q }) : trans('common.nothing_here_yet')"
+                :message="emptyResults({ q: filters.q, filtered: activeFilterCount > 0 }, trans('common.nothing_here_yet'))"
             />
 
             <div v-for="shelf in shelves" :key="shelf.key" class="mb-10">

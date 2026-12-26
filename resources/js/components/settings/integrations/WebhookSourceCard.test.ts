@@ -20,13 +20,29 @@ describe('WebhookSourceCard', () => {
     afterEach(() => vi.restoreAllMocks());
 
     it('offers to connect a server not connected yet, and asks for its first address', async () => {
-        const post = vi.spyOn(router, 'post').mockImplementation(() => undefined);
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
         const card = mountCard(source(0));
 
         await card.find('button').trigger('click');
 
         expect(card.find('button').text()).toBe('Connect');
-        expect(post).toHaveBeenCalledWith('/settings.integrations.store/jellyfin', {}, { preserveScroll: true });
+        expect(visit).toHaveBeenCalledWith(
+            '/settings.integrations.store/jellyfin',
+            expect.objectContaining({ method: 'post', preserveScroll: true }),
+        );
+    });
+
+    it('asks once, however fast it is clicked', async () => {
+        const visit = vi
+            .spyOn(router, 'visit')
+            .mockImplementation(((_url: string, options: { onStart?: (visit: unknown) => void }) => options.onStart?.({})) as never);
+        const connect = mountCard(source(0)).find('button');
+
+        await connect.trigger('click');
+        await connect.trigger('click');
+
+        expect(connect.attributes('aria-busy')).toBe('true');
+        expect(visit).toHaveBeenCalledTimes(1);
     });
 
     it('offers another address below the limit', () => {

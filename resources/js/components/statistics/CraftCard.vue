@@ -45,7 +45,11 @@ const pageOf = (person: PersonTally): string | null => creatorHref({ kind: 'pers
 
         <ol class="m-0 grid list-none grid-cols-3 gap-3 p-0 sm:grid-cols-5">
             <li v-for="person in craft.people" :key="`${person.ref ?? person.name}`" class="min-w-0">
-                <component :is="pageOf(person) ? Link : 'div'" :href="pageOf(person) ?? undefined" class="group flex flex-col gap-2">
+                <component
+                    :is="pageOf(person) ? Link : 'div'"
+                    :href="pageOf(person) ?? undefined"
+                    class="group focus-visible:ring-brand flex flex-col gap-2 rounded-xl focus-visible:ring-2 focus-visible:outline-hidden"
+                >
                     <img
                         v-if="person.profilePath"
                         :src="mediaImage(person.profilePath, 'w185') ?? undefined"

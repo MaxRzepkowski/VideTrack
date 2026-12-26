@@ -79,6 +79,14 @@ function panel(props: {
     });
 }
 
+it('says why it shows nothing: the search, the filters, or nothing yet', () => {
+    const empty = (narrowed: Partial<ActivityFilters>) => panel({ filters: filters(narrowed), entries: [] }).text();
+
+    expect(empty({ q: 'lost' })).toContain('No results for “lost”.');
+    expect(empty({ hideRated: true })).toContain('Nothing matches these filters.');
+    expect(empty({})).toContain('Nothing here yet.');
+});
+
 const sortSelect = (wrapper: ReturnType<typeof panel>) => wrapper.find('select[aria-label="Sort"]');
 
 const cards = (wrapper: ReturnType<typeof panel>): string => wrapper.findComponent(MediaGrid).text();

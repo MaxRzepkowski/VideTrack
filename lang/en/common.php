@@ -91,6 +91,7 @@ return [
     'no_results_for_query' => 'No results for “:query”.',
     'no_sessions_logged_yet' => 'No sessions logged yet',
     'nothing_here_yet' => 'Nothing here yet.',
+    'nothing_matches_these_filters' => 'Nothing matches these filters.',
     'notifications' => 'Notifications',
     'on_hold' => 'On hold',
     'original_language' => 'Original language',

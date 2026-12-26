@@ -14,6 +14,7 @@ import TextLink from '@/components/TextLink.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { countLabel } from '@/lib/counts';
+import { emptyResults } from '@/lib/emptyResults';
 import { withCount } from '@/lib/format';
 import { SELECT_CLASS } from '@/lib/ui';
 import type { ShelfSort, SortDirection, TypeCount } from '@/types/generated';
@@ -168,7 +169,10 @@ const isEmpty = computed(() => (props.subjects === null ? props.suggestions.leng
         </PageToolbar>
 
         <div data-results tabindex="-1" class="max-w-content mx-auto w-full flex-1 px-4 pb-20 outline-none md:px-10">
-            <EmptyState v-if="isEmpty" :message="trans('suggestions.nothing_on_this_shelf')" />
+            <EmptyState
+                v-if="isEmpty"
+                :message="emptyResults({ q: filters.q, filtered: activeFilterCount > 0 }, trans('suggestions.nothing_on_this_shelf'))"
+            />
 
             <MediaGrid v-else-if="subjects !== null">
                 <SubjectCard v-for="entry in subjects" :key="entry.key" :subject="entry" :href="subjectHref(entry.key)" />

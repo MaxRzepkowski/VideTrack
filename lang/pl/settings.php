@@ -243,6 +243,7 @@ return [
     'replace_calendar_address' => 'Wymień adres',
     'replace_calendar_address_confirm' => 'Wymienić adres kalendarza? Dotychczasowe subskrypcje przestaną działać. W aplikacji kalendarza i czytniku RSS trzeba będzie zasubskrybować ponownie.',
     'replace_calendar_address_description' => 'Stary adres przestaje działać od razu, razem z każdą subskrypcją, która go używa.',
+    'calendar_address_replaced' => 'Nowy adres jest gotowy. Stary już nie działa.',
     'feed_address' => 'Adres',
     'all_changes_saved' => 'Wszystkie zmiany zapisane',
     'cinema_premiere' => 'Premiera kinowa',

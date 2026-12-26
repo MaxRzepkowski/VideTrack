@@ -185,7 +185,7 @@ describe('DiscoverFiltered', () => {
 
     it('shows skeletons while a visit is in the air, then the grid and its pager', async () => {
         render({ genres: ['18'] });
-        expect(wrapper.text()).toContain('Nothing to show');
+        expect(wrapper.text()).toContain('Nothing matches these filters.');
 
         wrapper.findComponent(SortControl).vm.$emit('update:sort', 'first_air_date.desc');
         visits.mock.lastCall?.[2]?.onStart?.({} as never);
@@ -203,6 +203,12 @@ describe('DiscoverFiltered', () => {
 
         wrapper.findComponent(Pagination).vm.$emit('goto', 2);
         expect(lastQuery()).toEqual({ type: 'show', f: { genres: ['18'], sort: 'first_air_date.desc' }, page: 2 });
+    });
+
+    it('says the filters let nothing through, and blames the moment only when nothing is filtered', () => {
+        expect(render({ genres: ['18'] }).text()).toContain('Nothing matches these filters.');
+        wrapper.unmount();
+        expect(render().text()).toContain('Nothing to show right now.');
     });
 
     it('offers no filters while their dictionary is down', () => {

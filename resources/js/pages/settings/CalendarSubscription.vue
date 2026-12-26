@@ -11,10 +11,11 @@ import { mediaTypeMeta, rootMediaTypes } from '@/lib/mediaTypes';
 import { SETTINGS_FIELD_CLASS } from '@/lib/ui';
 import { feedVariantUrl, webcalUrl } from '@/lib/urls';
 import type { FeedScope, SubscriptionFeed } from '@/types/generated';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Copy, Download, RefreshCw } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
+import { toast } from 'vue-sonner';
 
 const props = defineProps<{
     calendarFeed: SubscriptionFeed;
@@ -43,6 +44,8 @@ const isLastType = (type: string): boolean => types.value.length === 1 && types.
 const calendarCopy = useCopyToClipboard(trans('common.could_not_copy_the_link'));
 const rssCopy = useCopyToClipboard(trans('common.could_not_copy_the_link'));
 
+const replacement = useForm({});
+
 async function replaceAddress(): Promise<void> {
     const confirmed = await confirm({
         message: trans('settings.replace_calendar_address_confirm'),
@@ -54,7 +57,11 @@ async function replaceAddress(): Promise<void> {
     }
 
     // The page comes back with the new addresses; the variant chosen stays.
-    router.post(route('settings.calendar-token.update'), {}, { preserveScroll: true, preserveState: true });
+    replacement.post(route('settings.calendar-token.update'), {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => toast.success(trans('settings.calendar_address_replaced')),
+    });
 }
 </script>
 
@@ -156,7 +163,13 @@ async function replaceAddress(): Promise<void> {
                         :title="trans('settings.replace_calendar_address')"
                         :description="trans('settings.replace_calendar_address_description')"
                     >
-                        <Button type="button" variant="outline" class="text-danger hover:text-danger h-10 py-2" @click="replaceAddress">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            :busy="replacement.processing"
+                            class="text-danger hover:text-danger h-10 py-2"
+                            @click="replaceAddress"
+                        >
                             <RefreshCw class="size-4" aria-hidden="true" />
                             {{ trans('settings.replace_calendar_address') }}
                         </Button>

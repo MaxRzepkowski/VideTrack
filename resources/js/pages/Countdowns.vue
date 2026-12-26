@@ -12,6 +12,7 @@ import SortControl from '@/components/SortControl.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { countLabel } from '@/lib/counts';
+import { emptyResults } from '@/lib/emptyResults';
 import { EVENT_FILTER_TYPE } from '@/lib/liveEvents';
 import type { CountdownSort, EventCountdown, SortDirection, TypeCount } from '@/types/generated';
 import type { CountdownEntry } from '@/types/media';
@@ -123,7 +124,10 @@ const typeOptions = computed(() =>
                 </template>
             </div>
 
-            <EmptyState v-else :message="trans('calendar.no_upcoming_premieres_to_count_down')" />
+            <EmptyState
+                v-else
+                :message="emptyResults({ q: filters.q, filtered: activeFilterCount > 0 }, trans('calendar.no_upcoming_premieres_to_count_down'))"
+            />
 
             <div v-if="pagination.totalPages > 1" class="mt-8">
                 <Pagination :current-page="pagination.currentPage" :total-pages="pagination.totalPages" @goto="(page) => visit({ page })" />

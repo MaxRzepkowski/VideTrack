@@ -79,7 +79,8 @@ const value = (genre: GenreStat): string => {
             </label>
         </template>
 
-        <ul class="m-0 grid list-none grid-cols-[minmax(6rem,11rem)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 p-0">
+        <p v-if="ranked.length === 0" class="text-ink-muted m-0 text-base">{{ trans('statistics.genres_rating_none') }}</p>
+        <ul v-else class="m-0 grid list-none grid-cols-[minmax(6rem,11rem)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 p-0">
             <li v-for="entry in shown" :key="entry.genre.name" class="contents">
                 <span class="text-ink-secondary truncate text-base">{{ entry.genre.name }}</span>
                 <span class="bg-brand block h-3 rounded-[2px]" :style="{ width: `${(entry.value / top) * 100}%` }" aria-hidden="true" />

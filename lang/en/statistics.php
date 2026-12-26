@@ -34,6 +34,7 @@ return [
     'genres_by_read' => 'Genres by amount read',
     'genres_by_titles' => 'Genres by number of titles',
     'genres_rating_note' => 'Averages only for genres with at least :count ratings.',
+    'genres_rating_none' => 'No genre has enough ratings.',
     'genres_subtitle' => ':period, :scope. A title can have several genres.',
     'hours_subtitle' => ':period, :scope, your time zone. Most at :hour (:count).',
     'last_12_months' => 'Last 12 months',

@@ -32,6 +32,7 @@ function page(
         suggestions?: Suggestion[];
         origins?: SuggestionOrigin[];
         decades?: { decade: number; count: number }[];
+        filters?: Partial<InstanceType<typeof Shelf>['$props']['filters']>;
     },
     parts: Record<string, unknown> = shallowParts,
 ) {
@@ -45,7 +46,7 @@ function page(
             origins: given.origins ?? [],
             decades: given.decades ?? [],
             sorts: given.subjects ? ['suggested', 'remaining', 'progress', 'release', 'title'] : ['suggested', 'release', 'rating', 'title'],
-            filters: { type: null, origin: null, decade: null, q: null, sort: 'suggested', dir: 'asc' },
+            filters: { type: null, origin: null, decade: null, q: null, sort: 'suggested', dir: 'asc', ...given.filters },
             pagination: { currentPage: 1, totalPages: 3, total: 2 },
         },
         global: {
@@ -102,6 +103,8 @@ describe('a kind of suggestion', () => {
 
     it('says so when nothing is left', () => {
         expect(page({}).text()).toContain('Nothing on this shelf right now.');
+        expect(page({ filters: { q: 'lost' } }).text()).toContain('No results for “lost”.');
+        expect(page({ filters: { decade: 1990 } }).text()).toContain('Nothing matches these filters.');
     });
 
     it('offers the ways in only where the shelf has them, and keeps the pick in the address', async () => {

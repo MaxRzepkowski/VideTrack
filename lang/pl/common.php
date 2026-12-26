@@ -91,6 +91,7 @@ return [
     'no_results_for_query' => 'Brak wyników dla „:query”.',
     'no_sessions_logged_yet' => 'Brak zapisanych sesji',
     'nothing_here_yet' => 'Jeszcze nic tu nie ma.',
+    'nothing_matches_these_filters' => 'Nic nie pasuje do tych filtrów.',
     'notifications' => 'Powiadomienia',
     'on_hold' => 'Wstrzymany',
     'original_language' => 'Język oryginału',

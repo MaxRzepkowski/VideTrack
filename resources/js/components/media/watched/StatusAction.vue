@@ -27,6 +27,8 @@ const props = defineProps<{
     releaseUnavailable: boolean;
     /** The date of the entry the write turns into another, offered to keep. */
     recordedAt?: string | null;
+    /** Nothing to write yet: the date or the count is missing. When stays pickable. */
+    disabled: boolean;
 }>();
 
 const mode = defineModel<WhenMode>('mode', { required: true });
@@ -71,7 +73,8 @@ const options = computed(() => [
         <div class="flex h-12 overflow-hidden rounded-[10px]" :class="TONE_LOOK[tone].fill">
             <button
                 type="button"
-                class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 text-base font-semibold transition-opacity duration-150 hover:opacity-90 focus-visible:-outline-offset-2 focus-visible:outline-current"
+                :disabled="disabled"
+                class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 text-base font-semibold transition-opacity duration-150 hover:opacity-90 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:cursor-default disabled:opacity-40"
                 :class="dated ? '' : 'justify-center'"
                 @click="$emit('act')"
             >
