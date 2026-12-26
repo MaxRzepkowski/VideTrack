@@ -18,13 +18,13 @@ const label = computed(() => props.label ?? MEDIA_TYPE_META[props.type]?.label()
 const icon = computed(() => props.icon ?? meta.value.icon);
 const background = computed(() => meta.value.background);
 const iconSize = computed(() => {
-    const gamepad = props.type === 'game' && props.icon === undefined;
+    const padded = meta.value.paddedGlyph === true && props.icon === undefined;
 
     if (!props.compactOnMobile) {
-        return gamepad ? 'size-4' : 'size-3.25';
+        return padded ? 'size-4' : 'size-3.25';
     }
 
-    return gamepad ? 'size-3 xs:size-4' : 'size-2.75 xs:size-3.25';
+    return padded ? 'size-3 xs:size-4' : 'size-2.75 xs:size-3.25';
 });
 </script>
 
@@ -33,8 +33,6 @@ const iconSize = computed(() => {
         class="text-ink shadow-card flex items-center rounded-md font-extrabold"
         :class="[background, compactOnMobile ? 'xs:gap-1.5 xs:px-2.5 xs:py-1 gap-1 px-1.5 py-0.5 text-sm' : 'gap-1.5 px-2.5 py-1 text-sm']"
     >
-        <!-- The gamepad glyph has more padding than tv/clapperboard — a
-             slightly larger box keeps the badges optically equal. -->
         <component :is="icon" :class="iconSize" />
         {{ label }}
     </span>

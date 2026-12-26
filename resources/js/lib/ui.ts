@@ -110,6 +110,13 @@ export const SETTINGS_FIELD_CLASS =
 /** The name above a settings field inside a card that holds a whole form (a channel, a webhook, an account). */
 export const SETTINGS_LABEL_CLASS = 'text-ink text-sm font-medium';
 
+/** The option a select was set to, among those it offers; null for a value that names none of them (its "All"). */
+export function pickedOption<T extends string>(event: Event, options: readonly T[]): T | null {
+    const { value } = event.target as HTMLSelectElement;
+
+    return options.find((option) => option === value) ?? null;
+}
+
 /** How long a short "done" (copied, cleared) stays beside what was done: long enough to read, gone before it gets in the way. */
 export const NOTICE_MS = 2000;
 

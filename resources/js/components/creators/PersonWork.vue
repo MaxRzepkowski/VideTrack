@@ -11,7 +11,7 @@ import { withCount } from '@/lib/format';
 import { backlogOf } from '@/lib/lists';
 import { inPersonPageOrder, kindPlural } from '@/lib/mediaTypes';
 import { byRating, byRelease, byTitle } from '@/lib/titleSort';
-import { SELECT_CLASS } from '@/lib/ui';
+import { pickedOption, SELECT_CLASS } from '@/lib/ui';
 import type { SharedData } from '@/types';
 import type { PersonCredit, PersonDetails } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
@@ -217,7 +217,7 @@ const visibleHistoryCredits = computed(() => (historyExpanded.value ? historyCre
                         :value="currentDepartment ?? ''"
                         :aria-label="trans('media.pick_department')"
                         :class="SELECT_CLASS"
-                        @change="selectedDepartment = ($event.target as HTMLSelectElement).value as Department"
+                        @change="selectedDepartment = pickedOption($event, departments)"
                     >
                         <option v-for="department in departments" :key="department" :value="department">{{ departmentLabel(department) }}</option>
                     </select>
@@ -226,7 +226,7 @@ const visibleHistoryCredits = computed(() => (historyExpanded.value ? historyCre
                         :aria-label="trans('app.filter_by_type')"
                         :value="currentType ?? ''"
                         :class="SELECT_CLASS"
-                        @change="selectedType = ($event.target as HTMLSelectElement).value"
+                        @change="selectedType = pickedOption($event, creditTypes)"
                     >
                         <option v-for="type in creditTypes" :key="type" :value="type">
                             {{ withCount(kindPlural(type), creditsOf(type).length) }}

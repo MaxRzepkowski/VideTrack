@@ -38,12 +38,12 @@ export function groupCalendarEntries(entries: CalendarEntry[]): CalendarEntryGro
 // Calendar days are plain Y-m-d: read and written in UTC, so no timezone ever
 // moves one onto the square next door.
 
-/** The day `n` days after (or before) a Y-m-d date. */
 /** A calendar date (YYYY-MM-DD) as the instant of its midnight in UTC, for arithmetic and for formatting in UTC. */
 export function parseDay(date: string): Date {
     return new Date(`${date}T00:00:00Z`);
 }
 
+/** The day `n` days after (or before) a Y-m-d date. */
 export function addDays(date: string, n: number): string {
     const day = parseDay(date);
     day.setUTCDate(day.getUTCDate() + n);

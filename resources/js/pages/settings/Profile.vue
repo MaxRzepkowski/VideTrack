@@ -2,7 +2,7 @@
 import SavingFieldset from '@/components/SavingFieldset.vue';
 import ConfirmAccountField from '@/components/ConfirmAccountField.vue';
 import MetaLine from '@/components/MetaLine.vue';
-import { getInitials } from '@/lib/format';
+import UserAvatar from '@/components/users/UserAvatar.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
@@ -145,20 +145,7 @@ function submit(): void {
 
                     <SettingsCard>
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-3 pb-5">
-                            <div
-                                class="from-brand to-brand-strong text-on-accent flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br text-lg font-extrabold"
-                            >
-                                <img
-                                    v-if="shownAvatar"
-                                    :src="shownAvatar"
-                                    :alt="user.name"
-                                    width="56"
-                                    height="56"
-                                    loading="lazy"
-                                    class="h-full w-full object-cover"
-                                />
-                                <span v-else>{{ getInitials(user.name) }}</span>
-                            </div>
+                            <UserAvatar :name="user.name" :avatar="shownAvatar" size="card" />
                             <div class="min-w-0 flex-1 basis-52">
                                 <div class="text-ink text-base font-semibold">{{ trans('settings.avatar') }}</div>
                                 <MetaLine

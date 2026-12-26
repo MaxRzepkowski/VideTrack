@@ -28,7 +28,7 @@ export function resetPage(): void {
         capitalizedNouns: false,
         translations: '/lang/en.0123456789abcdef.json',
         imageBase: 'https://image.tmdb.org/t/p',
-        auth: { user: { id: 1, name: 'Alex', username: 'alex', preferences: userPreferences(), password_sign_in: true } },
+        auth: { user: { id: 1, name: 'Alex', username: 'alex', avatar: null, preferences: userPreferences(), password_sign_in: true } },
         mediaTypes: [],
         untouchedState: userState(),
         passwordLogin: true,
