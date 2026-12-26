@@ -161,7 +161,7 @@ final class ICheckMoviesCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['title', 'year', 'imdburl', 'checked'], lowercase: true);
+        return new CsvStream($input->filePath(), ['title', 'year', 'imdburl', 'checked'], lowercase: true);
     }
 
     /**

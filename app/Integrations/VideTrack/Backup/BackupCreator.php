@@ -8,6 +8,7 @@ use App\Library\ListTitles;
 use App\Models\Company;
 use App\Models\MediaList;
 use App\Models\Person;
+use App\Support\Payload;
 use LogicException;
 
 /**
@@ -69,11 +70,11 @@ final readonly class BackupCreator
      */
     public static function fromArray(array $entry): ?self
     {
-        $kind = match ($entry['type'] ?? null) {
+        $kind = match (Payload::string($entry, 'type')) {
             CreatorKind::Person->value => CreatorKind::Person,
             CreatorKind::Collection->value => CreatorKind::Collection,
             // The kind tells a studio from a network.
-            self::COMPANY => ($entry['kind'] ?? null) === CreatorKind::Network->value ? CreatorKind::Network : CreatorKind::Company,
+            self::COMPANY => Payload::enum($entry, 'kind', CreatorKind::class) === CreatorKind::Network ? CreatorKind::Network : CreatorKind::Company,
             default => null,
         };
 
@@ -81,10 +82,14 @@ final readonly class BackupCreator
             return null;
         }
 
-        if (! is_string($entry['provider'] ?? null) || ! is_string($entry['ref'] ?? null) || ! is_string($entry['title'] ?? null)) {
+        $provider = Payload::string($entry, 'provider');
+        $ref = Payload::string($entry, 'ref');
+        $name = Payload::string($entry, 'title');
+
+        if ($provider === null || $ref === null || $name === null) {
             throw InvalidBackupEntry::unidentified('import.skip_backup_creator_incomplete', $entry);
         }
 
-        return new self($kind, $entry['provider'], $entry['ref'], $entry['title']);
+        return new self($kind, $provider, $ref, $name);
     }
 }

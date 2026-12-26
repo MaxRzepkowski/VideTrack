@@ -66,7 +66,7 @@ final class KOReaderSource implements ExplainsSetup, ReadsFile
 
     public function analyze(ImportInput $input): ImportManifest
     {
-        $statistics = KOReaderStatistics::open((string) $input->path);
+        $statistics = KOReaderStatistics::open($input->filePath());
 
         if ($statistics === null) {
             return ImportManifest::invalid(__('import.the_file_is_not_koreader_statistics'));
@@ -93,7 +93,7 @@ final class KOReaderSource implements ExplainsSetup, ReadsFile
 
     public function rows(ImportInput $input, ImportSelection $selection): Generator
     {
-        $statistics = KOReaderStatistics::open((string) $input->path) ?? throw new LogicException('Rows of KOReader statistics the analysis refused.');
+        $statistics = KOReaderStatistics::open($input->filePath()) ?? throw new LogicException('Rows of KOReader statistics the analysis refused.');
 
         foreach ($statistics->books() as $book) {
             $state = $this->state($book);

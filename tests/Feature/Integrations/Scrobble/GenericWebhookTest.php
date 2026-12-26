@@ -288,6 +288,7 @@ test('a payload it cannot use is refused with the reason, and logged', function 
     'an event we do not know' => [genericPayload('added', ['kind' => 'movie', 'ids' => ['tmdb' => 603]]), 'event'],
     'a title without ids' => [genericPayload('complete', ['kind' => 'movie', 'title' => 'The Matrix', 'year' => 1999]), 'media.ids'],
     'an id that does not name this kind' => [genericPayload('complete', ['kind' => 'movie', 'ids' => ['isbn' => '9780316769488']]), 'media.ids'],
+    'an id that is no whole number' => [genericPayload('complete', ['kind' => 'movie', 'ids' => ['tmdb' => 603.5]]), 'media.ids.tmdb'],
     'a kind we do not track' => [genericPayload('complete', ['kind' => 'podcast', 'ids' => ['tmdb' => 603]]), 'media.kind'],
     'an episode without its number' => [genericPayload('complete', ['kind' => 'episode', 'ids' => ['tmdb' => 1399], 'season' => 1]), 'media.episode'],
     'a progress report without how far' => [genericPayload('progress', ['kind' => 'book', 'ids' => ['isbn' => '9780316769488']]), 'amount'],
@@ -316,6 +317,19 @@ test('JSON posted as plain text is still read', function () {
         "/webhooks/generic/{$endpoint->token}",
         server: ['CONTENT_TYPE' => 'text/plain'],
         content: (string) json_encode(genericPayload('complete', ['kind' => 'movie', 'ids' => ['tmdb' => 603]])),
+    )->assertStatus(Response::HTTP_ACCEPTED);
+
+    expect(Play::count())->toBe(1);
+});
+
+test('an id a script counts in floats is the same id', function () {
+    Http::fake(providerDictionaryFakes());
+
+    test()->call(
+        'POST',
+        route('webhooks.ingest', ['source' => 'generic', 'token' => genericEndpoint()->token]),
+        server: ['CONTENT_TYPE' => 'application/json'],
+        content: json_encode(genericPayload('complete', ['kind' => 'movie', 'ids' => ['tmdb' => 603.0]]), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
     )->assertStatus(Response::HTTP_ACCEPTED);
 
     expect(Play::count())->toBe(1);

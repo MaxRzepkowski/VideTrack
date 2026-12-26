@@ -68,7 +68,7 @@ final class MalXmlSource extends AnimeListSource implements ReadsFile
 
     public function analyze(ImportInput $input): ImportManifest
     {
-        $path = (string) $input->path;
+        $path = $input->filePath();
 
         if ($this->unpacksTooLarge($path)) {
             return ImportManifest::invalid(__('import.a_file_in_this_export_is'));
@@ -83,7 +83,7 @@ final class MalXmlSource extends AnimeListSource implements ReadsFile
 
     protected function entries(ImportInput $input): array
     {
-        return $this->read((string) $input->path) ?? throw new LogicException('A MyAnimeList file read for rows that its analysis refused.');
+        return $this->read($input->filePath()) ?? throw new LogicException('A MyAnimeList file read for rows that its analysis refused.');
     }
 
     /**

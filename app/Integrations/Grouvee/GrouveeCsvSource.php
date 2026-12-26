@@ -158,7 +158,7 @@ final class GrouveeCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['name', 'shelves', 'dates']);
+        return new CsvStream($input->filePath(), ['name', 'shelves', 'dates']);
     }
 
     /**

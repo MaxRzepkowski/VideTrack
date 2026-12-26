@@ -175,7 +175,7 @@ final class BookWyrmCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['title', 'author_text', 'shelf'], lowercase: true);
+        return new CsvStream($input->filePath(), ['title', 'author_text', 'shelf'], lowercase: true);
     }
 
     /**

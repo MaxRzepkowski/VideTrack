@@ -160,7 +160,7 @@ class RunImport implements CarriesTaskRun, HandsOverWork, ShouldQueue
         // the last attempt.
         $user = $this->taskRun->user()->firstOrFail();
 
-        if ($this->input->kind === ImportInputKind::File && ! is_file((string) $this->input->path)) {
+        if ($this->input->kind === ImportInputKind::File && ! is_file($this->input->filePath())) {
             $this->taskRun->markFailure(__('import.run_file_gone', [], $user->preferredLocale()));
 
             return;
@@ -212,7 +212,7 @@ class RunImport implements CarriesTaskRun, HandsOverWork, ShouldQueue
     private function discardInput(): void
     {
         if ($this->input->kind === ImportInputKind::File) {
-            File::delete((string) $this->input->path);
+            File::delete($this->input->filePath());
         }
     }
 }

@@ -156,7 +156,7 @@ final class GogGalaxyCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['title']);
+        return new CsvStream($input->filePath(), ['title']);
     }
 
     /**

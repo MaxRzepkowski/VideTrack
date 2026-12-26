@@ -117,7 +117,7 @@ final readonly class TvTimeZipSource implements ExplainsSetup, ReadsFile
 
     private function archive(ImportInput $input): TvTimeArchive
     {
-        return new TvTimeArchive((string) $input->path);
+        return new TvTimeArchive($input->filePath());
     }
 
     /**

@@ -95,7 +95,7 @@ final class NetflixViewingSource implements ExplainsSetup, ReadsFile
         $csv = $this->csv($input);
 
         if ($csv === null) {
-            return ImportManifest::invalid(__(new CsvStream((string) $input->path, self::SHORT_HISTORY)->isValid()
+            return ImportManifest::invalid(__(new CsvStream($input->filePath(), self::SHORT_HISTORY)->isValid()
                 ? 'import.the_netflix_viewing_history_from_the'
                 : 'import.the_file_is_not_netflix_viewing'));
         }
@@ -138,7 +138,7 @@ final class NetflixViewingSource implements ExplainsSetup, ReadsFile
     /** The file itself, or the one in the ZIP; null when neither is the viewing activity. */
     private function csv(ImportInput $input): ?CsvStream
     {
-        $path = (string) $input->path;
+        $path = $input->filePath();
         $zip = new ZipExport($path);
         $entry = null;
 

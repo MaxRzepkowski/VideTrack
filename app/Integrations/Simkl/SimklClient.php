@@ -62,9 +62,7 @@ class SimklClient
             return null;
         }
 
-        $name = $response->successful() ? $response->json('user.name') : null;
-
-        return is_string($name) && $name !== '' ? $name : null;
+        return $response->successful() ? Payload::string(Payload::map($response->json('user')), 'name') : null;
     }
 
     /**

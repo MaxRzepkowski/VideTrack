@@ -172,7 +172,7 @@ final class StoryGraphCsvSource implements ExplainsSetup, ReadsFile
 
     private function csv(ImportInput $input): CsvStream
     {
-        return new CsvStream((string) $input->path, ['title', 'authors', 'isbn/uid', 'read status'], lowercase: true);
+        return new CsvStream($input->filePath(), ['title', 'authors', 'isbn/uid', 'read status'], lowercase: true);
     }
 
     /**

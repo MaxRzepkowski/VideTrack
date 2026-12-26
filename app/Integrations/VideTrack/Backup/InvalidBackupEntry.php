@@ -3,6 +3,7 @@
 namespace App\Integrations\VideTrack\Backup;
 
 use App\Integrations\Import\Rows\SkipRow;
+use App\Support\Payload;
 use RuntimeException;
 
 /**
@@ -27,7 +28,7 @@ final class InvalidBackupEntry extends RuntimeException
      */
     public static function because(string $key, array $entry): self
     {
-        return new self($key, is_string($entry['title'] ?? null) && $entry['title'] !== '' ? $entry['title'] : null);
+        return new self($key, Payload::string($entry, 'title'));
     }
 
     /**

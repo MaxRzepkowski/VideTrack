@@ -6,6 +6,7 @@ use App\Integrations\Import\Data\ImportListRef;
 use App\Library\ListTitles;
 use App\Models\ListItem;
 use App\Models\MediaList;
+use App\Support\Payload;
 
 /**
  * A list with its positions in order. The watchlist travels by its system
@@ -65,14 +66,17 @@ final readonly class BackupList implements BackupEntry
      */
     public static function fromArray(array $entry): ?self
     {
-        if (! is_string($entry['title'] ?? null)) {
+        // Taken as written, spaces and all: the restore finds the list by exactly this title.
+        $title = $entry['title'] ?? null;
+
+        if (! is_string($title)) {
             return null;
         }
 
         $items = [];
         $unreadable = [];
 
-        foreach (array_values(is_array($entry['items'] ?? null) ? $entry['items'] : []) as $index => $item) {
+        foreach (array_values(Payload::map($entry['items'] ?? null)) as $index => $item) {
             if (! is_array($item)) {
                 continue;
             }
@@ -85,10 +89,10 @@ final readonly class BackupList implements BackupEntry
         }
 
         return new self(
-            $entry['title'],
-            is_string($entry['description'] ?? null) ? $entry['description'] : null,
+            $title,
+            Payload::string($entry, 'description'),
             (bool) ($entry['is_public'] ?? false),
-            is_string($entry['system_key'] ?? null) ? $entry['system_key'] : null,
+            Payload::string($entry, 'system_key'),
             $items,
             $unreadable,
         );

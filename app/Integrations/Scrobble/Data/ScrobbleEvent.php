@@ -4,6 +4,7 @@ namespace App\Integrations\Scrobble\Data;
 
 use App\Catalog\MediaKind;
 use App\Integrations\Scrobble\ScrobbleEventKind;
+use App\Integrations\TitleLabel;
 use Carbon\CarbonImmutable;
 
 /**
@@ -74,10 +75,6 @@ final readonly class ScrobbleEvent
     /** What the delivery log shows the user: "Dune (2021)". */
     public function label(): ?string
     {
-        if ($this->title === null) {
-            return null;
-        }
-
-        return $this->year === null ? $this->title : "{$this->title} ({$this->year})";
+        return $this->title === null ? null : TitleLabel::of($this->title, $this->year);
     }
 }

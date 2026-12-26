@@ -170,18 +170,28 @@ final readonly class DeviceAttempts
      */
     private function recall(string $key): ?array
     {
-        /** @var array{device_code: string, values?: string, interval: int, next_poll_at: int, expires_at: int}|null $stored */
-        $stored = Cache::get($key);
+        $stored = Payload::map(Cache::get($key));
+        $deviceCode = Payload::string($stored, 'device_code');
+        $values = Payload::string($stored, 'values');
+        $interval = Payload::int($stored, 'interval');
+        $nextPollAt = Payload::int($stored, 'next_poll_at');
+        $expiresAt = Payload::int($stored, 'expires_at');
 
-        // An attempt kept without what was typed cannot be polled for: it
-        // reads as gone, and the user starts again.
-        if ($stored === null || ! isset($stored['values'])) {
+        // An attempt kept without any of it (what was typed, say) cannot be
+        // polled for: it reads as gone, and the user starts again.
+        if ($deviceCode === null || $values === null || $interval === null || $nextPollAt === null || $expiresAt === null) {
             return null;
         }
 
         // One written under another APP_KEY is no attempt to go on with.
         try {
-            return [...$stored, 'device_code' => Crypt::decryptString($stored['device_code']), 'values' => Payload::stringMap(Crypt::decrypt($stored['values']))];
+            return [
+                'device_code' => Crypt::decryptString($deviceCode),
+                'values' => Payload::stringMap(Crypt::decrypt($values)),
+                'interval' => $interval,
+                'next_poll_at' => $nextPollAt,
+                'expires_at' => $expiresAt,
+            ];
         } catch (DecryptException) {
             return null;
         }

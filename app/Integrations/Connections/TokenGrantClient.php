@@ -5,6 +5,7 @@ namespace App\Integrations\Connections;
 use App\Integrations\Connections\Data\TokenGrant;
 use App\Integrations\ServiceHttpClient;
 use App\Models\ServiceConnection;
+use App\Support\Numbers;
 use App\Support\Payload;
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -120,13 +121,11 @@ class TokenGrantClient
 
     private function freshToken(TokenGrant $grant, ServiceConnection $connection): string
     {
-        $expiresAt = (int) ($connection->credential('expires_at') ?? 0);
+        $token = $this->tokenStore->accessToken($connection);
+        // A token kept without its expiry is taken for spent.
+        $expiresAt = Numbers::int($connection->credential('expires_at')) ?? 0;
 
-        if ($expiresAt - now()->getTimestamp() > $grant->refreshMarginSeconds) {
-            return (string) $connection->credential('access_token');
-        }
-
-        return $this->refresh($grant, $connection, (string) $connection->credential('access_token'));
+        return $expiresAt - now()->getTimestamp() > $grant->refreshMarginSeconds ? $token : $this->refresh($grant, $connection, $token);
     }
 
     /**
@@ -151,7 +150,8 @@ class TokenGrantClient
                     return $stored;
                 }
 
-                $refreshToken = (string) $connection->credential('refresh_token');
+                // Nothing to renew the grant with: only connecting again helps.
+                $refreshToken = $connection->credential('refresh_token') ?? throw new ConnectionExpired($grant->expiredKey);
                 $response = $this->post($grant, $grant->tokenPath, match ($grant->style) {
                     TokenRequestStyle::OAuthForm => ['grant_type' => 'refresh_token', 'refresh_token' => $refreshToken],
                     // The grant type rides in the token path's own query.

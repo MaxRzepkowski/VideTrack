@@ -156,7 +156,7 @@ final class LetterboxdZipSource implements ExplainsSetup, ReadsFile
 
     private function archive(ImportInput $input): LetterboxdArchive
     {
-        return new LetterboxdArchive((string) $input->path);
+        return new LetterboxdArchive($input->filePath());
     }
 
     private function diary(LetterboxdArchive $archive): CsvStream
@@ -256,9 +256,7 @@ final class LetterboxdZipSource implements ExplainsSetup, ReadsFile
      */
     private function year(array $row): ?int
     {
-        $year = Payload::text($row, 'Year');
-
-        return ctype_digit($year) ? (int) $year : null;
+        return Payload::int($row, 'Year');
     }
 
     /**

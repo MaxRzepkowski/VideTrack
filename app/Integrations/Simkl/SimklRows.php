@@ -17,7 +17,9 @@ use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Rows\ImportRow;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
+use App\Integrations\TitleLabel;
 use App\Library\PlayDating;
+use App\Library\RatingScale;
 use App\Support\Payload;
 use Generator;
 
@@ -39,6 +41,9 @@ use Generator;
  */
 final readonly class SimklRows
 {
+    /** Simkl's word for an anime entry that is a film. */
+    private const ANIME_FILM = 'movie';
+
     public function __construct(private AnimeIdMap $anime) {}
 
     /**
@@ -106,7 +111,8 @@ final readonly class SimklRows
         $ids = $this->ids($show);
         $label = $this->label($show).(isset($ids['mal']) ? " (MAL {$ids['mal']})" : '');
 
-        $mapping = isset($ids['mal']) && ctype_digit($ids['mal']) ? $this->anime->forMal((int) $ids['mal']) : null;
+        $malId = Payload::int($ids, 'mal');
+        $mapping = $malId === null ? null : $this->anime->forMal($malId);
 
         if ($mapping === null && ! $this->anime->isAvailable()) {
             yield new SkipRow('import.skip_anime_map_unavailable', ['label' => $label]);
@@ -125,7 +131,7 @@ final readonly class SimklRows
         $imdb = $mapping?->standaloneImdb();
         $subject = $imdb !== null
             ? MediaSubject::external(MediaKind::Movie, [ExternalIdSource::Imdb->value => $imdb], $label)
-            : (($entry['anime_type'] ?? null) === 'movie' ? $this->rootSubject('movie', $show, $label) : null);
+            : (Payload::string($entry, 'anime_type') === self::ANIME_FILM ? $this->rootSubject('movie', $show, $label) : null);
 
         if ($subject === null) {
             yield SkipRow::unrecognized($mapping === null ? 'import.skip_anime_not_in_map' : 'import.skip_anime_special_without_id', ['label' => $label]);
@@ -170,13 +176,13 @@ final readonly class SimklRows
         $episodes = [];
         $fallback = Payload::instant($entry['last_watched_at'] ?? null);
 
-        foreach (is_array($entry['seasons'] ?? null) ? $entry['seasons'] : [] as $season) {
-            if (! is_array($season)) {
-                continue;
-            }
+        foreach (Payload::list($entry['seasons'] ?? null) as $season) {
+            $seasonNumber = Payload::int($season, 'number');
 
-            foreach (is_array($season['episodes'] ?? null) ? $season['episodes'] : [] as $episode) {
-                if (! is_array($episode) || ! is_int($episode['number'] ?? null)) {
+            foreach (Payload::list($season['episodes'] ?? null) as $episode) {
+                $number = Payload::int($episode, 'number');
+
+                if ($number === null) {
                     continue;
                 }
 
@@ -184,14 +190,17 @@ final readonly class SimklRows
                 $at = $own === null
                     ? new ImportPlay($fallback, dating: PlayDating::Activity)
                     : new ImportPlay($own);
-                $tvdb = is_array($episode['tvdb'] ?? null) ? $episode['tvdb'] : [];
 
                 if ($mapping !== null) {
-                    $episodes[] = is_int($tvdb['season'] ?? null) && is_int($tvdb['episode'] ?? null)
-                        ? [$tvdb['season'], $tvdb['episode'], $at]
-                        : [...$mapping->episode($episode['number']), $at];
-                } elseif (is_int($season['number'] ?? null)) {
-                    $episodes[] = [$season['number'], $episode['number'], $at];
+                    $tvdb = Payload::map($episode['tvdb'] ?? null);
+                    $tvdbSeason = Payload::int($tvdb, 'season');
+                    $tvdbEpisode = Payload::int($tvdb, 'episode');
+
+                    $episodes[] = $tvdbSeason !== null && $tvdbEpisode !== null
+                        ? [$tvdbSeason, $tvdbEpisode, $at]
+                        : [...$mapping->episode($number), $at];
+                } elseif ($seasonNumber !== null) {
+                    $episodes[] = [$seasonNumber, $number, $at];
                 }
             }
         }
@@ -208,13 +217,13 @@ final readonly class SimklRows
      */
     private function showRow(MediaSubject $subject, array $entry): Generator
     {
-        $status = $entry['status'] ?? null;
+        $status = Payload::enum($entry, 'status', SimklStatus::class);
         $row = new MediaRow(
             $subject,
             rating: $this->rating($entry),
-            status: $status === 'hold' ? new ImportStatus(MediaUserStatus::OnHold, Payload::instant($entry['last_watched_at'] ?? null)) : null,
-            drop: $status === 'dropped' ? new ImportDrop(Payload::instant($entry['last_watched_at'] ?? null)) : null,
-            watchlist: $status === 'plantowatch' ? new ImportMark(Payload::instant($entry['added_to_watchlist_at'] ?? null)) : null,
+            status: $status === SimklStatus::OnHold ? new ImportStatus(MediaUserStatus::OnHold, Payload::instant($entry['last_watched_at'] ?? null)) : null,
+            drop: $status === SimklStatus::Dropped ? new ImportDrop(Payload::instant($entry['last_watched_at'] ?? null)) : null,
+            watchlist: $status === SimklStatus::PlanToWatch ? new ImportMark(Payload::instant($entry['added_to_watchlist_at'] ?? null)) : null,
         );
 
         if ($row->rating !== null || $row->status !== null || $row->drop !== null || $row->watchlist !== null) {
@@ -227,16 +236,16 @@ final readonly class SimklRows
      */
     private function filmRow(MediaSubject $subject, array $entry): MediaRow
     {
-        $status = $entry['status'] ?? null;
+        $status = Payload::enum($entry, 'status', SimklStatus::class);
         $watchedAt = Payload::instant($entry['last_watched_at'] ?? null);
 
         return new MediaRow(
             $subject,
-            plays: $status === 'completed' ? [new ImportPlay($watchedAt)] : [],
+            plays: $status === SimklStatus::Completed ? [new ImportPlay($watchedAt)] : [],
             rating: $this->rating($entry),
-            status: $status === 'hold' ? new ImportStatus(MediaUserStatus::OnHold, $watchedAt) : null,
-            drop: $status === 'dropped' ? new ImportDrop($watchedAt) : null,
-            watchlist: $status === 'plantowatch' ? new ImportMark(Payload::instant($entry['added_to_watchlist_at'] ?? null)) : null,
+            status: $status === SimklStatus::OnHold ? new ImportStatus(MediaUserStatus::OnHold, $watchedAt) : null,
+            drop: $status === SimklStatus::Dropped ? new ImportDrop($watchedAt) : null,
+            watchlist: $status === SimklStatus::PlanToWatch ? new ImportMark(Payload::instant($entry['added_to_watchlist_at'] ?? null)) : null,
         );
     }
 
@@ -264,9 +273,9 @@ final readonly class SimklRows
      */
     private function rating(array $entry): ?ImportRating
     {
-        $value = $entry['user_rating'] ?? null;
+        $value = Payload::int($entry, 'user_rating');
 
-        return is_int($value) && $value >= 1 && $value <= 10
+        return $value !== null && RatingScale::holds($value)
             ? new ImportRating($value, Payload::instant($entry['user_rated_at'] ?? null))
             : null;
     }
@@ -288,7 +297,7 @@ final readonly class SimklRows
      */
     private function object(array $entry, string $key): array
     {
-        return is_array($entry[$key] ?? null) ? $entry[$key] : [];
+        return Payload::map($entry[$key] ?? null);
     }
 
     /**
@@ -296,8 +305,6 @@ final readonly class SimklRows
      */
     private function label(array $object): string
     {
-        $title = is_string($object['title'] ?? null) && $object['title'] !== '' ? $object['title'] : 'Simkl item';
-
-        return is_int($object['year'] ?? null) ? "{$title} ({$object['year']})" : $title;
+        return TitleLabel::of(Payload::string($object, 'title') ?? 'Simkl item', Payload::int($object, 'year'));
     }
 }

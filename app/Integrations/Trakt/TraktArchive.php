@@ -120,7 +120,7 @@ final class TraktArchive
             $lists[] = [
                 'trakt_id' => $id,
                 'name' => is_string($list['name'] ?? null) && $list['name'] !== '' ? $list['name'] : "List {$id}",
-                'item_count' => is_int($list['item_count'] ?? null) ? $list['item_count'] : 0,
+                'item_count' => Payload::int($list, 'item_count') ?? 0,
                 'is_public' => ($list['privacy'] ?? null) === 'public',
             ];
         }

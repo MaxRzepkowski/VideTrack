@@ -46,9 +46,7 @@ trait ReadsPlaybackPayloads
             return $input;
         }
 
-        $decoded = json_decode((string) $request->getContent(), true);
-
-        return is_array($decoded) ? $decoded : [];
+        return Payload::map(json_decode($request->getContent(), true));
     }
 
     /**
@@ -139,22 +137,16 @@ trait ReadsPlaybackPayloads
      */
     protected function providerIds(mixed $raw): array
     {
-        if (! is_array($raw)) {
-            return [];
-        }
-
         $known = ['tmdb', ExternalIdSource::Imdb->value, ExternalIdSource::Tvdb->value];
         $ids = [];
 
-        foreach ($raw as $source => $id) {
-            $source = mb_strtolower(trim((string) $source));
-            $id = $this->text($id);
+        foreach (Payload::ids($raw) as $source => $id) {
+            $source = mb_strtolower(trim($source));
+            $id = trim($id);
 
-            if ($id === null || ! in_array($source, $known, true)) {
-                continue;
+            if ($id !== '' && in_array($source, $known, true)) {
+                $ids[$source] = $id;
             }
-
-            $ids[$source] = $id;
         }
 
         return $ids;

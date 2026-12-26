@@ -93,7 +93,7 @@ class SimklSource extends ConnectionSource implements ExplainsSetup
 
         $saved = $connection->stateValue('activities_all');
         $activities = $this->client->get($connection, '/sync/activities');
-        $latest = is_string($activities['all'] ?? null) ? $activities['all'] : null;
+        $latest = Payload::string($activities, 'all');
 
         // Without the moment nothing tells the next run where to start, and a
         // full read every day is what gets a client id suspended: this run

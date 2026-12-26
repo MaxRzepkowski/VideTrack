@@ -2,6 +2,8 @@
 
 namespace App\Integrations\VideTrack\Backup;
 
+use App\Support\Payload;
+
 /**
  * One setting the account chose, or one part of its profile, by the name it
  * is stored under. What the value may be is the account's rules to say when
@@ -24,10 +26,12 @@ final readonly class BackupSetting implements BackupEntry
      */
     public static function fromArray(array $entry): self
     {
-        if (! is_string($entry['key'] ?? null) || $entry['key'] === '' || ! array_key_exists('value', $entry)) {
+        $key = Payload::string($entry, 'key');
+
+        if ($key === null || ! array_key_exists('value', $entry)) {
             throw InvalidBackupEntry::because('import.skip_backup_setting_incomplete', $entry);
         }
 
-        return new self($entry['key'], $entry['value']);
+        return new self($key, $entry['value']);
     }
 }

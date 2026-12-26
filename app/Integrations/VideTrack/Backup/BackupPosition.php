@@ -4,6 +4,7 @@ namespace App\Integrations\VideTrack\Backup;
 
 use App\Integrations\Import\Data\MediaSubject;
 use App\Models\MediaItem;
+use App\Support\Payload;
 
 /**
  * Where an entry sits: the provider coordinates the restore persists the
@@ -37,15 +38,15 @@ final readonly class BackupPosition
      */
     public static function fromArray(array $entry): self
     {
-        $type = $entry['type'] ?? null;
-        $provider = $entry['provider'] ?? null;
-        $ref = $entry['ref'] ?? null;
+        $type = Payload::string($entry, 'type');
+        $provider = Payload::string($entry, 'provider');
+        $ref = Payload::string($entry, 'ref');
 
-        if (! is_string($type) || ! is_string($provider) || ! is_string($ref)) {
+        if ($type === null || $provider === null || $ref === null) {
             throw InvalidBackupEntry::unidentified('import.skip_backup_no_position', $entry);
         }
 
-        return new self($type, $provider, $ref, is_string($entry['title'] ?? null) ? $entry['title'] : "{$type}:{$ref}");
+        return new self($type, $provider, $ref, Payload::string($entry, 'title') ?? "{$type}:{$ref}");
     }
 
     public function subject(): MediaSubject

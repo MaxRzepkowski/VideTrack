@@ -113,14 +113,14 @@ class SteamSource implements ExplainsSetup, ReadsCredentials
         $profile = SteamProfile::parse($input->credential('profile')) ?? throw new LogicException('Rows of a Steam profile the analysis refused.');
 
         foreach ($this->games($input->credential('key'), $profile) as $game) {
-            $appId = $game['appid'] ?? null;
+            $appId = Payload::id($game['appid'] ?? null);
 
-            if (! is_int($appId)) {
+            if ($appId === null) {
                 continue;
             }
 
-            $name = is_string($game['name'] ?? null) && $game['name'] !== '' ? $game['name'] : "Steam app {$appId}";
-            $subject = MediaSubject::external(MediaKind::Game, [ExternalIdSource::Steam->value => (string) $appId], "{$name} (Steam {$appId})");
+            $name = Payload::string($game, 'name') ?? "Steam app {$appId}";
+            $subject = MediaSubject::external(MediaKind::Game, [ExternalIdSource::Steam->value => $appId], "{$name} (Steam {$appId})");
             $minutes = $this->minutes($game);
 
             if ($minutes > 0) {
@@ -150,7 +150,7 @@ class SteamSource implements ExplainsSetup, ReadsCredentials
      */
     private function minutes(array $game): int
     {
-        return is_int($game['playtime_forever'] ?? null) ? $game['playtime_forever'] : 0;
+        return Payload::int($game, 'playtime_forever') ?? 0;
     }
 
     /**

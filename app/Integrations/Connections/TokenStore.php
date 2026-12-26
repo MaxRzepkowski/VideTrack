@@ -3,6 +3,7 @@
 namespace App\Integrations\Connections;
 
 use App\Models\ServiceConnection;
+use LogicException;
 
 /**
  * Where a connection's OAuth tokens live between requests. A refresh by one
@@ -16,7 +17,13 @@ final class TokenStore
     {
         $connection->refresh();
 
-        return (string) $connection->credential('access_token');
+        return $this->accessToken($connection);
+    }
+
+    /** The access token this copy of the row holds; a connection made by a grant always has one. */
+    public function accessToken(ServiceConnection $connection): string
+    {
+        return $connection->credential('access_token') ?? throw new LogicException("A {$connection->service} connection without its access token.");
     }
 
     /**

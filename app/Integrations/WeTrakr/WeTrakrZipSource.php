@@ -157,7 +157,7 @@ final class WeTrakrZipSource implements ExplainsSetup, ReadsFile
 
     private function archive(ImportInput $input): WeTrakrArchive
     {
-        return new WeTrakrArchive((string) $input->path);
+        return new WeTrakrArchive($input->filePath());
     }
 
     /**

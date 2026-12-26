@@ -143,26 +143,21 @@ final class AnimeIdMap
         $raw = $this->pinned() ?? $this->lastVerified();
         $data = $raw === null ? null : json_decode($raw, true);
 
-        return $this->byMal = is_array($data) ? $this->build($data) : [];
+        return $this->byMal = $this->build($data);
     }
 
     /**
-     * @param  array<mixed>  $data
      * @return array<int, AnimeMapping>
      */
-    private function build(array $data): array
+    private function build(mixed $data): array
     {
         $index = [];
 
-        foreach ($data as $entry) {
-            if (! is_array($entry)) {
-                continue;
-            }
-
+        foreach (Payload::list($data) as $entry) {
             $mapping = new AnimeMapping(
-                is_int($entry['tvdb_id'] ?? null) ? $entry['tvdb_id'] : null,
-                is_int($entry['tvdb_season'] ?? null) ? $entry['tvdb_season'] : null,
-                is_int($entry['tvdb_epoffset'] ?? null) ? $entry['tvdb_epoffset'] : 0,
+                Payload::int($entry, 'tvdb_id'),
+                Payload::int($entry, 'tvdb_season'),
+                Payload::int($entry, 'tvdb_epoffset') ?? 0,
                 $this->ids($entry['imdb_id'] ?? null),
             );
 
@@ -185,15 +180,9 @@ final class AnimeIdMap
      */
     private function ids(mixed $value): array
     {
-        if (is_int($value)) {
-            return [(string) $value];
-        }
+        $ids = Payload::id($value);
 
-        if (! is_string($value)) {
-            return [];
-        }
-
-        return array_values(array_filter(array_map('trim', explode(',', $value)), fn (string $id) => $id !== ''));
+        return $ids === null ? [] : Payload::texts(explode(',', $ids));
     }
 
     /** The pinned revision, from disk or fetched once and verified. */
