@@ -20,6 +20,13 @@ class SyncFollowedCreator implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, Queueable;
 
+    /**
+     * Titles are fetched one after another, and a slow service may hold each
+     * request for its full timeout and a retry: a few of those outlast the
+     * worker's default minute.
+     */
+    public int $timeout = 600;
+
     /** A worker that died mid-pass frees the creator after this long. */
     public int $uniqueFor = 3600;
 
