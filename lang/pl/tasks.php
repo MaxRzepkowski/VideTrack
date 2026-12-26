@@ -35,6 +35,8 @@ return [
     'weekly' => 'Co tydzień',
     'the_run_stopped_on_an_unexpected_error' => 'Przebieg zatrzymał się na nieoczekiwanym błędzie; szczegóły są w logu aplikacji.',
     'summary_aired_episodes' => 'Tytuły z nowymi odcinkami: :titles, konta: :accounts.',
+    'left_unasked_key_refused' => ':provider: bez odpytania: :count, serwis odrzuca klucz tej instancji.',
+    'provider_busy_rest_next_run' => ':provider: serwis poprosił o przerwę, reszta w następnym przebiegu.',
     'title_refresh_broke' => ':title: odświeżanie przerwał nieoczekiwany błąd.',
     'summary_release_notifications' => 'Utworzone powiadomienia o premierach: :created, użytkownicy: :users.',
     'summary_auto_imports' => 'Zakolejkowane importy: :count.',

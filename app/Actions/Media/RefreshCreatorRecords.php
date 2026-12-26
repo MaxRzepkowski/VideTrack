@@ -8,8 +8,9 @@ use App\Catalog\Creators\Creators;
 use App\Catalog\Creators\CreditRecords;
 use App\Catalog\Creators\PersonRecords;
 use App\Catalog\Creators\UnknownCreator;
-use App\Catalog\KeyRefusals;
+use App\Catalog\ProviderBusy;
 use App\Catalog\ProviderHealth;
+use App\Catalog\ProviderTurns;
 use App\Models\Company;
 use App\Models\Follow;
 use App\Models\ListItem;
@@ -37,6 +38,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final readonly class RefreshCreatorRecords
 {
+    /** Slept through in one pass: well within its hour, with the queue waiting behind it. */
+    private const PATIENCE_SECONDS = 600;
+
     public function __construct(
         private PersonRecords $people,
         private CompanyRecords $companies,
@@ -46,7 +50,7 @@ final readonly class RefreshCreatorRecords
 
     public function execute(string $locale, ProgressReporter $progress): CreatorRefreshResult
     {
-        $refusals = new KeyRefusals($this->health);
+        $turns = new ProviderTurns($this->health, self::PATIENCE_SECONDS);
         $rows = [...Company::query()->orderBy('id')->get(), ...$this->attachedPeople()];
         $total = count($rows);
         $refreshed = 0;
@@ -54,15 +58,17 @@ final readonly class RefreshCreatorRecords
         $errors = [];
 
         foreach ($rows as $index => $creator) {
-            if ($refusals->skips($creator->provider)) {
+            if ($turns->skips($creator->provider)) {
                 continue;
             }
 
             $label = "{$this->creators->kindOf($creator)->value}:{$creator->provider_ref} ({$creator->name})";
 
             try {
-                $this->refresh($creator, $locale);
+                $turns->ask($creator->provider, fn () => $this->refresh($creator, $locale));
                 $refreshed++;
+            } catch (ProviderBusy) {
+                // Said by the turns, once for the provider.
             } catch (UnknownCreator) {
                 $kept[] = "{$label}: its provider is not configured here (kept as it was).";
             } catch (NotFoundAtService) {
@@ -74,7 +80,7 @@ final readonly class RefreshCreatorRecords
             $progress->report(fn (): string => __('tasks.progress_refreshing_creator', ['current' => $index + 1, 'total' => $total]));
         }
 
-        return new CreatorRefreshResult($total, $refreshed, $kept, [...$errors, ...$refusals->lines()]);
+        return new CreatorRefreshResult($total, $refreshed, $kept, [...$errors, ...$turns->lines()]);
     }
 
     private function refresh(Person|Company $creator, string $locale): void

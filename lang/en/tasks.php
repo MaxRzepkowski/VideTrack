@@ -35,6 +35,8 @@ return [
     'weekly' => 'Weekly',
     'the_run_stopped_on_an_unexpected_error' => 'The run stopped on an unexpected error; the application log has the details.',
     'summary_aired_episodes' => 'Titles with fresh episodes worked out: :titles, for accounts: :accounts.',
+    'left_unasked_key_refused' => ":provider: :count left unasked, it refuses the instance's key.",
+    'provider_busy_rest_next_run' => ':provider: it asked to be waited out, the rest is left for the next run.',
     'title_refresh_broke' => ':title: the refresh stopped on an unexpected error.',
     'summary_release_notifications' => 'Release notifications created: :created, for users: :users.',
     'summary_auto_imports' => 'Imports queued: :count.',

@@ -4,6 +4,8 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\SyncListMembership;
 use App\Actions\Media\SyncCreatorTitles;
 use App\Catalog\MediaItemSummaries;
+use App\Catalog\ProviderHealth;
+use App\Catalog\ProviderTurns;
 use App\Enums\FollowMode;
 use App\Jobs\SyncFollowedCreator;
 use App\Library\LibraryStates;
@@ -244,7 +246,7 @@ test('a creator sync that could not reach its provider says why in words, not as
     $person = Person::factory()->create(['provider' => 'tmdb', 'provider_ref' => '6384', 'name' => 'Keanu Reeves']);
     Follow::query()->create(['user_id' => User::factory()->create()->id, 'person_id' => $person->id, 'mode' => FollowMode::Follow]);
 
-    $result = app(SyncCreatorTitles::class)->execute($person);
+    $result = app(SyncCreatorTitles::class)->execute($person, new ProviderTurns(app(ProviderHealth::class), patienceSeconds: 0));
 
     expect($result->errors)->toHaveCount(1)
         ->and($result->errors[0])->toStartWith('person:6384 (Keanu Reeves): ')

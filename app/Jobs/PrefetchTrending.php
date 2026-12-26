@@ -4,8 +4,10 @@ namespace App\Jobs;
 
 use App\Accounts\LocalesInUse;
 use App\Catalog\Contracts\SupportsTrending;
-use App\Catalog\KeyRefusals;
+use App\Catalog\ProviderBusy;
+use App\Catalog\ProviderHealth;
 use App\Catalog\ProviderRegistry;
+use App\Catalog\ProviderTurns;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
@@ -29,6 +31,9 @@ class PrefetchTrending implements CarriesTaskRun, ShouldQueue
 
     public int $maxExceptions = self::BREAKS_ALLOWED;
 
+    /** Slept through in one run: it has a minute in all, the fetching included. */
+    private const PATIENCE_SECONDS = 10;
+
     public function __construct(private readonly TaskRun $taskRun) {}
 
     public static function queueTask(): void
@@ -36,7 +41,7 @@ class PrefetchTrending implements CarriesTaskRun, ShouldQueue
         self::dispatch(TaskRun::queueTask(TaskName::PrefetchTrending->value));
     }
 
-    public function handle(ProviderRegistry $providers, LocalesInUse $localesInUse, KeyRefusals $refusals): void
+    public function handle(ProviderRegistry $providers, LocalesInUse $localesInUse, ProviderHealth $health): void
     {
         $this->taskRun->markStarted();
 
@@ -50,6 +55,7 @@ class PrefetchTrending implements CarriesTaskRun, ShouldQueue
 
         // The languages somebody reads in; a page in another fetches its shelf when asked.
         $locales = $localesInUse->all();
+        $turns = new ProviderTurns($health, self::PATIENCE_SECONDS);
         $fetched = 0;
         $errors = [];
 
@@ -57,12 +63,14 @@ class PrefetchTrending implements CarriesTaskRun, ShouldQueue
         // first paint of each row is instant.
         foreach ($supporting as $code => $provider) {
             foreach ($locales as $locale) {
-                if ($refusals->skips($code)) {
+                if ($turns->skips($code)) {
                     continue;
                 }
 
                 try {
-                    $fetched += count($provider->trending($locale));
+                    $fetched += count($turns->ask($code, fn (): array => $provider->trending($locale)));
+                } catch (ProviderBusy) {
+                    // Said by the turns, once for the provider.
                 } catch (ExternalServiceException $e) {
                     $errors[] = "{$code} {$locale}: {$e->wording()}";
                 }
@@ -71,7 +79,7 @@ class PrefetchTrending implements CarriesTaskRun, ShouldQueue
 
         $this->taskRun->markSuccess(
             __('tasks.summary_trending', ['titles' => $fetched, 'locales' => count($locales)]),
-            [...$errors, ...$refusals->lines()],
+            [...$errors, ...$turns->lines()],
         );
     }
 }

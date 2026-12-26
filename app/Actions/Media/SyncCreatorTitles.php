@@ -9,6 +9,8 @@ use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\Department;
+use App\Catalog\ProviderBusy;
+use App\Catalog\ProviderTurns;
 use App\Catalog\TitleStore;
 use App\Models\Company;
 use App\Models\Follow;
@@ -61,7 +63,12 @@ final readonly class SyncCreatorTitles
         private UpcomingTitleWindow $window,
     ) {}
 
-    public function execute(Person|Company $creator): CreatorSyncResult
+    /**
+     * A provider asking for a longer wait than $turns has patience for ends
+     * the asking, not the pass: what it served by then is backed and
+     * announced, the rest waits for the next one.
+     */
+    public function execute(Person|Company $creator, ProviderTurns $turns): CreatorSyncResult
     {
         $kind = $creator instanceof Person ? CreatorKind::Person : CreatorKind::from($creator->kind);
         $ref = new CreatorRef($kind, $creator->provider, $creator->provider_ref);
@@ -81,7 +88,10 @@ final readonly class SyncCreatorTitles
         $locale = config()->string('tracker.default_locale');
 
         try {
-            $titles = $source->read($ref, $locale);
+            $titles = $turns->ask($creator->provider, fn (): ?CreatorTitles => $source->read($ref, $locale));
+        } catch (ProviderBusy) {
+            // Said by the turns, once for the provider.
+            return new CreatorSyncResult(read: false);
         } catch (ExternalServiceException $e) {
             return new CreatorSyncResult(errors: ["{$kind->value}:{$creator->provider_ref} ({$creator->name}): {$e->wording()}"]);
         }
@@ -100,7 +110,7 @@ final readonly class SyncCreatorTitles
 
         $scopes = $followers->map(fn (User $follower): array => $source->scopesFor($follower, $ref, $titles));
 
-        $backed = $this->backUpcoming($creator, $kind, $source, $titles, $upcoming, $followers, $scopes, $locale);
+        $backed = $this->backUpcoming($creator, $kind, $source, $titles, $upcoming, $followers, $scopes, $locale, $turns);
         $removed = $this->withdrawVanished($creator, $kind, $titles, $upcoming, $followers, $scopes);
 
         return new CreatorSyncResult($backed->created, $removed, $backed->errors);
@@ -127,6 +137,7 @@ final readonly class SyncCreatorTitles
         Collection $followers,
         Collection $scopes,
         string $locale,
+        ProviderTurns $turns,
     ): CreatorSyncResult {
         /** @var array<int, array<string, int>> $picked follower id => title key => item id */
         $picked = [];
@@ -154,7 +165,10 @@ final readonly class SyncCreatorTitles
                 }
 
                 try {
-                    $items[$key] = $this->persistUpcoming($title, $locale);
+                    $items[$key] = $turns->ask($creator->provider, fn (): ?MediaItem => $this->persistUpcoming($title, $locale));
+                } catch (ProviderBusy) {
+                    // Said by the turns, once for the provider.
+                    break;
                 } catch (ExternalServiceException $e) {
                     $items[$key] = null;
                     $errors[] = "{$key} ({$title->media->title}): {$e->wording()}";

@@ -5,6 +5,7 @@ namespace App\Actions\Media;
 use App\Actions\Library\BackCreatorTitles;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Data\CollectionDetails;
+use App\Catalog\ProviderTurns;
 use App\Library\CollectionSponsorship;
 
 /**
@@ -23,11 +24,12 @@ final readonly class RefreshCollection
     ) {}
 
     /**
+     * @param  ProviderTurns|null  $turns  the run asking, null when somebody waits for the page
      * @return int notifications sent
      */
-    public function execute(string $provider, CollectionDetails $collection, string $locale): int
+    public function execute(string $provider, CollectionDetails $collection, string $locale, ?ProviderTurns $turns = null): int
     {
-        $result = $this->sync->execute($provider, $collection, $locale);
+        $result = $this->sync->execute($provider, $collection, $locale, $turns);
 
         // The new parts inherit the saga's bell for everyone who follows it,
         // so they reach the calendar, the countdowns and the release
