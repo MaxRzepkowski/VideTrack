@@ -1,5 +1,6 @@
 import EpisodeRatingsSection from '@/components/media/EpisodeRatingsSection.vue';
 import { buttonNamed } from '@/test/dom';
+import { setPageProps } from '@/test/page';
 import type { EpisodeRating, SeasonRatings } from '@/types/media';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -41,6 +42,12 @@ describe('EpisodeRatingsSection', () => {
         // Row by row: E1 of each season, then E2, then E3, which the second season does not have.
         expect(cells(grid)).toEqual(['Episode 1: 8.1', 'Episode 1: 7.6', 'Episode 2: 8.4', 'Episode 2', 'Episode 3: 9.0']);
         expect(grid.text()).toContain('E3');
+    });
+
+    it('writes the ratings as the reader’s language does', () => {
+        setPageProps({ locale: 'pl', languageTag: 'pl-PL' });
+
+        expect(cells(section([season(1, [8.1, 9])]))).toEqual(['Episode 1: 8,1', 'Episode 2: 9,0']);
     });
 
     it('marks an episode nobody rated apart from one that does not exist', () => {

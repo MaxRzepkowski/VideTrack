@@ -66,6 +66,11 @@ export function wordedText(line: WordedLine): string {
     return Object.entries(line.moments).reduce((text, [name, moment]) => text.replaceAll(`:${name}`, writtenMoment(moment)), line.text);
 }
 
+/** Sentences the server worded, run together the way the language does: a space between them, or none. */
+export function wordedParagraph(lines: WordedLine[]): string {
+    return lines.map(wordedText).reduce((first, second) => trans('common.two_sentences', { first, second }));
+}
+
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 /** A number of the weekly report as the page writes it: a size in whole megabytes, as every size on the instance's pages; a count; minutes. */

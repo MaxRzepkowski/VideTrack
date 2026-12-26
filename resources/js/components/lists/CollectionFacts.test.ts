@@ -41,7 +41,7 @@ describe('the facts of a collection', () => {
             'Total box office': '$1,788,000,000',
             'Total runtime': '9h 8min',
             'Production countries': 'United States, Australia',
-            'Original language': 'EN',
+            'Original language': 'English',
             Certification: 'R, PG-13',
         });
     });

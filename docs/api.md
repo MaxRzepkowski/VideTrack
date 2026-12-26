@@ -87,6 +87,8 @@ the end.
 - A title's details (`GET media/{type}/{ref}`) carry `ids`, the title in every catalogue known for it: its
   own catalogue's id (`tmdb`, `igdb`, `hardcover`…; a season or an episode is numbered inside its show and
   has none) and the others its catalogue gave (`imdb`, `tvdb`, `goodreads`, `isbn`, `wikidata`).
+- A movie's or a show's details name its spoken languages twice under `extra`: `spokenLanguages` in English,
+  `spokenLanguageCodes` as language tags (`en`, `yue`), the form `originalLanguage` has too.
 - A write that changes a title also returns `states`: every state the write touched, keyed
   `type:ref`. Marking an episode watched returns the episode, its season and its show.
 - Times in answers are ISO 8601 with their offset, on the instance's clock (`APP_TIMEZONE`).

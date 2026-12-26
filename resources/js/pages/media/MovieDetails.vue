@@ -15,7 +15,9 @@ import TitlePageLayout from '@/components/media/TitlePageLayout.vue';
 import VideosSection from '@/components/media/VideosSection.vue';
 import WatchProvidersSection from '@/components/media/WatchProvidersSection.vue';
 import { isDirector, keyCrew, wroteScreenplay } from '@/lib/credits';
-import { alternativeTitlesLine, countryName, formatCalendarDate, formatMoney, formatRuntime } from '@/lib/format';
+import { countryName, languageName } from '@/lib/displayNames';
+import { alternativeTitlesLine, formatCalendarDate, formatMoney, formatRuntime } from '@/lib/format';
+import { spokenLanguagesLine } from '@/lib/titleFacts';
 import { titleStatusLabel } from '@/lib/titleStatus';
 import type { MovieExtra } from '@/types/extras';
 import type { PlayLink } from '@/types/generated';
@@ -57,10 +59,10 @@ const detailRows = computed<DetailRow[]>(() => [
     { label: trans('common.status'), value: titleStatusLabel(props.movie.status) },
     { label: trans('common.release_date'), value: formatCalendarDate(props.movie.releaseDate) },
     { label: trans('media.original_title'), value: props.movie.extra.originalTitle ?? null },
-    { label: trans('common.original_language'), value: props.movie.originalLanguage?.toUpperCase() ?? null },
+    { label: trans('common.original_language'), value: props.movie.originalLanguage ? languageName(props.movie.originalLanguage) : null },
     // Everything actually spoken on screen, and who paid for it — the two
     // facts the payload already carried and nothing read.
-    { label: trans('media.languages'), value: props.movie.extra.spokenLanguages?.join(', ') || null },
+    { label: trans('media.languages'), value: spokenLanguagesLine(props.movie.extra) },
     {
         label: trans('media.production_countries'),
         value: props.movie.extra.productionCountries?.map(countryName).join(', ') || null,

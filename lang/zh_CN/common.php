@@ -147,6 +147,7 @@ return [
     'username' => '用户名',
     'video' => '视频',
     'label_with_count' => ':label（:count）',
+    'two_sentences' => ':first:second',
     'badge_count_over' => ':count+',
     'notifications_unread' => '通知，:count 条未读',
     'session_expired_reload' => '会话已过期。请刷新页面后重试。',

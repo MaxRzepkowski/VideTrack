@@ -1,4 +1,5 @@
 import type { CalendarEntryGroup } from '@/lib/calendar';
+import { countLabel } from '@/lib/counts';
 import { episodeCode, formatCalendarDate, formatTime, formatTimestampDate } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { eventHours } from '@/lib/liveEvents';
@@ -7,7 +8,7 @@ import { batchHref, releaseFacts, releaseStatusChip } from '@/lib/releases';
 import { mediaUrl } from '@/lib/urls';
 import type { CalendarEvent, EventEntry } from '@/types/generated';
 import { Radio } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import type { Component } from 'vue';
 
 /**
@@ -49,7 +50,7 @@ export function releasePreview(date: string, group: CalendarEntryGroup): Calenda
     let context: string | null;
 
     if (group.entries.length > 1) {
-        context = transChoice('common.count_episode', group.entries.length, { count: String(group.entries.length) });
+        context = countLabel('common.count_episode', group.entries.length);
     } else if (entry.showTitle !== null) {
         context = `${episodeCode(Number(media.extra.seasonNumber ?? 0), media.number ?? 0)} – ${media.title}`;
     } else {

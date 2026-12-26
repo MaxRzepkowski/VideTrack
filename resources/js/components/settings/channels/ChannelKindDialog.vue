@@ -2,10 +2,11 @@
 import ServiceTile from '@/components/settings/ServiceTile.vue';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { kindsMatching } from '@/lib/channels';
+import { countLabel } from '@/lib/counts';
 import { SETTINGS_FIELD_CLASS } from '@/lib/ui';
 import type { ChannelKindData } from '@/types/generated';
 import { Bell } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
 /**
@@ -76,7 +77,7 @@ function pick(kind: ChannelKindData): void {
                     class="text-brand-soft mt-4 text-sm font-medium hover:underline"
                     @click="showingAll = true"
                 >
-                    {{ transChoice('settings.show_all_count_services', props.kinds.length, { count: String(props.kinds.length) }) }}
+                    {{ countLabel('settings.show_all_count_services', props.kinds.length) }}
                 </button>
             </div>
         </DialogContent>

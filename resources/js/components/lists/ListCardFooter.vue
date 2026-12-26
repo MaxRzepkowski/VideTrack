@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { countLabel } from '@/lib/counts';
+import { trans } from 'laravel-vue-i18n';
 import { Globe, Lock } from '@lucide/vue';
 
 // Under a list's cover: its name, how many positions it holds, and whether
@@ -18,7 +19,7 @@ defineProps<{ title: string; itemCount: number; isPublic: boolean; linked?: bool
                 {{ title }}
             </div>
             <div class="text-ink-muted mt-0.5 text-sm font-semibold">
-                {{ transChoice('common.count_item', itemCount) }}
+                {{ countLabel('common.count_item', itemCount) }}
             </div>
         </div>
         <!-- The icon says it to the eye; the words say it to a screen reader. -->

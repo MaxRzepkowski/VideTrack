@@ -136,6 +136,9 @@
         "spokenLanguages": [
             "English"
         ],
+        "spokenLanguageCodes": [
+            "en"
+        ],
         "productionCountries": [
             "US",
             "AU"

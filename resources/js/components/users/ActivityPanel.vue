@@ -11,6 +11,7 @@ import SearchInput from '@/components/SearchInput.vue';
 import SortControl from '@/components/SortControl.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import { leafCode, showTitleOf } from '@/lib/badges';
+import { countLabel } from '@/lib/counts';
 import { formatDayKey, formatNumber, formatRuntime } from '@/lib/format';
 import { unitGlyph } from '@/lib/progress';
 import { SELECT_CLASS } from '@/lib/ui';
@@ -18,7 +19,7 @@ import type { ActivitySort } from '@/types/generated';
 import type { ActivityEntry, ActivityFilters } from '@/types/media';
 import type { PageInfo } from '@/types/pagination';
 import { router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { CalendarDays, Clock, LayoutGrid, type LucideIcon } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -193,15 +194,13 @@ const daySegments = computed(() => {
 });
 
 function unitTotal(unit: DayUnit, amount: number): string {
-    const count = { count: formatNumber(amount) };
-
     switch (unit) {
         case 'pages':
-            return transChoice('common.count_page', amount, count);
+            return countLabel('common.count_page', amount);
         case 'chapters':
-            return transChoice('common.count_chapter', amount, count);
+            return countLabel('common.count_chapter', amount);
         case 'issues':
-            return transChoice('common.count_issue', amount, count);
+            return countLabel('common.count_issue', amount);
         default:
             return formatRuntime(amount) ?? '';
     }
@@ -220,7 +219,7 @@ function subtitle(entry: ActivityEntry): string | null {
          own container — the panel's own results open in the one below it. -->
     <PageToolbar
         variant="band"
-        :count="pagination ? transChoice('common.count_item', pagination.total) : null"
+        :count="pagination ? countLabel('common.count_item', pagination.total) : null"
         :filter-count="activeFilterCount"
         @clear-filters="clearFilters"
     >
@@ -362,7 +361,12 @@ function subtitle(entry: ActivityEntry): string | null {
             <div v-if="pagination && pagination.totalPages > 1" class="mt-6 flex flex-col items-center gap-2">
                 <Pagination :current-page="pagination.currentPage" :total-pages="pagination.totalPages" @goto="(page) => visit({ page })" />
                 <span v-if="showPaginationSummary" class="text-ink-faint text-sm">
-                    {{ trans('common.page_current_of_total', { current: String(pagination.currentPage), total: String(pagination.totalPages) }) }}
+                    {{
+                        trans('common.page_current_of_total', {
+                            current: formatNumber(pagination.currentPage),
+                            total: formatNumber(pagination.totalPages),
+                        })
+                    }}
                 </span>
             </div>
         </div>

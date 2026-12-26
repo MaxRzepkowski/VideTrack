@@ -1,4 +1,5 @@
-import { RATING_MAX, RATING_MIN, RATING_TIERS, ratingAt, ratingPercent, ratingScore, ratingTier } from '@/lib/ratings';
+import { RATING_MAX, RATING_MIN, RATING_TIERS, ratingAt, ratingPercent, ratingScore, ratingTier, ratingValue } from '@/lib/ratings';
+import { setPageProps } from '@/test/page';
 import { describe, expect, it } from 'vitest';
 
 describe('ratingPercent', () => {
@@ -51,5 +52,15 @@ describe('ratingAt', () => {
         expect(ratingAt(width - 1, width)).toBe(RATING_MAX);
         expect(ratingAt(-40, width)).toBe(RATING_MIN);
         expect(ratingAt(width + 200, width)).toBe(RATING_MAX);
+    });
+});
+
+describe('ratingValue', () => {
+    it('keeps one decimal, written as the reader’s language does', () => {
+        expect(ratingValue(8.46)).toBe('8.5');
+        expect(ratingValue(9)).toBe('9.0');
+
+        setPageProps({ locale: 'pl', languageTag: 'pl-PL' });
+        expect(ratingValue(8.46)).toBe('8,5');
     });
 });

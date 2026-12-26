@@ -1,4 +1,5 @@
 import { addDays, parseDay } from '@/lib/calendar';
+import { countLabel } from '@/lib/counts';
 import { episodeCode, formatNumber } from '@/lib/format';
 import { mediaTypeMeta } from '@/lib/mediaTypes';
 import { pageCapitalizesNouns, pageLocale, viewerTimeZone } from '@/lib/pageContext';
@@ -14,7 +15,7 @@ import { trans, transChoice } from 'laravel-vue-i18n';
 
 /** How many titles, named for the view: "12 titles" across every type, "12 movies" for one. */
 export function countTitles(type: string | null, count: number): string {
-    return type === null ? transChoice('common.count_title', count, { count: formatNumber(count) }) : mediaTypeMeta(type).count(count);
+    return type === null ? countLabel('common.count_title', count) : mediaTypeMeta(type).count(count);
 }
 
 /** A type's name as it stands inside a sentence of the page's language: "movies", but German "Filme". */

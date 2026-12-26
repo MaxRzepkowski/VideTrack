@@ -1,5 +1,6 @@
 import { byRating, byRelease, byTitle } from '@/lib/titleSort';
 import { mediaSummary } from '@/test/factories';
+import { setPageProps } from '@/test/page';
 import { describe, expect, it } from 'vitest';
 
 const titles = [
@@ -17,6 +18,16 @@ describe('titleSort', () => {
 
     it('orders by title', () => {
         expect(order(byTitle)).toEqual(['Alpha', 'Beta', 'Gamma']);
+    });
+
+    it('puts a letter where the alphabet of the reader’s language has it', () => {
+        const swedish = [mediaSummary({ title: 'Öga' }), mediaSummary({ title: 'Zebra' })];
+        const sorted = () => [...swedish].sort(byTitle).map((title) => title.title);
+
+        expect(sorted()).toEqual(['Öga', 'Zebra']);
+
+        setPageProps({ locale: 'sv', languageTag: 'sv-SE' });
+        expect(sorted()).toEqual(['Zebra', 'Öga']);
     });
 
     it('orders by release date, the undated first', () => {

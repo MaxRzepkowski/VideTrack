@@ -6,11 +6,12 @@ import CreatorCard from '@/components/media/CreatorCard.vue';
 import MediaGrid from '@/components/media/MediaGrid.vue';
 import PageToolbar from '@/components/PageToolbar.vue';
 import Pagination from '@/components/Pagination.vue';
+import { countLabel } from '@/lib/counts';
 import { DISCOVER_PEOPLE } from '@/lib/discover';
 import type { MediaSummary } from '@/types/media';
 import type { PageInfo } from '@/types/pagination';
 import { router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -22,7 +23,7 @@ const props = defineProps<{
 
 // The same counter the filtered grid wears: people are counted as items, not
 // as a vocabulary of their own.
-const countLabel = computed(() => (props.peoplePagination ? transChoice('common.count_item', props.peoplePagination.total) : null));
+const totalLabel = computed(() => (props.peoplePagination ? countLabel('common.count_item', props.peoplePagination.total) : null));
 
 function gotoPage(page: number): void {
     router.get(route('discover', { type: DISCOVER_PEOPLE, page }), {}, { preserveScroll: false, preserveState: true });
@@ -32,7 +33,7 @@ function gotoPage(page: number): void {
 <template>
     <!-- The same type select and a count, nothing else — there are no
          genres, filters or sections behind this value. -->
-    <PageToolbar variant="band" :count="countLabel" :filter-count="null">
+    <PageToolbar variant="band" :count="totalLabel" :filter-count="null">
         <template #search>
             <DiscoverTypeSelect :type="DISCOVER_PEOPLE" :available-types="availableTypes" />
         </template>

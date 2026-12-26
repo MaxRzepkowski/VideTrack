@@ -7,7 +7,7 @@ import NotificationPanel from '@/components/notifications/NotificationPanel.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useNotificationFeed } from '@/composables/useNotificationFeed';
-import { formatBadgeCount, getInitials } from '@/lib/format';
+import { formatBadgeCount, formatNumber, getInitials } from '@/lib/format';
 import { FOLLOWING, navHref } from '@/lib/navigation';
 import { clickTarget, markAllRead, markRead } from '@/lib/notifications';
 import { signedInUser } from '@/lib/pageContext';
@@ -38,7 +38,9 @@ watch(notificationsOpen, (open) => {
 });
 
 const bellLabel = computed(() =>
-    unread.value !== null && unread.value > 0 ? trans('common.notifications_unread', { count: String(unread.value) }) : trans('common.notifications'),
+    unread.value !== null && unread.value > 0
+        ? trans('common.notifications_unread', { count: formatNumber(unread.value) })
+        : trans('common.notifications'),
 );
 const followingHref = navHref(FOLLOWING);
 

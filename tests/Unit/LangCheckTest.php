@@ -53,12 +53,14 @@ test('a key chosen by a condition is checked like a plain one, a fallback text i
     $root = langFixture([
         'lang/en/media.php' => "<?php return ['one' => 'One'];",
         'lang/pl/media.php' => "<?php return ['one' => 'Jeden'];",
-        'src/page.ts' => "transChoice(many ? 'media.one' : 'media.typo', n); trans(names[code] ?? 'Unknown');",
+        'src/page.ts' => "transChoice(many ? 'media.one' : 'media.typo', n); countLabel('media.typed', n); trans(names[code] ?? 'Unknown');",
     ]);
 
     expect(langCheck($root)->problems())->toBe([
         "en: missing \"media.typo\" (used in {$root}/src/page.ts)",
         "pl: missing \"media.typo\" (used in {$root}/src/page.ts)",
+        "en: missing \"media.typed\" (used in {$root}/src/page.ts)",
+        "pl: missing \"media.typed\" (used in {$root}/src/page.ts)",
     ]);
 });
 

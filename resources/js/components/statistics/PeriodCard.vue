@@ -3,6 +3,7 @@ import ChartStop from '@/components/statistics/ChartStop.vue';
 import AmountTerms from '@/components/AmountTerms.vue';
 import Hairline from '@/components/Hairline.vue';
 import MetaLine from '@/components/MetaLine.vue';
+import { countLabel } from '@/lib/counts';
 import { durationTerms, formatNumber, formatTotalRuntime } from '@/lib/format';
 import { mediaTypeMeta, readUnitOf } from '@/lib/mediaTypes';
 import { RATING_MIN } from '@/lib/ratings';
@@ -20,7 +21,7 @@ import {
 import type { PeriodSpan, PeriodSummary, PeriodTitles, WatchStats } from '@/types/generated';
 import { statCounts } from '@/lib/progress';
 import { CalendarCheck, Flag, LibraryBig, Star } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 /**
@@ -75,10 +76,7 @@ const rows = computed(() =>
 const marks = computed(() => titleMarks(props.titles).filter((entry) => entry.count > 0));
 
 const activeShare = computed(() =>
-    transChoice('statistics.active_of_days', props.period.days, {
-        count: formatNumber(props.period.days),
-        percent: formatPercent(props.summary.activeDays, props.period.days),
-    }),
+    countLabel('statistics.active_of_days', props.period.days, { percent: formatPercent(props.summary.activeDays, props.period.days) }),
 );
 
 const activeNotes = computed(() => {
@@ -87,7 +85,7 @@ const activeNotes = computed(() => {
 
     return [
         dates.value,
-        every === null ? null : transChoice('statistics.active_every', every, { count: formatNumber(every) }),
+        every === null ? null : countLabel('statistics.active_every', every),
         perDay === null ? null : trans('statistics.per_active_day', { time: perDay }),
     ].filter((note): note is string => note !== null);
 });

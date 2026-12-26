@@ -24,7 +24,7 @@ final class LangCheck
      * ($translator->trans, Lang::get) and longer names (wTrans); a dot before
      * it is PHP concatenation, so it counts.
      */
-    private const CALL = '/(?<![\w$>:])(?:__|trans|transChoice|trans_choice)\(/';
+    private const CALL = '/(?<![\w$>:])(?:__|trans|transChoice|trans_choice|countLabel)\(/';
 
     /** A quoted string: single or double quotes, escapes kept. */
     private const LITERAL = '/\'((?:\\\\.|[^\'\\\\])*)\'|"((?:\\\\.|[^"\\\\])*)"/';

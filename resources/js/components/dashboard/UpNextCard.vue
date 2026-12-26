@@ -11,6 +11,7 @@ import UserRatingBadge from '@/components/media/UserRatingBadge.vue';
 import { useCardBusy, useMediaActions } from '@/composables/useMediaActions';
 import { usePreferences } from '@/composables/usePreferences';
 import { episodeBadgeView, hasStateMarkers, leafCode } from '@/lib/badges';
+import { formatNumber } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { POSTER_CARD_SIZES } from '@/lib/ui';
 import { mediaUrl, seasonUrlOf } from '@/lib/urls';
@@ -132,8 +133,12 @@ const badge = computed(() => (entry.value.badge === null ? null : episodeBadgeVi
                      follows behind the hairline, because with skips in the cycle
                      the two are different numbers. -->
                 <ProgressCaption
-                    :text="trans('common.episode_current_of_total', { current: String(entry.position), total: String(entry.airedEpisodes) })"
-                    :mobile-text="trans('common.current_of_total', { current: String(entry.position), total: String(entry.airedEpisodes) })"
+                    :text="
+                        trans('common.episode_current_of_total', { current: formatNumber(entry.position), total: formatNumber(entry.airedEpisodes) })
+                    "
+                    :mobile-text="
+                        trans('common.current_of_total', { current: formatNumber(entry.position), total: formatNumber(entry.airedEpisodes) })
+                    "
                     :remaining="entry.remainingEpisodes"
                 />
             </ProgressHint>

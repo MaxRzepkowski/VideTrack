@@ -147,6 +147,7 @@ return [
     'username' => '사용자 이름',
     'video' => '비디오',
     'label_with_count' => ':label (:count)',
+    'two_sentences' => ':first :second',
     'badge_count_over' => ':count+',
     'notifications_unread' => '알림, 읽지 않음 :count개',
     'session_expired_reload' => '세션이 만료됐어요. 페이지를 새로 고친 뒤 다시 시도하세요.',

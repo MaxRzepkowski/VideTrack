@@ -80,7 +80,7 @@ final readonly class TmdbTitles
             runtime: Payload::positiveInt($data, 'runtime'),
             genres: Payload::names($data['genres'] ?? null),
             status: $this->payload->status($data),
-            originalLanguage: Payload::string($data, 'original_language'),
+            originalLanguage: TmdbLanguages::original($data),
             certification: $certification['code'],
             certifications: $certification['certifications'],
             releases: $releases,
@@ -100,6 +100,7 @@ final readonly class TmdbTitles
                 // countries financed it — both plain detail rows, both already
                 // in the payload we pay for.
                 'spokenLanguages' => $this->parts->field($data['spoken_languages'] ?? null, 'english_name'),
+                'spokenLanguageCodes' => TmdbLanguages::spoken($data),
                 'productionCountries' => $this->parts->field($data['production_countries'] ?? null, 'iso_3166_1'),
                 'alternativeTitles' => $this->parts->alternativeTitles($data, 'titles', Payload::text($data, 'title'), Payload::text($data, 'original_title')),
                 // The chosen chip's region and meaning, and the film's content
@@ -197,7 +198,7 @@ final readonly class TmdbTitles
             runtime: $episodeRunTimes === [] ? null : (int) (array_sum($episodeRunTimes) / count($episodeRunTimes)),
             genres: Payload::names($data['genres'] ?? null),
             status: $this->payload->status($data),
-            originalLanguage: Payload::string($data, 'original_language'),
+            originalLanguage: TmdbLanguages::original($data),
             certification: $certification['code'],
             certifications: $certification['certifications'],
             keywords: $this->parts->mapKeywords(data_get($data, 'keywords.results')),
@@ -219,6 +220,7 @@ final readonly class TmdbTitles
                 // (Scripted, Miniseries, Reality…).
                 'originCountry' => Payload::strings($data['origin_country'] ?? null),
                 'spokenLanguages' => $this->parts->field($data['spoken_languages'] ?? null, 'english_name'),
+                'spokenLanguageCodes' => TmdbLanguages::spoken($data),
                 'showType' => Payload::string($data, 'type'),
                 'screenedTheatrically' => $this->parts->screenedTheatrically($data),
                 'alternativeTitles' => $this->parts->alternativeTitles($data, 'results', Payload::text($data, 'name'), Payload::text($data, 'original_name')),

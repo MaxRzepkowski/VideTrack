@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import CardCaption from '@/components/media/CardCaption.vue';
+import { countLabel } from '@/lib/counts';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { POSTER_CARD_SIZES } from '@/lib/ui';
 import { mediaUrl } from '@/lib/urls';
 import type { MediaSummary } from '@/types/media';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Layers } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -25,7 +26,7 @@ const subtitle = computed(() => {
         return undefined;
     }
 
-    return transChoice('common.count_item', count, { count: String(count) });
+    return countLabel('common.count_item', count);
 });
 </script>
 

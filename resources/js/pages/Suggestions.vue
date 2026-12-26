@@ -4,10 +4,11 @@ import EmptyState from '@/components/EmptyState.vue';
 import PageHeading from '@/components/PageHeading.vue';
 import PageMasthead from '@/components/PageMasthead.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { mediaImage } from '@/lib/images';
 import type { SuggestionShelf } from '@/types/suggestions';
 import { Head, Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { ChevronRight, Sparkles } from '@lucide/vue';
 
 /**
@@ -74,7 +75,7 @@ defineProps<{ shelves: SuggestionShelf[] }>();
                             <h2 class="text-ink m-0 text-base font-bold">{{ shelf.title }}</h2>
                             <p class="text-ink-muted m-0 mt-0.5 text-sm font-semibold">{{ shelf.description }}</p>
                             <p class="text-ink-secondary m-0 mt-auto flex items-center gap-1 pt-4 text-sm font-semibold">
-                                {{ transChoice('common.count_item', shelf.total, { count: String(shelf.total) }) }}
+                                {{ countLabel('common.count_item', shelf.total) }}
                                 <ChevronRight class="text-ink-muted size-4" aria-hidden="true" />
                             </p>
                         </div>

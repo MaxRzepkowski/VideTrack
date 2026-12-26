@@ -12,6 +12,7 @@ import { confirm } from '@/composables/useConfirm';
 import { shownState, stateKey, useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { usePlayHistory } from '@/composables/usePlayHistory';
+import { countLabel } from '@/lib/counts';
 import { localDateTimeInput } from '@/lib/format';
 import { hasProgress, parseDecimal, playActionLabels, positionText, progressFromInput, progressToInput } from '@/lib/progress';
 import {
@@ -34,7 +35,7 @@ import type { AttemptStatus } from '@/types/generated';
 import type { WatchedAtChoice } from '@/types/media';
 import type { LucideIcon } from '@lucide/vue';
 import { ArrowLeft, Ban, Check, Plus } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
 // THE status window: one surface for everything that writes the user's
@@ -426,9 +427,8 @@ async function unmark(): Promise<void> {
         return;
     }
 
-    const count = unmarkCount(current, shown);
     const confirmed = await confirm({
-        message: transChoice(shown.cycle > 1 ? 'media.unmark_cycle_confirm' : 'media.unmark_confirm', count, { count: String(count) }),
+        message: countLabel(shown.cycle > 1 ? 'media.unmark_cycle_confirm' : 'media.unmark_confirm', unmarkCount(current, shown)),
         confirmLabel: trans('media.mark_as_unwatched'),
     });
 

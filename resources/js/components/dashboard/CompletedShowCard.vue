@@ -4,6 +4,7 @@ import EpisodeProgressBar from '@/components/dashboard/EpisodeProgressBar.vue';
 import ProgressCaption from '@/components/media/ProgressCaption.vue';
 import ProgressHint from '@/components/media/ProgressHint.vue';
 import type { CompletedShow } from '@/composables/useCompletedShows';
+import { formatNumber } from '@/lib/format';
 import { trans } from 'laravel-vue-i18n';
 
 defineProps<{ entry: CompletedShow }>();
@@ -21,11 +22,13 @@ defineProps<{ entry: CompletedShow }>();
             <ProgressCaption
                 :text="
                     trans('common.current_of_total_episodes_watched', {
-                        current: String(entry.watchedEpisodes),
-                        total: String(entry.airedEpisodes),
+                        current: formatNumber(entry.watchedEpisodes),
+                        total: formatNumber(entry.airedEpisodes),
                     })
                 "
-                :mobile-text="trans('common.current_of_total', { current: String(entry.watchedEpisodes), total: String(entry.airedEpisodes) })"
+                :mobile-text="
+                    trans('common.current_of_total', { current: formatNumber(entry.watchedEpisodes), total: formatNumber(entry.airedEpisodes) })
+                "
             />
         </ProgressHint>
     </CompletedCard>

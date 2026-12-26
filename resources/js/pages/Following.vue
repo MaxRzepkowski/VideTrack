@@ -13,7 +13,9 @@ import { useCreatorActions } from '@/composables/useCreatorActions';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { creatorOf, type CreatorStatesMap, isCollection } from '@/lib/creators';
+import { withCount } from '@/lib/format';
 import { kindPlural, MEDIA_TYPE_META } from '@/lib/mediaTypes';
 import { FOLLOWING, groupOf } from '@/lib/navigation';
 import { SELECT_CLASS } from '@/lib/ui';
@@ -21,7 +23,7 @@ import type { FollowEntry, TypeCount } from '@/types/generated';
 import type { UserStatesMap } from '@/types/media';
 import type { PageInfo } from '@/types/pagination';
 import { Head, router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Bell, X } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -139,7 +141,7 @@ function act(entry: FollowEntry): void {
 
         <PageToolbar
             variant="band"
-            :count="transChoice('common.count_item', pagination.total)"
+            :count="countLabel('common.count_item', pagination.total)"
             :filter-count="activeFilterCount"
             @clear-filters="visit({ type: null, kind: null, page: 1 })"
         >
@@ -152,7 +154,7 @@ function act(entry: FollowEntry): void {
                     <select v-model="kindFilter" data-toolbar-control :class="SELECT_CLASS">
                         <option :value="null">{{ trans('users.all_kinds') }}</option>
                         <option v-for="option in kinds" :key="option.kind" :value="option.kind">
-                            {{ trans('common.label_with_count', { label: kindLabel(option.kind), count: String(option.count) }) }}
+                            {{ withCount(kindLabel(option.kind), option.count) }}
                         </option>
                     </select>
                 </label>

@@ -125,7 +125,20 @@ test('a movie carries its spoken languages and production countries', function (
     // Countries travel as bare ISO codes — the front end names them in the UI
     // language rather than repeating TMDB's English.
     expect($movie->extra['spokenLanguages'])->toBe(['English'])
+        ->and($movie->extra['spokenLanguageCodes'])->toBe(['en'])
         ->and($movie->extra['productionCountries'])->toBe(['US', 'AU']);
+});
+
+test('a language TMDB files under a code of its own is stored under the common one', function () {
+    $movie = jsonFixture('tmdb/movie');
+    $movie['original_language'] = 'cn';
+    $movie['spoken_languages'] = [['iso_639_1' => 'cn', 'english_name' => 'Cantonese']];
+    Http::fake(['*/movie/603*' => Http::response($movie), ...providerDictionaryFakes()]);
+
+    $details = tmdbProvider()->details('movie', '603', 'en');
+
+    expect($details->originalLanguage)->toBe('yue')
+        ->and($details->extra['spokenLanguageCodes'])->toBe(['yue']);
 });
 
 test('a show carries its origin, languages, type and cinema screenings', function () {
@@ -135,6 +148,8 @@ test('a show carries its origin, languages, type and cinema screenings', functio
 
     expect($show->extra['originCountry'])->toBe(['US'])
         ->and($show->extra['spokenLanguages'])->toBe(['English', 'Dothraki'])
+        // TMDB files what has no code of its own under "xx", which names no language.
+        ->and($show->extra['spokenLanguageCodes'])->toBe(['en'])
         ->and($show->extra['showType'])->toBe('Scripted')
         // Sorted by season then episode, whatever order TMDB filed them in.
         ->and($show->extra['screenedTheatrically'])->toBe([

@@ -3,12 +3,13 @@ import EpisodeProgress from '@/components/media/watched/EpisodeProgress.vue';
 import MenuRow from '@/components/MenuRow.vue';
 import { confirm } from '@/composables/useConfirm';
 import { useMediaActions } from '@/composables/useMediaActions';
+import { countLabel } from '@/lib/counts';
 import { formatTimestampDate, formatTimestampRange } from '@/lib/format';
 import { STATUS_VISUALS } from '@/lib/status';
 import { rowTint } from '@/lib/ui';
 import type { WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Undo2 } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -57,10 +58,7 @@ const cancellable = computed(() => props.cycles.find((row) => row.canCancel) ?? 
  */
 async function undo(row: WatchCycleSummary): Promise<void> {
     const confirmed = await confirm({
-        message:
-            row.plays > 0
-                ? transChoice('media.this_deletes_count_play_of_this', row.plays, { count: String(row.plays) })
-                : trans('media.undo_the_reset_no_plays'),
+        message: row.plays > 0 ? countLabel('media.this_deletes_count_play_of_this', row.plays) : trans('media.undo_the_reset_no_plays'),
         confirmLabel: trans('media.undo_the_reset'),
     });
 

@@ -147,6 +147,7 @@ return [
     'username' => 'Nombre de usuario',
     'video' => 'Video',
     'label_with_count' => ':label (:count)',
+    'two_sentences' => ':first :second',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Notificaciones, :count sin leer',
     'session_expired_reload' => 'Tu sesión ha caducado. Recarga la página e inténtalo de nuevo.',

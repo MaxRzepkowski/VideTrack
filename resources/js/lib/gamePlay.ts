@@ -1,4 +1,6 @@
-import { formatNumber, languageName } from '@/lib/format';
+import { countLabel } from '@/lib/counts';
+import { languageName } from '@/lib/displayNames';
+import { formatNumber } from '@/lib/format';
 import { pageLocale } from '@/lib/pageContext';
 import { ratingPercent } from '@/lib/ratings';
 import type { LanguageSupport, MultiplayerMode, MultiplayerSupport, ProviderRating } from '@/types/generated';
@@ -47,7 +49,7 @@ const MODE_LABELS: Record<MultiplayerMode, () => string> = {
 export function multiplayerLabel(support: MultiplayerSupport): string {
     const mode = MODE_LABELS[support.mode]();
 
-    return support.players === null ? mode : transChoice('media.multiplayer_up_to', support.players, { mode, count: String(support.players) });
+    return support.players === null ? mode : countLabel('media.multiplayer_up_to', support.players, { mode });
 }
 
 /** A score with how many gave it ("88% – 12 reviews"); the count is said in the audience's own word. */

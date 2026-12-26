@@ -9,7 +9,9 @@ use App\Catalog\DiscoverFilterKind;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\ProviderException;
 use App\Catalog\ProviderRejected;
+use App\Support\DisplayNames;
 use App\Support\Payload;
+use Closure;
 
 /**
  * What the filtered Discover grid offers for a type — genres, languages,
@@ -68,8 +70,8 @@ final readonly class TmdbDiscoverFilters
             new DiscoverFilter('exclude_genres', __('discover.exclude_genres'), DiscoverFilterKind::MultiSelect, $genres->options, unavailable: $genres->unavailable),
             DiscoverFilter::years(),
             new DiscoverFilter('runtime', __('common.runtime'), DiscoverFilterKind::Range, rangeMin: 0, rangeMax: 1440),
-            $this->languageFilter(),
-            $this->countryFilter(),
+            $this->languageFilter($locale),
+            $this->countryFilter($locale),
             $this->certificationFilter($type, $region),
             new DiscoverFilter('rating', __('discover.minimum_rating'), DiscoverFilterKind::Select, $this->ratingOptions()),
         ];
@@ -179,57 +181,50 @@ final readonly class TmdbDiscoverFilters
     }
 
     /** Languages TMDB accepts in `with_original_language`. */
-    private function languageFilter(): DiscoverFilter
+    private function languageFilter(string $locale): DiscoverFilter
     {
-        $label = __('common.original_language');
-
-        try {
-            $entries = $this->client->getList('configuration/languages', [], $this->payload->ttl('dictionary'));
-        } catch (ItemNotFoundException|ProviderException|ProviderRejected) {
-            return new DiscoverFilter('original_language', $label, DiscoverFilterKind::Select, unavailable: true);
-        }
-
-        $options = [];
-
-        foreach ($entries as $entry) {
-            $code = Payload::string($entry, 'iso_639_1');
-            $name = Payload::string($entry, 'english_name') ?? Payload::string($entry, 'name');
-
-            if ($code !== null && $name !== null) {
-                $options[] = new DiscoverFilterOption($code, $name);
-            }
-        }
-
-        usort($options, fn (DiscoverFilterOption $a, DiscoverFilterOption $b): int => strcasecmp($a->label, $b->label));
-
-        return new DiscoverFilter('original_language', $label, DiscoverFilterKind::Select, $options, unavailable: $options === []);
+        return $this->dictionaryFilter('original_language', __('common.original_language'), 'configuration/languages', 'iso_639_1', $locale,
+            fn (string $code): ?string => DisplayNames::language(TmdbLanguages::tag($code), $locale));
     }
 
     /** Production countries TMDB accepts in `with_origin_country`. */
-    private function countryFilter(): DiscoverFilter
+    private function countryFilter(string $locale): DiscoverFilter
     {
-        $label = __('common.country_of_origin');
+        return $this->dictionaryFilter('origin_country', __('common.country_of_origin'), 'configuration/countries', 'iso_3166_1', $locale,
+            fn (string $code): ?string => DisplayNames::country($code, $locale));
+    }
 
+    /**
+     * One of TMDB's code lists, each code named in the reader's language and,
+     * where that has no name for it, as TMDB calls it.
+     *
+     * @param  Closure(string): ?string  $nameOf
+     */
+    private function dictionaryFilter(string $key, string $label, string $path, string $codeField, string $locale, Closure $nameOf): DiscoverFilter
+    {
         try {
-            $entries = $this->client->getList('configuration/countries', [], $this->payload->ttl('dictionary'));
+            $entries = $this->client->getList($path, [], $this->payload->ttl('dictionary'));
         } catch (ItemNotFoundException|ProviderException|ProviderRejected) {
-            return new DiscoverFilter('origin_country', $label, DiscoverFilterKind::Select, unavailable: true);
+            return new DiscoverFilter($key, $label, DiscoverFilterKind::Select, unavailable: true);
         }
 
         $options = [];
 
         foreach ($entries as $entry) {
-            $code = Payload::string($entry, 'iso_3166_1');
-            $name = Payload::string($entry, 'english_name');
+            $code = Payload::string($entry, $codeField);
 
-            if ($code !== null && $name !== null) {
+            if ($code === null) {
+                continue;
+            }
+
+            $name = $nameOf($code) ?? Payload::string($entry, 'english_name') ?? Payload::string($entry, 'name');
+
+            if ($name !== null) {
                 $options[] = new DiscoverFilterOption($code, $name);
             }
         }
 
-        usort($options, fn (DiscoverFilterOption $a, DiscoverFilterOption $b): int => strcasecmp($a->label, $b->label));
-
-        return new DiscoverFilter('origin_country', $label, DiscoverFilterKind::Select, $options, unavailable: $options === []);
+        return new DiscoverFilter($key, $label, DiscoverFilterKind::Select, DiscoverFilterOption::alphabetical($options, $locale), unavailable: $options === []);
     }
 
     /** Age ratings valid for the user's region. */

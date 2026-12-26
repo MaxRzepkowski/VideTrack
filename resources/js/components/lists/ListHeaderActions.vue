@@ -9,6 +9,7 @@ import { confirm } from '@/composables/useConfirm';
 import { useCopyToClipboard } from '@/composables/useCopyToClipboard';
 import { useCreatorActions } from '@/composables/useCreatorActions';
 import { useListActions } from '@/composables/useListActions';
+import { formatNumber } from '@/lib/format';
 import { listBrowseParams } from '@/lib/lists';
 import { nextFollowMode } from '@/lib/tracking';
 import type { ListBrowse, ListFileFormat } from '@/types/generated';
@@ -137,7 +138,7 @@ async function destroy(): Promise<void> {
         title: trans('lists.delete_list'),
         message: trans('lists.this_will_permanently_delete_title_and', {
             title: title.value,
-            count: String(props.itemCount),
+            count: formatNumber(props.itemCount),
         }),
         confirmLabel: trans('lists.delete'),
     });

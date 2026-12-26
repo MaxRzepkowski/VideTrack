@@ -3,11 +3,12 @@ import ExactTime from '@/components/ExactTime.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import { Button } from '@/components/ui/button';
 import { confirm } from '@/composables/useConfirm';
+import { countLabel } from '@/lib/counts';
 import { statusLook, type StatusLook } from '@/lib/tasks';
 import type { TaskRunItem } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { ChevronDown, Trash2 } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { ref } from 'vue';
 
 // The runs as the page last asked for them: it polls while one is under way.
@@ -73,11 +74,7 @@ async function clearFinished(): Promise<void> {
                             :aria-expanded="expanded.has(run.id)"
                             @click="toggle(expanded, run.id)"
                         >
-                            {{
-                                expanded.has(run.id)
-                                    ? trans('tasks.hide_errors')
-                                    : transChoice('tasks.show_count_error', run.errors.length, { count: String(run.errors.length) })
-                            }}
+                            {{ expanded.has(run.id) ? trans('tasks.hide_errors') : countLabel('tasks.show_count_error', run.errors.length) }}
                             <ChevronDown :class="['size-4 transition-transform', { 'rotate-180': expanded.has(run.id) }]" aria-hidden="true" />
                         </button>
                         <button
@@ -88,11 +85,7 @@ async function clearFinished(): Promise<void> {
                             @click="toggle(expandedDetails, run.id)"
                         >
                             {{
-                                expandedDetails.has(run.id)
-                                    ? trans('tasks.hide_details')
-                                    : transChoice('tasks.show_count_detail', run.details.length, {
-                                          count: String(run.details.length),
-                                      })
+                                expandedDetails.has(run.id) ? trans('tasks.hide_details') : countLabel('tasks.show_count_detail', run.details.length)
                             }}
                             <ChevronDown :class="['size-4 transition-transform', { 'rotate-180': expandedDetails.has(run.id) }]" aria-hidden="true" />
                         </button>

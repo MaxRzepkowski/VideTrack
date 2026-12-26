@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/format';
 import type { RankingKind, RankingPosition } from '@/types/generated';
 import { Trophy, Users, type LucideIcon } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
@@ -22,6 +23,6 @@ export function rankingTiles(rankings: RankingPosition[]): FactTile[] {
         key: ranking.kind,
         icon: RANKINGS[ranking.kind].icon,
         label: RANKINGS[ranking.kind].label(),
-        value: trans('media.rank_position', { position: String(ranking.position) }),
+        value: trans('media.rank_position', { position: formatNumber(ranking.position) }),
     }));
 }

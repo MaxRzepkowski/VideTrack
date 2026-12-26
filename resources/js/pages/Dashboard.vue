@@ -20,12 +20,13 @@ import { usePreferences } from '@/composables/usePreferences';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import { useShelfLimit } from '@/composables/useShelfLimit';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { inRegistryOrder } from '@/lib/mediaTypes';
 import { signedInUser } from '@/lib/pageContext';
 import { isPositionCounter } from '@/lib/progress';
 import type { CalendarDay, PlayingEntry, UpNextEntry, WatchStats } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { BookOpenText, CalendarDays, ChartNoAxesColumnIncreasing, Gamepad2, ListVideo, Search } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
@@ -107,7 +108,7 @@ const statKinds = computed(() => inRegistryOrder(Object.keys(props.stats)));
             <!-- The admin's one word about the instance: what it says is on the Instance page. -->
             <div v-if="attention > 0" class="max-w-content mx-auto w-full px-4 pt-6 md:px-10">
                 <ErrorBanner
-                    :message="transChoice('dashboard.count_issues_need_your_attention', attention, { count: String(attention) })"
+                    :message="countLabel('dashboard.count_issues_need_your_attention', attention)"
                     :link="{ href: route('settings.instance.index'), label: trans('dashboard.see_what_needs_attention') }"
                 />
             </div>

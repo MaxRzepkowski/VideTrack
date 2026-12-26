@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { countLabel } from '@/lib/counts';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { shownStatusLabel, shownStatusVisual, type ShownStatus } from '@/lib/status';
 import type { ActivityEntry } from '@/types/media';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Star, Trash2 } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -23,11 +24,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ remove: [] }>();
 
-const timesFinished = computed(() =>
-    props.entry.completions === null
-        ? null
-        : transChoice('users.times_finished', props.entry.completions, { count: formatNumber(props.entry.completions) }),
-);
+const timesFinished = computed(() => (props.entry.completions === null ? null : countLabel('users.times_finished', props.entry.completions)));
 
 // How the attempt closed, in the status card's glyphs so a history mixing
 // finishes and drops reads at a glance. Neutral, not the status colours: the

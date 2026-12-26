@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LiveBadge from '@/components/events/LiveBadge.vue';
 import { useNow } from '@/composables/useNow';
+import { formatNumber } from '@/lib/format';
 import { dismissedEvents, dismissEvent, eventKey, liveAt } from '@/lib/liveEvents';
 import { safeUrl } from '@/lib/url';
 import type { SharedData } from '@/types';
@@ -102,7 +103,7 @@ const ICON_BUTTON = 'text-ink-muted hover:text-ink flex size-7 shrink-0 items-ce
                 class="border-line bg-surface-overlay text-ink shadow-scrim/50 hover:text-brand-soft flex items-center rounded-full border px-3 py-1.5 text-sm shadow-xl transition-colors duration-150"
                 @click="open = !open"
             >
-                <LiveBadge :label="trans('calendar.live_now_count', { count: String(live.length) })" />
+                <LiveBadge :label="trans('calendar.live_now_count', { count: formatNumber(live.length) })" />
             </button>
         </div>
     </div>

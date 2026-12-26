@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { trans } from 'laravel-vue-i18n';
 import { ChevronDown, ChevronUp, LoaderCircle } from '@lucide/vue';
@@ -57,7 +58,7 @@ const wrapperClass = computed(() => cn('mt-6 flex justify-center', attrs.class))
             <!-- Cards still hidden under the fold: reveal them first. -->
             <template v-if="hiddenCount > 0 && !expanded">
                 <ChevronDown class="size-4" />
-                {{ trans('app.show_count_more', { count: String(hiddenCount) }) }}
+                {{ trans('app.show_count_more', { count: formatNumber(hiddenCount) }) }}
             </template>
             <!-- Everything the page holds is on screen; the rest is a request away. -->
             <template v-else-if="canLoadMore">

@@ -9,7 +9,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 final readonly class OriginTally
 {
     public function __construct(
-        /** ISO 3166-1 alpha-2 for a country, ISO 639-1 for a language, as the provider gave it. */
+        /** ISO 3166-1 alpha-2 for a country, a language tag for a language. */
         public string $code,
         public int $titles,
     ) {}

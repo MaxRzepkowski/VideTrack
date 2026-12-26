@@ -11,15 +11,16 @@ import RelatedTitles from '@/components/media/RelatedTitles.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import StickyActionsPanel from '@/components/media/StickyActionsPanel.vue';
 import TitlePageLayout from '@/components/media/TitlePageLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { mangaAuthorCredits } from '@/lib/creators';
 import { rankingTiles } from '@/lib/factTiles';
-import { alternativeTitlesLine, formatCountOrNull, formatReleaseDate, formatYearSpan } from '@/lib/format';
+import { alternativeTitlesLine, formatCountOrNull, formatNumber, formatReleaseDate, formatYearSpan } from '@/lib/format';
 import { mangaFormatLabel } from '@/lib/mangaFormats';
 import { titleStatusLabel } from '@/lib/titleStatus';
 import type { MangaExtra } from '@/types/extras';
 import type { DetailRow, MediaDetails, MediaSummary, TitleTie } from '@/types/media';
 import { Head } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -48,9 +49,7 @@ const format = computed(() => mangaFormatLabel(props.manga.extra.mangaFormat));
 
 // Authors are the byline under the overview, not a chip.
 const chips = computed(() =>
-    [format.value, chapters.value !== null ? transChoice('common.count_chapter', chapters.value, { count: String(chapters.value) }) : null].filter(
-        (c): c is string => c !== null,
-    ),
+    [format.value, chapters.value !== null ? countLabel('common.count_chapter', chapters.value) : null].filter((c): c is string => c !== null),
 );
 
 const detailRows = computed<DetailRow[]>(() => [
@@ -68,8 +67,8 @@ const detailRows = computed<DetailRow[]>(() => [
                 : formatYearSpan(props.manga.releaseDate, props.manga.extra.endDate ?? null, props.manga.extra.stillPublishing ?? false),
     },
     { label: trans('common.status'), value: titleStatusLabel(props.manga.status) },
-    { label: trans('media.chapters'), value: chapters.value !== null ? String(chapters.value) : null },
-    { label: trans('media.volumes'), value: volumes.value !== null ? String(volumes.value) : null },
+    { label: trans('media.chapters'), value: chapters.value !== null ? formatNumber(chapters.value) : null },
+    { label: trans('media.volumes'), value: volumes.value !== null ? formatNumber(volumes.value) : null },
     { label: trans('media.readers'), value: formatCountOrNull(props.manga.extra.readersCount) },
     { label: trans('common.ratings'), value: formatCountOrNull(props.manga.extra.ratingsCount) },
     // Trivia, so it sits below the facts people came for, as on a film's page.

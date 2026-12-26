@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SectionHeading from '@/components/SectionHeading.vue';
-import { countryName } from '@/lib/format';
+import { countryName } from '@/lib/displayNames';
 import { mediaImage } from '@/lib/images';
 import { SELECT_CLASS_ON_CARD } from '@/lib/ui';
 import { safeUrl } from '@/lib/url';

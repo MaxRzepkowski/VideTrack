@@ -1,3 +1,4 @@
+import { pageLocale } from '@/lib/pageContext';
 import type { MediaSummary } from '@/types/media';
 
 /*
@@ -13,7 +14,7 @@ export function byRating(a: Sortable, b: Sortable): number {
 }
 
 export function byTitle(a: Sortable, b: Sortable): number {
-    return a.title.localeCompare(b.title);
+    return a.title.localeCompare(b.title, pageLocale());
 }
 
 /** Earliest first; a title without a date before every dated one. */

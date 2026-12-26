@@ -11,12 +11,13 @@ import StickyActionsPanel from '@/components/media/StickyActionsPanel.vue';
 import TitlePageLayout from '@/components/media/TitlePageLayout.vue';
 import { useDeferredUserStates } from '@/composables/useMediaActions';
 import { bookKindLabel } from '@/lib/badges';
+import { countLabel } from '@/lib/counts';
 import { bookContributors } from '@/lib/credits';
-import { formatCalendarDate, formatCountOrNull } from '@/lib/format';
+import { formatCalendarDate, formatCountOrNull, formatNumber } from '@/lib/format';
 import type { BookExtra } from '@/types/extras';
 import type { CollectionBannerData, DetailRow, MediaDetails, MediaSummary, TitleTie, UserStatesMap } from '@/types/media';
 import { Head } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -70,9 +71,7 @@ const series = computed(() => {
 // Authors are not a chip: they show as the linkable byline under the
 // overview (CreditHighlights) and in the details modal.
 const chips = computed(() =>
-    [kind.value, series.value, pages.value !== null ? transChoice('common.count_page', pages.value, { count: String(pages.value) }) : null].filter(
-        (c): c is string => c !== null,
-    ),
+    [kind.value, series.value, pages.value !== null ? countLabel('common.count_page', pages.value) : null].filter((c): c is string => c !== null),
 );
 
 // The page shows the title and cover of the reader's own edition, so it says whose edition that is.
@@ -90,7 +89,7 @@ const detailRows = computed<DetailRow[]>(() => [
     { label: trans('media.series'), value: series.value },
     { label: trans('common.release_date'), value: formatCalendarDate(props.book.releaseDate) },
     { label: trans('media.local_edition'), value: localEdition.value },
-    { label: trans('media.pages'), value: pages.value !== null ? String(pages.value) : null },
+    { label: trans('media.pages'), value: pages.value !== null ? formatNumber(pages.value) : null },
     { label: trans('media.book_kind'), value: kind.value },
     { label: trans('media.literary_type'), value: literaryType.value },
     { label: trans('media.isbn'), value: props.book.extra.isbn ?? null },

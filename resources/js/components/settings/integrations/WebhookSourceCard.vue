@@ -3,10 +3,11 @@ import ServiceLogo from '@/components/ServiceLogo.vue';
 import WebhookEndpointPanel from '@/components/settings/integrations/WebhookEndpointPanel.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useCopyToClipboard } from '@/composables/useCopyToClipboard';
+import { countLabel } from '@/lib/counts';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
 import type { ScrobbleSourceData } from '@/types/integrations';
 import { router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { ChevronDown, Webhook } from '@lucide/vue';
 
 /**
@@ -59,11 +60,7 @@ function connect(): void {
                 {{ trans('integrations.add_another_address') }}
             </button>
             <p v-else class="text-ink-muted text-sm">
-                {{
-                    transChoice('integrations.up_to_count_addresses_for_one_server', props.source.endpointLimit, {
-                        count: String(props.source.endpointLimit),
-                    })
-                }}
+                {{ countLabel('integrations.up_to_count_addresses_for_one_server', props.source.endpointLimit) }}
             </p>
 
             <Collapsible v-if="props.source.instructions.length > 0" v-slot="{ open }" class="w-full">

@@ -21,7 +21,8 @@ import { useMediaActions } from '@/composables/useMediaActions';
 import { usePreferences } from '@/composables/usePreferences';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import { episodeBadge } from '@/lib/badges';
-import { episodeCode, formatCalendarDate, formatRuntime, formatTime, formatTotalRuntime } from '@/lib/format';
+import { countLabel } from '@/lib/counts';
+import { episodeCode, formatCalendarDate, formatNumber, formatRuntime, formatTime, formatTotalRuntime } from '@/lib/format';
 import { episodeAirDate } from '@/lib/releases';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { mediaUrl } from '@/lib/urls';
@@ -29,7 +30,7 @@ import type { SeasonExtra, SeasonNeighbour } from '@/types/extras';
 import type { PlayLink } from '@/types/generated';
 import type { DetailRow, MediaDetails, MediaSummary, WatchAvailability } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -59,7 +60,7 @@ const totalRuntimeText = computed(() => formatTotalRuntime(props.totalRuntime));
 // page exposes the same "Details" surface (and its Refresh action).
 const detailRows = computed<DetailRow[]>(() => [
     { label: trans('media.season'), value: props.season.number != null ? String(props.season.number) : null },
-    { label: trans('media.episodes'), value: String(props.season.children.length) },
+    { label: trans('media.episodes'), value: formatNumber(props.season.children.length) },
     { label: trans('common.total_runtime'), value: totalRuntimeText.value },
     { label: trans('common.release_date'), value: formatCalendarDate(props.season.releaseDate) },
 ]);
@@ -176,11 +177,7 @@ const episodeRows = computed(() =>
                     <div class="text-ink-secondary mt-3 flex flex-wrap items-center gap-3 text-sm font-semibold">
                         <MediaTypeBadge type="show" />
                         <span class="border-line-strong bg-scrim/30 rounded-md border px-2.5 py-1">
-                            {{
-                                transChoice('common.count_episode', season.children.length, {
-                                    count: String(season.children.length),
-                                })
-                            }}
+                            {{ countLabel('common.count_episode', season.children.length) }}
                         </span>
                         <span v-if="season.year" class="border-line-strong bg-scrim/30 rounded-md border px-2.5 py-1">
                             {{ season.year }}

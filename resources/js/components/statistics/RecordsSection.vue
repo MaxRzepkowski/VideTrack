@@ -6,6 +6,7 @@ import ColumnChart from '@/components/statistics/ColumnChart.vue';
 import RecordCard from '@/components/statistics/RecordCard.vue';
 import StatisticsSection from '@/components/statistics/StatisticsSection.vue';
 import TypeYear from '@/components/statistics/TypeYear.vue';
+import { countLabel } from '@/lib/counts';
 import { formatDayKey, formatNumber, formatRuntime } from '@/lib/format';
 import { leafType, mediaTypeMeta } from '@/lib/mediaTypes';
 import { partRange, rangeLabel } from '@/lib/statistics';
@@ -79,7 +80,7 @@ const cards = computed(() => [streak.value, busiest.value, marathon.value].filte
                 v-if="streak"
                 :icon="CalendarCheck"
                 :title="trans('statistics.streak_title')"
-                :record="transChoice('statistics.streak_days', streak.days, { count: formatNumber(streak.days) })"
+                :record="countLabel('statistics.streak_days', streak.days)"
                 :when="rangeLabel(streak.from, streak.to, 'long')"
             >
                 <CalendarGrid
