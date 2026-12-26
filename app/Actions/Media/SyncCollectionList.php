@@ -4,11 +4,14 @@ namespace App\Actions\Media;
 
 use App\Catalog\Data\CollectionDetails;
 use App\Catalog\ItemNotFoundException;
+use App\Catalog\ProviderBusy;
 use App\Catalog\ProviderException;
 use App\Catalog\ProviderRejected;
+use App\Catalog\ProviderTurns;
 use App\Catalog\TitleStore;
 use App\Library\Data\CollectionSyncResult;
 use App\Models\ListItem;
+use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Support\Numbers;
 use Illuminate\Support\Facades\DB;
@@ -26,17 +29,37 @@ final readonly class SyncCollectionList
 {
     public function __construct(private TitleStore $persist) {}
 
-    public function execute(string $providerCode, CollectionDetails $collection, string $locale): CollectionSyncResult
+    /**
+     * @param  ProviderTurns|null  $turns  the run asking, null when somebody waits for the page
+     */
+    public function execute(string $providerCode, CollectionDetails $collection, string $locale, ?ProviderTurns $turns = null): CollectionSyncResult
     {
         // The provider first: persisting a part can ask it, and a network call
         // has no place inside the write below.
         $itemIds = [];
+        $leftAlone = false;
 
         foreach ($collection->parts as $summary) {
+            $fetch = fn (): MediaItem => $this->persist->persist($summary->type, $summary->ref, $locale);
+
             try {
-                $itemIds[] = $this->persist->persist($summary->type, $summary->ref, $locale)->id;
+                $item = match (true) {
+                    $turns === null => $fetch(),
+                    // Asked no more, the provider still has parts stored here, and they keep their place.
+                    $leftAlone => $this->persist->stored($summary->type, $summary->ref),
+                    default => $turns->ask($providerCode, $fetch),
+                };
+            } catch (ProviderBusy) {
+                $leftAlone = true;
+
+                continue;
             } catch (ItemNotFoundException|ProviderException|ProviderRejected) {
                 // One broken part never blocks the rest of the collection.
+                continue;
+            }
+
+            if ($item !== null) {
+                $itemIds[] = $item->id;
             }
         }
 

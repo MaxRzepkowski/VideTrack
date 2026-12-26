@@ -5,7 +5,8 @@ namespace App\Jobs;
 use App\Actions\Media\SyncCreatorTitles;
 use App\Catalog\Creators\Creators;
 use App\Catalog\Creators\CreatorTable;
-use App\Catalog\KeyRefusals;
+use App\Catalog\ProviderHealth;
+use App\Catalog\ProviderTurns;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
@@ -26,6 +27,9 @@ class RefreshFollowedCreators implements CarriesTaskRun, ShouldQueue
 
     public int $maxExceptions = self::BREAKS_ALLOWED;
 
+    /** Slept through in one run: a third of its half hour, with the queue waiting behind it. */
+    private const PATIENCE_SECONDS = 600;
+
     public function __construct(
         private readonly TaskRun $taskRun,
         private readonly CreatorTable $table,
@@ -36,31 +40,31 @@ class RefreshFollowedCreators implements CarriesTaskRun, ShouldQueue
         self::dispatch(TaskRun::queueTask($table->sweepTask()->value), $table);
     }
 
-    public function handle(Creators $creators, SyncCreatorTitles $sync, KeyRefusals $refusals): void
+    public function handle(Creators $creators, SyncCreatorTitles $sync, ProviderHealth $health): void
     {
         $this->taskRun->markStarted();
 
+        $turns = new ProviderTurns($health, self::PATIENCE_SECONDS);
         $checked = 0;
         $created = 0;
         $removed = 0;
         $errors = [];
 
         foreach ($creators->followed($this->table) as $creator) {
-            if ($refusals->skips($creator->provider)) {
+            if ($turns->skips($creator->provider)) {
                 continue;
             }
 
-            $result = $sync->execute($creator);
-
+            $result = $sync->execute($creator, $turns);
             $created += $result->created;
             $removed += $result->removed;
             $errors = [...$errors, ...$result->errors];
-            $checked++;
+            $checked += $result->read ? 1 : 0;
         }
 
         $this->taskRun->markSuccess(
             "Checked {$checked} followed {$this->table->value}; auto-followed {$created} upcoming titles, withdrew {$removed} with vanished credits.",
-            [...$errors, ...$refusals->lines()],
+            [...$errors, ...$turns->lines()],
         );
     }
 }

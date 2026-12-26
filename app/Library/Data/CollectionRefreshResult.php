@@ -7,7 +7,7 @@ final readonly class CollectionRefreshResult
 {
     /**
      * @param  int  $total  collections stored when the pass began
-     * @param  int  $refreshed  of those, brought up to what their provider says
+     * @param  int  $refreshed  of those, brought up to what their provider served of them
      * @param  int  $notified  new-part notifications sent
      * @param  list<string>  $removed  a line for each collection its provider no longer has
      * @param  list<string>  $skipped  a line for each collection kept while its provider is disabled

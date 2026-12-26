@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Actions\Media\SyncCreatorTitles;
 use App\Catalog\Creators\CreatorTable;
+use App\Catalog\ProviderHealth;
+use App\Catalog\ProviderTurns;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -27,6 +29,9 @@ class SyncFollowedCreator implements ShouldBeUnique, ShouldQueue
      */
     public int $timeout = 600;
 
+    /** Slept through in one pass; a longer wait is left to the daily sweep. */
+    private const PATIENCE_SECONDS = 60;
+
     /** A worker that died mid-pass frees the creator after this long. */
     public int $uniqueFor = 3600;
 
@@ -40,7 +45,7 @@ class SyncFollowedCreator implements ShouldBeUnique, ShouldQueue
         return "{$this->table->value}:{$this->creatorId}";
     }
 
-    public function handle(SyncCreatorTitles $sync): void
+    public function handle(SyncCreatorTitles $sync, ProviderHealth $health): void
     {
         $creator = $this->table->model()::query()->find($this->creatorId);
 
@@ -48,10 +53,11 @@ class SyncFollowedCreator implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $result = $sync->execute($creator);
+        $turns = new ProviderTurns($health, self::PATIENCE_SECONDS);
+        $errors = [...$sync->execute($creator, $turns)->errors, ...$turns->lines()];
 
-        if ($result->errors !== []) {
-            Log::warning('Followed-creator sync had errors.', ['creator' => $creator->name, 'errors' => $result->errors]);
+        if ($errors !== []) {
+            Log::warning('Followed-creator sync had errors.', ['creator' => $creator->name, 'errors' => $errors]);
         }
     }
 }
