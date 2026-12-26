@@ -56,10 +56,6 @@ test('MAL: a degraded (empty) search is not cached, so the next request self-hea
 });
 
 test('ComicVine: a degraded (empty) search is not cached, so the next request self-heals', function () {
-    // More requests than the provider allows per second: its rate limiter
-    // waits for the window to pass, which a frozen clock never lets happen.
-    $this->travelBack();
-
     enableComicsModule();
     Http::fake([
         '*/search/*' => Http::sequence()

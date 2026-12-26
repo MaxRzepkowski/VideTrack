@@ -11,18 +11,11 @@ use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Sleep;
 
 /*
  * Playnite is exercised on the shapes in tests/Fixtures/transfer/playnite
  * (see the README there).
  */
-
-beforeEach(function () {
-    // A library asks IGDB more than its rate limiter lets through in one
-    // second; the faked sleep moves the frozen clock past each wait.
-    Sleep::fake(syncWithCarbon: true);
-});
 
 /** IGDB knows Hollow Knight by its Steam app id; any search answers Hollow Knight and Silksong. */
 function playniteIgdbFakes(): void

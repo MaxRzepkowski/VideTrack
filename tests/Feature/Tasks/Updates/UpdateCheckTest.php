@@ -5,10 +5,8 @@ use App\Tasks\Updates\UpdateCheck;
 use App\Tasks\Updates\UpdateState;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 
 beforeEach(function () {
-    Sleep::fake();
     config([
         'tracker.version' => '0.6.0',
         'tracker.source_url' => 'https://github.com/example/videtrack',

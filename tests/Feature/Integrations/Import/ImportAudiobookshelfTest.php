@@ -9,17 +9,12 @@ use App\Models\ServiceConnection;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia;
 
 /*
  * Audiobookshelf is exercised on shapes taken from its own source (fixtures
  * in tests/Fixtures/transfer/audiobookshelf, see the README there) — never live.
  */
-
-beforeEach(function () {
-    Sleep::fake();
-});
 
 function audiobookshelfConnection(User $user, array $attributes = []): ServiceConnection
 {

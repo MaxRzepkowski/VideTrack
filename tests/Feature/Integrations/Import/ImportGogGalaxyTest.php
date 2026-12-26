@@ -11,7 +11,6 @@ use App\Models\MediaItem;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Sleep;
 
 /*
  * GOG Galaxy is exercised on the shape in tests/Fixtures/transfer/gog-galaxy
@@ -19,8 +18,6 @@ use Illuminate\Support\Sleep;
  */
 
 beforeEach(function () {
-    // More IGDB searches than its rate limiter lets through in a second.
-    Sleep::fake(syncWithCarbon: true);
     enableGamesModule();
     // Any search answers Hollow Knight and Silksong.
     Http::fake(['api.igdb.com/v4/games' => Http::response(jsonFixture('igdb/search'))]);

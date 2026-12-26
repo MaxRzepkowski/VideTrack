@@ -12,10 +12,6 @@ use Illuminate\Support\Str;
  * so two followers of one person can be backing different titles.
  */
 
-// Each title is a provider call: enough of them to wait on the request
-// limiter's window, which a frozen clock never opens.
-beforeEach(fn () => $this->travelBack());
-
 /**
  * A TMDB person whose credits are the given upcoming films: `[id, department]`,
  * soonest first, a day apart. Each film's own page answers under its id.

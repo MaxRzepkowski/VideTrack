@@ -88,8 +88,6 @@ test('a run asked again within the hour reads the pages already answered', funct
 });
 
 test('our volumes edited and our volumes with a new issue', function () {
-    // Each list is a request at the client's pace of one a second.
-    $this->travelBack();
     $provider = comicVineChanges();
     Http::fake([
         'comicvine.gamespot.com/api/volumes/*' => Http::response(comicVineList(volumeRows([4207, 5]))),
@@ -107,7 +105,6 @@ test('our volumes edited and our volumes with a new issue', function () {
 });
 
 test('a full page has another behind it', function () {
-    $this->travelBack();
     $provider = comicVineChanges();
     Http::fake([
         'comicvine.gamespot.com/api/volumes/*' => Http::response(comicVineList([])),

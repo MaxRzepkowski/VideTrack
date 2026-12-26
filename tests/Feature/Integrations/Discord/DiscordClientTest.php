@@ -5,10 +5,8 @@ use App\Support\Delivery\DeliveryAnswer;
 use App\Support\Delivery\DeliveryHttpClient;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 
 test("Discord's answers read as delivered, gone, throttled, refused or unavailable", function (int $status, DeliveryAnswer $answer) {
-    Sleep::fake();
     Http::fake(['discord.com/*' => Http::response(null, $status)]);
 
     expect(app(DiscordClient::class)->send(DISCORD_WEBHOOK, ['content' => 'Hi']))->toBe($answer);
@@ -24,7 +22,6 @@ test("Discord's answers read as delivered, gone, throttled, refused or unavailab
 ]);
 
 test('an answered refusal is asked once, an outage a few times', function () {
-    Sleep::fake();
     Http::fake([
         'discord.com/api/webhooks/1/*' => Http::response(null, 400),
         'discord.com/api/webhooks/2/*' => Http::response(null, 503),

@@ -13,17 +13,12 @@ use App\Models\ServiceConnection;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia;
 
 /*
  * Kavita is exercised on shapes taken from its own API schema (fixtures in
  * tests/Fixtures/transfer/kavita, see the README there) — never live.
  */
-
-beforeEach(function () {
-    Sleep::fake();
-});
 
 function kavitaConnection(User $user): ServiceConnection
 {

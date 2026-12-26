@@ -113,7 +113,7 @@ test('marking a whole show over http cascades and the page exposes userStates', 
 });
 
 test('unmarking over http deletes plays through the cascade', function () {
-    Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie'))]);
+    Http::fake(['*/movie/603*' => Http::response(jsonFixture('tmdb/movie')), ...providerDictionaryFakes()]);
     $user = User::factory()->create();
 
     $this->actingAs($user)

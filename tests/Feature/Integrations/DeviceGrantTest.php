@@ -15,7 +15,6 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 
 /*
  * The device flow every connected service shares, and the token upkeep
@@ -150,8 +149,6 @@ test('an answer without an access token stores nothing', function () {
 test('a refresh another worker still holds is waited for, then given up on without a token request', function () {
     $connection = exampleConnection(expiresInSeconds: TokenGrant::DEFAULT_REFRESH_MARGIN_SECONDS - 3600);
     Http::fake();
-    // The wait is counted on the clock: a faked sleep moves it.
-    Sleep::fake(syncWithCarbon: true);
     $held = Cache::lock(TokenGrantClient::refreshLockName($connection), 3600);
     $held->get();
 

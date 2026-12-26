@@ -188,7 +188,7 @@ test('a list a user typed out carries no gallery', function () {
 });
 
 test('a second visit serves the existing list without re-syncing', function () {
-    Http::fake(collectionHttpFakes());
+    Http::fake([...collectionHttpFakes(), ...providerDictionaryFakes()]);
 
     $user = User::factory()->create();
 
@@ -269,7 +269,7 @@ test('a collection whose part breaks the sync is not left half written', functio
 
     $this->withoutExceptionHandling();
 
-    expect(fn () => app(MaterializeCollection::class)->execute('tmdb', '2344', 'en'))->toThrow(RuntimeException::class)
+    expect(fn () => app(MaterializeCollection::class)->execute('tmdb', '2344', 'en'))->toThrow(RuntimeException::class, 'The part could not be read.')
         ->and(MediaList::query()->collections()->count())->toBe(0);
 });
 

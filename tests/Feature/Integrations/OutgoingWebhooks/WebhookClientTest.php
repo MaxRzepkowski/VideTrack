@@ -10,7 +10,6 @@ use App\Support\Delivery\DeliveryHttpClient;
 use Database\Factories\OutgoingWebhookFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 
 const WEBHOOK_URL = OutgoingWebhookFactory::URL;
 
@@ -49,7 +48,6 @@ test('a message goes signed under its own id and the time of the try, as JSON', 
 });
 
 test("the receiver's answers read as delivered, gone, throttled, refused or unavailable", function (int $status, DeliveryAnswer $answer) {
-    Sleep::fake();
     Http::fake([WEBHOOK_URL => Http::response(null, $status)]);
 
     expect(sendToWebhook(WEBHOOK_URL, testMessage()))->toBe($answer);
@@ -67,7 +65,6 @@ test("the receiver's answers read as delivered, gone, throttled, refused or unav
 ]);
 
 test('an answered refusal is asked once, an outage a few times', function () {
-    Sleep::fake();
     $message = testMessage();
     Http::fake(['n8n.example.com/refused' => Http::response(null, 400), 'n8n.example.com/down' => Http::response(null, 503)]);
 

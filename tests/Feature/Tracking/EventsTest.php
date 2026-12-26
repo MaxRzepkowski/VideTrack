@@ -26,7 +26,6 @@ use Inertia\Testing\AssertableInertia as Assert;
  */
 
 test('the daily task keeps the events ahead and just past, their shown games replaced', function () {
-    $this->travelBack();
     enableGamesModule();
     $since = today()->subDays(RefreshEvents::RECENT_DAYS)->getTimestamp();
     Http::fake(['*/events' => Http::response([
@@ -189,7 +188,6 @@ test("an event's page shows when it runs, what it showed and whether it is hidde
 });
 
 test('an event long past, not kept, is read from its provider and is on no calendar to be taken off', function () {
-    $this->travelBack();
     enableGamesModule();
     Http::fake(['*/events' => Http::response([[
         'id' => 907, 'name' => 'The Game Awards 2025', 'start_time' => CarbonImmutable::parse('2025-12-12 00:30', 'UTC')->getTimestamp(),
@@ -207,7 +205,6 @@ test('an event long past, not kept, is read from its provider and is on no calen
 });
 
 test('an event its provider does not know is not found', function () {
-    $this->travelBack();
     enableGamesModule();
     Http::fake(['*/events' => Http::response([])]);
 
@@ -216,7 +213,6 @@ test('an event its provider does not know is not found', function () {
 });
 
 test("a game's page names every event that showed it, asked of its provider after the page is drawn", function () {
-    $this->travelBack();
     enableGamesModule();
     Http::fake([
         '*/events' => Http::response([

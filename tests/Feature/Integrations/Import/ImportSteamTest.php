@@ -16,16 +16,11 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Sleep;
 
 /*
  * Steam is exercised on the shapes in tests/Fixtures/transfer/steam (see the
  * README there) — never live.
  */
-
-beforeEach(function () {
-    Sleep::fake();
-});
 
 function enableSteam(): void
 {
@@ -118,10 +113,6 @@ test('played games come over finished, with their time and last launch', functio
 });
 
 test('games never started go on the watchlist only when asked', function () {
-    // More requests than the provider allows per second: its rate limiter
-    // waits for the window to pass, which a frozen clock never lets happen.
-    $this->travelBack();
-
     enableSteam();
     Http::fake([
         'api.steampowered.com/IPlayerService/GetOwnedGames/*' => Http::response(jsonFixture('transfer/steam/owned-games')),

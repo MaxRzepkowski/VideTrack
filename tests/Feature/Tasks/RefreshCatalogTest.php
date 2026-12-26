@@ -163,7 +163,7 @@ test('a provider failure is collected without failing the run, and the root wait
         ->and($run->summary)->toContain('Refreshed 0 of 1')
         ->and($run->errors)->toHaveCount(1)
         ->and($run->errors[0])->toContain("show:{$show->provider_ref}")
-        ->and(TitleRefresh::query()->findOrFail($show->id)->due_at?->equalTo(now()->addHours(RefreshDueTitles::HOURS_AFTER_FAILURE)))->toBeTrue();
+        ->and(TitleRefresh::query()->findOrFail($show->id)->due_at?->equalTo(now()->startOfSecond()->addHours(RefreshDueTitles::HOURS_AFTER_FAILURE)))->toBeTrue();
 });
 
 test('an item gone from the provider is kept, not errored', function () {
@@ -494,8 +494,6 @@ test('a show the list named counts as caught, and a show that did not change cou
 });
 
 test('a new issue counts as a change, though a comic has no dates to move', function () {
-    // The list and the volume are two requests at ComicVine's pace of one a second.
-    $this->travelBack();
     enableComicsModule();
     $comic = MediaItem::factory()->comic()->create(['provider_ref' => '4207', 'title' => 'The Sandman', 'metadata' => ['issues' => 74]]);
     User::factory()->create()->watchlist()->items()->create(['media_item_id' => $comic->id, 'position' => 1]);

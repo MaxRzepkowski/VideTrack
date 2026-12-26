@@ -37,8 +37,6 @@ test('the public iCal feed is rate limited per subscription token', function () 
 });
 
 test('the password reset form refuses a burst from one address', function () {
-    $this->freezeTime();
-
     $limit = config()->integer('tracker.rate_limits.account_forms');
 
     foreach (range(1, $limit) as $attempt) {
@@ -49,7 +47,6 @@ test('the password reset form refuses a burst from one address', function () {
 });
 
 test('export refuses a loop', function () {
-    $this->freezeTime();
     $user = User::factory()->create();
 
     foreach (range(1, config()->integer('tracker.rate_limits.library_heavy')) as $attempt) {

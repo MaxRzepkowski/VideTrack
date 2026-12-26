@@ -10,7 +10,6 @@ use App\Support\Delivery\DeliveryAnswer;
 use App\Support\Delivery\DeliveryHttpClient;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fakes\FakeHostResolver;
@@ -164,7 +163,6 @@ test('the digest is one plain text message, a link under each line', function ()
 test('a channel stays listed while the container cannot describe its services', function () {
     config(['tracker.apprise.url' => 'http://apprise:8000/']);
     Http::fake(['apprise:8000/*' => Http::response(null, 503)]);
-    Sleep::fake();
     $user = User::factory()->create();
     appriseChannel($user);
 
@@ -175,7 +173,6 @@ test('a channel stays listed while the container cannot describe its services', 
 
 test("apprise-api's answers read as delivered, gone, throttled, refused or unavailable", function (int $status, DeliveryAnswer $answer) {
     enableApprise($status);
-    Sleep::fake();
     $channel = appriseChannel(User::factory()->create());
 
     $this->actingAs($channel->user)->post(route('settings.channels.test', $channel));
@@ -192,7 +189,6 @@ test("apprise-api's answers read as delivered, gone, throttled, refused or unava
 
 test('an answered refusal is asked once, an outage a couple of times', function () {
     config(['tracker.apprise.url' => 'http://apprise:8000/']);
-    Sleep::fake();
     $status = 424;
     Http::fake([
         'apprise:8000/details/*' => Http::response(jsonFixture('apprise/details')),
