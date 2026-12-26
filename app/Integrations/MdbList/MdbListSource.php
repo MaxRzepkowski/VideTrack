@@ -33,6 +33,12 @@ class MdbListSource extends ConnectionSource implements ExplainsSetup
 {
     public const CODE = 'mdblist';
 
+    /**
+     * Once a day: a whole account is a handful of requests against a daily
+     * limit of a thousand on a free account.
+     */
+    private const AUTO_IMPORT_MINUTES = 1440;
+
     public function __construct(
         private readonly MdbListClient $client,
         private readonly MdbListRows $translate,
@@ -68,13 +74,9 @@ class MdbListSource extends ConnectionSource implements ExplainsSetup
         return MdbListService::CODE;
     }
 
-    /**
-     * Once a day: a whole account is a handful of requests against a daily
-     * limit of a thousand on a free account.
-     */
     public function autoImportMinutes(): int
     {
-        return 1440;
+        return self::AUTO_IMPORT_MINUTES;
     }
 
     /**

@@ -55,7 +55,7 @@ class MalClient
      */
     public function get(string $path, array $query, int $ttl, ?string $requireKey = null): array
     {
-        $key = $this->cacheKey('mal', $path, $query);
+        $key = $this->cacheKey(MalProvider::CODE, $path, $query);
 
         return Payload::map($this->cached(
             $key,

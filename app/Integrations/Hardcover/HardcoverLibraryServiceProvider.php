@@ -4,6 +4,7 @@ namespace App\Integrations\Hardcover;
 
 use App\Catalog\MediaKind;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\Providers\Hardcover\HardcoverProvider;
 use App\Integrations\Connections\ConnectionRegistry;
 use App\Integrations\Import\ImportSourceRegistry;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +34,6 @@ final class HardcoverLibraryServiceProvider extends ServiceProvider
     {
         $types = $this->app->make(MediaTypeRegistry::class);
 
-        return $types->has(MediaKind::Book->value) && $types->get(MediaKind::Book->value)->provider === 'hardcover';
+        return $types->has(MediaKind::Book->value) && $types->get(MediaKind::Book->value)->provider === HardcoverProvider::CODE;
     }
 }

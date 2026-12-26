@@ -34,6 +34,14 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
     /** Below this length a refused search is an empty one. */
     private const SHORT_QUERY = 3;
 
+    private const SEARCH_RESULTS = 20;
+
+    /** Manga asked for the trending shelf: more than it shows, as novels, titles without a cover and those rated past what is shared fall out. */
+    private const TRENDING_ROWS = 30;
+
+    /** Manga the trending shelf shows. */
+    private const SHELF_SIZE = 20;
+
     /** Covers kept for the gallery. */
     private const POSTERS_KEPT = 10;
 
@@ -94,7 +102,7 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
         try {
             $data = $this->client->get(
                 '/manga',
-                ['q' => $query, 'limit' => 20, 'fields' => self::SUMMARY_FIELDS, ...MalClient::ALL_RATINGS],
+                ['q' => $query, 'limit' => self::SEARCH_RESULTS, 'fields' => self::SUMMARY_FIELDS, ...MalClient::ALL_RATINGS],
                 $this->client->ttl('search'),
                 requireKey: 'data',
             );
@@ -190,12 +198,12 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
         // ranking (members count) is the closest stable signal.
         $data = $this->client->get(
             '/manga/ranking',
-            ['ranking_type' => MangaRankingType::ByPopularity->value, 'limit' => 30, 'fields' => self::SUMMARY_FIELDS, ...MalClient::ALL_RATINGS],
+            ['ranking_type' => MangaRankingType::ByPopularity->value, 'limit' => self::TRENDING_ROWS, 'fields' => self::SUMMARY_FIELDS, ...MalClient::ALL_RATINGS],
             $this->client->ttl('listing'),
             requireKey: 'data',
         );
 
-        return array_slice($this->payload->cards(Payload::list($data['data'] ?? null), self::SHARED_LEVEL), 0, 20);
+        return array_slice($this->payload->cards(Payload::list($data['data'] ?? null), self::SHARED_LEVEL), 0, self::SHELF_SIZE);
     }
 
     public function matureLevels(): array

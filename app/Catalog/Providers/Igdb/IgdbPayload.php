@@ -26,6 +26,9 @@ final readonly class IgdbPayload
     /** Games per page of the by-genre and filtered listings. */
     public const LISTING_PAGE_SIZE = 20;
 
+    /** Images of one kind kept for the gallery. */
+    private const IMAGES_KEPT = 30;
+
     public const SUMMARY_FIELDS = 'name, first_release_date, cover.image_id, total_rating, game_type, hypes';
 
     /** The other names of a game, where a caller places it by name. */
@@ -233,7 +236,7 @@ final readonly class IgdbPayload
     {
         $urls = [];
 
-        foreach (array_slice(Payload::list($data[$key] ?? null), 0, 30) as $image) {
+        foreach (array_slice(Payload::list($data[$key] ?? null), 0, self::IMAGES_KEPT) as $image) {
             $imageId = Payload::string($image, 'image_id');
 
             if ($imageId !== null) {

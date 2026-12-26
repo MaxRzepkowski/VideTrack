@@ -50,7 +50,7 @@ class TmdbClient
      */
     public function get(string $path, array $params, int $ttl, ?string $requireKey = null): array
     {
-        $key = $this->cacheKey('tmdb', $path, $params);
+        $key = $this->cacheKey(TmdbProvider::CODE, $path, $params);
 
         return Payload::map($this->cached(
             $key,
@@ -70,7 +70,7 @@ class TmdbClient
      */
     public function getList(string $path, array $params, int $ttl): array
     {
-        $key = $this->cacheKey('tmdb', $path, $params);
+        $key = $this->cacheKey(TmdbProvider::CODE, $path, $params);
 
         return Payload::list($this->cached(
             $key,
@@ -96,7 +96,7 @@ class TmdbClient
      */
     public function prime(string $path, array $params, int $ttl, array $data): void
     {
-        $this->storeCached($this->cacheKey('tmdb', $path, $params), $data, $ttl);
+        $this->storeCached($this->cacheKey(TmdbProvider::CODE, $path, $params), $data, $ttl);
     }
 
     /**

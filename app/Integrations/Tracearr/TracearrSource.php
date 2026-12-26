@@ -4,6 +4,7 @@ namespace App\Integrations\Tracearr;
 
 use App\Catalog\ExternalIdSource;
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Tmdb\TmdbProvider;
 use App\Integrations\Connections\ConnectionExpired;
 use App\Integrations\Connections\Data\PinnedAddress;
 use App\Integrations\Connections\OwnServerRejected;
@@ -46,6 +47,9 @@ class TracearrSource extends ConnectionSource
 {
     public const CODE = 'tracearr';
 
+    /** Hourly: the user's own server, and the next best thing to a webhook. */
+    private const AUTO_IMPORT_MINUTES = 60;
+
     /** What the report calls a viewing Tracearr names no title for. */
     private const UNNAMED = 'Tracearr item';
 
@@ -79,13 +83,9 @@ class TracearrSource extends ConnectionSource
         return TracearrService::CODE;
     }
 
-    /**
-     * Hourly: the user's own server, and the
-     * next best thing to a webhook.
-     */
     public function autoImportMinutes(): int
     {
-        return 60;
+        return self::AUTO_IMPORT_MINUTES;
     }
 
     /**
@@ -156,7 +156,7 @@ class TracearrSource extends ConnectionSource
         $label = TitleLabel::of(Payload::string($viewing, 'media_title') ?? self::UNNAMED, Payload::int($viewing, 'year'));
 
         if (isset($ids['tmdb'])) {
-            return new MediaRow(MediaSubject::direct('movie', 'tmdb', $ids['tmdb'], $label), plays: $play);
+            return new MediaRow(MediaSubject::direct(MediaKind::Movie->value, TmdbProvider::CODE, $ids['tmdb'], $label), plays: $play);
         }
 
         $foreign = ExternalIdSource::only($ids, ExternalIdSource::Imdb, ExternalIdSource::Tvdb);
@@ -184,7 +184,7 @@ class TracearrSource extends ConnectionSource
         if ($series !== [] && $season !== null && $number !== null) {
             return new MediaRow(
                 isset($series['tmdb'])
-                    ? MediaSubject::below('show', 'tmdb', $series['tmdb'], [$season, $number], $label)
+                    ? MediaSubject::below(MediaKind::Show->value, TmdbProvider::CODE, $series['tmdb'], [$season, $number], $label)
                     : MediaSubject::external(MediaKind::Episode, $own, $label, ExternalIdSource::only($series, ExternalIdSource::Imdb, ExternalIdSource::Tvdb), $season, $number),
                 plays: $play,
             );

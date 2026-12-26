@@ -21,6 +21,12 @@ class HardcoverLibrarySource extends ConnectionSource implements ExplainsSetup
 {
     public const CODE = 'hardcover';
 
+    /**
+     * Once a day: a whole library is a request per hundred books, against a
+     * daily limit the reader shares with every other app they use.
+     */
+    private const AUTO_IMPORT_MINUTES = 1440;
+
     public function __construct(
         private readonly HardcoverLibraryClient $client,
         private readonly HardcoverLibraryRows $translate,
@@ -56,13 +62,9 @@ class HardcoverLibrarySource extends ConnectionSource implements ExplainsSetup
         return HardcoverService::CODE;
     }
 
-    /**
-     * Once a day: a whole library is a request per hundred books, against
-     * a daily limit the reader shares with every other app they use.
-     */
     public function autoImportMinutes(): int
     {
-        return 1440;
+        return self::AUTO_IMPORT_MINUTES;
     }
 
     /**

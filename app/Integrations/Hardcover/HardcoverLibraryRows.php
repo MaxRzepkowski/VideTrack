@@ -3,6 +3,7 @@
 namespace App\Integrations\Hardcover;
 
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Hardcover\HardcoverProvider;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Import\Data\ImportDrop;
 use App\Integrations\Import\Data\ImportMark;
@@ -62,7 +63,7 @@ final class HardcoverLibraryRows
         $rating = RatingScale::stars(Payload::float($book, 'rating'));
 
         return new MediaRow(
-            MediaSubject::direct(MediaKind::Book->value, 'hardcover', $id, $label),
+            MediaSubject::direct(MediaKind::Book->value, HardcoverProvider::CODE, $id, $label),
             plays: $plays,
             rating: $rating === null ? null : new ImportRating($rating, $finished === [] ? $lastRead : max($finished)),
             status: match ($status) {

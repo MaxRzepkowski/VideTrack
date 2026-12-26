@@ -4,6 +4,7 @@ namespace App\Integrations\Anime;
 
 use App\Catalog\ExternalIdSource;
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Mal\MalProvider;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Export\ListStatus;
 use App\Integrations\Import\Data\ImportDrop;
@@ -56,7 +57,7 @@ final readonly class AnimeListRows
         $progress = $entry->progress > 0 ? $entry->progress : null;
 
         return new MediaRow(
-            MediaSubject::direct('manga', 'mal', (string) $entry->malId, $this->label($entry)),
+            MediaSubject::direct(MediaKind::Manga->value, MalProvider::CODE, (string) $entry->malId, $this->label($entry)),
             plays: $entry->status === ListStatus::Completed
                 ? [$this->finished($entry, $entry->total ?? $progress)]
                 : [],

@@ -23,8 +23,9 @@ class WikidataClient
     /** Wikidata's name among the catalogs: the key its item ids go under. */
     public const CODE = 'wikidata';
 
-    // Fail fast: this runs on the deferred render path, so a slow endpoint
-    // must free the worker quickly, and a retry would stack timeouts.
+    // Fail fast: a question may hold up a request (an id looked up through the
+    // API), so a slow endpoint must free it quickly, and a retry would stack
+    // timeouts.
     private const TIMEOUT_SECONDS = 6;
 
     public function __construct(private readonly ProviderCacheContext $cacheContext) {}

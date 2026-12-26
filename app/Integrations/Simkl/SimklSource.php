@@ -27,6 +27,9 @@ class SimklSource extends ConnectionSource implements ExplainsSetup
 {
     public const CODE = 'simkl';
 
+    /** Once a day: the run itself stops at /sync/activities when nothing moved. */
+    private const AUTO_IMPORT_MINUTES = 1440;
+
     private const TYPES = ['shows', 'movies', 'anime'];
 
     private const LIBRARY_QUERY = [
@@ -71,13 +74,9 @@ class SimklSource extends ConnectionSource implements ExplainsSetup
         return SimklService::CODE;
     }
 
-    /**
-     * Once a day: the run itself stops at
-     * /sync/activities when nothing moved.
-     */
     public function autoImportMinutes(): int
     {
-        return 1440;
+        return self::AUTO_IMPORT_MINUTES;
     }
 
     /**

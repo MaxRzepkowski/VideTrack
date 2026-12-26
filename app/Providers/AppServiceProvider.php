@@ -46,8 +46,8 @@ class AppServiceProvider extends ServiceProvider
         // serves no docs pages, so the package's routes stay off.
         Scramble::ignoreDefaultRoutes();
 
-        // Shared, request-scoped flag the cache decorator reads to bypass the
-        // response cache when a manual refresh needs genuinely fresh data.
+        // One for the process, so every provider client sees the refresh in
+        // progress and skips its cache; fresh() puts the flag back itself.
         $this->app->singleton(ProviderCacheContext::class);
 
         // One for the process: what it last wrote of each provider's health

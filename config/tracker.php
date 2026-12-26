@@ -107,6 +107,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | The instance's own addresses
+    |--------------------------------------------------------------------------
+    */
+
+    // Hosts that name the computer they are read on: an address on one of
+    // them (a webhook a media server in its own container sends, a link in a
+    // notification) never leaves it. `app` is this instance's service name in
+    // the shipped docker-compose.yml.
+    'loopback_hosts' => ['localhost', '127.0.0.1', '::1', '0.0.0.0', 'app'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Registration
     |--------------------------------------------------------------------------
     |
@@ -191,11 +203,6 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    // A title whose refresh takes the worker's memory past this many MB is
-    // named in the run's details, so a title that runs it out of memory
-    // (256 MB, PHP's limit in the image) can be told apart.
-    'heavy_title_megabytes' => 128,
-
     // The instance's language, the same variable `app.locale` reads: a
     // request switches `app.locale` to its viewer's, this one stays.
     'default_locale' => env('DEFAULT_LOCALE', 'en'),
@@ -233,13 +240,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Wikidata enrichment (experimental)
+    | Wikidata
     |--------------------------------------------------------------------------
     |
-    | Cross-cutting enrichment, not a media provider: given a title's TMDB id
-    | we query the public Wikidata SPARQL endpoint for "based on" (P144) —
-    | the source book/manga a film or show adapts. No API key; Wikidata only
-    | asks for a descriptive User-Agent identifying the client.
+    | Not a media provider. The public SPARQL endpoint says, asked in the
+    | background, how the stored titles are tied (spin-offs, what follows, the
+    | rest of a franchise, works in other media), and which title of ours an
+    | id from another catalog names. No API key; Wikidata only asks for a
+    | descriptive User-Agent identifying the client.
     |
     */
 
@@ -499,12 +507,6 @@ return [
     |
     */
 
-    // Hosts that name the computer they are read on: an address on one of
-    // them (a webhook a media server in its own container sends, a link in a
-    // notification) never leaves it. `app` is this instance's service name in
-    // the shipped docker-compose.yml.
-    'loopback_hosts' => ['localhost', '127.0.0.1', '::1', '0.0.0.0', 'app'],
-
     'scrobble' => [
         // A share ("0.85") or a blank is zero as a whole number, and zero would
         // count every stop as watched: outside 1 to 100 the default stands.
@@ -523,6 +525,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | What the instance watches in itself
+    |--------------------------------------------------------------------------
+    */
+
+    // The Instance page says the disk runs low when less than this is free
+    // beside the database (or the storage, for another database engine).
+    'low_disk_megabytes' => (int) env('LOW_DISK_MEGABYTES', 1024),
+
+    // A title whose refresh takes the worker's memory past this many MB is
+    // named in the run's details, so a title that runs it out of memory
+    // (256 MB, PHP's limit in the image) can be told apart.
+    'heavy_title_megabytes' => 128,
+
+    /*
+    |--------------------------------------------------------------------------
     | How long the instance keeps what it writes for itself
     |--------------------------------------------------------------------------
     |
@@ -533,10 +550,6 @@ return [
     | age and a per-endpoint cap.
     |
     */
-
-    // The Instance page says the disk runs low when less than this is free
-    // beside the database (or the storage, for another database engine).
-    'low_disk_megabytes' => (int) env('LOW_DISK_MEGABYTES', 1024),
 
     'retention' => [
         'task_runs_days' => 30,

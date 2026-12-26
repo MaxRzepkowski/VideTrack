@@ -35,6 +35,9 @@ class ComicVineClient
     /** "Invalid API Key". */
     private const KEY_REFUSED = 100;
 
+    /** "Object Not Found". */
+    private const NOT_FOUND = 101;
+
     private const RATE_LIMIT_PER_SECOND = 1;
 
     public const RATE_LIMIT_PER_HOUR = 180;
@@ -65,7 +68,7 @@ class ComicVineClient
      */
     public function get(string $path, array $query, int $ttl, bool $requireResults = false): array
     {
-        $key = $this->cacheKey('comicvine', $path, $query);
+        $key = $this->cacheKey(ComicVineProvider::CODE, $path, $query);
         $asked = false;
 
         $answer = $this->cached(
@@ -126,15 +129,15 @@ class ComicVineClient
             throw $this->failure($response, "ComicVine request [{$path}]");
         }
 
-        // ComicVine transports errors in a 200 body: status_code 1 = OK,
-        // 101 = object not found. The codes its documentation lists for a request it
-        // will never take — a wrong key, a malformed URL or filter, a
-        // subscriber-only resource — are refusals; the rate limit is waited
-        // out for its hour; anything else may pass on its own.
+        // ComicVine transports errors in a 200 body: status_code 1 = OK. The
+        // codes its documentation lists for a request it will never take — a
+        // wrong key, a malformed URL or filter, a subscriber-only resource —
+        // are refusals; the rate limit is waited out for its hour; anything
+        // else may pass on its own.
         $answer = Payload::map($response->json());
         $status = Payload::int($answer, 'status_code') ?? 0;
 
-        if ($status === 101) {
+        if ($status === self::NOT_FOUND) {
             return null;
         }
 

@@ -42,6 +42,8 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
     /** The most volumes ComicVine lists a page. */
     private const PAGE_SIZE = 100;
 
+    private const SEARCH_RESULTS = 20;
+
     /**
      * ComicVine does not say which zone its dates are in, so the window of
      * the list of changes reaches a day past each end: wide enough for any
@@ -76,7 +78,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         $data = $this->client->get('/search/', [
             'query' => $query,
             'resources' => 'volume',
-            'limit' => 20,
+            'limit' => self::SEARCH_RESULTS,
             'field_list' => 'id,name,deck,image,start_year,publisher,count_of_issues',
         ], $this->ttl('search'), requireResults: true);
 

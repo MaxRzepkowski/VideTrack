@@ -3,6 +3,9 @@
 namespace App\Integrations\Kavita;
 
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\ComicVine\ComicVineProvider;
+use App\Catalog\Providers\Hardcover\HardcoverProvider;
+use App\Catalog\Providers\Mal\MalProvider;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportRating;
@@ -116,9 +119,9 @@ final class KavitaRows
     private function catalog(array $series, MediaKind $kind): array
     {
         return match ($kind) {
-            MediaKind::Manga => ['mal', Payload::positiveInt($series, 'malId')],
-            MediaKind::Comic => ['comicvine', $this->comicVineVolume($series)],
-            default => ['hardcover', Payload::positiveInt($series, 'hardcoverId')],
+            MediaKind::Manga => [MalProvider::CODE, Payload::positiveInt($series, 'malId')],
+            MediaKind::Comic => [ComicVineProvider::CODE, $this->comicVineVolume($series)],
+            default => [HardcoverProvider::CODE, Payload::positiveInt($series, 'hardcoverId')],
         };
     }
 

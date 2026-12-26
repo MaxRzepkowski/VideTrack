@@ -4,6 +4,7 @@ namespace App\Integrations\MangaBaka;
 
 use App\Catalog\MediaKind;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\Providers\Mal\MalProvider;
 use App\Integrations\Connections\ConnectionRegistry;
 use App\Integrations\Import\ImportSourceRegistry;
 use Illuminate\Support\ServiceProvider;
@@ -34,6 +35,6 @@ final class MangaBakaLibraryServiceProvider extends ServiceProvider
         $types = $this->app->make(MediaTypeRegistry::class);
 
         return $types->has(MediaKind::Manga->value)
-            && $types->get(MediaKind::Manga->value)->provider === 'mal';
+            && $types->get(MediaKind::Manga->value)->provider === MalProvider::CODE;
     }
 }

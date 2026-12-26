@@ -3,6 +3,7 @@
 namespace App\Integrations\Grouvee;
 
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Igdb\IgdbProvider;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Import\Contracts\ExplainsSetup;
 use App\Integrations\Import\Contracts\ReadsFile;
@@ -46,9 +47,6 @@ use Generator;
 final class GrouveeCsvSource implements ExplainsSetup, ReadsFile
 {
     public const CODE = 'grouvee';
-
-    /** The provider whose ids Grouvee exports, the one serving games here. */
-    private const IGDB = 'igdb';
 
     public function code(): string
     {
@@ -215,7 +213,7 @@ final class GrouveeCsvSource implements ExplainsSetup, ReadsFile
         $igdb = trim(Payload::text($row, 'igdb_id'));
 
         if (ctype_digit($igdb)) {
-            return MediaSubject::direct(MediaKind::Game->value, self::IGDB, $igdb, $name);
+            return MediaSubject::direct(MediaKind::Game->value, IgdbProvider::CODE, $igdb, $name);
         }
 
         return MediaSubject::external(MediaKind::Game, [], $name, byTitle: new TitleQuery($name, Payload::yearOf(Payload::text($row, 'release_date')), exactTitle: true));

@@ -4,6 +4,7 @@ namespace App\Integrations\MdbList;
 
 use App\Catalog\ExternalIdSource;
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Tmdb\TmdbProvider;
 use App\Integrations\EpisodeLabel;
 use App\Integrations\Import\Data\ImportDrop;
 use App\Integrations\Import\Data\ImportListEntry;
@@ -153,7 +154,7 @@ final class MdbListRows
         $tmdb = $ids['tmdb'] ?? null;
 
         if ($tmdb !== null) {
-            return MediaSubject::direct($kind->value, 'tmdb', $tmdb, $label);
+            return MediaSubject::direct($kind->value, TmdbProvider::CODE, $tmdb, $label);
         }
 
         $foreign = ExternalIdSource::only($ids, ExternalIdSource::Imdb, ExternalIdSource::Tvdb);
@@ -180,7 +181,7 @@ final class MdbListRows
         $label = EpisodeLabel::of($this->label($show), $numbers[0], $numbers[1] ?? null);
 
         if (isset($ids['tmdb'])) {
-            return MediaSubject::below(MediaKind::Show->value, 'tmdb', $ids['tmdb'], $numbers, $label);
+            return MediaSubject::below(MediaKind::Show->value, TmdbProvider::CODE, $ids['tmdb'], $numbers, $label);
         }
 
         $series = ExternalIdSource::only($ids, ExternalIdSource::Imdb, ExternalIdSource::Tvdb);

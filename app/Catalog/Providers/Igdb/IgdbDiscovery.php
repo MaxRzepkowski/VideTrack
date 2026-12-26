@@ -35,6 +35,17 @@ final readonly class IgdbDiscovery
 
     private const POPULARITY_PLAYING = 3;
 
+    /** Games a shelf shows. */
+    private const SHELF_SIZE = 20;
+
+    /** Games asked for a shelf by popularity: more than it shows, as those without a cover fall out. */
+    private const RANKING_ROWS = 30;
+
+    /** Rows asked of IGDB's lists of genres and platforms: more than either holds. */
+    private const GENRES_LIMIT = 50;
+
+    private const PLATFORMS_LIMIT = 500;
+
     public function __construct(
         private IgdbClient $client,
         private IgdbPayload $payload,
@@ -79,7 +90,7 @@ final readonly class IgdbDiscovery
             'games',
             'fields '.IgdbPayload::SUMMARY_FIELDS.'; '
             .'where first_release_date >= '.$this->payload->startOfTodayUtc().' & cover != null & hypes > 0 & '.GameType::clause(GameType::trackable()).'; '
-            .'sort first_release_date asc; limit 20;',
+            .'sort first_release_date asc; limit '.self::SHELF_SIZE.';',
             $this->payload->ttl('listing'),
             requireResults: true,
         );
@@ -94,7 +105,7 @@ final readonly class IgdbDiscovery
     {
         $this->payload->assertGame($type);
 
-        $data = $this->client->query('genres', 'fields name; sort name asc; limit 50;', $this->payload->ttl('listing'), requireResults: true);
+        $data = $this->client->query('genres', 'fields name; sort name asc; limit '.self::GENRES_LIMIT.';', $this->payload->ttl('listing'), requireResults: true);
 
         $genres = [];
 
@@ -275,7 +286,7 @@ final readonly class IgdbDiscovery
         try {
             $data = $this->client->query(
                 'platforms',
-                'fields name; sort name asc; limit 500;',
+                'fields name; sort name asc; limit '.self::PLATFORMS_LIMIT.';',
                 $this->payload->ttl('listing'),
                 requireResults: true,
             );
@@ -345,7 +356,7 @@ final readonly class IgdbDiscovery
     {
         $ranking = $this->client->query(
             'popularity_primitives',
-            "fields game_id; where popularity_type = {$popularityType}; sort value desc; limit 30;",
+            "fields game_id; where popularity_type = {$popularityType}; sort value desc; limit ".self::RANKING_ROWS.';',
             $this->payload->ttl('listing'),
             requireResults: true,
         );
@@ -362,7 +373,7 @@ final readonly class IgdbDiscovery
         $data = $this->client->query(
             'games',
             'fields '.IgdbPayload::SUMMARY_FIELDS.'; '
-            .'where id = ('.implode(',', $ids).') & cover != null; limit 30;',
+            .'where id = ('.implode(',', $ids).') & cover != null; limit '.self::RANKING_ROWS.';',
             $this->payload->ttl('listing'),
             requireResults: true,
         );
@@ -382,6 +393,6 @@ final readonly class IgdbDiscovery
             }
         }
 
-        return array_slice($summaries, 0, 20);
+        return array_slice($summaries, 0, self::SHELF_SIZE);
     }
 }

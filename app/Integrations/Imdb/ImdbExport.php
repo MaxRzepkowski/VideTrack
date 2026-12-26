@@ -2,6 +2,7 @@
 
 namespace App\Integrations\Imdb;
 
+use App\Catalog\MediaKind;
 use App\Integrations\Export\CsvExport;
 use App\Integrations\Export\ExportShelf;
 use App\Integrations\Export\TitleRecords;
@@ -41,13 +42,13 @@ final class ImdbExport extends CsvExport
 
     protected function rows(User $user): iterable
     {
-        foreach ($this->records->of($user, ['movie', 'show']) as $record) {
+        foreach ($this->records->of($user, [MediaKind::Movie->value, MediaKind::Show->value]) as $record) {
             yield [
                 $record->imdbId,
                 $record->rating,
                 $record->ratedOn,
                 $record->title,
-                $record->type === 'movie' ? 'Movie' : 'TV Series',
+                $record->type === MediaKind::Movie->value ? 'Movie' : 'TV Series',
                 $record->year,
             ];
         }

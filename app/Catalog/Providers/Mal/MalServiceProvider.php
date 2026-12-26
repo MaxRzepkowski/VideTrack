@@ -22,7 +22,7 @@ final class MalServiceProvider extends ServiceProvider
             if ($this->configured()) {
                 $types->register(new MediaTypeDefinition(
                     code: 'manga',
-                    provider: 'mal',
+                    provider: MalProvider::CODE,
                     playable: true,
                     searchable: true,
                     userStatus: true,
@@ -36,7 +36,7 @@ final class MalServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
             if ($this->configured()) {
-                $providers->register('mal', MalProvider::class);
+                $providers->register(MalProvider::CODE, MalProvider::class);
             }
         });
 

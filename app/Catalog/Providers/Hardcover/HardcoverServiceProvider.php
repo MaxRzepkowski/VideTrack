@@ -26,7 +26,7 @@ final class HardcoverServiceProvider extends ServiceProvider
             if ($this->configured()) {
                 $types->register(new MediaTypeDefinition(
                     code: 'book',
-                    provider: 'hardcover',
+                    provider: HardcoverProvider::CODE,
                     playable: true,
                     searchable: true,
                     userStatus: true,
