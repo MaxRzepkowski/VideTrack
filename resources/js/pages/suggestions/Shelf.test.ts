@@ -87,7 +87,10 @@ describe('a kind of suggestion', () => {
 
         expect(wrapper.find('h1').text()).toBe('The Saga');
         expect(wrapper.text()).toContain('1 of 3 watched');
-        expect(wrapper.find('a[href="/suggestions.show/missing-from-collections"]').text()).toBe('Missing from collections');
+        expect(wrapper.findAll('nav a').map((link) => [link.text(), link.attributes('href')])).toEqual([
+            ['Suggestions', '/suggestions.index'],
+            ['Missing from collections', '/suggestions.show/missing-from-collections'],
+        ]);
         expect(wrapper.find('a[href="/collection/tmdb/10"]').exists()).toBe(true);
         // The heading already says why these are here.
         expect(wrapper.findAll('p.line-clamp-2')).toHaveLength(0);
@@ -97,6 +100,7 @@ describe('a kind of suggestion', () => {
         const wrapper = page({ suggestions: [{ media: mediaSummary(), reason: ['Released May 1, 2026', 'Added Mar 14, 2026'] }] });
 
         expect(wrapper.find('h1').text()).toBe('Missing from collections');
+        expect(wrapper.findAll('nav a').map((link) => link.text())).toEqual(['Suggestions']);
         expect(wrapper.findComponent(MediaCard).props('subtitle')).toBeNull();
         expect(wrapper.findAll('p.line-clamp-2').map((line) => line.text())).toEqual(['Released May 1, 2026', 'Added Mar 14, 2026']);
     });

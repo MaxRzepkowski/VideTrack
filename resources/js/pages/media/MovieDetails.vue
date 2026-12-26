@@ -59,19 +59,6 @@ const detailRows = computed<DetailRow[]>(() => [
     { label: trans('common.status'), value: titleStatusLabel(props.movie.status) },
     { label: trans('common.release_date'), value: formatCalendarDate(props.movie.releaseDate) },
     { label: trans('media.original_title'), value: props.movie.extra.originalTitle ?? null },
-    { label: trans('common.original_language'), value: props.movie.originalLanguage ? languageName(props.movie.originalLanguage) : null },
-    // Everything actually spoken on screen, and who paid for it — the two
-    // facts the payload already carried and nothing read.
-    { label: trans('media.languages'), value: spokenLanguagesLine(props.movie.extra) },
-    {
-        label: trans('media.production_countries'),
-        value: props.movie.extra.productionCountries?.map(countryName).join(', ') || null,
-    },
-    // Low-value trivia, so it sits below the facts people actually came for.
-    {
-        label: trans('media.alternative_titles'),
-        value: alternativeTitlesLine(props.movie.extra.alternativeTitles),
-    },
     {
         label: trans('media.director'),
         value:
@@ -87,6 +74,17 @@ const detailRows = computed<DetailRow[]>(() => [
                 .filter(wroteScreenplay)
                 .map((c) => c.name)
                 .join(', ') || null,
+    },
+    { label: trans('common.original_language'), value: props.movie.originalLanguage ? languageName(props.movie.originalLanguage) : null },
+    { label: trans('media.languages'), value: spokenLanguagesLine(props.movie.extra) },
+    {
+        label: trans('media.production_countries'),
+        value: props.movie.extra.productionCountries?.map(countryName).join(', ') || null,
+    },
+    // Low-value trivia, so it sits below the facts people actually came for.
+    {
+        label: trans('media.alternative_titles'),
+        value: alternativeTitlesLine(props.movie.extra.alternativeTitles),
     },
     { label: trans('media.budget'), value: formatMoney(props.movie.extra.budget ?? null) },
     { label: trans('media.revenue'), value: formatMoney(props.movie.extra.revenue ?? null) },

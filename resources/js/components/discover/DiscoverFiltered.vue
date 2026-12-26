@@ -219,7 +219,6 @@ function applyDraft(): void {
          so it never grows a competing filter panel of its own. -->
     <PageToolbar variant="band" :count="totalLabel" :filter-count="null">
         <template #search>
-            <!-- Below `md` the strip carries filters and sorting alone. -->
             <DiscoverTypeSelect :type="type" :available-types="availableTypes" />
 
             <!-- Below `lg` the sidebar is gone, so the same set opens in a

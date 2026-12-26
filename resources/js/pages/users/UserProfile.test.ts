@@ -38,6 +38,18 @@ describe('UserProfile', () => {
         expect(statisticsLinks(page(false))).toHaveLength(0);
     });
 
+    it('leads from the favourites to all of them, in the heading and under the shelf', async () => {
+        const wrapper = page(false);
+        await wrapper.setProps({ favorites: [mediaSummary()], favoritesCount: 1 });
+        const links = wrapper.findAllComponents(SectionMoreLink);
+
+        expect(links.map((link) => [link.props('label'), link.props('placement')])).toEqual([
+            ['See all', 'heading'],
+            ['See all', 'below'],
+        ]);
+        expect(new Set(links.map((link) => link.props('href')))).toEqual(new Set([route('users.favorites', { user: profile().username })]));
+    });
+
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const stat = { amount: 600, watched: 4, plays: 5, titles: 3, estimatedMinutes: null };
         const wrapper = mount(UserProfile, {

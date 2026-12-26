@@ -5,6 +5,7 @@ import OverviewSection from '@/components/media/OverviewSection.vue';
 import RecommendationsBand from '@/components/media/RecommendationsBand.vue';
 import BookDetails from '@/pages/media/BookDetails.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
+import { shownLabels } from '@/test/details';
 import { credit, mediaDetails, mediaSummary, useMediaTypes } from '@/test/factories';
 import { titlePageStubs } from '@/test/stubs';
 import type { BookExtra } from '@/types/extras';
@@ -146,6 +147,16 @@ describe('BookDetails', () => {
             { name: 'J.R.R. Tolkien', kind: 'person', ref: '132049', provider: 'hardcover', logoPath: null, roles: ['Author'] },
             { name: 'Alan Lee', ref: '205738', provider: 'hardcover', kind: 'person', roles: ['Illustrator'] },
         ]);
+    });
+
+    it('opens the details with its date, original title and authors', () => {
+        const details = {
+            ...book({ originalTitle: 'The Hobbit, or There and Back Again', authors: ['J.R.R. Tolkien'], pages: 310 }),
+            releaseDate: '1937-09-21',
+        };
+        const rows = render({ book: details }).findComponent(MediaTitleHeader).props('detailRows');
+
+        expect(shownLabels(rows).slice(0, 3)).toEqual(['Release date', 'Original title', 'Authors']);
     });
 
     it('lists the ISBN and whether it is fiction among the details', () => {

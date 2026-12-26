@@ -16,8 +16,8 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 /**
- * Discover for a provider without filtered discovery: the type and genre
- * selects as one continuous second row, the browse sections, and a paginated
+ * Discover for a provider without filtered discovery: the type in the strip,
+ * the genre behind its filter button, the browse sections, and a paginated
  * listing once a genre is picked.
  */
 const props = defineProps<{
@@ -47,6 +47,15 @@ function onGenreChange(event: Event): void {
     router.get(route('discover', ref ? { type: props.type, genre: ref } : { type: props.type }), {}, { preserveScroll: false, preserveState: true });
 }
 
+// No genres to pick from and none picked: a panel would open onto nothing.
+const filterCount = computed(() => {
+    if (props.genre !== null) {
+        return 1;
+    }
+
+    return props.genres.length > 0 ? 0 : null;
+});
+
 const loading = ref(false);
 
 function gotoPage(page: number): void {
@@ -67,11 +76,13 @@ function gotoPage(page: number): void {
 </script>
 
 <template>
-    <PageToolbar variant="band" :filter-count="genre === null ? 0 : 1" @clear-filters="clearGenre">
-        <template #filters>
-            <DiscoverTypeSelect :type="type" :available-types="availableTypes" stacked />
+    <PageToolbar variant="band" :filter-count="filterCount" @clear-filters="clearGenre">
+        <template #pinned>
+            <DiscoverTypeSelect :type="type" :available-types="availableTypes" />
+        </template>
 
-            <label v-if="genres.length > 0" class="flex flex-col gap-1.5">
+        <template #filters>
+            <label class="flex flex-col gap-1.5">
                 <span class="text-ink-muted text-base font-bold">{{ trans('common.genre') }}</span>
                 <select data-toolbar-control :value="genre ?? ''" :class="SELECT_CLASS" @change="onGenreChange">
                     <option value="">{{ trans('common.all') }}</option>

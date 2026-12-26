@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { groupOf, SUGGESTIONS } from '@/lib/navigation';
+import BackTrail from '@/components/BackTrail.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
 import MediaGrid from '@/components/media/MediaGrid.vue';
@@ -111,13 +112,12 @@ const isEmpty = computed(() => (props.subjects === null ? props.suggestions.leng
 
         <PageMasthead>
             <div class="max-w-content mx-auto w-full px-4 pt-8 pb-6 md:px-10">
-                <nav class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-base" :aria-label="trans('suggestions.suggestions')">
-                    <TextLink :href="route('suggestions.index')">{{ trans('suggestions.suggestions') }}</TextLink>
-                    <template v-if="subject !== null">
-                        <span class="bg-line h-3 w-px shrink-0" aria-hidden="true"></span>
-                        <TextLink :href="shelfHref">{{ shelf.title }}</TextLink>
-                    </template>
-                </nav>
+                <BackTrail
+                    :levels="[
+                        { label: trans('suggestions.suggestions'), href: route('suggestions.index') },
+                        ...(subject === null ? [] : [{ label: shelf.title, href: shelfHref }]),
+                    ]"
+                />
                 <PageHeading
                     :group="groupOf(SUGGESTIONS)"
                     :title="subject?.title ?? shelf.title"

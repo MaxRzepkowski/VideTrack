@@ -33,12 +33,12 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
  * brand) drops the attribute in that state rather than fighting it:
  * `:data-toolbar-control="on ? null : ''"`.
  *
- * Below `md` a toolbar that owns a filter panel keeps only the filter button
- * and sorting in its row; `search`, `view`, `actions` and the count render
- * inside the panel instead. Each slot is mounted in one place at a time, so a
- * control there may hold state. The count never rides in the narrow row — the
- * strip sticks under the header, and a row it wraps onto is a row of results
- * nobody can see.
+ * Below `md` a toolbar that owns a filter panel keeps only the filter button,
+ * sorting and whatever is `pinned` in its row; `search`, `view`, `actions` and
+ * the count render inside the panel instead. Each slot is mounted in one place
+ * at a time, so a control there may hold state. The count never rides in the
+ * narrow row — the strip sticks under the header, and a row it wraps onto is a
+ * row of results nobody can see.
  */
 const props = withDefaults(
     defineProps<{
@@ -80,10 +80,10 @@ const filtersActive = computed(() => filtersOpen.value || (props.filterCount ?? 
 
 // On a phone the strip sticks under the header, so every row it wears is a row
 // of results the user cannot see. Below `md` it keeps the two controls worth a
-// permanent seat — the filter button on the left, sorting on the right — and
-// everything else (search, view mode, per-view actions, the count) moves inside
-// the panel the button opens. A view with no panel has nowhere to move them to,
-// so it keeps the full row.
+// permanent seat — the filter button on the left, sorting on the right — with
+// what the view pinned there, and everything else (search, view mode, per-view
+// actions, the count) moves inside the panel the button opens. A view with no
+// panel has nowhere to move them to, so it keeps the full row.
 const narrow = useMediaQuery('(max-width: 47.999rem)');
 const collapsed = computed(() => narrow.value && props.filterCount !== null);
 
@@ -113,6 +113,7 @@ watch(
 
             <div class="flex flex-wrap justify-between gap-3" :class="variant === 'default' && 'mt-5'">
                 <div class="flex flex-wrap items-center gap-3">
+                    <slot name="pinned" />
                     <slot v-if="!collapsed" name="search" />
 
                     <FiltersButton

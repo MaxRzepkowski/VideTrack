@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import BackTrail from '@/components/BackTrail.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
 import MediaGrid from '@/components/media/MediaGrid.vue';
+import PageHeading from '@/components/PageHeading.vue';
+import PageMasthead from '@/components/PageMasthead.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { leafCode, showTitleOf } from '@/lib/badges';
 import { countLabel } from '@/lib/counts';
@@ -9,6 +12,7 @@ import type { MediaSummary } from '@/types/media';
 import type { NotificationEntry } from '@/types/notifications';
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import { Bell } from '@lucide/vue';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -28,13 +32,16 @@ const deleted = computed(() => props.items.length - available.value.length);
     <AppLayout>
         <Head :title="title" />
 
-        <div class="max-w-content mx-auto w-full flex-1 px-4 pt-8 pb-20 md:px-10">
-            <Link :href="route('notifications.index')" class="text-brand-soft hover:text-ink text-sm font-semibold transition-colors duration-150">
-                {{ trans('common.notifications') }}
-            </Link>
-            <h1 class="text-ink text-title mt-2 mb-1 font-semibold">{{ title }}</h1>
-            <p class="text-ink-faint m-0 mb-8 text-sm">{{ formatTimestampDate(notification.createdAt) }}</p>
+        <PageMasthead>
+            <div class="max-w-content mx-auto w-full px-4 pt-8 pb-6 md:px-10">
+                <BackTrail :levels="[{ label: trans('common.notifications'), href: route('notifications.index') }]" />
+                <PageHeading :title="title" :subtitle="formatTimestampDate(notification.createdAt)">
+                    <template #icon><Bell class="size-6" /></template>
+                </PageHeading>
+            </div>
+        </PageMasthead>
 
+        <div class="max-w-content mx-auto w-full flex-1 px-4 pt-2 pb-20 md:px-10">
             <MediaGrid v-if="available.length">
                 <MediaCard
                     v-for="media in available"

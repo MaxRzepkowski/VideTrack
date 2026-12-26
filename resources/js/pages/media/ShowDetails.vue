@@ -111,6 +111,7 @@ const detailRows = computed<DetailRow[]>(() => [
     { label: trans('common.status'), value: statusLabel.value },
     { label: trans('media.first_air_date'), value: formatCalendarDate(props.show.releaseDate) },
     { label: trans('media.original_title'), value: props.show.extra.originalTitle ?? null },
+    { label: trans('media.created_by'), value: createdBy.value.map((person) => person.name).join(', ') || null },
     { label: trans('common.original_language'), value: props.show.originalLanguage ? languageName(props.show.originalLanguage) : null },
     {
         label: trans('common.country_of_origin'),
@@ -124,7 +125,6 @@ const detailRows = computed<DetailRow[]>(() => [
     { label: trans('media.screened_theatrically'), value: screenedTheatrically.value },
     // Same demotion as on the film page: trivia sits below the facts.
     { label: trans('media.alternative_titles'), value: alternativeTitlesLine(props.show.extra.alternativeTitles) },
-    { label: trans('media.created_by'), value: createdBy.value.map((person) => person.name).join(', ') || null },
     { label: trans('media.seasons'), value: formatNumber(seasonCount.value) },
     { label: trans('media.episodes'), value: props.show.extra.episodeCount ? formatNumber(props.show.extra.episodeCount) : null },
     { label: trans('common.total_runtime'), value: totalRuntimeText.value },

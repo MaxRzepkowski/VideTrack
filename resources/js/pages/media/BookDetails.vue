@@ -84,10 +84,10 @@ const localEdition = computed(() => {
 });
 
 const detailRows = computed<DetailRow[]>(() => [
+    { label: trans('common.release_date'), value: formatCalendarDate(props.book.releaseDate) },
     { label: trans('media.original_title'), value: props.book.extra.originalTitle ?? null },
     { label: trans('media.authors'), value: authors.value.join(', ') || null },
     { label: trans('media.series'), value: series.value },
-    { label: trans('common.release_date'), value: formatCalendarDate(props.book.releaseDate) },
     { label: trans('media.local_edition'), value: localEdition.value },
     { label: trans('media.pages'), value: pages.value !== null ? formatNumber(pages.value) : null },
     { label: trans('media.book_kind'), value: kind.value },

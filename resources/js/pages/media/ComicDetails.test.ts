@@ -62,9 +62,9 @@ describe('ComicDetails', () => {
             ['Fiona Staples', ['Creator']],
         ]);
         expect(rows.map((row) => [row.label, row.value])).toEqual([
+            ['First issue year', '2012'],
             ['Publisher', null],
             ['Creators', 'Brian K. Vaughan, Fiona Staples'],
-            ['First issue year', '2012'],
             ['Issues', null],
         ]);
     });
