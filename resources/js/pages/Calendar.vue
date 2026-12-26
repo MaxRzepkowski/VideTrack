@@ -4,6 +4,7 @@ import MonthGrid from '@/components/calendar/MonthGrid.vue';
 import PageHeading from '@/components/PageHeading.vue';
 import PageMasthead from '@/components/PageMasthead.vue';
 import PageToolbar from '@/components/PageToolbar.vue';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { pageLocale } from '@/lib/pageContext';
 import { ICON_BUTTON_CLASS, SELECT_CLASS } from '@/lib/ui';
@@ -79,13 +80,12 @@ onBeforeUnmount(() => clearTimeout(jumpTimer));
                     </PageHeading>
 
                     <div class="flex items-center gap-3">
-                        <a
-                            :href="webcalUrl(feedUrl)"
-                            class="bg-brand hover:bg-brand/90 text-on-accent inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-base font-semibold transition-colors"
-                        >
-                            <CalendarPlus class="size-4" />
-                            {{ trans('common.subscribe') }}
-                        </a>
+                        <Button class="h-10 py-2" as-child>
+                            <a :href="webcalUrl(feedUrl)">
+                                <CalendarPlus />
+                                {{ trans('common.subscribe') }}
+                            </a>
+                        </Button>
                         <a
                             v-tooltip="trans('common.download_ics')"
                             :aria-label="trans('common.download_ics')"
