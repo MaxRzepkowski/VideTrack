@@ -32,11 +32,7 @@ final readonly class BackupRating implements BackupEntry
     public static function fromArray(array $entry): self
     {
         $position = BackupPosition::fromArray($entry);
-        $rating = $entry['rating'] ?? null;
-
-        if (! is_int($rating)) {
-            throw InvalidBackupEntry::because('import.skip_backup_no_rating', $entry);
-        }
+        $rating = Payload::int($entry, 'rating') ?? throw InvalidBackupEntry::because('import.skip_backup_no_rating', $entry);
 
         return new self($position, $rating, Payload::instant($entry['rated_at'] ?? null));
     }
