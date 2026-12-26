@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import HeadingSmall from '@/components/HeadingSmall.vue';
+import CopyField from '@/components/settings/CopyField.vue';
 import SettingsCard from '@/components/settings/SettingsCard.vue';
 import SettingsRow from '@/components/settings/SettingsRow.vue';
 import { Button } from '@/components/ui/button';
 import { confirm } from '@/composables/useConfirm';
-import { useCopyToClipboard } from '@/composables/useCopyToClipboard';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { mediaTypeMeta, rootMediaTypes } from '@/lib/mediaTypes';
@@ -12,7 +12,7 @@ import { SETTINGS_FIELD_CLASS } from '@/lib/ui';
 import { feedVariantUrl, webcalUrl } from '@/lib/urls';
 import type { FeedScope, SubscriptionFeed } from '@/types/generated';
 import { Head, useForm } from '@inertiajs/vue3';
-import { Copy, Download, RefreshCw } from '@lucide/vue';
+import { Download, RefreshCw } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
@@ -40,9 +40,6 @@ const rssUrl = computed<string>(() => feedVariantUrl(props.rssFeed, { scope: rss
 
 // A feed of no type would be empty, so the last type left stays ticked.
 const isLastType = (type: string): boolean => types.value.length === 1 && types.value[0] === type;
-
-const calendarCopy = useCopyToClipboard(trans('common.could_not_copy_the_link'));
-const rssCopy = useCopyToClipboard(trans('common.could_not_copy_the_link'));
 
 const replacement = useForm({});
 
@@ -108,19 +105,7 @@ async function replaceAddress(): Promise<void> {
                         </select>
                     </SettingsRow>
                     <SettingsRow :title="trans('settings.feed_address')" for="calendar-feed-url">
-                        <div class="flex gap-2">
-                            <input
-                                id="calendar-feed-url"
-                                readonly
-                                :value="calendarUrl"
-                                :class="[SETTINGS_FIELD_CLASS, 'text-ink-secondary min-w-0 flex-1']"
-                                @focus="($event.target as HTMLInputElement).select()"
-                            />
-                            <Button type="button" variant="outline" class="h-auto shrink-0" @click="calendarCopy.copy(calendarUrl)">
-                                <Copy class="size-4" aria-hidden="true" />
-                                {{ calendarCopy.copied.value ? trans('common.copied') : trans('common.copy') }}
-                            </Button>
-                        </div>
+                        <CopyField id="calendar-feed-url" :value="calendarUrl" :failure="trans('common.could_not_copy_the_link')" />
                         <div class="mt-3 flex flex-wrap gap-2">
                             <Button class="h-10 py-2" as-child>
                                 <a :href="webcalUrl(calendarUrl)">{{ trans('common.subscribe') }}</a>
@@ -142,19 +127,7 @@ async function replaceAddress(): Promise<void> {
                         </select>
                     </SettingsRow>
                     <SettingsRow :title="trans('settings.feed_address')" for="calendar-rss-url">
-                        <div class="flex gap-2">
-                            <input
-                                id="calendar-rss-url"
-                                readonly
-                                :value="rssUrl"
-                                :class="[SETTINGS_FIELD_CLASS, 'text-ink-secondary min-w-0 flex-1']"
-                                @focus="($event.target as HTMLInputElement).select()"
-                            />
-                            <Button type="button" variant="outline" class="h-auto shrink-0" @click="rssCopy.copy(rssUrl)">
-                                <Copy class="size-4" aria-hidden="true" />
-                                {{ rssCopy.copied.value ? trans('common.copied') : trans('common.copy') }}
-                            </Button>
-                        </div>
+                        <CopyField id="calendar-rss-url" :value="rssUrl" :failure="trans('common.could_not_copy_the_link')" />
                     </SettingsRow>
                 </SettingsCard>
 
