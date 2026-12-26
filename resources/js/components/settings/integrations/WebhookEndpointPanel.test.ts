@@ -105,12 +105,12 @@ describe('WebhookEndpointPanel', () => {
         expect(remove).toHaveBeenCalledWith('/settings.integrations.destroy/3', { preserveScroll: true });
     });
 
-    it('sends a sample through where the source can take one, refreshing only the sources', async () => {
+    it('sends a sample through where the source can take one, bringing back the page with its delivery', async () => {
         const post = vi.spyOn(router, 'post').mockImplementation(() => undefined);
 
         await buttonNamed(panel(), 'Send a sample through').trigger('click');
 
-        expect(post).toHaveBeenCalledWith('/settings.integrations.test/3', {}, { preserveScroll: true, only: ['sources'] });
+        expect(post).toHaveBeenCalledWith('/settings.integrations.test/3', {}, { preserveScroll: true, only: ['page'] });
         expect(buttonTexts(panel({}, false))).not.toContain('Send a sample through');
     });
 
