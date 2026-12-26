@@ -5,7 +5,7 @@ import type { CreatorLink, MediaSummary } from '@/types/media';
 
 /**
  * Details URL for any media summary. Understands hierarchical refs
- * (season "show:n", episode "show:s:e" — episodes link to their season).
+ * (season "show:n", episode "show:s:e"), each leading to a page of its own.
  *
  * Asks for the four fields it reads rather than a whole summary, so lean
  * payloads (the command palette's rows) route through the same rule instead

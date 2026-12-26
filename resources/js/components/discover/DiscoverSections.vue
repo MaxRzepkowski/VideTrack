@@ -4,6 +4,7 @@ import MediaGrid from '@/components/media/MediaGrid.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { usePosterColumns, wholeRows } from '@/composables/useShelfLimit';
 import { TRENDING_SHELF } from '@/lib/discover';
+import { MEDIA_TYPE_META } from '@/lib/mediaTypes';
 import { awaitedLabel } from '@/lib/releases';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -22,7 +23,7 @@ const sections = computed(() =>
     [
         { key: TRENDING_SHELF, heading: trans('discover.trending_now'), items: props.trending },
         { key: 'popular', heading: trans('discover.popular'), items: props.popular },
-        { key: 'upcoming', heading: props.type === 'show' ? trans('discover.on_the_air') : trans('discover.upcoming'), items: props.upcoming },
+        { key: 'upcoming', heading: MEDIA_TYPE_META[props.type]?.upcomingHeading?.() ?? trans('discover.upcoming'), items: props.upcoming },
     ].filter((section) => section.items.length > 0),
 );
 

@@ -9,7 +9,7 @@ import { useStreamedCredits } from '@/composables/useStreamedCredits';
 import { todayDateKey } from '@/lib/format';
 import { kindPlural } from '@/lib/mediaTypes';
 import { byRating, byRelease, byTitle } from '@/lib/titleSort';
-import { SELECT_CLASS } from '@/lib/ui';
+import { pickedOption, SELECT_CLASS } from '@/lib/ui';
 import type { CatalogShelf, CreatorKind } from '@/types/generated';
 import type { CompanyCredit, CompanyDetails, CompanyRole } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -161,7 +161,7 @@ const hidden = computed(() => Math.max(0, shelf.value.length - GAMES_LIMIT.value
                     :aria-label="trans('app.filter_by_role')"
                     :value="currentRole ?? ''"
                     :class="SELECT_CLASS"
-                    @change="selectedRole = ($event.target as HTMLSelectElement).value as CompanyRole"
+                    @change="selectedRole = pickedOption($event, roles)"
                 >
                     <option v-for="role in roles" :key="role" :value="role">{{ ROLE_LABELS[role]() }}</option>
                 </select>
@@ -170,7 +170,7 @@ const hidden = computed(() => Math.max(0, shelf.value.length - GAMES_LIMIT.value
                     :aria-label="trans('app.filter_by_type')"
                     :value="currentCategory"
                     :class="SELECT_CLASS"
-                    @change="selectedCategory = ($event.target as HTMLSelectElement).value as CatalogShelf"
+                    @change="selectedCategory = pickedOption($event, categories)"
                 >
                     <option v-for="category in categories" :key="category" :value="category">{{ shelfLabel(category) }}</option>
                 </select>

@@ -8,7 +8,7 @@ import { useShelfLimit } from '@/composables/useShelfLimit';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { withCount } from '@/lib/format';
 import { byRating, byTitle } from '@/lib/titleSort';
-import { SELECT_CLASS } from '@/lib/ui';
+import { pickedOption, SELECT_CLASS } from '@/lib/ui';
 import type { FranchiseDetails } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { Head } from '@inertiajs/vue3';
@@ -32,6 +32,7 @@ const shelves = computed(() =>
 );
 
 const selected = ref<Shelf | null>(null);
+const shelfKeys = computed(() => shelves.value.map((shelf) => shelf.key));
 const current = computed(() => shelves.value.find((shelf) => shelf.key === selected.value) ?? shelves.value[0] ?? null);
 
 // Release order first, as the provider's line reads; rating and title on request.
@@ -92,7 +93,7 @@ const visible = computed(() => (expanded.value ? sorted.value : sorted.value.sli
                             :aria-label="trans('media.pick_shelf')"
                             :value="current.key"
                             :class="SELECT_CLASS"
-                            @change="selected = ($event.target as HTMLSelectElement).value as Shelf"
+                            @change="selected = pickedOption($event, shelfKeys)"
                         >
                             <option v-for="shelf in shelves" :key="shelf.key" :value="shelf.key">
                                 {{ withCount(shelf.label, shelf.items.length) }}

@@ -146,7 +146,7 @@ const followedVia = computed(() => compactFollowedVia(props.entry.media));
             <component
                 :is="mediaTypeMeta(typeKey).icon"
                 class="absolute right-2.5 bottom-2.5"
-                :class="typeKey === 'game' ? 'size-5' : 'size-4.5'"
+                :class="mediaTypeMeta(typeKey).paddedGlyph ? 'size-5' : 'size-4.5'"
                 :style="{ color: typeColor }"
                 aria-hidden="true"
             />

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue';
-import { getInitials } from '@/lib/format';
+import UserPill from '@/components/users/UserPill.vue';
 import { navHref, USER_PANELS, userPanel, type UserPanel } from '@/lib/navigation';
 import { NAV_WORD_CLASS, navWordState } from '@/lib/ui';
 import type { ProfileData } from '@/types/media';
@@ -57,25 +57,7 @@ watch(() => props.active, revealActiveTab);
     <PageHeader>
         <template #meta>
             <!-- Whose panel this is, as a pill on the block's top edge. -->
-            <Link :href="profileHref" class="group border-line bg-surface flex h-9 items-center gap-2 rounded-full border py-1 pr-3.5 pl-1">
-                <div
-                    class="from-brand to-brand-strong text-initials text-on-accent flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br font-bold"
-                >
-                    <img
-                        v-if="profile.avatar"
-                        :src="profile.avatar"
-                        alt=""
-                        width="28"
-                        height="28"
-                        loading="lazy"
-                        class="h-full w-full object-cover"
-                    />
-                    <span v-else aria-hidden="true">{{ getInitials(profile.name) }}</span>
-                </div>
-                <span class="text-ink group-hover:text-brand-soft text-base font-semibold transition-colors duration-150">
-                    {{ profile.name }}
-                </span>
-            </Link>
+            <UserPill :name="profile.name" :avatar="profile.avatar" :href="profileHref" />
             <span
                 v-if="identity === 'full' && profile.isPrivate"
                 class="border-line bg-surface text-ink-muted flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-base font-semibold"

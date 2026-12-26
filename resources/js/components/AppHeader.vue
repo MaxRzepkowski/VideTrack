@@ -6,8 +6,9 @@ import MenuDrawer from '@/components/header/MenuDrawer.vue';
 import NotificationPanel from '@/components/notifications/NotificationPanel.vue';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import UserMenuContent from '@/components/UserMenuContent.vue';
+import UserAvatar from '@/components/users/UserAvatar.vue';
 import { useNotificationFeed } from '@/composables/useNotificationFeed';
-import { formatBadgeCount, formatNumber, getInitials } from '@/lib/format';
+import { formatBadgeCount, formatNumber } from '@/lib/format';
 import { FOLLOWING, navHref } from '@/lib/navigation';
 import { clickTarget, markAllRead, markRead } from '@/lib/notifications';
 import { signedInUser } from '@/lib/pageContext';
@@ -190,18 +191,9 @@ async function openNotification(item: NotificationEntry, event: MouseEvent): Pro
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         :aria-label="trans('app.account')"
-                        class="from-brand to-brand-strong text-on-accent flex size-10 cursor-pointer items-center justify-center overflow-hidden rounded-[10px] bg-gradient-to-br text-base font-bold transition-transform duration-150 hover:scale-105"
+                        class="cursor-pointer rounded-[10px] transition-transform duration-150 hover:scale-105"
                     >
-                        <img
-                            v-if="viewer.avatar"
-                            :src="viewer.avatar"
-                            :alt="viewer.name"
-                            width="44"
-                            height="44"
-                            loading="lazy"
-                            class="h-full w-full object-cover"
-                        />
-                        <template v-else>{{ getInitials(viewer.name) }}</template>
+                        <UserAvatar :name="viewer.name" :avatar="viewer.avatar" size="menu" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                         align="end"

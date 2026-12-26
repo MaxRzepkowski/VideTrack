@@ -17,7 +17,7 @@ import { countLabel } from '@/lib/counts';
 import { emptyResults } from '@/lib/emptyResults';
 import { episodeCode } from '@/lib/format';
 import { activityProgress } from '@/lib/progress';
-import { SELECT_CLASS } from '@/lib/ui';
+import { pickedOption, SELECT_CLASS } from '@/lib/ui';
 import type { MediaUserStatus, ProgressSort, SortDirection, TypeCount } from '@/types/generated';
 import type { ProgressEntry, ProfileData } from '@/types/media';
 import { Head, router } from '@inertiajs/vue3';
@@ -37,10 +37,7 @@ const SHELVES: { value: MediaUserStatus; label: () => string }[] = [
     { value: 'on_hold', label: () => trans('common.on_hold') },
 ];
 
-/** The shelf a select value names; "All" (empty) names none. */
-function shelfOf(value: string): MediaUserStatus | null {
-    return SHELVES.find((shelf) => shelf.value === value)?.value ?? null;
-}
+const SHELF_STATUSES = SHELVES.map((shelf) => shelf.value);
 
 // A title leaves or moves with its progress.
 // The server drops a type whose last title has left the shelves, so the filters come back with the list.
@@ -140,7 +137,7 @@ function nextEpisodeLabel(entry: ProgressEntry): string[] {
                         data-toolbar-control
                         :value="filters.status ?? ''"
                         :class="SELECT_CLASS"
-                        @change="visit({ status: shelfOf(($event.target as HTMLSelectElement).value) })"
+                        @change="visit({ status: pickedOption($event, SHELF_STATUSES) })"
                     >
                         <option value="">{{ trans('common.all') }}</option>
                         <option v-for="shelf in SHELVES" :key="shelf.value" :value="shelf.value">{{ shelf.label() }}</option>

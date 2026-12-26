@@ -5,7 +5,7 @@ import SectionHeading from '@/components/SectionHeading.vue';
 import ShowMoreToggle from '@/components/ShowMoreToggle.vue';
 import { useShelfLimit } from '@/composables/useShelfLimit';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { SELECT_CLASS } from '@/lib/ui';
+import { pickedOption, SELECT_CLASS } from '@/lib/ui';
 import type { PlatformDetails } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { Head } from '@inertiajs/vue3';
@@ -30,6 +30,7 @@ const shelves = computed(() =>
 );
 
 const selected = ref<Shelf | null>(null);
+const shelfKeys = computed(() => shelves.value.map((shelf) => shelf.key));
 const current = computed(() => shelves.value.find((shelf) => shelf.key === selected.value) ?? shelves.value[0] ?? null);
 
 const facts = computed(() =>
@@ -93,7 +94,7 @@ const visible = computed(() => (expanded.value ? (current.value?.items ?? []) : 
                         :aria-label="trans('media.pick_shelf')"
                         :value="current.key"
                         :class="SELECT_CLASS"
-                        @change="selected = ($event.target as HTMLSelectElement).value as Shelf"
+                        @change="selected = pickedOption($event, shelfKeys)"
                     >
                         <option v-for="shelf in shelves" :key="shelf.key" :value="shelf.key">{{ shelf.label }}</option>
                     </select>

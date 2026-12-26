@@ -30,6 +30,10 @@ export interface MediaTypeMeta {
     color: string;
     /** What a release of a title of this type is called on a release card; absent for parts of a series. */
     release?: () => string;
+    /** The heading over its titles still to come on Discover, where they are called something of their own. */
+    upcomingHeading?: () => string;
+    /** Its glyph carries more padding than the others, so it is drawn a step larger to look as big. */
+    paddedGlyph?: true;
     /** What a company making titles of this type is called on its card; absent where no company page exists. */
     maker?: { label: () => string; icon: LucideIcon };
     /** The statistics page's length card, for a type watched whole: its title and what its two figures are. */
@@ -61,6 +65,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         icon: Tv,
         background: 'bg-media-tv',
         color: 'var(--color-media-tv)',
+        upcomingHeading: () => trans('discover.on_the_air'),
     },
     season: {
         label: () => trans('media.season'),
@@ -86,6 +91,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         icon: Gamepad2,
         background: 'bg-media-game',
         color: 'var(--color-media-game)',
+        paddedGlyph: true,
         release: () => trans('calendar.game_release'),
         maker: { label: () => trans('media.developer_publisher'), icon: Gamepad2 },
     },

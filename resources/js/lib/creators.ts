@@ -23,17 +23,17 @@ export function creatorKey(creator: Creator): string {
     return `${creator.kind}:${creator.provider}:${creator.ref}`;
 }
 
+/** A card that stands for a collection (a saga, a series) rather than a title or a creator. */
+export function isCollection(summary: MediaSummary): boolean {
+    return summary.type === 'collection';
+}
+
 /**
  * The creator a card stands for: search results, list positions and discover
  * rows carry people and companies as summaries of type `person` or `company`
  * (a network says so in `extra.kind`) — the server's `CreatorRef::fromSummary`.
  * Null for a title.
  */
-/** A card that stands for a collection (a saga, a series) rather than a title or a creator. */
-export function isCollection(summary: MediaSummary): boolean {
-    return summary.type === 'collection';
-}
-
 export function creatorOf(summary: MediaSummary): Creator | null {
     if (summary.type === 'person') {
         return { kind: 'person', provider: summary.provider, ref: summary.ref };

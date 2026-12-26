@@ -1,4 +1,14 @@
-import { headingGlyphClass, navWordState, POSTER_GRID_STEPS, posterGridClass, rowTint, SELECT_CLASS, SELECT_CLASS_ON_CARD } from '@/lib/ui';
+import {
+    headingGlyphClass,
+    navWordState,
+    pickedOption,
+    POSTER_GRID_STEPS,
+    posterGridClass,
+    rowTint,
+    SELECT_CLASS,
+    SELECT_CLASS_ON_CARD,
+} from '@/lib/ui';
+import { nth } from '@/test/lists';
 import { describe, expect, it } from 'vitest';
 
 describe('ui classes', () => {
@@ -46,5 +56,24 @@ describe('ui classes', () => {
         const widest = (steps: (typeof POSTER_GRID_STEPS)[4]) => Math.max(...steps.map((step) => step.columns));
 
         expect(widest(POSTER_GRID_STEPS[4])).toBe(widest(POSTER_GRID_STEPS[5]) - 1);
+    });
+});
+
+describe('pickedOption', () => {
+    /** What a select offering `value` hands its listener once it is picked. */
+    function change(value: string): Event {
+        const select = document.createElement('select');
+        select.innerHTML = `<option value="${value}"></option>`;
+        const heard: Event[] = [];
+        select.addEventListener('change', (event) => heard.push(event));
+        select.dispatchEvent(new Event('change'));
+
+        return nth(heard, 0);
+    }
+
+    it('names the option the select was set to, and nothing for one it does not offer', () => {
+        expect(pickedOption(change('games'), ['games', 'dlc'])).toBe('games');
+        expect(pickedOption(change(''), ['games', 'dlc'])).toBeNull();
+        expect(pickedOption(change('films'), ['games', 'dlc'])).toBeNull();
     });
 });

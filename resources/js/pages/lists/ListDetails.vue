@@ -18,6 +18,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import PageMasthead from '@/components/PageMasthead.vue';
 import Pagination from '@/components/Pagination.vue';
 import ReorderControls from '@/components/ReorderControls.vue';
+import UserPill from '@/components/users/UserPill.vue';
 import { useListActions } from '@/composables/useListActions';
 import { useListMoves } from '@/composables/useListMoves';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
@@ -26,13 +27,13 @@ import { leafCode, showTitleOf } from '@/lib/badges';
 import { countLabel } from '@/lib/counts';
 import { creatorOf } from '@/lib/creators';
 import { emptyResults } from '@/lib/emptyResults';
-import { formatTimestampDate, formatTotalRuntime, getInitials } from '@/lib/format';
+import { formatTimestampDate, formatTotalRuntime } from '@/lib/format';
 import { listBrowseParams, type ListBrowseParams } from '@/lib/lists';
 import { posterGridClass } from '@/lib/ui';
 import type { CollectionCredit, CollectionOverview, ListBrowse, MediaSummary } from '@/types/generated';
 import type { ListDetailsData, ListItemEntry, ListStatisticsData } from '@/types/media';
 import type { PageInfo } from '@/types/pagination';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { Globe, GripVertical, Lock, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
@@ -144,39 +145,14 @@ function removeItem(id: number, event: MouseEvent): void {
                 </template>
 
                 <template #meta>
-                    <Link
+                    <UserPill
                         v-if="list.owner"
+                        :name="list.owner.name"
+                        :avatar="list.owner.avatar"
                         :href="route('users.show', { user: list.owner.username })"
-                        class="group border-line bg-surface flex h-9 items-center gap-2 rounded-full border py-1 pr-3.5 pl-1"
-                    >
-                        <div
-                            class="from-brand to-brand-strong text-initials text-on-accent flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br font-bold"
-                        >
-                            <img
-                                v-if="list.owner.avatar"
-                                :src="list.owner.avatar"
-                                alt=""
-                                width="28"
-                                height="28"
-                                loading="lazy"
-                                class="h-full w-full object-cover"
-                            />
-                            <span v-else aria-hidden="true">{{ getInitials(list.owner.name) }}</span>
-                        </div>
-                        <span class="text-ink-muted group-hover:text-ink text-base font-semibold transition-colors duration-150">{{
-                            list.owner.name
-                        }}</span>
-                    </Link>
+                    />
                     <!-- Ownerless system list (provider collection): authored by the instance. -->
-                    <div v-else class="border-line bg-surface flex h-9 items-center gap-2 rounded-full border py-1 pr-3.5 pl-1">
-                        <div
-                            class="from-brand to-brand-strong text-initials text-on-accent flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold"
-                            aria-hidden="true"
-                        >
-                            V
-                        </div>
-                        <span class="text-ink-muted text-base font-semibold">VideTrack</span>
-                    </div>
+                    <UserPill v-else name="VideTrack" />
                     <span
                         class="border-line bg-surface text-ink-muted flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-base font-semibold"
                     >

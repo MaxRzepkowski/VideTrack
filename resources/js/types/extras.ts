@@ -18,9 +18,6 @@ import type {
 } from '@/types/generated';
 import type { CreatorLink } from '@/types/media';
 
-/** On any card, whoever built it: the typed fields of a summary and the context a surface adds. */
-export type SummaryExtra = MediaSummary['extra'];
-
 /**
  * What the shared title header reads, whichever type's page it heads: the
  * certification chip's facts and the companies behind the title. Every
