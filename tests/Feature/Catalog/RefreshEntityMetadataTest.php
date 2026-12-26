@@ -5,6 +5,7 @@ use App\Enums\TaskRunStatus;
 use App\Jobs\RefreshEntityMetadata;
 use App\Models\Company;
 use App\Models\Follow;
+use App\Models\ListItem;
 use App\Models\Person;
 use App\Models\TaskRun;
 use App\Models\User;
@@ -110,4 +111,34 @@ test('a creator whose provider is not configured here is noted, and the sweep go
         ->and($run->errors)->toBeEmpty()
         ->and($run->details)->toHaveCount(1)
         ->and($run->details[0])->toContain('company:51', 'not configured here');
+});
+
+test('a person on a list is covered like one with a bell', function () {
+    Http::fake(['*/person/6384*' => Http::response(jsonFixture('tmdb/person'))]);
+    $listed = Person::factory()->create(['provider' => 'tmdb', 'provider_ref' => '6384', 'profile_path' => '/gone.jpg']);
+    ListItem::factory()->create(['media_item_id' => null, 'person_id' => $listed->id]);
+
+    RefreshEntityMetadata::queueTask();
+
+    expect($listed->fresh()->profile_path)->toBe('/keanu.jpg')
+        ->and(TaskRun::query()->sole()->summary)->toBe('Refreshed 1 of 1 people and companies.');
+});
+
+test('a creator the provider fails to answer about is noted, and the sweep goes on', function () {
+    Http::fake([
+        '*/company/9*' => Http::response([], 422),
+        '*/company/174*' => Http::response(['id' => 174, 'name' => 'Warner Bros. Pictures', 'logo_path' => '/fresh.png']),
+        '*/discover/*' => Http::response(['results' => [], 'total_pages' => 1]),
+    ]);
+    Company::factory()->create(['provider' => 'tmdb', 'kind' => 'company', 'provider_ref' => '9', 'name' => 'Unlucky Studio']);
+    $company = Company::factory()->create(['provider' => 'tmdb', 'kind' => 'company', 'provider_ref' => '174', 'logo_path' => '/x.png']);
+
+    RefreshEntityMetadata::queueTask();
+
+    $run = TaskRun::query()->sole();
+
+    expect($company->fresh()->logo_path)->toBe('/fresh.png')
+        ->and($run->summary)->toBe('Refreshed 1 of 2 people and companies.')
+        ->and($run->errors)->toHaveCount(1)
+        ->and($run->errors[0])->toStartWith('company:9 (Unlucky Studio): ');
 });

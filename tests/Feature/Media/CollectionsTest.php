@@ -328,6 +328,23 @@ test('a collection from a provider this instance has disabled is skipped and kep
         ->and(MediaList::query()->where('system_key', MediaList::collectionKey('tmdb', '2344'))->sole()->title)->toBe('The Matrix Collection');
 });
 
+test('a collection its provider fails to answer about is noted, and the rest refresh', function () {
+    MediaList::factory()->collection('tmdb', '999')->create(['title' => 'Unlucky Saga']);
+    MediaList::factory()->collection('tmdb', '2344')->create(['title' => 'Stale title']);
+
+    Http::fake(['*/collection/999*' => Http::response([], 422), ...collectionHttpFakes(), ...providerDictionaryFakes()]);
+
+    RefreshCollections::queueTask();
+
+    $run = TaskRun::query()->where('name', 'refresh-collections')->sole();
+
+    expect($run->status)->toBe(TaskRunStatus::Success)
+        ->and($run->summary)->toBe('Refreshed 1 of 2 collections.')
+        ->and($run->errors)->toHaveCount(1)
+        ->and($run->errors[0])->toStartWith('Unlucky Saga: ')
+        ->and(MediaList::query()->collections()->pluck('title')->all())->toEqualCanonicalizing(['Unlucky Saga', 'The Matrix Collection']);
+});
+
 test("a series' page names the series around it, a plain collection none", function () {
     $relations = new CollectionRelations(
         parent: new CollectionLink('183', 'Tomb Raider'),

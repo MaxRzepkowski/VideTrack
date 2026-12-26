@@ -2,17 +2,10 @@
 
 namespace App\Jobs;
 
-use App\Actions\Media\RefreshCollection;
-use App\Actions\Media\RemoveVanishedCollection;
-use App\Catalog\Contracts\SupportsCollections;
-use App\Catalog\ItemNotFoundException;
-use App\Catalog\KeyRefusals;
-use App\Catalog\ProviderRegistry;
+use App\Actions\Media\RefreshAllCollections;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
-use App\Models\MediaList;
 use App\Models\TaskRun;
-use App\Support\ExternalServiceException;
 use App\Tasks\ProgressReporter;
 use App\Tasks\TaskName;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,70 +34,26 @@ class RefreshCollections implements CarriesTaskRun, ShouldQueue
         self::dispatch(TaskRun::queueTask(TaskName::RefreshCollections->value));
     }
 
-    public function handle(ProviderRegistry $providers, RefreshCollection $refresh, RemoveVanishedCollection $remove, KeyRefusals $refusals): void
+    public function handle(RefreshAllCollections $refresh): void
     {
         $this->taskRun->markStarted();
-        $progress = new ProgressReporter($this->taskRun);
 
-        $lists = MediaList::query()->collections()->get();
+        $result = $refresh->execute(config()->string('tracker.default_locale'), new ProgressReporter($this->taskRun));
 
-        $total = $lists->count();
-        $locale = config()->string('tracker.default_locale');
-        $refreshed = 0;
-        $notified = 0;
-        $removed = [];
-        $skipped = [];
-        $errors = [];
+        $summary = "Refreshed {$result->refreshed} of {$result->total} collections.";
 
-        foreach ($lists->values() as $index => $list) {
-            $source = $list->collectionSource();
-
-            if ($source === null) {
-                continue;
-            }
-
-            $provider = $providers->find($source['provider']);
-
-            if ($provider === null) {
-                // Kept: the collection comes back once its provider is enabled again.
-                $skipped[] = "{$list->title}: skipped (its provider is disabled on this instance).";
-
-                continue;
-            }
-
-            if (! $provider instanceof SupportsCollections || $refusals->skips($source['provider'])) {
-                continue;
-            }
-
-            try {
-                $notified += $refresh->execute($source['provider'], $provider->collection($source['ref'], $locale), $locale);
-                $refreshed++;
-            } catch (ItemNotFoundException) {
-                // The collection no longer exists at the provider (404).
-                // Reported as removed, not an error.
-                $remove->execute($list);
-                $removed[] = "{$list->title}: removed (no longer at the provider).";
-            } catch (ExternalServiceException $e) {
-                $errors[] = "{$list->title}: {$e->wording()}";
-            }
-
-            $progress->report(fn (): string => __('tasks.progress_syncing_collection', ['current' => $index + 1, 'total' => $total]));
+        if ($result->notified > 0) {
+            $summary .= " Sent {$result->notified} new-part notifications.";
         }
 
-        $summary = "Refreshed {$refreshed} of {$total} collections.";
-
-        if ($notified > 0) {
-            $summary .= " Sent {$notified} new-part notifications.";
+        if ($result->removed !== []) {
+            $summary .= ' Removed '.count($result->removed).' no longer at the provider.';
         }
 
-        if ($removed !== []) {
-            $summary .= ' Removed '.count($removed).' no longer at the provider.';
+        if ($result->skipped !== []) {
+            $summary .= ' Skipped '.count($result->skipped).' from a disabled provider.';
         }
 
-        if ($skipped !== []) {
-            $summary .= ' Skipped '.count($skipped).' from a disabled provider.';
-        }
-
-        $this->taskRun->markSuccess($summary, [...$errors, ...$refusals->lines()], [...$removed, ...$skipped]);
+        $this->taskRun->markSuccess($summary, $result->errors, [...$result->removed, ...$result->skipped]);
     }
 }
