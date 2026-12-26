@@ -4,13 +4,13 @@ import SavingFieldset from '@/components/SavingFieldset.vue';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { confirm } from '@/composables/useConfirm';
+import { useFollowedSwitch } from '@/composables/useFollowedSwitch';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { relativeTime } from '@/lib/dates';
 import { importPace } from '@/lib/integrations';
 import type { ConnectDef, ConnectionCard } from '@/types/integrations';
 import { router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { watch } from 'vue';
 import { toast } from 'vue-sonner';
 
 /** An account an import source reads through: whose it is, whether it imports by itself, and letting it go. */
@@ -19,15 +19,8 @@ const props = defineProps<{ connect: ConnectDef; connection: ConnectionCard }>()
 // Auto-import follows the settings rule: an explicit save.
 const settings = useForm({ auto_import: props.connection.autoImport });
 
+useFollowedSwitch(settings, 'auto_import', () => props.connection.autoImport);
 useUnsavedChanges(() => settings.isDirty);
-
-watch(
-    () => props.connection.autoImport,
-    (autoImport) => {
-        settings.defaults({ auto_import: autoImport });
-        settings.reset();
-    },
-);
 
 function save(): void {
     settings.patch(route('settings.connections.update', { connection: props.connection.id }), {

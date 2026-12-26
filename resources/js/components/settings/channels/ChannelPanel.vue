@@ -8,6 +8,7 @@ import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import { Label } from '@/components/ui/label';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { confirm } from '@/composables/useConfirm';
+import { useFollowedSwitch } from '@/composables/useFollowedSwitch';
 import { useTestMessage } from '@/composables/useTestMessage';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { channelModes, configError, savedConfig } from '@/lib/channels';
@@ -20,8 +21,8 @@ import { nextTick, ref, useTemplateRef } from 'vue';
 import { toast } from 'vue-sonner';
 
 /**
- * One saved channel. Its name, mode and address are a form saved from the
- * bar below; the switch, the test and removal act at once. Without its kind
+ * One saved channel. Its name, mode, address and whether it is on are a form
+ * saved from the bar below; the test and removal act at once. Without its kind
  * (the instance cannot list its services just now) the address cannot be
  * changed, the rest can.
  */
@@ -30,9 +31,11 @@ const props = defineProps<{ channel: ChannelData; kind: ChannelKindData | null; 
 const form = useForm({
     label: props.channel.label,
     mode: props.channel.mode,
+    enabled: props.channel.enabled,
     config: savedConfig(props.kind?.fields ?? [], props.channel.values),
 });
 
+useFollowedSwitch(form, 'enabled', () => props.channel.enabled);
 useUnsavedChanges(() => form.isDirty);
 
 // The fields open on request: the plain values filled in, the secrets empty.
@@ -47,30 +50,29 @@ function editSettings(): void {
 }
 
 function save(): void {
-    // A new address goes whole, and only when the user opened the fields for one.
-    form.transform(({ config, ...rest }) => (editingSettings.value ? { ...rest, config } : rest)).patch(
-        route('settings.channels.update', { channel: props.channel.id }),
-        {
-            preserveScroll: true,
-            onSuccess: () => {
-                // The page now holds what was saved: the plain values again, the secrets empty.
-                form.config = savedConfig(props.kind?.fields ?? [], props.channel.values);
-                form.defaults();
-                editingSettings.value = false;
-                toast.success(trans('settings.saved_2'));
-            },
+    // A new address goes whole, and only when the user opened the fields for
+    // one; the switch only when it was moved, so a page left open does not turn
+    // on a channel turned off elsewhere.
+    form.transform(({ config, enabled, ...rest }) => ({
+        ...rest,
+        ...(enabled === props.channel.enabled ? {} : { enabled }),
+        ...(editingSettings.value ? { config } : {}),
+    })).patch(route('settings.channels.update', { channel: props.channel.id }), {
+        preserveScroll: true,
+        onSuccess: () => {
+            // The page now holds what was saved: the plain values again, the secrets empty.
+            form.config = savedConfig(props.kind?.fields ?? [], props.channel.values);
+            form.defaults();
+            editingSettings.value = false;
+            toast.success(trans('settings.saved_2'));
         },
-    );
+    });
 }
 
 function discard(): void {
     form.reset();
     form.clearErrors();
     editingSettings.value = false;
-}
-
-function toggle(enabled: boolean): void {
-    router.patch(route('settings.channels.update', { channel: props.channel.id }), { enabled }, { preserveScroll: true });
 }
 
 const {
@@ -102,7 +104,6 @@ async function remove(): Promise<void> {
                     {{ props.channel.kindLabel }}
                 </div>
             </div>
-            <ToggleSwitch :model-value="props.channel.enabled" :label="trans('settings.deliver_to_this_channel')" @update:model-value="toggle" />
         </div>
 
         <p v-if="props.channel.lastFailure" class="text-danger text-sm">{{ props.channel.lastFailure }}</p>
@@ -166,7 +167,14 @@ async function remove(): Promise<void> {
                 </select>
                 <InputError :field="`channel-${props.channel.id}-mode`" :message="form.errors.mode" />
             </div>
+
+            <label class="flex items-center justify-between gap-3">
+                <span class="text-ink text-sm">{{ trans('settings.deliver_to_this_channel') }}</span>
+                <ToggleSwitch v-model="form.enabled" />
+            </label>
         </SavingFieldset>
+
+        <SettingsSaveBar placement="card" :dirty="form.isDirty" :processing="form.processing" @save="save" @discard="discard" />
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <LiveMessage class="text-ink-muted text-sm" :message="testSent ? trans('settings.test_message_sent') : null" />
@@ -185,7 +193,5 @@ async function remove(): Promise<void> {
                 </button>
             </div>
         </div>
-
-        <SettingsSaveBar placement="card" :dirty="form.isDirty" :processing="form.processing" @save="save" @discard="discard" />
     </div>
 </template>

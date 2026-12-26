@@ -8,6 +8,7 @@ import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import { Label } from '@/components/ui/label';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { confirm } from '@/composables/useConfirm';
+import { useFollowedSwitch } from '@/composables/useFollowedSwitch';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { relativeTime } from '@/lib/dates';
 import { SETTINGS_FIELD_CLASS, SETTINGS_LABEL_CLASS } from '@/lib/ui';
@@ -30,16 +31,22 @@ const form = useForm({
     server_username: props.endpoint.serverUsername ?? '',
 });
 
+useFollowedSwitch(form, 'enabled', () => props.endpoint.enabled);
 useUnsavedChanges(() => form.isDirty);
 
 function save(): void {
-    form.patch(route('settings.integrations.update', { endpoint: props.endpoint.id }), {
-        preserveScroll: true,
-        onSuccess: () => {
-            form.defaults().reset();
-            toast.success(trans('settings.saved_2'));
+    // The switch goes only when it was moved, so a page left open does not turn
+    // on an address turned off elsewhere.
+    form.transform(({ enabled, ...rest }) => ({ ...rest, ...(enabled === props.endpoint.enabled ? {} : { enabled }) })).patch(
+        route('settings.integrations.update', { endpoint: props.endpoint.id }),
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.defaults().reset();
+                toast.success(trans('settings.saved_2'));
+            },
         },
-    });
+    );
 }
 
 function discard(): void {

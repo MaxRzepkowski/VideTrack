@@ -19,7 +19,8 @@ class UpdateWebhookEndpointRequest extends FormRequest
     {
         return [
             'label' => ['nullable', 'string', 'max:'.WebhookEndpoint::LABEL_MAX],
-            'enabled' => ['required', 'boolean'],
+            // Not sent while the switch was not moved.
+            'enabled' => ['sometimes', 'boolean'],
             // Empty means "whoever plays it", which is what a server with
             // one person on it wants.
             'server_username' => ['nullable', 'string', 'max:'.WebhookEndpoint::USERNAME_MAX],
@@ -29,6 +30,12 @@ class UpdateWebhookEndpointRequest extends FormRequest
     public function label(): ?string
     {
         return Payload::string($this->all(), 'label');
+    }
+
+    /** Null leaves it as it is. */
+    public function enabled(): ?bool
+    {
+        return $this->has('enabled') ? $this->boolean('enabled') : null;
     }
 
     public function serverUsername(): ?string

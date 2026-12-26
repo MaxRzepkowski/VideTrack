@@ -17,10 +17,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * A webhook added, or one the user changed. Changing one sends only what
- * changed: the switch alone, or the form, where a secret left empty keeps the
- * saved one. An http(s) address the owner may reach, by the rule every
- * address a user gives follows (`UserAddresses`).
+ * A webhook added, or one the user changed, where whatever was not sent stays
+ * as saved and so does a secret left empty. An http(s) address the owner may
+ * reach, by the rule every address a user gives follows (`UserAddresses`).
  */
 class OutgoingWebhookRequest extends FormRequest
 {

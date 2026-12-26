@@ -13,9 +13,19 @@ describe('withGroup', () => {
 });
 
 describe('changedWebhook', () => {
+    it('sends the switch only when it was moved', () => {
+        const values = { label: 'n8n', url: '', secret: '', events: [], enabled: false };
+
+        expect(changedWebhook(values, true)).toHaveProperty('enabled', false);
+        expect(changedWebhook(values, false)).not.toHaveProperty('enabled');
+    });
+
     it('leaves out an address or a secret left empty, so the saved ones stay', () => {
-        expect(changedWebhook({ label: 'n8n', url: ' ', secret: '', events: ['ratings'] })).toEqual({ label: 'n8n', events: ['ratings'] });
-        expect(changedWebhook({ label: '', url: 'http://ha.local/hook', secret: 'whsec_x', events: [] })).toEqual({
+        expect(changedWebhook({ label: 'n8n', url: ' ', secret: '', events: ['ratings'], enabled: true }, true)).toEqual({
+            label: 'n8n',
+            events: ['ratings'],
+        });
+        expect(changedWebhook({ label: '', url: 'http://ha.local/hook', secret: 'whsec_x', events: [], enabled: true }, true)).toEqual({
             label: '',
             url: 'http://ha.local/hook',
             secret: 'whsec_x',

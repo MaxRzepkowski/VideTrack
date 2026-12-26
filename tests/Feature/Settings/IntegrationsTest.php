@@ -100,6 +100,15 @@ test('one server takes up to ten addresses per account, and the page says so', f
             ->where('page.webhooks.0.endpointLimit', 10));
 });
 
+test('an address turned off stays off when only its name is saved', function () {
+    $user = User::factory()->create();
+    $endpoint = WebhookEndpoint::factory()->for($user)->create(['enabled' => false]);
+
+    $this->actingAs($user)->patch(route('settings.integrations.update', $endpoint), ['label' => 'Bedroom'])->assertSessionHasNoErrors();
+
+    expect($endpoint->refresh())->label->toBe('Bedroom')->enabled->toBeFalse();
+});
+
 test('an address takes a name and an account as long as its form says', function () {
     $user = User::factory()->create();
     $endpoint = WebhookEndpoint::factory()->for($user)->create();

@@ -4,6 +4,7 @@ import type { OutgoingWebhookData } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
 
@@ -69,13 +70,60 @@ describe('WebhookPanel', () => {
         );
     });
 
-    it('switches the webhook at once, without the form', async () => {
-        const patch = vi.spyOn(router, 'patch').mockImplementation(() => undefined);
+    it('switches the webhook with the save button, not before', async () => {
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
         const panel = mountPanel();
 
         await panel.find('input[role="switch"]').setValue(false);
+        expect(visit).not.toHaveBeenCalled();
 
-        expect(patch).toHaveBeenCalledWith('/settings.webhooks.update/3', { enabled: false }, { preserveScroll: true });
+        await button(panel, 'Save')?.trigger('click');
+
+        expect(visit).toHaveBeenCalledOnce();
+        expect(visit).toHaveBeenCalledWith(
+            '/settings.webhooks.update/3',
+            expect.objectContaining({ method: 'patch', data: { label: 'Home Assistant', events: ['ratings'], enabled: false } }),
+        );
+    });
+
+    it('says it is saved and has nothing more to save', async () => {
+        const said = vi.spyOn(toast, 'success').mockImplementation(() => 1);
+        const panel = mountPanel();
+        vi.spyOn(router, 'visit').mockImplementation(((_url: string, options: { onSuccess?: (page: unknown) => void }) => {
+            void panel.setProps({ webhook: webhook({ enabled: false }) }).then(() => options.onSuccess?.({ props: {} }));
+        }) as never);
+
+        await panel.find('input[role="switch"]').setValue(false);
+        await button(panel, 'Save')?.trigger('click');
+        await flushPromises();
+
+        expect(said).toHaveBeenCalledWith('Saved.');
+        expect((panel.find('input[role="switch"]').element as HTMLInputElement).checked).toBe(false);
+        expect(button(panel, 'Save')).toBeUndefined();
+    });
+
+    it('puts the switch back when the change is discarded', async () => {
+        const panel = mountPanel();
+
+        await panel.find('input[role="switch"]').setValue(false);
+        await button(panel, 'Discard')?.trigger('click');
+
+        expect((panel.find('input[role="switch"]').element as HTMLInputElement).checked).toBe(true);
+    });
+
+    it('follows a receiver that turned the webhook off, keeping what is being typed', async () => {
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
+        const panel = mountPanel();
+        await panel.find('#webhook-3-label').setValue('Kitchen');
+
+        await panel.setProps({ webhook: webhook({ enabled: false }) });
+
+        expect((panel.find('input[role="switch"]').element as HTMLInputElement).checked).toBe(false);
+        await button(panel, 'Save')?.trigger('click');
+        expect(visit).toHaveBeenCalledWith(
+            '/settings.webhooks.update/3',
+            expect.objectContaining({ data: { label: 'Kitchen', events: ['ratings'] } }),
+        );
     });
 
     it('sends a test and says whether it arrived', async () => {

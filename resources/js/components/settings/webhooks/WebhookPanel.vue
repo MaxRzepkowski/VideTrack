@@ -5,10 +5,11 @@ import SettingsSaveBar from '@/components/settings/SettingsSaveBar.vue';
 import WebhookFields from '@/components/settings/webhooks/WebhookFields.vue';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { confirm } from '@/composables/useConfirm';
+import { useFollowedSwitch } from '@/composables/useFollowedSwitch';
 import { useTestMessage } from '@/composables/useTestMessage';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
-import { changedWebhook, type WebhookFormValues } from '@/lib/webhooks';
+import { changedWebhook, type SavedWebhookFormValues } from '@/lib/webhooks';
 import type { OutgoingWebhookData, WebhookGroupOption } from '@/types/generated';
 import { router, useForm } from '@inertiajs/vue3';
 import { Webhook } from '@lucide/vue';
@@ -17,16 +18,23 @@ import { computed } from 'vue';
 import { toast } from 'vue-sonner';
 
 /**
- * One saved webhook. Its form is saved from the bar below, an address or a
- * secret left empty keeping the saved one; the switch, the test and removal
- * act at once.
+ * One saved webhook. Its form, the switch included, is saved from the bar
+ * below, an address or a secret left empty keeping the saved one; the test
+ * and removal act at once.
  */
 const props = defineProps<{ webhook: OutgoingWebhookData; groups: WebhookGroupOption[]; labelMax: number; urlMax: number }>();
 
-const saved = (): WebhookFormValues => ({ label: props.webhook.label, url: '', secret: '', events: [...props.webhook.events] });
+const saved = (): SavedWebhookFormValues => ({
+    label: props.webhook.label,
+    url: '',
+    secret: '',
+    events: [...props.webhook.events],
+    enabled: props.webhook.enabled,
+});
 
-const form = useForm<WebhookFormValues>(saved());
+const form = useForm<SavedWebhookFormValues>(saved());
 
+useFollowedSwitch(form, 'enabled', () => props.webhook.enabled);
 useUnsavedChanges(() => form.isDirty);
 
 const listening = computed(() =>
@@ -37,23 +45,22 @@ const listening = computed(() =>
 );
 
 function save(): void {
-    form.transform(changedWebhook).patch(route('settings.webhooks.update', { webhook: props.webhook.id }), {
-        preserveScroll: true,
-        onSuccess: () => {
-            form.defaults(saved());
-            form.reset();
-            toast.success(trans('settings.saved_2'));
+    form.transform((values) => changedWebhook(values, props.webhook.enabled)).patch(
+        route('settings.webhooks.update', { webhook: props.webhook.id }),
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.defaults(saved());
+                form.reset();
+                toast.success(trans('settings.saved_2'));
+            },
         },
-    });
+    );
 }
 
 function discard(): void {
     form.reset();
     form.clearErrors();
-}
-
-function toggle(enabled: boolean): void {
-    router.patch(route('settings.webhooks.update', { webhook: props.webhook.id }), { enabled }, { preserveScroll: true });
 }
 
 const {
@@ -82,7 +89,6 @@ async function remove(): Promise<void> {
                 <div class="text-ink truncate text-base font-semibold">{{ props.webhook.label }}</div>
                 <div v-if="props.webhook.label !== props.webhook.host" class="text-ink-muted truncate text-sm">{{ props.webhook.host }}</div>
             </div>
-            <ToggleSwitch :model-value="props.webhook.enabled" :label="trans('settings.deliver_to_this_webhook')" @update:model-value="toggle" />
         </div>
 
         <p v-if="listening" class="text-ink-secondary text-sm">{{ listening }}</p>
@@ -99,7 +105,14 @@ async function remove(): Promise<void> {
                 :url-max="props.urlMax"
                 :errors="form.errors"
             />
+
+            <label class="flex items-center justify-between gap-3">
+                <span class="text-ink text-sm">{{ trans('settings.deliver_to_this_webhook') }}</span>
+                <ToggleSwitch v-model="form.enabled" />
+            </label>
         </SavingFieldset>
+
+        <SettingsSaveBar placement="card" :dirty="form.isDirty" :processing="form.processing" @save="save" @discard="discard" />
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <LiveMessage class="text-ink-muted text-sm" :message="testSent ? trans('settings.test_message_sent') : null" />
@@ -118,7 +131,5 @@ async function remove(): Promise<void> {
                 </button>
             </div>
         </div>
-
-        <SettingsSaveBar placement="card" :dirty="form.isDirty" :processing="form.processing" @save="save" @discard="discard" />
     </div>
 </template>
