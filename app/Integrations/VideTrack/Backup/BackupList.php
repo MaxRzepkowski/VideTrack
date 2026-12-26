@@ -91,7 +91,8 @@ final readonly class BackupList implements BackupEntry
         return new self(
             $title,
             Payload::string($entry, 'description'),
-            (bool) ($entry['is_public'] ?? false),
+            // Only a plain true makes it public: a file edited by hand may say "false" in quotes.
+            Payload::bool($entry, 'is_public') ?? false,
             Payload::string($entry, 'system_key'),
             $items,
             $unreadable,

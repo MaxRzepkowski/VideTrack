@@ -97,6 +97,19 @@ test('a list keeps its title to the letter, as the restore looks it up by it', f
     expect(BackupList::fromArray(['title' => 'Best of ', 'items' => []])?->title)->toBe('Best of ');
 });
 
+test('a list is public only when the file plainly says so', function (mixed $written, bool $isPublic) {
+    expect(BackupList::fromArray(['title' => 'Mine', 'is_public' => $written, 'items' => []])?->isPublic)->toBe($isPublic);
+})->with([
+    'true' => [true, true],
+    'false' => [false, false],
+    'false in quotes' => ['false', false],
+    'nothing' => [null, false],
+]);
+
+test('a rating in quotes is still the rating', function () {
+    expect(BackupRating::fromArray(['type' => 'movie', 'provider' => 'tmdb', 'ref' => '603', 'rating' => '8'])->rating)->toBe(8);
+});
+
 test('only our own format of a version this instance knows is read', function (mixed $data, bool $reads) {
     expect(BackupFormat::reads($data))->toBe($reads);
 })->with([
