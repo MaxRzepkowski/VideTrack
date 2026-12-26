@@ -48,13 +48,24 @@ final readonly class CollectionParts implements EventKind
         );
     }
 
-    /** The series has to be named: the part's own title says nothing about which collection just grew. */
+    /**
+     * The series has to be named: the part's own title says nothing about which collection just grew.
+     * A stored event that lost the name still says it is a part of one.
+     */
     public function title(MediaEventPayload $event, string $locale): string
     {
-        $collection = ['collection' => $event->collectionTitle ?? ''];
+        $count = count($event->titles());
+
+        if ($event->collectionTitle === null) {
+            return $event->listsSeveral()
+                ? trans_choice('notifications.count_new_parts_of_a_collection', $count, [], $locale)
+                : __('notifications.new_part_of_a_collection', [], $locale);
+        }
+
+        $collection = ['collection' => $event->collectionTitle];
 
         return $event->listsSeveral()
-            ? trans_choice('notifications.count_new_parts_of_collection', count($event->titles()), $collection, $locale)
+            ? trans_choice('notifications.count_new_parts_of_collection', $count, $collection, $locale)
             : __('notifications.new_part_of_collection', $collection, $locale);
     }
 

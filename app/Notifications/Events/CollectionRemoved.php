@@ -11,7 +11,6 @@ use App\Notifications\Data\EventLine;
 use App\Notifications\MediaEventPayload;
 use App\Notifications\MediaEventType;
 use InvalidArgumentException;
-use LogicException;
 
 /** A followed collection its source no longer has; its parts stay. */
 final readonly class CollectionRemoved implements EventKind
@@ -46,11 +45,12 @@ final readonly class CollectionRemoved implements EventKind
         );
     }
 
+    /** Named after the collection; a stored event that lost the name still says one is gone. */
     public function title(MediaEventPayload $event, string $locale): string
     {
-        $collection = $event->collectionTitle ?? throw new LogicException('A removed collection is stored with its title.');
-
-        return __('notifications.collection_is_no_longer_at_its_source', ['collection' => $collection], $locale);
+        return $event->collectionTitle === null
+            ? __('notifications.a_collection_is_no_longer_at_its_source', [], $locale)
+            : __('notifications.collection_is_no_longer_at_its_source', ['collection' => $event->collectionTitle], $locale);
     }
 
     public function detail(MediaEventPayload $event, string $locale): array
