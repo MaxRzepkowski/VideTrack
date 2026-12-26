@@ -2,6 +2,95 @@
 
 Written by release-please from the pull request titles on `main`. The first release is summarized by hand.
 
+## [0.8.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.7.0...v0.8.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* list the people behind a release by name in the API
+
+### Features
+
+* filter API search by type and update a list without resending every field ([#248](https://github.com/MaxRzepkowski/VideTrack/issues/248)) ([505b6e2](https://github.com/MaxRzepkowski/VideTrack/commit/505b6e2dace52a5d10818ff82ae4d9cd0bf64407))
+* return the user's state with every title in API responses ([#246](https://github.com/MaxRzepkowski/VideTrack/issues/246)) ([b69b718](https://github.com/MaxRzepkowski/VideTrack/commit/b69b7187eaa76c1d278b932c620f4eee20444bbf))
+
+
+### Bug Fixes
+
+* announce search results, saves and new tokens to screen readers ([#234](https://github.com/MaxRzepkowski/VideTrack/issues/234)) ([141fc79](https://github.com/MaxRzepkowski/VideTrack/commit/141fc79a9feaa18ad06c4cfcb3521af65854f4e2))
+* confirm before connecting a login and disconnect logins on password reset ([#220](https://github.com/MaxRzepkowski/VideTrack/issues/220)) ([7567d1e](https://github.com/MaxRzepkowski/VideTrack/commit/7567d1ed6ea32355df1efefa1a8e477f63ff1879))
+* count down to the viewer's day and report failed saves ([858beb3](https://github.com/MaxRzepkowski/VideTrack/commit/858beb323d334ee9bb3acf630097e6dc6867b7dd))
+* count sign-in attempts per IPv6 network, not per address ([#214](https://github.com/MaxRzepkowski/VideTrack/issues/214)) ([983a120](https://github.com/MaxRzepkowski/VideTrack/commit/983a120065f5af829fe70450f4f496178e71a969))
+* fetch air times for an episode exactly two weeks away ([37c4e56](https://github.com/MaxRzepkowski/VideTrack/commit/37c4e566d737925ff39a1a4490f13f1d94841488))
+* give every settings form the same fields, buttons and save message ([5ccbb29](https://github.com/MaxRzepkowski/VideTrack/commit/5ccbb29530bfb5fd9ad27151163853add5b9ff34))
+* give followed creator syncs time to finish ([9e67c46](https://github.com/MaxRzepkowski/VideTrack/commit/9e67c46a1644e58777a8cc00f77a7f14766a5000))
+* give the calendar and dashboard buttons the shared shape ([6137a4d](https://github.com/MaxRzepkowski/VideTrack/commit/6137a4d9f15e53a379d867623fca6ffb09f33132))
+* honor CHECK_FOR_UPDATES=off and reject unusable scrobble numbers ([846e1a6](https://github.com/MaxRzepkowski/VideTrack/commit/846e1a6606fc00215b38ddf3c37605078a87b13f))
+* judge suggestions and upcoming windows by the freshest dates ([#228](https://github.com/MaxRzepkowski/VideTrack/issues/228)) ([3b81887](https://github.com/MaxRzepkowski/VideTrack/commit/3b8188739d718b6fed4a5a0cd7583e6db7fdfe34))
+* keep a list private unless an edited backup says it is public ([bff915d](https://github.com/MaxRzepkowski/VideTrack/commit/bff915d4d29d6fdd0bbc5a37f190518891204c1a))
+* keep digests from pinging everyone and token pages out of browser history ([#217](https://github.com/MaxRzepkowski/VideTrack/issues/217)) ([e5821c6](https://github.com/MaxRzepkowski/VideTrack/commit/e5821c6ebdb5a235bf78a864489239f7d2363717))
+* keep each episode's air time on its own date ([#225](https://github.com/MaxRzepkowski/VideTrack/issues/225)) ([b74b732](https://github.com/MaxRzepkowski/VideTrack/commit/b74b732fd1d33e850d1651569f9409888eb200ba))
+* keep focus and announce changes after writes ([#231](https://github.com/MaxRzepkowski/VideTrack/issues/231)) ([1d8c7fb](https://github.com/MaxRzepkowski/VideTrack/commit/1d8c7fbb0d5def25aefb13140a167c88a7809d22))
+* keep focus on the page after saving or removing ([#232](https://github.com/MaxRzepkowski/VideTrack/issues/232)) ([7b749f4](https://github.com/MaxRzepkowski/VideTrack/commit/7b749f469e9d1dd97e6c74b96f75da59f1ddec85))
+* keep keyboard focus visible and in place ([#230](https://github.com/MaxRzepkowski/VideTrack/issues/230)) ([931ef77](https://github.com/MaxRzepkowski/VideTrack/commit/931ef773880ea571243c03f42d64d284550304b9))
+* keep phone layouts on one line ([#196](https://github.com/MaxRzepkowski/VideTrack/issues/196)) ([425a96a](https://github.com/MaxRzepkowski/VideTrack/commit/425a96a451d262ec2340923e7a6fd133993fbec0))
+* keep rewatches, finished books and specials-only shows consistent across the API ([#198](https://github.com/MaxRzepkowski/VideTrack/issues/198)) ([8dbeaaf](https://github.com/MaxRzepkowski/VideTrack/commit/8dbeaaf6ee58effccd0406c83c273494f256cb3f))
+* keep the address bar and Back working on the API and webhook pages over plain HTTP ([#215](https://github.com/MaxRzepkowski/VideTrack/issues/215)) ([a847475](https://github.com/MaxRzepkowski/VideTrack/commit/a8474754fc2e2ce42f76a1ce88b4e29ac18554da))
+* keep the catalog refresh and release pings going past one failure ([3b2fb52](https://github.com/MaxRzepkowski/VideTrack/commit/3b2fb52547b4cd684db23bc77b0715b4a7665ac5))
+* keep the cursor in the search box when you open the search page ([#249](https://github.com/MaxRzepkowski/VideTrack/issues/249)) ([a926186](https://github.com/MaxRzepkowski/VideTrack/commit/a9261862880fbc9ccf3defcd40ff325e8feb3cb5))
+* lay out related pages the same way ([#265](https://github.com/MaxRzepkowski/VideTrack/issues/265)) ([9df5fca](https://github.com/MaxRzepkowski/VideTrack/commit/9df5fca7af80e227c7df50cdee54fcd47559a3a4))
+* list the people behind a release by name in the API ([a2388c0](https://github.com/MaxRzepkowski/VideTrack/commit/a2388c088733ab10ea9896acb31c4823b8761560))
+* log a scrobble of a title its provider dropped without retrying it ([c66e0bb](https://github.com/MaxRzepkowski/VideTrack/commit/c66e0bbcb99a9a78d7c9f250fbec0ec28fbb10cc))
+* make the makers chart one Tab stop and walk the map by ranking ([#245](https://github.com/MaxRzepkowski/VideTrack/issues/245)) ([7121b54](https://github.com/MaxRzepkowski/VideTrack/commit/7121b54872ee8943fa2a64b66c128b33bceec10b))
+* name and describe controls for screen readers ([#233](https://github.com/MaxRzepkowski/VideTrack/issues/233)) ([020a4eb](https://github.com/MaxRzepkowski/VideTrack/commit/020a4ebe5e51c774805fcc935bdc78bd534fafc0))
+* open the notifications list when a stored event lost its name ([b902f4d](https://github.com/MaxRzepkowski/VideTrack/commit/b902f4d03eacfe837869953d4962286a41156b94))
+* reach hints from the keyboard, wrap text and raise contrast ([#243](https://github.com/MaxRzepkowski/VideTrack/issues/243)) ([be6e3b0](https://github.com/MaxRzepkowski/VideTrack/commit/be6e3b039d7e8c20370320ef54a315ac47ae4589))
+* read dates from imports and services without guessing ([#255](https://github.com/MaxRzepkowski/VideTrack/issues/255)) ([97094c2](https://github.com/MaxRzepkowski/VideTrack/commit/97094c22e397f27b626d4ba9934c0308e1a5542e))
+* read game time from Yamtrack exports in full ([0deea53](https://github.com/MaxRzepkowski/VideTrack/commit/0deea5342a9b7d55c8680eccd1f27cefeda17692))
+* read ratings written with a decimal comma ([13b6558](https://github.com/MaxRzepkowski/VideTrack/commit/13b655839e2198663f8693573a084805ff9a79f0))
+* refuse to delete the instance's only administrator ([#223](https://github.com/MaxRzepkowski/VideTrack/issues/223)) ([a71f237](https://github.com/MaxRzepkowski/VideTrack/commit/a71f237cecf8155e8ea465f67573217670ee55c2))
+* restore two lists of the same title as two lists ([7de54ba](https://github.com/MaxRzepkowski/VideTrack/commit/7de54ba00b05e4ac95bdafdc81c7317e313fd515))
+* right-click a show in progress to log its next episode ([#200](https://github.com/MaxRzepkowski/VideTrack/issues/200)) ([9817352](https://github.com/MaxRzepkowski/VideTrack/commit/98173526e4b8d6f037fa0ffbc8e7c0b265fd8d95))
+* say when filters match nothing and when a click does not go through ([#262](https://github.com/MaxRzepkowski/VideTrack/issues/262)) ([cb149d5](https://github.com/MaxRzepkowski/VideTrack/commit/cb149d5df3154d92388ebe20bd397f5e3052a1ab))
+* send e-mail notifications only to the account's own address ([#221](https://github.com/MaxRzepkowski/VideTrack/issues/221)) ([78af068](https://github.com/MaxRzepkowski/VideTrack/commit/78af0686f3778aa816ce3cb8e16bd0dc114ec5c7))
+* send each daily digest once and keep what arrives while it goes out ([07e0589](https://github.com/MaxRzepkowski/VideTrack/commit/07e05894e3e6b64be3c3c3a8a012ab55b27a9b15))
+* show a sample delivery in the log as soon as it is sent ([054eebf](https://github.com/MaxRzepkowski/VideTrack/commit/054eebff9bac3bd9a34e4df25ba6bb25d565be2a))
+* show languages, counts and ratings in the reader's language ([#261](https://github.com/MaxRzepkowski/VideTrack/issues/261)) ([f301c19](https://github.com/MaxRzepkowski/VideTrack/commit/f301c190777a0d19ca28106ea3b889951bbc89d8))
+* show the search shortcut hints without a background ([#201](https://github.com/MaxRzepkowski/VideTrack/issues/201)) ([3cc8646](https://github.com/MaxRzepkowski/VideTrack/commit/3cc86463f11580114abe682f2e635e10cc84260d))
+* show timed episodes on the day they air for you ([#226](https://github.com/MaxRzepkowski/VideTrack/issues/226)) ([c252b81](https://github.com/MaxRzepkowski/VideTrack/commit/c252b813805d1a28e6cc869258bc2b5edb0bcd6a))
+* sign in and reset passwords whatever the case of the e-mail address ([#222](https://github.com/MaxRzepkowski/VideTrack/issues/222)) ([7888225](https://github.com/MaxRzepkowski/VideTrack/commit/788822521cbb894d45192ce460c4b6ad81fd25a1))
+* stop a late search from pulling you back to the search page ([#229](https://github.com/MaxRzepkowski/VideTrack/issues/229)) ([b6c202c](https://github.com/MaxRzepkowski/VideTrack/commit/b6c202cd511bf3df791602a22b7aa50204d2a8e4))
+* stop an account backup from holding up other writes ([#202](https://github.com/MaxRzepkowski/VideTrack/issues/202)) ([1528847](https://github.com/MaxRzepkowski/VideTrack/commit/1528847e813a09c334aa010ab8ff948d04b3720b))
+* stop an import whose service keeps sending the same page ([28b48d2](https://github.com/MaxRzepkowski/VideTrack/commit/28b48d2de4c7a05a3f829270e068aec6cf5110d5))
+* stop push notifications in a browser after signing out ([#218](https://github.com/MaxRzepkowski/VideTrack/issues/218)) ([48bd29b](https://github.com/MaxRzepkowski/VideTrack/commit/48bd29b07d5e2e7306fed99d613fd79459bed21e))
+* structure pages and name repeated buttons for screen readers ([#235](https://github.com/MaxRzepkowski/VideTrack/issues/235)) ([113b80c](https://github.com/MaxRzepkowski/VideTrack/commit/113b80c641407d6e46e45a7bb9cdb2665a459609))
+* tell again when a date or show status changes back ([#227](https://github.com/MaxRzepkowski/VideTrack/issues/227)) ([a7320c8](https://github.com/MaxRzepkowski/VideTrack/commit/a7320c8017934f0cdbb5810f9fc011fe6568a0e9))
+* tell refusals, outages and missing titles apart for more services ([#254](https://github.com/MaxRzepkowski/VideTrack/issues/254)) ([b340a2c](https://github.com/MaxRzepkowski/VideTrack/commit/b340a2ceeec4bbaafe9d9dcec511c82863aff99b))
+* turn channels and webhooks on and off with the save button ([1dc446d](https://github.com/MaxRzepkowski/VideTrack/commit/1dc446d38bfd9bb10e433f02b9904dd584e5389e))
+* wait out a busy provider in collection, creator and trending tasks ([673eee6](https://github.com/MaxRzepkowski/VideTrack/commit/673eee6080e64729fd947268e375bb77fe0bee0f))
+
+
+### Performance
+
+* speed up the dashboard counters and the command palette ([#260](https://github.com/MaxRzepkowski/VideTrack/issues/260)) ([8bd2caa](https://github.com/MaxRzepkowski/VideTrack/commit/8bd2caaf47ad6636e3dcae22c4cb0af36ace118f))
+
+
+### Dependencies
+
+* bump node from `6bd9ab4` to `86e5f87` in /docker/prod in the base-images group ([#206](https://github.com/MaxRzepkowski/VideTrack/issues/206)) ([7d8bedd](https://github.com/MaxRzepkowski/VideTrack/commit/7d8bedd82e7528204d3373c46f6513f6f5e00172))
+* bump node from `86e5f87` to `5f34ae8` in /docker/prod in the base-images group ([#236](https://github.com/MaxRzepkowski/VideTrack/issues/236)) ([96d3bb8](https://github.com/MaxRzepkowski/VideTrack/commit/96d3bb841c19855a62957be87770bee7e5503990))
+* bump the production group with 2 updates ([#209](https://github.com/MaxRzepkowski/VideTrack/issues/209)) ([3d2d3b3](https://github.com/MaxRzepkowski/VideTrack/commit/3d2d3b3e323b3991411343a6a0df1783ea436108))
+* bump the production group with 2 updates ([#238](https://github.com/MaxRzepkowski/VideTrack/issues/238)) ([23b21f2](https://github.com/MaxRzepkowski/VideTrack/commit/23b21f2f65d7d345a9265c02fde1a507a464d1d3))
+* bump the production group with 4 updates ([#212](https://github.com/MaxRzepkowski/VideTrack/issues/212)) ([84d0196](https://github.com/MaxRzepkowski/VideTrack/commit/84d0196295dee9d59f072845cf7605be12379137))
+* bump the production group with 4 updates ([#242](https://github.com/MaxRzepkowski/VideTrack/issues/242)) ([40383d5](https://github.com/MaxRzepkowski/VideTrack/commit/40383d5373fabca6a84ab638ad2d1bf31d894537))
+* update Laravel and phpseclib for their security fixes ([#199](https://github.com/MaxRzepkowski/VideTrack/issues/199)) ([ef6e385](https://github.com/MaxRzepkowski/VideTrack/commit/ef6e3852fd357a1a4e1cd586e86a5004bf37a937))
+* update league/commonmark to 2.11.1 for its security fix ([#247](https://github.com/MaxRzepkowski/VideTrack/issues/247)) ([8660137](https://github.com/MaxRzepkowski/VideTrack/commit/86601374c36bd1edc6feac3bb599d4e7328d178c))
+* update nesbot/carbon to 3.17.0 for its security fixes ([#263](https://github.com/MaxRzepkowski/VideTrack/issues/263)) ([f3b621f](https://github.com/MaxRzepkowski/VideTrack/commit/f3b621fae5bae42278f81db96f6f99735c9c0df5))
+* update phpseclib to 4.0.5 for its security fixes ([#244](https://github.com/MaxRzepkowski/VideTrack/issues/244)) ([5411ee5](https://github.com/MaxRzepkowski/VideTrack/commit/5411ee5e74db32e317c31616dbb760746057567f))
+* update pki-framework to 1.6.5 for its security fix ([#252](https://github.com/MaxRzepkowski/VideTrack/issues/252)) ([51f840e](https://github.com/MaxRzepkowski/VideTrack/commit/51f840e8410742443c1c3e3f70c08dd95fb1054e))
+* update Symfony and Guzzle for their security fixes ([#219](https://github.com/MaxRzepkowski/VideTrack/issues/219)) ([9c34bad](https://github.com/MaxRzepkowski/VideTrack/commit/9c34bad635a572125b0bf16c4db93cfe523705a3))
+* update the image to PHP 8.5.14 and FrankenPHP 1.14.2 ([#224](https://github.com/MaxRzepkowski/VideTrack/issues/224)) ([730bbc1](https://github.com/MaxRzepkowski/VideTrack/commit/730bbc157b67cd34d5b422dcbe876f50794983c8))
+
 ## [0.7.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 
