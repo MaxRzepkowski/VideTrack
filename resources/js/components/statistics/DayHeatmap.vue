@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ChartTable from '@/components/statistics/ChartTable.vue';
 import CalendarGrid from '@/components/statistics/CalendarGrid.vue';
+import { countLabel } from '@/lib/counts';
 import { formatDayKey, formatNumber } from '@/lib/format';
 import { DAY_THRESHOLDS, monthOfYear, monthsOfDays, scaleColor, scaleLegend, scaleStep } from '@/lib/statisticsCharts';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -47,7 +48,7 @@ const tooltip = (day: string, count: number): string => trans('statistics.chart_
                 <tr v-for="month in months" :key="month.month">
                     <th scope="row">{{ monthOfYear(month.month) }}</th>
                     <td>{{ transChoice('statistics.count_completed', month.completed, { amount: formatNumber(month.completed) }) }}</td>
-                    <td>{{ transChoice('statistics.count_active_days', month.activeDays, { count: formatNumber(month.activeDays) }) }}</td>
+                    <td>{{ countLabel('statistics.count_active_days', month.activeDays) }}</td>
                 </tr>
             </tbody>
         </ChartTable>

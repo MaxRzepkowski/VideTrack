@@ -13,13 +13,14 @@ import SubjectCard from '@/components/suggestions/SubjectCard.vue';
 import TextLink from '@/components/TextLink.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { withCount } from '@/lib/format';
 import { SELECT_CLASS } from '@/lib/ui';
 import type { ShelfSort, SortDirection, TypeCount } from '@/types/generated';
 import type { PageInfo } from '@/types/pagination';
 import type { OpenedSubject, Suggestion, SuggestionOrigin, SuggestionSubject } from '@/types/suggestions';
 import { Head, router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Sparkles } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -131,7 +132,7 @@ const isEmpty = computed(() => (props.subjects === null ? props.suggestions.leng
 
         <PageToolbar
             variant="band"
-            :count="transChoice('common.count_item', pagination.total)"
+            :count="countLabel('common.count_item', pagination.total)"
             :filter-count="activeFilterCount"
             @clear-filters="visit({ type: null, origin: null, decade: null })"
         >

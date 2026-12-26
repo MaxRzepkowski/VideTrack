@@ -147,6 +147,7 @@ return [
     'username' => 'Ім’я користувача',
     'video' => 'Відео',
     'label_with_count' => ':label (:count)',
+    'two_sentences' => ':first :second',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Сповіщення, непрочитаних: :count',
     'session_expired_reload' => 'Сесія завершилася. Перезавантаж сторінку й спробуй ще раз.',

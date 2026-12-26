@@ -112,6 +112,9 @@
             "English",
             "Dothraki"
         ],
+        "spokenLanguageCodes": [
+            "en"
+        ],
         "showType": "Scripted",
         "screenedTheatrically": [
             {

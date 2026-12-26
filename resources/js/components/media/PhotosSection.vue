@@ -2,9 +2,10 @@
 import SectionHeading from '@/components/SectionHeading.vue';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { lightboxOrigin, useLightbox, type LightboxOrigin } from '@/composables/useLightbox';
-import { withCount } from '@/lib/format';
+import { countLabel } from '@/lib/counts';
+import { formatNumber, withCount } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { ChevronLeft, ChevronRight, X } from '@lucide/vue';
 import { DialogClose, DialogContent as DialogContentRaw, DialogOverlay, DialogPortal, DialogRoot, DialogTitle as DialogTitleRaw } from 'radix-vue';
 import { computed, ref } from 'vue';
@@ -100,7 +101,7 @@ function openGallery(): void {
                     v-for="(path, index) in preview"
                     :key="path"
                     type="button"
-                    :aria-label="trans('media.photo_n_of_total', { n: String(index + 1), total: String(backdrops.length) })"
+                    :aria-label="trans('media.photo_n_of_total', { n: formatNumber(index + 1), total: formatNumber(backdrops.length) })"
                     class="border-line-subtle block aspect-video w-full overflow-hidden rounded-lg border transition-opacity duration-150 hover:opacity-80"
                     @click="lightbox.open(backdrops, path, FROM_PREVIEW)"
                 >
@@ -118,7 +119,7 @@ function openGallery(): void {
                 <button
                     v-if="remaining > 0"
                     type="button"
-                    :aria-label="transChoice('media.count_more_photos', remaining)"
+                    :aria-label="countLabel('media.count_more_photos', remaining)"
                     class="border-line-subtle bg-surface-raised hover:border-brand relative flex aspect-video items-center justify-center overflow-hidden rounded-lg border transition-colors duration-150"
                     @click="openGallery"
                 >
@@ -149,7 +150,7 @@ function openGallery(): void {
                             v-for="(path, index) in galleryItems"
                             :key="path"
                             type="button"
-                            :aria-label="trans('media.photo_n_of_total', { n: String(index + 1), total: String(galleryItems.length) })"
+                            :aria-label="trans('media.photo_n_of_total', { n: formatNumber(index + 1), total: formatNumber(galleryItems.length) })"
                             class="border-line-subtle block w-full overflow-hidden rounded-lg border transition-opacity duration-150 hover:opacity-80"
                             :class="galleryTab === 'Posters' ? 'aspect-poster' : 'aspect-video'"
                             @click="lightbox.open(galleryItems, path, fromGallery(galleryTab))"

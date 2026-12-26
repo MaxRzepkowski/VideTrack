@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatNumber } from '@/lib/format';
 import { ICON_BUTTON_CLASS } from '@/lib/ui';
 import { trans } from 'laravel-vue-i18n';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
@@ -95,7 +96,7 @@ watch(
                 :aria-current="page === currentPage ? 'page' : undefined"
                 @click="goto(page)"
             >
-                {{ page }}
+                {{ formatNumber(page) }}
             </button>
         </template>
 

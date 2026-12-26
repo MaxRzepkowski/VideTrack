@@ -27,6 +27,11 @@ describe('mediaTypeMeta', () => {
         expect(mediaTypeMeta('movie').plural()).toBe('Movies');
     });
 
+    it('counts titles with the digits grouped', () => {
+        expect(mediaTypeMeta('episode').count(1203)).toBe('1,203 episodes');
+        expect(mediaTypeMeta('movie').count(1)).toBe('1 movie');
+    });
+
     it('falls back to the show entry for a type it does not know', () => {
         expect(mediaTypeMeta('podcast')).toBe(MEDIA_TYPE_META.show);
     });

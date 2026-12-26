@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { countLabel } from '@/lib/counts';
 import type { UserList } from '@/types/media';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Check, Plus } from '@lucide/vue';
 import { ref, useId } from 'vue';
 
@@ -23,7 +24,7 @@ const fieldId = useId();
 const newTitle = ref('');
 
 // The count is the server's: a tick reloads the lists, so it always holds what is on them.
-const count = (list: UserList): string => transChoice('lists.count_items', list.itemCount, { count: String(list.itemCount) });
+const count = (list: UserList): string => countLabel('lists.count_items', list.itemCount);
 
 function create(): void {
     const title = newTitle.value.trim();

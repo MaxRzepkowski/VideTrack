@@ -147,6 +147,7 @@ return [
     'username' => 'Uživatelské jméno',
     'video' => 'Video',
     'label_with_count' => ':label (:count)',
+    'two_sentences' => ':first :second',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Oznámení, nepřečtených: :count',
     'session_expired_reload' => 'Platnost relace vypršela. Načti stránku znovu a zkus to ještě jednou.',

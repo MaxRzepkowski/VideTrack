@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useNow } from '@/composables/useNow';
+import { formatNumber } from '@/lib/format';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
@@ -16,7 +17,7 @@ const units = computed(() => {
     const total = Math.floor(remaining.value / 1000);
 
     return [
-        { key: 'd', display: String(Math.floor(total / 86400)), label: trans('calendar.days') },
+        { key: 'd', display: formatNumber(Math.floor(total / 86400)), label: trans('calendar.days') },
         { key: 'h', display: pad(Math.floor((total % 86400) / 3600)), label: trans('calendar.hours') },
         { key: 'm', display: pad(Math.floor((total % 3600) / 60)), label: trans('calendar.mins') },
         { key: 's', display: pad(total % 60), label: trans('calendar.secs') },

@@ -147,6 +147,7 @@ return [
     'username' => 'Имя пользователя',
     'video' => 'Видео',
     'label_with_count' => ':label (:count)',
+    'two_sentences' => ':first :second',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Уведомления, непрочитанных: :count',
     'session_expired_reload' => 'Сессия истекла. Обнови страницу и попробуй ещё раз.',

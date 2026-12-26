@@ -3,11 +3,12 @@ import MediaCard from '@/components/media/MediaCard.vue';
 import MediaGrid from '@/components/media/MediaGrid.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { leafCode, showTitleOf } from '@/lib/badges';
+import { countLabel } from '@/lib/counts';
 import { formatTimestampDate } from '@/lib/format';
 import type { MediaSummary } from '@/types/media';
 import type { NotificationEntry } from '@/types/notifications';
 import { Head, Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -47,7 +48,7 @@ const deleted = computed(() => props.items.length - available.value.length);
             </MediaGrid>
 
             <p v-if="deleted > 0" class="text-ink-muted mt-6 text-sm">
-                {{ transChoice('notifications.count_of_them_has_been_deleted', deleted) }}
+                {{ countLabel('notifications.count_of_them_has_been_deleted', deleted) }}
             </p>
 
             <p v-if="notification.event === 'titles_removed'" class="mt-6 text-sm">

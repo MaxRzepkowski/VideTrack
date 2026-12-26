@@ -13,12 +13,13 @@ import Pagination from '@/components/Pagination.vue';
 import SortControl from '@/components/SortControl.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogFooter, DialogHeader, DialogScrollContent, DialogTitle } from '@/components/ui/dialog';
+import { countLabel } from '@/lib/counts';
 import { serializeDiscoverFilters } from '@/lib/discover';
 import { awaitedLabel } from '@/lib/releases';
 import type { DiscoverActiveFilters, DiscoverFilter, DiscoverRange, MediaSummary } from '@/types/media';
 import type { PageInfo } from '@/types/pagination';
 import { router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
 /**
@@ -80,8 +81,8 @@ const resultsMode = computed(() => Object.keys(props.activeFilters).length > 0);
 
 const browseIsEmpty = computed(() => props.trending.length === 0 && props.popular.length === 0 && props.upcoming.length === 0);
 
-const countLabel = computed(() =>
-    resultsMode.value && props.filteredPagination ? transChoice('common.count_item', props.filteredPagination.total) : null,
+const totalLabel = computed(() =>
+    resultsMode.value && props.filteredPagination ? countLabel('common.count_item', props.filteredPagination.total) : null,
 );
 
 function visit(state: DiscoverActiveFilters, page?: number): void {
@@ -216,7 +217,7 @@ function applyDraft(): void {
 <template>
     <!-- With filters in the sidebar the strip carries sorting and the count,
          so it never grows a competing filter panel of its own. -->
-    <PageToolbar variant="band" :count="countLabel" :filter-count="null">
+    <PageToolbar variant="band" :count="totalLabel" :filter-count="null">
         <template #search>
             <!-- Below `md` the strip carries filters and sorting alone. -->
             <DiscoverTypeSelect :type="type" :available-types="availableTypes" />

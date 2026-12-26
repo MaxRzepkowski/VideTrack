@@ -8,7 +8,7 @@ import SectionHeading from '@/components/SectionHeading.vue';
 import ShowMoreToggle from '@/components/ShowMoreToggle.vue';
 import { episodeCode, formatCalendarDate } from '@/lib/format';
 import { cellAnchor, pointAnchor, ratingScale, type TooltipAnchor } from '@/lib/ratingChart';
-import { type RatingTier as Tier, ratingTier as tierOf } from '@/lib/ratings';
+import { type RatingTier as Tier, ratingTier as tierOf, ratingValue } from '@/lib/ratings';
 import type { EpisodeRating, SeasonRatings } from '@/types/media';
 import { useElementSize } from '@vueuse/core';
 import { trans } from 'laravel-vue-i18n';
@@ -76,7 +76,7 @@ const heatRows = computed(() => {
                     season: season.season,
                     entry,
                     tier: entry?.rating != null ? tierOf(entry.rating) : null,
-                    label: entry?.rating != null ? entry.rating.toFixed(1) : null,
+                    label: entry?.rating != null ? ratingValue(entry.rating) : null,
                 };
             }),
         });
@@ -91,7 +91,7 @@ const heatAverages = computed(() =>
 
         return {
             season: season.season,
-            label: average?.toFixed(1) ?? null,
+            label: average === null ? null : ratingValue(average),
             tier: average === null ? null : tierOf(average),
         };
     }),
@@ -339,7 +339,7 @@ function showCellTooltip(event: Event, seasonNumber: number, entry: EpisodeRatin
                                 text-anchor="middle"
                                 class="fill-ink-faint text-base"
                             >
-                                {{ season.average.toFixed(1) }}
+                                {{ ratingValue(season.average) }}
                             </text>
                             <!-- Full-height hit slots: hovering anywhere in an episode's column finds it -->
                             <rect

@@ -1,12 +1,13 @@
 <script setup lang="ts" generic="T extends CastPerson">
 import SectionHeading from '@/components/SectionHeading.vue';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { countLabel } from '@/lib/counts';
 import { jobLabel, type CastPerson } from '@/lib/credits';
 import { departmentLabel, type Department } from '@/lib/departments';
 import { withCount } from '@/lib/format';
 import { mediaImage } from '@/lib/images';
 import { Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { User } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
@@ -50,7 +51,7 @@ function roleText(role: string | null | undefined): string | null {
 // episodes have none. A person can play several characters across seasons, each
 // with its own episode count (e.g. American Horror Story).
 function epi(count: number | null | undefined): string | null {
-    return count ? transChoice('common.count_episode', count, { count: String(count) }) : null;
+    return count ? countLabel('common.count_episode', count) : null;
 }
 
 function captionOf(credit: T): string | null {

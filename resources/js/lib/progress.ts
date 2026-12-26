@@ -1,4 +1,5 @@
-import { amountTerm, durationTerms, formatNumber, formatShortHours, formatTimestampDate, formatWatchTime, type AmountTerm } from '@/lib/format';
+import { countLabel } from '@/lib/counts';
+import { amountTerm, type AmountTerm, durationTerms, formatNumber, formatShortHours, formatTimestampDate, formatWatchTime } from '@/lib/format';
 import { leafType, mediaTypeDefinition, mediaTypeMeta, readUnitOf, typeCountingIn } from '@/lib/mediaTypes';
 import type { TooltipRow } from '@/lib/tooltip';
 import type { UserMediaState } from '@/types/generated';
@@ -50,17 +51,16 @@ export function finishedOn(media: MediaSummary, state: Pick<UserMediaState, 'wat
     }
 
     const times = timesFinished(media, state);
-    const replacements = { date, count: String(times) };
 
     switch (progressUnit(media)) {
         case 'minutes':
-            return transChoice('media.completed_on_date', times, replacements);
+            return countLabel('media.completed_on_date', times, { date });
         case 'pages':
         case 'chapters':
         case 'issues':
-            return transChoice('media.read_on_date', times, replacements);
+            return countLabel('media.read_on_date', times, { date });
         default:
-            return transChoice('media.watched_on_date', times, replacements);
+            return countLabel('media.watched_on_date', times, { date });
     }
 }
 

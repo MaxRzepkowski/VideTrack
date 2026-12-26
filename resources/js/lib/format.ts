@@ -10,28 +10,6 @@ export function episodeCode(season: number, episode: number): string {
 }
 
 /**
- * An ISO 3166-1 code as a country name in the UI language. Falls back to the
- * code itself: Intl throws on codes it does not recognise, and a bare "SU" on
- * screen beats an empty row.
- */
-export function countryName(code: string): string {
-    try {
-        return new Intl.DisplayNames([pageLocale()], { type: 'region' }).of(code) ?? code;
-    } catch {
-        return code;
-    }
-}
-
-/** A language tag as the language's name in the UI language; the tag itself where Intl does not know it. */
-export function languageName(tag: string): string {
-    try {
-        return new Intl.DisplayNames([pageLocale()], { type: 'language' }).of(tag) ?? tag;
-    } catch {
-        return tag;
-    }
-}
-
-/**
  * Hour-cycle override from the user's "Time format" preference: 24 → 24-hour,
  * 12 → 12-hour, anything else (auto) → let the UI locale decide. Combines
  * cleanly with `timeStyle`.
@@ -366,7 +344,7 @@ export function amountTerm(value: string, template: string, placeholder: string)
  * number into `:count` itself, so the two would not always match.
  */
 export function durationTerms(minutes: number): AmountTerm[] {
-    const term = (count: number, unit: string): AmountTerm => amountTerm(String(count), trans('media.duration_term', { unit }), ':value');
+    const term = (count: number, unit: string): AmountTerm => amountTerm(formatNumber(count), trans('media.duration_term', { unit }), ':value');
 
     const days = Math.floor(minutes / (60 * 24));
     const hours = Math.floor((minutes % (60 * 24)) / 60);
@@ -495,5 +473,5 @@ export function alternativeTitlesLine(titles: string[] | null | undefined): stri
 
 /** A label with how many it holds ("Movies (12)"), worded by the translation. */
 export function withCount(label: string, count: number): string {
-    return trans('common.label_with_count', { label, count: String(count) });
+    return trans('common.label_with_count', { label, count: formatNumber(count) });
 }

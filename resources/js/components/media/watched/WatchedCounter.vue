@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatNumber } from '@/lib/format';
 import { parseDecimal, positionText, progressInputMax, progressInputStep } from '@/lib/progress';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -184,7 +185,7 @@ const placeholder = computed(() => (position.value ? trans('media.e_g_250') : tr
             @input="emit('edited')"
         />
         <span v-if="percentMode" class="text-ink-muted shrink-0 text-sm tabular-nums">%</span>
-        <span v-else-if="total" class="text-ink-muted shrink-0 text-sm tabular-nums">/ {{ total }}</span>
+        <span v-else-if="total" class="text-ink-muted shrink-0 text-sm tabular-nums">/ {{ formatNumber(total) }}</span>
         <span v-else-if="!position" class="text-ink-muted shrink-0 text-sm">{{ trans('media.hours_unit') }}</span>
     </div>
 </template>

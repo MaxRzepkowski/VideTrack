@@ -8,10 +8,9 @@ use App\Catalog\DiscoverFilterKind;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\ProviderException;
 use App\Catalog\ProviderRejected;
+use App\Support\DisplayNames;
 use App\Support\Payload;
 use Closure;
-use Collator;
-use Locale;
 
 /**
  * The Discover filters on how a game is played: the language it speaks, its
@@ -58,9 +57,9 @@ final readonly class IgdbPlayFilters
     private function languageName(array $row, string $locale): ?string
     {
         $tag = Payload::string($row, 'locale');
-        $name = $tag === null ? false : Locale::getDisplayLanguage($tag, $locale);
+        $name = $tag === null ? null : DisplayNames::language($tag, $locale);
 
-        return $name === false || $name === $tag ? Payload::string($row, 'name') : $name;
+        return $name ?? Payload::string($row, 'name');
     }
 
     /**
@@ -110,9 +109,6 @@ final readonly class IgdbPlayFilters
             }
         }
 
-        $collator = new Collator($locale);
-        usort($options, fn (DiscoverFilterOption $a, DiscoverFilterOption $b): int => (int) $collator->compare($a->label, $b->label));
-
-        return new DiscoverFilter($key, $label, $kind, $options);
+        return new DiscoverFilter($key, $label, $kind, DiscoverFilterOption::alphabetical($options, $locale));
     }
 }

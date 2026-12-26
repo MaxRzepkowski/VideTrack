@@ -4,12 +4,13 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useCommandPalette } from '@/composables/useCommandPalette';
 import { allCommands, matchCommands, type Command as PaletteCommand, type PaletteItem } from '@/lib/commands';
+import { countLabel } from '@/lib/counts';
 import { jsonFetch } from '@/lib/http';
 import { mediaUrl } from '@/lib/urls';
 import type { PaletteAnswer, PaletteList } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Layers, List, LoaderCircle, Search } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 
@@ -213,9 +214,7 @@ function run(command: PaletteCommand): void {
                         <CommandItem v-for="list in lists" :key="list.id" :value="`list:${list.id}`" @select="openList(list)">
                             <component :is="list.isCollection ? Layers : List" class="text-ink-muted size-4 shrink-0" aria-hidden="true" />
                             <span v-tooltip.truncated="list.title" class="min-w-0 flex-1 truncate">{{ list.title }}</span>
-                            <span class="text-ink-muted shrink-0 text-sm">{{
-                                transChoice('common.count_item', list.itemCount, { count: String(list.itemCount) })
-                            }}</span>
+                            <span class="text-ink-muted shrink-0 text-sm">{{ countLabel('common.count_item', list.itemCount) }}</span>
                         </CommandItem>
                     </CommandGroup>
 

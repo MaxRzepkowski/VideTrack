@@ -11,6 +11,7 @@ use App\Suggestions\Data\PersonWork;
 use App\Suggestions\Data\Suggestion;
 use App\Suggestions\Data\SuggestionGroup;
 use App\Suggestions\PeopleWork;
+use Illuminate\Support\Number;
 
 /**
  * The unseen films of the actors whose films the user rates above their own
@@ -49,9 +50,9 @@ final readonly class ActorsRatedWell implements SuggestionSource
             fn (PersonWork $work): bool => $work->missing !== [],
         ));
 
-        return array_map(function (PersonWork $work): SuggestionGroup {
+        return array_map(function (PersonWork $work) use ($locale): SuggestionGroup {
             $caption = trans_choice('suggestions.your_average_across', $work->standing->rated, [
-                'average' => number_format($work->standing->average(), 1),
+                'average' => Number::format($work->standing->average(), precision: 1, locale: $locale),
                 'count' => $work->standing->rated,
             ]);
 

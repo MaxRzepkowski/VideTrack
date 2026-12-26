@@ -8,11 +8,12 @@ import PageToolbar from '@/components/PageToolbar.vue';
 import Pagination from '@/components/Pagination.vue';
 import { confirm } from '@/composables/useConfirm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { clickTarget, markAllRead, markRead, notificationDays } from '@/lib/notifications';
 import type { NotificationEntry } from '@/types/notifications';
 import type { PageInfo } from '@/types/pagination';
 import { Head, router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Bell, CheckCheck, Trash2 } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -80,7 +81,7 @@ function goto(page: number): void {
             </div>
         </PageMasthead>
 
-        <PageToolbar variant="band" :count="transChoice('notifications.count_notification', pagination.total)">
+        <PageToolbar variant="band" :count="countLabel('notifications.count_notification', pagination.total)">
             <template #actions>
                 <button
                     v-if="hasUnread"

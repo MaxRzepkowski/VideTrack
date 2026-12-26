@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\ExternalServiceException;
 use App\Support\NotFoundAtService;
 use Closure;
+use Illuminate\Support\Number;
 
 /**
  * One import into one account while it runs: whom it writes for and in which
@@ -286,10 +287,10 @@ final class ImportRun
 
     public function summary(): string
     {
-        $counts = ['unrecognized' => $this->unrecognized, 'skipped' => $this->skipped];
+        $counts = ['unrecognized' => $this->written($this->unrecognized), 'skipped' => $this->written($this->skipped)];
 
         foreach (ImportedKind::cases() as $kind) {
-            $counts[$kind->value] = $this->imported[$kind->value] ?? 0;
+            $counts[$kind->value] = $this->written($this->imported[$kind->value] ?? 0);
         }
 
         return __('import.run_summary', $counts, $this->locale);
@@ -298,41 +299,45 @@ final class ImportRun
     /** The report of a run that went through all its rows; $total = 0 when the source did not know it upfront. */
     public function report(int $total, int $processed): string
     {
-        $summary = trans_choice('import.run_processed', $total > 0 ? $total : $processed, [], $this->locale).' '.$this->summary();
+        $sentences = [$this->counted('import.run_processed', $total > 0 ? $total : $processed), $this->summary()];
 
         if ($this->matchedByTitle !== []) {
-            $summary .= ' '.trans_choice('import.run_matched_by_name', count($this->matchedByTitle), [], $this->locale);
+            $sentences[] = $this->counted('import.run_matched_by_name', count($this->matchedByTitle));
         }
 
         if ($this->held !== []) {
-            $summary .= ' '.__('import.run_held', ['counts' => $this->countList($this->held)], $this->locale);
+            $sentences[] = __('import.run_held', ['counts' => $this->countList($this->held)], $this->locale);
         }
 
         if ($this->duplicates !== []) {
-            $summary .= ' '.__('import.run_duplicates', ['counts' => $this->countList($this->duplicates)], $this->locale);
+            $sentences[] = __('import.run_duplicates', ['counts' => $this->countList($this->duplicates)], $this->locale);
         }
 
         if ($this->kept !== []) {
-            $summary .= ' '.__('import.run_kept', ['counts' => $this->countList($this->kept)], $this->locale);
+            $sentences[] = __('import.run_kept', ['counts' => $this->countList($this->kept)], $this->locale);
         }
 
         // Only a backup brings settings: a sentence of its own rather than a nought in every other report.
         if ($this->settingsRestored > 0) {
-            $summary .= ' '.trans_choice('import.run_settings_restored', $this->settingsRestored, [], $this->locale);
+            $sentences[] = $this->counted('import.run_settings_restored', $this->settingsRestored);
         }
 
         if ($this->hiddenEventsRestored > 0) {
-            $summary .= ' '.trans_choice('import.run_hidden_events_restored', $this->hiddenEventsRestored, [], $this->locale);
+            $sentences[] = $this->counted('import.run_hidden_events_restored', $this->hiddenEventsRestored);
         }
 
-        return $summary;
+        return array_reduce(
+            array_slice($sentences, 1),
+            fn (string $first, string $second): string => __('common.two_sentences', ['first' => $first, 'second' => $second], $this->locale),
+            $sentences[0],
+        );
     }
 
     public function progress(int $processed, int $total): string
     {
         return $total > 0
-            ? __('import.run_processing_of', ['processed' => $processed, 'total' => $total, 'summary' => $this->summary()], $this->locale)
-            : __('import.run_processing', ['processed' => $processed, 'summary' => $this->summary()], $this->locale);
+            ? __('import.run_processing_of', ['processed' => $this->written($processed), 'total' => $this->written($total), 'summary' => $this->summary()], $this->locale)
+            : __('import.run_processing', ['processed' => $this->written($processed), 'summary' => $this->summary()], $this->locale);
     }
 
     /**
@@ -343,6 +348,17 @@ final class ImportRun
         return $this->errors;
     }
 
+    /** A sentence about how many, the number written as the user's language groups it. */
+    private function counted(string $key, int $count): string
+    {
+        return trans_choice($key, $count, ['count' => $this->written($count)], $this->locale);
+    }
+
+    private function written(int $count): string
+    {
+        return (string) Number::format($count, locale: $this->locale);
+    }
+
     /** @param  array<string, int>  $counts */
     private function countList(array $counts): string
     {
@@ -350,7 +366,7 @@ final class ImportRun
 
         foreach (ImportedKind::cases() as $kind) {
             if (isset($counts[$kind->value])) {
-                $parts[] = __('import.kind_count', ['kind' => $kind->noun($this->locale), 'count' => $counts[$kind->value]], $this->locale);
+                $parts[] = __('import.kind_count', ['kind' => $kind->noun($this->locale), 'count' => $this->written($counts[$kind->value])], $this->locale);
             }
         }
 

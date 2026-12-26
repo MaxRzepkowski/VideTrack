@@ -20,14 +20,17 @@ import WatchNextPanel from '@/components/media/WatchNextPanel.vue';
 import WatchProvidersSection from '@/components/media/WatchProvidersSection.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
-import { alternativeTitlesLine, countryName, episodeCode, formatCalendarDate, formatRuntime, formatTotalRuntime } from '@/lib/format';
+import { countLabel } from '@/lib/counts';
+import { countryName, languageName } from '@/lib/displayNames';
+import { alternativeTitlesLine, episodeCode, formatCalendarDate, formatNumber, formatRuntime, formatTotalRuntime } from '@/lib/format';
 import { showTypeLabel } from '@/lib/showTypes';
+import { spokenLanguagesLine } from '@/lib/titleFacts';
 import { titleStatusLabel } from '@/lib/titleStatus';
 import type { ShowExtra } from '@/types/extras';
 import type { PlayLink } from '@/types/generated';
 import type { Chip, DetailRow, MediaDetails, MediaSummary, SeasonRatings, TitleTie, WatchAvailability } from '@/types/media';
 import { Deferred, Head } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -78,7 +81,7 @@ const certificationChip = computed<Chip | null>(() => {
 });
 
 const chips = computed<Chip[]>(() => {
-    const seasons = transChoice('media.count_season', seasonCount.value, { count: String(seasonCount.value) });
+    const seasons = countLabel('media.count_season', seasonCount.value);
 
     return [
         statusLabel.value,
@@ -108,12 +111,12 @@ const detailRows = computed<DetailRow[]>(() => [
     { label: trans('common.status'), value: statusLabel.value },
     { label: trans('media.first_air_date'), value: formatCalendarDate(props.show.releaseDate) },
     { label: trans('media.original_title'), value: props.show.extra.originalTitle ?? null },
-    { label: trans('common.original_language'), value: props.show.originalLanguage?.toUpperCase() ?? null },
+    { label: trans('common.original_language'), value: props.show.originalLanguage ? languageName(props.show.originalLanguage) : null },
     {
         label: trans('common.country_of_origin'),
         value: props.show.extra.originCountry?.map(countryName).join(', ') || null,
     },
-    { label: trans('media.languages'), value: props.show.extra.spokenLanguages?.join(', ') || null },
+    { label: trans('media.languages'), value: spokenLanguagesLine(props.show.extra) },
     // TMDB's own shape of the production (Scripted, Miniseries, Reality…),
     // translated where we have a word for it.
     { label: trans('common.series_type'), value: showTypeLabel(props.show.extra.showType) },
@@ -122,15 +125,15 @@ const detailRows = computed<DetailRow[]>(() => [
     // Same demotion as on the film page: trivia sits below the facts.
     { label: trans('media.alternative_titles'), value: alternativeTitlesLine(props.show.extra.alternativeTitles) },
     { label: trans('media.created_by'), value: createdBy.value.map((person) => person.name).join(', ') || null },
-    { label: trans('media.seasons'), value: String(seasonCount.value) },
-    { label: trans('media.episodes'), value: props.show.extra.episodeCount ? String(props.show.extra.episodeCount) : null },
+    { label: trans('media.seasons'), value: formatNumber(seasonCount.value) },
+    { label: trans('media.episodes'), value: props.show.extra.episodeCount ? formatNumber(props.show.extra.episodeCount) : null },
     { label: trans('common.total_runtime'), value: totalRuntimeText.value },
 ]);
 
 function episodeCountOf(season: MediaSummary): string {
     const count = Number(season.extra.episodeCount ?? 0);
 
-    return transChoice('common.count_episode', count, { count: String(count) });
+    return countLabel('common.count_episode', count);
 }
 </script>
 

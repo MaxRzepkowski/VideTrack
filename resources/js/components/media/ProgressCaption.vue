@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { transChoice } from 'laravel-vue-i18n';
+import { countLabel } from '@/lib/counts';
 
 // The line under a progress bar, shared by every shelf that shows one (up
 // next, currently playing / reading, the In Progress tab): where the title
@@ -19,7 +19,7 @@ withDefaults(defineProps<{ text: string; mobileText?: string | null; remaining?:
         </span>
         <template v-if="remaining !== null && remaining !== undefined">
             <span class="bg-line h-2 w-px shrink-0" aria-hidden="true"></span>
-            <span class="text-ink-muted min-w-0 truncate">{{ transChoice('media.count_remaining', remaining) }}</span>
+            <span class="text-ink-muted min-w-0 truncate">{{ countLabel('media.count_remaining', remaining) }}</span>
         </template>
     </div>
 </template>

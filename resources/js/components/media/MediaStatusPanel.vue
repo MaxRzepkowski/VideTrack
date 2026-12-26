@@ -3,7 +3,8 @@ import MetaLine from '@/components/MetaLine.vue';
 import ProgressHint from '@/components/media/ProgressHint.vue';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
-import { formatDateTime } from '@/lib/format';
+import { countLabel } from '@/lib/counts';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { backlogOf } from '@/lib/lists';
 import { episodeShare, formatProgress, hasProgress, isPositionCounter, playActionLabels, timesFinished } from '@/lib/progress';
 import { shownStatus, shownStatusVisual, STATUS_VISUALS } from '@/lib/status';
@@ -12,7 +13,7 @@ import type { PlayLink } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
 import { Play } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 // THE status card — the single "watched / status" surface of a media page
@@ -139,10 +140,10 @@ const statusValue = computed<(string | null)[]>(() => {
     // carries, and the dates of each cycle live in the modal.
     const count = playable
         ? times > 0 && (times > 1 || state.value.status !== null)
-            ? transChoice('media.count_play', times, { count: String(times) })
+            ? countLabel('media.count_play', times)
             : null
         : times > 1
-          ? trans('media.count', { count: String(times) })
+          ? trans('media.count', { count: formatNumber(times) })
           : null;
 
     // A live game or reading counter is the right-hand value of the status
@@ -257,8 +258,8 @@ function markWatchedNow(): void {
                 <div class="text-ink-muted text-sm font-semibold">
                     {{
                         trans('common.current_of_total_episodes_watched', {
-                            current: String(state.watchedEpisodes ?? 0),
-                            total: String(state.airedEpisodes ?? 0),
+                            current: formatNumber(state.watchedEpisodes ?? 0),
+                            total: formatNumber(state.airedEpisodes ?? 0),
                         })
                     }}
                 </div>

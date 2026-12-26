@@ -147,6 +147,7 @@ return [
     'username' => 'Användarnamn',
     'video' => 'Video',
     'label_with_count' => ':label (:count)',
+    'two_sentences' => ':first :second',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Notiser, :count olästa',
     'session_expired_reload' => 'Din session har gått ut. Ladda om sidan och försök igen.',

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { formatDateTime } from '@/lib/format';
-import { healthAmount, healthChange, levelLook, wordedText, writtenMoment } from '@/lib/tasks';
+import { healthAmount, healthChange, levelLook, wordedParagraph, writtenMoment } from '@/lib/tasks';
 import type { AttentionItem, HealthGroup } from '@/types/generated';
 import { Head } from '@inertiajs/vue3';
 import { ArrowUpRight } from '@lucide/vue';
@@ -46,7 +46,7 @@ defineProps<{
                                     </span>
                                 </div>
                                 <p v-if="item.details.length > 0" class="text-ink-muted mt-1 max-w-prose text-sm leading-relaxed">
-                                    {{ item.details.map(wordedText).join(' ') }}
+                                    {{ wordedParagraph(item.details) }}
                                 </p>
                                 <Button v-if="item.link" size="sm" variant="outline" class="mt-3" as-child>
                                     <a :href="item.link.url" target="_blank" rel="noopener">

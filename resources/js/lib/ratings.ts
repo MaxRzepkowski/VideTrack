@@ -1,3 +1,4 @@
+import { pageLocale } from '@/lib/pageContext';
 import { trans } from 'laravel-vue-i18n';
 
 /** The scale a user's rating is given on, as the server keeps it (RatingScale). */
@@ -23,6 +24,11 @@ export function ratingAt(offset: number, width: number): number {
 /** Community rating (0–10) as the percentage badge used across the app. */
 export function ratingPercent(rating: number | null): string | null {
     return rating === null ? null : `${Math.round(rating * 10)}%`;
+}
+
+/** A rating on the 0–10 scale to one decimal, written as the reader's language does ("8.5", "8,5"). */
+export function ratingValue(rating: number): string {
+    return new Intl.NumberFormat(pageLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(rating);
 }
 
 /**

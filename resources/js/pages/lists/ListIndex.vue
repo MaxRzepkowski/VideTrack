@@ -12,10 +12,12 @@ import UserHeader from '@/components/users/UserHeader.vue';
 import { useListActions } from '@/composables/useListActions';
 import { useManualOrder } from '@/composables/useManualOrder';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
+import { pageLocale } from '@/lib/pageContext';
 import { listUrl } from '@/lib/urls';
 import type { ListOverview, ProfileData } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { GripVertical, Pin, Plus } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
 
@@ -112,7 +114,7 @@ const displayed = computed<ListOverview[]>(() => {
 
     // A–Z follows what the card shows: the backlog sorts under its translated
     // title, not the stored one.
-    return [...ordered].sort((a, b) => dir * listTitle(a).localeCompare(listTitle(b)));
+    return [...ordered].sort((a, b) => dir * listTitle(a).localeCompare(listTitle(b), pageLocale()));
 });
 
 // The ends are the ends of the movable block: with the backlog pinned above
@@ -164,7 +166,7 @@ async function create(): Promise<void> {
             <UserHeader :profile="profile" active="lists" identity="link" />
         </PageMasthead>
 
-        <PageToolbar variant="band" :count="transChoice('lists.count_list', lists.length)">
+        <PageToolbar variant="band" :count="countLabel('lists.count_list', lists.length)">
             <template #sort>
                 <SortControl v-if="!editing && lists.length > 1" v-model:sort="sort" v-model:dir="sortDir" :options="sortOptions" />
             </template>

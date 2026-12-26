@@ -13,13 +13,14 @@ import ProgressHint from '@/components/media/ProgressHint.vue';
 import UserHeader from '@/components/users/UserHeader.vue';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { episodeCode } from '@/lib/format';
 import { activityProgress } from '@/lib/progress';
 import { SELECT_CLASS } from '@/lib/ui';
 import type { MediaUserStatus, ProgressSort, SortDirection, TypeCount } from '@/types/generated';
 import type { ProgressEntry, ProfileData } from '@/types/media';
 import { Head, router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -119,7 +120,7 @@ function nextEpisodeLabel(entry: ProgressEntry): string[] {
 
         <PageToolbar
             variant="band"
-            :count="transChoice('common.count_item', entries.length)"
+            :count="countLabel('common.count_item', entries.length)"
             :filter-count="activeFilterCount"
             @clear-filters="visit({ type: null, status: null })"
         >

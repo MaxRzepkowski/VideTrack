@@ -13,13 +13,14 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
+import { countLabel } from '@/lib/counts';
 import { isLostAnswer } from '@/lib/failures';
 import { jsonFetch } from '@/lib/http';
 import { SETTINGS_CARD_CLASS } from '@/lib/ui';
 import type { ImportManifest, ImportSourceDef } from '@/types/generated';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ArrowRight, FileUp } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
 // Everything about a source comes from the import registry; a new source
@@ -328,7 +329,7 @@ function submit(): void {
                                         <Checkbox v-model:checked="selectedCategories[category.key]" :disabled="category.count === 0" />
                                         <span class="text-ink text-sm">{{ category.label }}</span>
                                         <span class="text-ink-muted text-sm">
-                                            {{ transChoice('common.count_item', category.count, { count: String(category.count) }) }}
+                                            {{ countLabel('common.count_item', category.count) }}
                                         </span>
                                     </label>
                                 </fieldset>
@@ -346,7 +347,7 @@ function submit(): void {
                                                 list.name
                                             }}</span>
                                             <span class="text-ink-muted shrink-0 text-sm">
-                                                {{ transChoice('common.count_item', list.itemCount, { count: String(list.itemCount) }) }}
+                                                {{ countLabel('common.count_item', list.itemCount) }}
                                             </span>
                                         </label>
                                     </div>

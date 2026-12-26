@@ -1,7 +1,8 @@
 import { taskRun } from '@/test/factories';
-import type { ScheduleEntry, TaskRunStatus } from '@/types/generated';
+import type { ScheduleEntry, TaskRunStatus, WordedLine } from '@/types/generated';
+import { loadLanguageAsync } from 'laravel-vue-i18n';
 import { describe, expect, it } from 'vitest';
-import { hasWorkUnderWay, healthAmount, healthChange, isUnderWay, levelLook, statusLook, wordedText, writtenMoment } from './tasks';
+import { hasWorkUnderWay, healthAmount, healthChange, isUnderWay, levelLook, statusLook, wordedParagraph, wordedText, writtenMoment } from './tasks';
 
 describe('statusLook', () => {
     it("words every ending in the reader's language", () => {
@@ -90,5 +91,24 @@ describe('healthChange', () => {
         expect(healthChange({ label: 'Free disk space', unit: 'bytes', value: 31 * 1024 * MB, change: -614 * MB })).toBe('−614 MB');
         expect(healthChange({ label: 'People', unit: 'count', value: 40, change: 0 })).toBe('No change');
         expect(healthChange({ label: 'Titles', unit: 'count', value: 1200, change: null })).toBeNull();
+    });
+});
+
+describe('wordedParagraph', () => {
+    const lines: WordedLine[] = [
+        { text: 'One.', moments: {} },
+        { text: 'Two.', moments: {} },
+        { text: 'Three at :time.', moments: { time: '2026-10-10T10:30:00Z' } },
+    ];
+
+    it('runs the sentences together with a space between them', () => {
+        expect(wordedParagraph(lines)).toBe('One. Two. Three at 10:30 AM.');
+        expect(wordedParagraph(lines.slice(0, 1))).toBe('One.');
+    });
+
+    it('leaves no space in a language that writes none', async () => {
+        await loadLanguageAsync('ja');
+
+        expect(wordedParagraph(lines.slice(0, 2))).toBe('One.Two.');
     });
 });

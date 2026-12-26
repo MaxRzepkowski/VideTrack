@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import ChartCard from '@/components/statistics/ChartCard.vue';
 import WorldMap from '@/components/statistics/WorldMap.vue';
-import { countryName, formatNumber, languageName } from '@/lib/format';
+import { countryName, languageName } from '@/lib/displayNames';
+import { formatNumber } from '@/lib/format';
 import { mediaTypeMeta } from '@/lib/mediaTypes';
 import { COUNTRY_THRESHOLDS, MAP_GROUND } from '@/lib/origins';
 import { scaleColor, scaleLegend } from '@/lib/statisticsCharts';

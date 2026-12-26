@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { countLabel } from '@/lib/counts';
 import { daysBetween } from '@/lib/dates';
-import { formatCalendarDate, formatNumber, todayDateKey } from '@/lib/format';
+import { formatCalendarDate, todayDateKey } from '@/lib/format';
 import { rangeShortcuts } from '@/lib/statistics';
 import { CalendarClock } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'radix-vue';
 import { computed, ref, watch } from 'vue';
 
@@ -56,7 +57,7 @@ const summary = computed(() => {
     }
 
     const length = Math.abs(daysBetween(from.value, to.value)) + 1;
-    const days = transChoice('statistics.count_day', length, { count: formatNumber(length) });
+    const days = countLabel('statistics.count_day', length);
 
     return props.earliest === null
         ? trans('statistics.range_days', { days })

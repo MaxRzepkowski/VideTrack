@@ -4,6 +4,7 @@ import ReleaseStatusChip from '@/components/media/ReleaseStatusChip.vue';
 import MetaLine from '@/components/MetaLine.vue';
 import { usePreferences } from '@/composables/usePreferences';
 import { episodeBadge, gameTypeBadge } from '@/lib/badges';
+import { countLabel } from '@/lib/counts';
 import { episodeCode, formatTime } from '@/lib/format';
 import { mediaImage } from '@/lib/images';
 import { mediaTypeMeta } from '@/lib/mediaTypes';
@@ -12,7 +13,7 @@ import { mediaUrl } from '@/lib/urls';
 import type { EpisodeImage, NonEmpty } from '@/types';
 import type { CalendarEntry } from '@/types/media';
 import { Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 // `noImage` renders the compact, thumbnail-less card the dashboard widget and
@@ -93,7 +94,7 @@ const subtitle = (): (string | undefined)[] => {
     // A batch names the count in the header; every episode still gets its own
     // row underneath.
     if (batch.value !== null) {
-        return [transChoice('common.count_episode', batch.value.length, { count: String(batch.value.length) })];
+        return [countLabel('common.count_episode', batch.value.length)];
     }
 
     return releaseFacts(entry.media);

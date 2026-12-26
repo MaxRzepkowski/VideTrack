@@ -6,7 +6,8 @@ import { useEscapeCloses } from '@/composables/useEscapeCloses';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { formatCalendarDate } from '@/lib/format';
 import { cellAnchor, pointAnchor, ratingScale, type TooltipAnchor } from '@/lib/ratingChart';
-import { type RatingTier as Tier, ratingTier as tierOf } from '@/lib/ratings';
+import { type RatingTier as Tier, ratingTier as tierOf, ratingValue } from '@/lib/ratings';
+import { byTitle } from '@/lib/titleSort';
 import type { MediaSummary } from '@/types/media';
 import { useElementSize } from '@vueuse/core';
 import { trans } from 'laravel-vue-i18n';
@@ -36,7 +37,7 @@ const ordered = computed(() =>
         const kb = sortKey(b);
 
         if (ka === kb) {
-            return a.title.localeCompare(b.title);
+            return byTitle(a, b);
         }
 
         if (ka === null) {
@@ -62,7 +63,7 @@ const average = computed<{ label: string; tier: Tier } | null>(() => {
 
     const value = allRatings.value.reduce((sum, r) => sum + r, 0) / allRatings.value.length;
 
-    return { label: value.toFixed(1), tier: tierOf(value) };
+    return { label: ratingValue(value), tier: tierOf(value) };
 });
 
 // ---- Heatmap cells (one per film, wrapping) ----
@@ -77,7 +78,7 @@ const cells = computed<Cell[]>(() =>
     ordered.value.map((movie) => ({
         movie,
         tier: movie.communityRating !== null ? tierOf(movie.communityRating) : null,
-        label: movie.communityRating !== null ? movie.communityRating.toFixed(1) : null,
+        label: movie.communityRating !== null ? ratingValue(movie.communityRating) : null,
     })),
 );
 

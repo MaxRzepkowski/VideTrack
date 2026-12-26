@@ -20,7 +20,7 @@ final readonly class CollectionOverview implements JsonSerializable
      * @param  int|null  $totalRuntime  minutes, over the parts with a runtime
      * @param  list<CreatorLink>  $studios
      * @param  list<string>  $productionCountries  ISO 3166-1 codes
-     * @param  list<string>  $originalLanguages  ISO 639-1 codes
+     * @param  list<string>  $originalLanguages  language tags
      * @param  list<string>  $certifications  every age rating the parts carry
      * @param  list<KeywordData>  $keywords
      * @param  list<CollectionCredit>  $cast

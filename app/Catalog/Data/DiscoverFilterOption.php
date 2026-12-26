@@ -2,6 +2,7 @@
 
 namespace App\Catalog\Data;
 
+use Collator;
 use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\Optional;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -33,6 +34,20 @@ final readonly class DiscoverFilterOption implements JsonSerializable
         #[Optional]
         public ?string $ascending = null,
     ) {}
+
+    /**
+     * Options by label, in the alphabet of the reader's language.
+     *
+     * @param  list<self>  $options
+     * @return list<self>
+     */
+    public static function alphabetical(array $options, string $locale): array
+    {
+        $collator = new Collator($locale);
+        usort($options, fn (self $a, self $b): int => (int) $collator->compare($a->label, $b->label));
+
+        return $options;
+    }
 
     /**
      * @return array{

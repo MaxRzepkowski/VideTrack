@@ -5,6 +5,7 @@ import ShowDetails from '@/pages/media/ShowDetails.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { chipLabels, detailValue } from '@/test/details';
 import { credit, mediaDetails, mediaSummary, useMediaTypes, video, type MediaDetailsFields } from '@/test/factories';
+import { setPageProps } from '@/test/page';
 import { titlePageStubs } from '@/test/stubs';
 import type { ShowExtra } from '@/types/extras';
 import type { MediaDetails } from '@/types/media';
@@ -45,6 +46,14 @@ const detail = (label: string, details: MediaDetails<ShowExtra>, totalRuntime: n
     detailValue(header(details, totalRuntime).props('detailRows'), label);
 
 describe('the header', () => {
+    it('names its languages in the reader’s language', () => {
+        setPageProps({ locale: 'pl', languageTag: 'pl-PL' });
+        const details = show({ originalLanguage: 'de', extra: { spokenLanguages: ['German'], spokenLanguageCodes: ['de'] } });
+
+        expect(detail('Original language', details)).toBe('niemiecki');
+        expect(detail('Languages', details)).toBe('niemiecki');
+    });
+
     it('counts the seasons the provider names, and lets that chip take the viewer to them', () => {
         const scroll = vi.fn();
         const details = show({ status: 'returning_series', runtime: 50, certification: 'TV-MA', children: SEASONS, extra: { seasonCount: 3 } });

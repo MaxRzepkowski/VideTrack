@@ -11,12 +11,13 @@ import SearchInput from '@/components/SearchInput.vue';
 import SortControl from '@/components/SortControl.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { EVENT_FILTER_TYPE } from '@/lib/liveEvents';
 import type { CountdownSort, EventCountdown, SortDirection, TypeCount } from '@/types/generated';
 import type { CountdownEntry } from '@/types/media';
 import type { PageInfo } from '@/types/pagination';
 import { Head, router } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Timer } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -92,7 +93,7 @@ const typeOptions = computed(() =>
 
         <PageToolbar
             variant="band"
-            :count="transChoice('common.count_item', pagination.total)"
+            :count="countLabel('common.count_item', pagination.total)"
             :filter-count="activeFilterCount"
             @clear-filters="visit({ type: null })"
         >

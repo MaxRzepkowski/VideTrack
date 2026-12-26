@@ -1,4 +1,5 @@
 import { leafCode, showTitleOf } from '@/lib/badges';
+import { countLabel } from '@/lib/counts';
 import { dateTimeInputInstant, episodeCode, formatTimestampDate } from '@/lib/format';
 import { isPlayable } from '@/lib/mediaTypes';
 import { formatProgress, isPositionCounter, playActionLabels } from '@/lib/progress';
@@ -6,7 +7,7 @@ import { shownStatus, shownStatusVisual } from '@/lib/status';
 import type { RowTint } from '@/lib/ui';
 import type { UserMediaState } from '@/types/generated';
 import type { IsoInstant, MediaSummary, WatchedAtChoice } from '@/types/media';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 
 /*
  * The status window's header and its one action: how where the title stands
@@ -134,7 +135,7 @@ export function statusFacts(media: MediaSummary, state: UserMediaState, withCapt
     return [
         leafCode(media),
         showTitleOf(media),
-        untouchedRun ? transChoice('common.count_episode', state.airedEpisodes ?? 0, { count: String(state.airedEpisodes ?? 0) }) : null,
+        untouchedRun ? countLabel('common.count_episode', state.airedEpisodes ?? 0) : null,
         droppedOn,
     ].filter((fact): fact is string => fact !== null);
 }

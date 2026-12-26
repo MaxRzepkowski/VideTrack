@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DetailsModal from '@/components/media/DetailsModal.vue';
-import { countryName, formatMoney, formatNumber, formatTotalRuntime } from '@/lib/format';
+import { countryName, languageName } from '@/lib/displayNames';
+import { formatMoney, formatNumber, formatTotalRuntime } from '@/lib/format';
 import { MEDIA_TYPE_META } from '@/lib/mediaTypes';
 import type { CollectionOverview } from '@/types/generated';
 import type { DetailRow } from '@/types/media';
@@ -24,7 +25,7 @@ function amount(sum: number | null, counted: number): string | null {
         return formatted;
     }
 
-    return trans('lists.amount_from_movies', { amount: formatted, counted: String(counted), total: String(props.overview.titleCount) });
+    return trans('lists.amount_from_movies', { amount: formatted, counted: formatNumber(counted), total: formatNumber(props.overview.titleCount) });
 }
 
 const partCount = computed(() => {
@@ -48,7 +49,7 @@ const rows = computed<DetailRow[]>(() => [
     { label: trans('lists.total_revenue'), value: amount(props.overview.revenue, props.overview.revenueCounted) },
     { label: trans('common.total_runtime'), value: formatTotalRuntime(props.overview.totalRuntime) },
     { label: trans('media.production_countries'), value: props.overview.productionCountries.map(countryName).join(', ') || null },
-    { label: trans('common.original_language'), value: props.overview.originalLanguages.map((code) => code.toUpperCase()).join(', ') || null },
+    { label: trans('common.original_language'), value: props.overview.originalLanguages.map(languageName).join(', ') || null },
     { label: trans('common.certification'), value: props.overview.certifications.join(', ') || null },
 ]);
 </script>

@@ -1,9 +1,10 @@
+import { countLabel } from '@/lib/counts';
 import { formatDateTime } from '@/lib/format';
 import { formatProgress, hasProgress, isPositionCounter, playActionLabels, progressUnit } from '@/lib/progress';
 import { skippedSeason, standing, unmarkCount, windowKind, type StatusChoice, type WindowRow } from '@/lib/statusWindow';
 import type { AttemptStatus, UserMediaState } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 
 /*
  * The status window's words: what each row, status and new attempt is called,
@@ -124,18 +125,12 @@ export function rowText(row: WindowRow, media: MediaSummary, state: UserMediaSta
         case 'cycles':
             return {
                 label: trans('media.watch_cycles'),
-                description: transChoice('media.count_cycles_the_current_one_number', state.cycle, {
-                    count: String(state.cycle),
-                    number: String(state.cycle),
-                }),
+                description: countLabel('media.count_cycles_the_current_one_number', state.cycle, { number: String(state.cycle) }),
             };
         case 'history':
             return {
                 label: trans('common.history'),
-                description: transChoice('media.count_plays_last_on_date', history.count, {
-                    count: String(history.count),
-                    date: formatDateTime(history.last) ?? '',
-                }),
+                description: countLabel('media.count_plays_last_on_date', history.count, { date: formatDateTime(history.last) ?? '' }),
             };
     }
 }
@@ -146,16 +141,15 @@ function wholeRunText(media: MediaSummary, state: UserMediaState): WindowText {
     const remaining = state.remainingEpisodes ?? 0;
     const aired = state.airedEpisodes ?? 0;
     const season = windowKind(media) === 'season';
-    const count = (key: string, n: number): string => transChoice(key, n, { count: String(n) });
 
     let label: string;
 
     if (watched > 0 && remaining > 0) {
-        label = count('media.watch_the_remaining_count_episodes', remaining);
+        label = countLabel('media.watch_the_remaining_count_episodes', remaining);
     } else if (season) {
         label = trans('media.watch_the_whole_season');
     } else {
-        label = aired > 0 ? count('media.watch_all_count_episodes', aired) : trans('media.watch_the_whole_show');
+        label = aired > 0 ? countLabel('media.watch_all_count_episodes', aired) : trans('media.watch_the_whole_show');
     }
 
     return { label, description: wholeRunDescription(media, state) };
@@ -193,7 +187,7 @@ function unmarkDescription(media: MediaSummary, state: UserMediaState): string {
 
     const count = unmarkCount(media, state);
 
-    return transChoice('media.count_episodes_become_unwatched', count, { count: String(count) });
+    return countLabel('media.count_episodes_become_unwatched', count);
 }
 
 /** A status of the "Change status" list: its name, and what taking it does from where the title stands. */

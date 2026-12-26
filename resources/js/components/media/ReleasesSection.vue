@@ -2,10 +2,12 @@
 import MetaLine from '@/components/MetaLine.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { countLabel } from '@/lib/counts';
 import { relativeDay } from '@/lib/dates';
-import { countryName, formatCalendarDate, todayDateKey, withCount } from '@/lib/format';
+import { countryName } from '@/lib/displayNames';
+import { formatCalendarDate, todayDateKey, withCount } from '@/lib/format';
 import type { ReleaseEntry } from '@/types/media';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Clapperboard, Disc, MonitorPlay } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
@@ -198,7 +200,7 @@ function openAt(group: Group): void {
                         <span v-if="tile.distance" class="text-status-onhold text-sm font-semibold">{{ tile.distance }}</span>
                         <MetaLine
                             v-if="tile.countries"
-                            :parts="[transChoice('media.count_country', tile.countries), tile.source]"
+                            :parts="[countLabel('media.count_country', tile.countries), tile.source]"
                             class="text-ink-faint text-sm"
                         />
                     </span>

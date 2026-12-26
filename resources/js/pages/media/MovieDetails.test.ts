@@ -5,6 +5,7 @@ import MovieDetails from '@/pages/media/MovieDetails.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { detailValue } from '@/test/details';
 import { credit, mediaDetails, mediaSummary, useMediaTypes, video, type MediaDetailsFields } from '@/test/factories';
+import { setPageProps } from '@/test/page';
 import { titlePageStubs } from '@/test/stubs';
 import type { MovieExtra } from '@/types/extras';
 import type { CollectionBannerData, MediaDetails, TitleTie, WatchAvailability } from '@/types/media';
@@ -120,6 +121,14 @@ describe('MovieDetails', () => {
                 .props('chips'),
         ).toEqual(['2h 35min', { label: 'PG-13', certification: true }]);
         expect(page(movie()).findComponent(MediaTitleHeader).props('chips')).toEqual([]);
+    });
+
+    it('names its languages in the reader’s language', () => {
+        setPageProps({ locale: 'pl', languageTag: 'pl-PL' });
+        const details = movie({ originalLanguage: 'de', extra: { spokenLanguages: ['German', 'French'], spokenLanguageCodes: ['de', 'fr'] } });
+
+        expect(row(details, 'Original language')).toBe('niemiecki');
+        expect(row(details, 'Languages')).toBe('niemiecki, francuski');
     });
 
     it('names who directed it and who wrote the screenplay, leaving out the author of the source', () => {

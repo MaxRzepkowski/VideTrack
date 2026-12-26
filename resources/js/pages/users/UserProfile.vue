@@ -9,11 +9,12 @@ import MediaGrid from '@/components/media/MediaGrid.vue';
 import UserHeader from '@/components/users/UserHeader.vue';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { formatCalendarDate } from '@/lib/format';
 import { inRegistryOrder } from '@/lib/mediaTypes';
 import type { MediaSummary, ProfileData, WatchStats } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { ChartNoAxesColumnIncreasing, ChevronRight, Heart } from '@lucide/vue';
 import { computed } from 'vue';
 
@@ -32,7 +33,7 @@ useReloadAfterWrites(['favorites', 'favoritesCount', 'stats']);
 // one profile to the next, and setup does not run again.
 const favoritesHref = computed(() => route('users.favorites', { user: props.profile.username }));
 
-const favoritesLabel = computed(() => transChoice('common.count_title', props.favoritesCount, { count: String(props.favoritesCount) }));
+const favoritesLabel = computed(() => countLabel('common.count_title', props.favoritesCount));
 
 // The dashboard's tile set, counted for whoever this profile belongs to:
 // the two core types always, the optional modules only where this instance

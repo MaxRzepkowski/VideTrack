@@ -1,5 +1,6 @@
+import { countLabel } from '@/lib/counts';
 import type { ConnectionCard, IntegrationRef, IntegrationsPage } from '@/types/integrations';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 
 /** What each account source holds right now, by source code: null for none. */
 export type HeldAccounts = Record<string, ConnectionCard | null>;
@@ -37,7 +38,7 @@ export function importPace(minutes: number): string {
         return trans('common.daily');
     }
 
-    return minutes >= MINUTES_IN_HOUR ? trans('common.hourly') : transChoice('common.every_count_minutes', minutes, { count: String(minutes) });
+    return minutes >= MINUTES_IN_HOUR ? trans('common.hourly') : countLabel('common.every_count_minutes', minutes);
 }
 
 /** Seconds left on a device code when a screen reader is told it is running out. */

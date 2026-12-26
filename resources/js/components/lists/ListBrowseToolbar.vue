@@ -4,11 +4,12 @@ import PageToolbar from '@/components/PageToolbar.vue';
 import SearchInput from '@/components/SearchInput.vue';
 import SortControl from '@/components/SortControl.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
+import { countLabel } from '@/lib/counts';
 import type { ListBrowseParams } from '@/lib/lists';
 import { inRegistryOrder } from '@/lib/mediaTypes';
 import { SELECT_CLASS } from '@/lib/ui';
 import type { ListBrowse, ListSort, SortDirection } from '@/types/generated';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 // The band over a list's grid: the search, the filter panel and the sort.
@@ -76,7 +77,7 @@ function toggled(key: 'hide_rated' | 'hide_completed', event: Event): void {
          no button). -->
     <PageToolbar
         variant="band"
-        :count="transChoice('common.count_item', shown)"
+        :count="countLabel('common.count_item', shown)"
         :filter-count="filters.editing ? null : activeFilterCount"
         @clear-filters="clearFilters"
     >

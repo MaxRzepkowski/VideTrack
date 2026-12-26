@@ -1,11 +1,11 @@
+import { countLabel } from '@/lib/counts';
 import { jsonFetch, readData } from '@/lib/http';
 import type { ListBrowse } from '@/types/generated';
 import type { UserList } from '@/types/media';
-import { transChoice } from 'laravel-vue-i18n';
 
 /** How many of the user's lists a title or a creator is on ("On 2 lists"); nothing when it is on none. */
 export function onListsText(count: number): string | null {
-    return count === 0 ? null : transChoice('media.on_count_list', count, { count: String(count) });
+    return count === 0 ? null : countLabel('media.on_count_list', count);
 }
 
 /** The system list behind "Backlog". */

@@ -1,7 +1,8 @@
+import { countLabel } from '@/lib/counts';
 import { pageLocale } from '@/lib/pageContext';
 import type { MediaSummary, ProgressUnit } from '@/types/media';
 import { BookImage, BookOpen, BookOpenText, Building2, Clapperboard, Gamepad2, Layers, Tv, UsersRound, type LucideIcon } from '@lucide/vue';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 
 /**
  * One source of truth per media type: label, glyph and colour. A new type is
@@ -39,7 +40,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
     movie: {
         label: () => trans('media.movie'),
         plural: () => trans('common.movies'),
-        count: (count) => transChoice('common.count_movie', count),
+        count: (count) => countLabel('common.count_movie', count),
         countHeading: () => trans('lists.number_of_movies'),
         icon: Clapperboard,
         background: 'bg-media-movie',
@@ -55,7 +56,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
     show: {
         label: () => trans('media.tv'),
         plural: () => trans('common.shows'),
-        count: (count) => transChoice('dashboard.count_show', count),
+        count: (count) => countLabel('dashboard.count_show', count),
         countHeading: () => trans('lists.number_of_shows'),
         icon: Tv,
         background: 'bg-media-tv',
@@ -64,7 +65,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
     season: {
         label: () => trans('media.season'),
         plural: () => trans('media.seasons'),
-        count: (count) => transChoice('media.count_season', count),
+        count: (count) => countLabel('media.count_season', count),
         icon: Tv,
         background: 'bg-media-tv',
         color: 'var(--color-media-tv)',
@@ -72,7 +73,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
     episode: {
         label: () => trans('media.episode'),
         plural: () => trans('media.episodes'),
-        count: (count) => transChoice('common.count_episode', count),
+        count: (count) => countLabel('common.count_episode', count),
         icon: Tv,
         background: 'bg-media-tv',
         color: 'var(--color-media-tv)',
@@ -80,7 +81,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
     game: {
         label: () => trans('media.game'),
         plural: () => trans('common.games'),
-        count: (count) => transChoice('dashboard.count_game', count),
+        count: (count) => countLabel('dashboard.count_game', count),
         countHeading: () => trans('lists.number_of_games'),
         icon: Gamepad2,
         background: 'bg-media-game',
@@ -91,7 +92,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
     book: {
         label: () => trans('media.book'),
         plural: () => trans('common.books'),
-        count: (count) => transChoice('dashboard.count_book', count),
+        count: (count) => countLabel('dashboard.count_book', count),
         countHeading: () => trans('lists.number_of_books'),
         icon: BookOpen,
         background: 'bg-media-book',
@@ -101,7 +102,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
     manga: {
         label: () => trans('common.manga'),
         plural: () => trans('common.manga_plural'),
-        count: (count) => transChoice('dashboard.count_manga', count),
+        count: (count) => countLabel('dashboard.count_manga', count),
         countHeading: () => trans('lists.number_of_manga'),
         icon: BookOpenText,
         background: 'bg-media-manga',
@@ -111,7 +112,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
     comic: {
         label: () => trans('media.comic'),
         plural: () => trans('common.comics'),
-        count: (count) => transChoice('dashboard.count_comic', count),
+        count: (count) => countLabel('dashboard.count_comic', count),
         countHeading: () => trans('lists.number_of_comics'),
         icon: BookImage,
         background: 'bg-media-comic',

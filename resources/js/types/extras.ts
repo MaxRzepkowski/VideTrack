@@ -46,7 +46,10 @@ interface TmdbTitleExtra extends TitleExtra {
     imdbId?: string | null;
     wikidataId?: string | null;
     logoPath?: string | null;
+    /** English names, as the provider sends them. */
     spokenLanguages?: string[];
+    /** Language tags of the same languages; absent until the title is refreshed. */
+    spokenLanguageCodes?: string[];
 }
 
 export interface MovieExtra extends TmdbTitleExtra {

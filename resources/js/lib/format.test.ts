@@ -3,7 +3,6 @@ import {
     alternativeTitlesLine,
     amountTerm,
     BADGE_COUNT_MAX,
-    countryName,
     dateTimeInputInstant,
     durationTerms,
     durationTermsSpaced,
@@ -27,7 +26,6 @@ import {
     formatWatchTime,
     formatYearSpan,
     getInitials,
-    languageName,
     localDateKey,
     localDateTimeInput,
     splitAtPlaceholder,
@@ -47,24 +45,10 @@ function prefer(preferences: Record<string, unknown>): void {
 
 afterEach(() => vi.useRealTimers());
 
-describe('codes and the locale', () => {
+describe('codes', () => {
     it('pads an episode code', () => {
         expect(episodeCode(2, 9)).toBe('S02E09');
         expect(episodeCode(12, 105)).toBe('S12E105');
-    });
-
-    it('names a country in the UI language and falls back to the code', () => {
-        expect(countryName('PL')).toBe('Poland');
-        setPageProps({ locale: 'pl', languageTag: 'pl-PL' });
-        expect(countryName('PL')).toBe('Polska');
-        expect(countryName('not-a-code')).toBe('not-a-code');
-    });
-
-    it('names a language in the UI language and falls back to the tag', () => {
-        expect(languageName('ja')).toBe('Japanese');
-        setPageProps({ locale: 'pl', languageTag: 'pl-PL' });
-        expect(languageName('ja')).toBe('japoński');
-        expect(languageName('not a tag')).toBe('not a tag');
     });
 });
 

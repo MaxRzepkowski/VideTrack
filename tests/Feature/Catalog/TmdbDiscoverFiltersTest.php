@@ -1,6 +1,7 @@
 <?php
 
 use App\Catalog\Data\DiscoverFilter;
+use App\Catalog\Data\DiscoverFilterOption;
 use App\Catalog\MatureContent;
 use App\Catalog\Providers\Tmdb\TmdbProvider;
 use Illuminate\Support\Facades\Http;
@@ -117,6 +118,38 @@ test('movie filters expose every supported discover axis', function () {
         // The release date is one axis with two runs, not two entries.
         ->and(array_map(fn ($option): ?string => $option->ascending, tmdbFilter($filters, 'sort')->options))
         ->toBe([null, null, 'primary_release_date.asc', null]);
+});
+
+test('languages and countries are named in the reader\'s language and stand in its alphabet', function () {
+    Http::fake([
+        '*/configuration/languages*' => Http::response([
+            ['iso_639_1' => 'de', 'english_name' => 'German', 'name' => 'Deutsch'],
+            ['iso_639_1' => 'cn', 'english_name' => 'Cantonese', 'name' => ''],
+            ['iso_639_1' => 'mo', 'english_name' => 'Moldavian', 'name' => ''],
+            ['iso_639_1' => 'lv', 'english_name' => 'Latvian', 'name' => ''],
+            ['iso_639_1' => 'lt', 'english_name' => 'Lithuanian', 'name' => ''],
+        ]),
+        '*/configuration/countries*' => Http::response([
+            ['iso_3166_1' => 'RU', 'english_name' => 'Russia'],
+            ['iso_3166_1' => 'SU', 'english_name' => 'Soviet Union'],
+            ['iso_3166_1' => 'XC', 'english_name' => 'Czechoslovakia'],
+            ['iso_3166_1' => 'DE', 'english_name' => 'Germany'],
+            ['iso_3166_1' => 'XI', 'english_name' => 'Northern Ireland'],
+        ]),
+        '*' => Http::response(['genres' => [], 'results' => [], 'certifications' => []]),
+    ]);
+
+    $filters = app(TmdbProvider::class)->discoverFilters('movie', 'pl', 'PL');
+    $options = fn (string $key): array => array_map(
+        fn (DiscoverFilterOption $option): array => [$option->value, $option->label],
+        tmdbFilter($filters, $key)->options,
+    );
+
+    // A code nothing here can name keeps the provider's English name.
+    expect($options('original_language'))
+        ->toBe([['cn', 'kantoński'], ['lt', 'litewski'], ['lv', 'łotewski'], ['mo', 'mołdawski'], ['de', 'niemiecki']])
+        ->and($options('origin_country'))
+        ->toBe([['XC', 'Czechosłowacja'], ['DE', 'Niemcy'], ['XI', 'Northern Ireland'], ['RU', 'Rosja'], ['SU', 'Związek Radziecki']]);
 });
 
 test('only a show gets the status filter, with the five TMDB states', function () {

@@ -7,12 +7,13 @@ import MediaCard from '@/components/media/MediaCard.vue';
 import MediaCardSkeleton from '@/components/media/MediaCardSkeleton.vue';
 import MediaGrid from '@/components/media/MediaGrid.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { countLabel } from '@/lib/counts';
 import { creatorOf, isCollection } from '@/lib/creators';
 import { inRegistryOrder, kindGlyph, kindsLabel } from '@/lib/mediaTypes';
 import type { MediaSummary } from '@/types/media';
 import { Head, router } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Search as SearchIcon, X } from '@lucide/vue';
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 
@@ -116,7 +117,7 @@ const searchNotice = computed<string | null>(() => {
 
     return props.results.length === 0
         ? trans('common.no_results_for_query', { query: props.query })
-        : transChoice('common.count_result', props.results.length, { count: String(props.results.length) });
+        : countLabel('common.count_result', props.results.length);
 });
 </script>
 

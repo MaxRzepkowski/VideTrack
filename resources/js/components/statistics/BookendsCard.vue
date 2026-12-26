@@ -2,13 +2,14 @@
 import PosterThumb from '@/components/statistics/PosterThumb.vue';
 import { daysBetween } from '@/lib/dates';
 import { leafCode, showTitleOf } from '@/lib/badges';
-import { formatNumber, formatTime, localDateKey } from '@/lib/format';
+import { countLabel } from '@/lib/counts';
+import { formatTime, localDateKey } from '@/lib/format';
 import { mediaTypeMeta } from '@/lib/mediaTypes';
 import { typeAndYear, weekdayDate } from '@/lib/statistics';
 import { mediaUrl } from '@/lib/urls';
 import type { Bookend, PeriodSpan } from '@/types/generated';
 import { Link } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 /**
@@ -59,9 +60,7 @@ const sides = computed(() => [
         <template v-for="(side, index) in sides" :key="side.key">
             <div v-if="index === 1" class="hidden items-center gap-2.5 md:flex" aria-hidden="true">
                 <span class="bg-line-strong h-px flex-1" />
-                <span class="text-ink-faint text-sm whitespace-nowrap">{{
-                    transChoice('statistics.count_day', days, { count: formatNumber(days) })
-                }}</span>
+                <span class="text-ink-faint text-sm whitespace-nowrap">{{ countLabel('statistics.count_day', days) }}</span>
                 <span class="bg-line-strong h-px flex-1" />
             </div>
 

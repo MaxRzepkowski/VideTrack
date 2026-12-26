@@ -3,9 +3,10 @@ import Hairline from '@/components/Hairline.vue';
 import CertificationModal from '@/components/media/CertificationModal.vue';
 import DetailsModal from '@/components/media/DetailsModal.vue';
 import MediaTypeBadge from '@/components/media/MediaTypeBadge.vue';
-import { countryName } from '@/lib/format';
+import { countryName } from '@/lib/displayNames';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { mediaTypeDefinition } from '@/lib/mediaTypes';
+import { pageLocale } from '@/lib/pageContext';
 import { ratingPercent } from '@/lib/ratings';
 import type { TooltipRow } from '@/lib/tooltip';
 import type { TitleExtra } from '@/types/extras';
@@ -61,7 +62,7 @@ const filmCertificationRows = computed<CertificationRow[]>(() =>
             synopsis: null,
             image: null,
         }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
+        .sort((a, b) => a.name.localeCompare(b.name, pageLocale())),
 );
 
 // A game's developers, publishers, porting and supporting studios as ordinary detail rows, but with each

@@ -23,6 +23,7 @@ import { useListMoves } from '@/composables/useListMoves';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { leafCode, showTitleOf } from '@/lib/badges';
+import { countLabel } from '@/lib/counts';
 import { creatorOf } from '@/lib/creators';
 import { formatTimestampDate, formatTotalRuntime, getInitials } from '@/lib/format';
 import { listBrowseParams, type ListBrowseParams } from '@/lib/lists';
@@ -31,7 +32,7 @@ import type { CollectionCredit, CollectionOverview, ListBrowse, MediaSummary } f
 import type { ListDetailsData, ListItemEntry, ListStatisticsData } from '@/types/media';
 import type { PageInfo } from '@/types/pagination';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { trans, transChoice } from 'laravel-vue-i18n';
+import { trans } from 'laravel-vue-i18n';
 import { Globe, GripVertical, Lock, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
@@ -69,7 +70,7 @@ const isCollection = computed(() => props.list.collection !== null);
 
 // Under a person in the collection's cast: in how many of its movies.
 function filmCount(credit: CollectionCredit): string {
-    return transChoice('common.count_movie', credit.titleCount);
+    return countLabel('common.count_movie', credit.titleCount);
 }
 
 const listTop = ref<HTMLElement | null>(null);

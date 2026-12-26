@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { TOOLTIP_ALIGN_CLASS, type TooltipAnchor } from '@/lib/ratingChart';
+import { ratingValue } from '@/lib/ratings';
 import { Star } from '@lucide/vue';
 
 // A rating chart's tooltip: the value leads, the identity (the slot) follows.
@@ -18,7 +19,7 @@ defineProps<{
     >
         <div class="text-ink flex items-center gap-2 text-xl font-semibold">
             <Star class="fill-action-rating text-action-rating size-4.75 shrink-0" :stroke-width="1" />
-            {{ rating !== null ? rating.toFixed(1) : '–' }}
+            {{ rating !== null ? ratingValue(rating) : '–' }}
         </div>
         <slot />
     </div>
