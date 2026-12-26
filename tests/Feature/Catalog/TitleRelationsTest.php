@@ -7,6 +7,7 @@ use App\Catalog\Relations\TitleRelation;
 use App\Catalog\Relations\TitleTie;
 use App\Catalog\Wikidata\RelatedWorks;
 use App\Catalog\Wikidata\TitleItems;
+use App\Jobs\RefreshRelations;
 use App\Models\FranchiseMember;
 use App\Models\ListItem;
 use App\Models\MediaItem;
@@ -203,6 +204,19 @@ test('a service\'s limit is waited out and the batch asked again', function () {
     expect($run->summary)->toBe('Asked about 1 of 1 titles due. Kept 0 ties and 0 titles of their franchises.')
         ->and($run->errors)->toBeNull();
     Sleep::assertSequence([Sleep::for(5)->seconds()]);
+});
+
+test('a limit that outlasts the run ends it, and the batch stays due', function () {
+    Sleep::fake();
+    titleKnownToWikidata('Q1079');
+    Http::fake(['*' => Http::response([], 429, ['Retry-After' => (string) RefreshRelations::WORK_SECONDS])]);
+
+    $run = runScheduledTask(TaskName::RefreshRelations->value);
+
+    expect($run->summary)->toBe('Asked about 0 of 1 titles due. Kept 0 ties and 0 titles of their franchises.')
+        ->and($run->errors)->toHaveCount(1)
+        ->and(app(RelationStore::class)->countDue(now(), app(TitleItems::class)->findableTypes()))->toBe(1);
+    Sleep::assertNeverSlept();
 });
 
 test('a batch too heavy to answer is asked in halves, and only the title behind it waits a day', function () {

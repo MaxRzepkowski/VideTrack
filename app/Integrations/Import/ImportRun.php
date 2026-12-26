@@ -5,6 +5,7 @@ namespace App\Integrations\Import;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderBusy;
 use App\Catalog\TitleStore;
+use App\Catalog\WaitOutBusy;
 use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
 use App\Models\MediaItem;
@@ -13,7 +14,6 @@ use App\Models\User;
 use App\Support\ExternalServiceException;
 use App\Support\NotFoundAtService;
 use Closure;
-use Illuminate\Support\Sleep;
 
 /**
  * One import into one account while it runs: whom it writes for and in which
@@ -138,20 +138,11 @@ final class ImportRun
      */
     public function waitingOutBusy(Closure $ask): mixed
     {
-        for ($waits = 0; ; $waits++) {
-            try {
-                return $ask();
-            } catch (ProviderBusy $e) {
-                if ($e->retryAfterSeconds > ImportPostponed::LONGEST_WAIT_SECONDS) {
-                    throw $e;
-                }
-
-                if ($e->retryAfterSeconds > self::LONGEST_WAIT_IN_PLACE_SECONDS || $waits >= self::MOST_WAITS_IN_PLACE) {
-                    throw new ImportPostponed($e);
-                }
-
-                Sleep::for($e->retryAfterSeconds)->seconds();
-            }
+        try {
+            return WaitOutBusy::ask($ask, fn (ProviderBusy $busy, int $waits): bool => $busy->retryAfterSeconds <= self::LONGEST_WAIT_IN_PLACE_SECONDS
+                && $waits < self::MOST_WAITS_IN_PLACE);
+        } catch (ProviderBusy $e) {
+            throw $e->retryAfterSeconds > ImportPostponed::LONGEST_WAIT_SECONDS ? $e : new ImportPostponed($e);
         }
     }
 

@@ -5,13 +5,13 @@ namespace App\Actions\Media;
 use App\Catalog\ProviderBusy;
 use App\Catalog\Relations\RelationRefreshResult;
 use App\Catalog\Relations\RelationStore;
+use App\Catalog\WaitOutBusy;
 use App\Catalog\Wikidata\TitleItems;
 use App\Library\LibraryHolders;
 use App\Support\ExternalServiceException;
 use App\Tasks\ProgressReporter;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Sleep;
 
 /**
  * Asks the outside source about the stored titles that are due, a batch per
@@ -79,16 +79,13 @@ final readonly class RefreshDueRelations
             }
 
             try {
-                $ties += $this->refresh->execute($batch, $locale);
-            } catch (ProviderBusy $e) {
                 // A service's own limit is waited out, unless that outlasts the run.
-                if (now()->addSeconds($e->retryAfterSeconds)->greaterThanOrEqualTo($deadline)) {
-                    return new RelationRefreshResult($due, $asked, $ties, $listed, [...$errors, $e->wording()]);
-                }
-
-                Sleep::for($e->retryAfterSeconds)->seconds();
-
-                continue;
+                $ties += WaitOutBusy::ask(
+                    fn (): int => $this->refresh->execute($batch, $locale),
+                    fn (ProviderBusy $busy): bool => now()->addSeconds($busy->retryAfterSeconds)->lessThan($deadline),
+                );
+            } catch (ProviderBusy $e) {
+                return new RelationRefreshResult($due, $asked, $ties, $listed, [...$errors, $e->wording()]);
             } catch (ExternalServiceException $e) {
                 // One title can make a whole batch's question too heavy to
                 // answer: asked in halves, it is found and set aside until
