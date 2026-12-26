@@ -22,8 +22,8 @@ use LogicException;
  * A channel added, or one the user changed. The fields come from the kind of
  * channel (its driver describes them); the driver then turns the values into
  * the settings it keeps, and refuses what cannot make a channel under the
- * field at fault. Changing a channel sends only what changed: the switch
- * alone, the name and mode, or a new address with all of its fields.
+ * field at fault. In a change whatever was not sent stays as saved; a new
+ * address comes with all of its fields.
  */
 class ChannelRequest extends FormRequest
 {

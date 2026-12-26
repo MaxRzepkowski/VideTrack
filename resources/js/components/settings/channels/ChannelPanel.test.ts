@@ -128,13 +128,40 @@ describe('ChannelPanel', () => {
         );
     });
 
-    it('switches the channel at once, without the form', async () => {
-        const patch = vi.spyOn(router, 'patch').mockImplementation(() => undefined);
+    it('switches the channel with the save button, not before', async () => {
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
         const panel = mountPanel();
 
         await panel.find('input[role="switch"]').setValue(false);
+        expect(visit).not.toHaveBeenCalled();
+        expect(panel.text()).toContain('You have unsaved changes');
 
-        expect(patch).toHaveBeenCalledWith('/settings.channels.update/4', { enabled: false }, { preserveScroll: true });
+        await button(panel, 'Save')?.trigger('click');
+
+        expect(visit).toHaveBeenCalledOnce();
+        expect(visit).toHaveBeenCalledWith(
+            '/settings.channels.update/4',
+            expect.objectContaining({ method: 'patch', data: { label: 'Movie night', mode: 'digest', enabled: false } }),
+        );
+    });
+
+    it('follows a channel turned off on another device', async () => {
+        const panel = mountPanel();
+
+        await panel.setProps({ channel: channel({ enabled: false }) });
+
+        expect((panel.find('input[role="switch"]').element as HTMLInputElement).checked).toBe(false);
+        expect(button(panel, 'Save')).toBeUndefined();
+    });
+
+    it('puts the switch back when the change is discarded', async () => {
+        const panel = mountPanel();
+        const on = panel.find('input[role="switch"]');
+
+        await on.setValue(false);
+        await button(panel, 'Discard')?.trigger('click');
+
+        expect((on.element as HTMLInputElement).checked).toBe(true);
     });
 
     it('saves the form only once something changed', async () => {

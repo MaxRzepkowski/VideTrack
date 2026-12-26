@@ -28,9 +28,26 @@ describe('WebhookEndpointPanel', () => {
 
         expect(patch).toHaveBeenCalledWith(
             '/settings.integrations.update/3',
-            { label: 'Bedroom', enabled: true, server_username: 'alex' },
+            { label: 'Bedroom', server_username: 'alex' },
             expect.objectContaining({ preserveScroll: true }),
         );
+    });
+
+    it('turns the address off with the save button, and follows one turned off elsewhere', async () => {
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
+        const wrapper = panel();
+
+        await wrapper.get('input[role="switch"]').setValue(false);
+        await buttonNamed(wrapper, 'Save').trigger('click');
+        expect(visit).toHaveBeenCalledWith(
+            '/settings.integrations.update/3',
+            expect.objectContaining({ data: { label: 'Living room', server_username: '', enabled: false } }),
+        );
+
+        const elsewhere = panel();
+        await elsewhere.setProps({ endpoint: living({ enabled: false }) });
+        expect((elsewhere.get('input[role="switch"]').element as HTMLInputElement).checked).toBe(false);
+        expect(buttonTexts(elsewhere)).not.toContain('Save');
     });
 
     it('says it is saved once the server took it', async () => {

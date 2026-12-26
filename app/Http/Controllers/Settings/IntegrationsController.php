@@ -45,7 +45,7 @@ class IntegrationsController extends Controller
     {
         Gate::authorize('update', $endpoint);
 
-        $update->execute($endpoint, $request->label(), $request->boolean('enabled'), $request->serverUsername());
+        $update->execute($endpoint, $request->label(), $request->enabled(), $request->serverUsername());
 
         return back();
     }
