@@ -4,6 +4,8 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Media\BuildWatchStats;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
+use App\Models\MediaUserState;
+use App\Models\Play;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -81,4 +83,62 @@ test('stats never mix users', function () {
     app(MarkWatched::class)->execute($other, $movie, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
 
     expect(app(BuildWatchStats::class)->execute($user)['movie']->plays)->toBe(0);
+});
+
+test('a type played over time counts every attempt: finished, dropped, and one still open', function () {
+    enableGamesModule();
+    $user = User::factory()->create();
+    [$replayed, $dropped, $open] = MediaItem::factory()->game()->count(3)->create();
+
+    Play::factory()->for($user)->create(['media_item_id' => $replayed->id, 'amount' => 600]);
+    Play::factory()->for($user)->dropped()->create(['media_item_id' => $replayed->id, 'amount' => 30]);
+    MediaUserState::factory()->for($user)->create(['media_item_id' => $replayed->id, 'progress' => 45]);
+    Play::factory()->for($user)->dropped()->create(['media_item_id' => $dropped->id, 'amount' => 20]);
+    MediaUserState::factory()->for($user)->create(['media_item_id' => $open->id, 'progress' => 15]);
+    // Someone else's history of the open game leaves it a first attempt here.
+    Play::factory()->create(['media_item_id' => $open->id, 'amount' => 999]);
+    projectEveryLibrary();
+
+    expect((array) app(BuildWatchStats::class)->execute($user)['game'])
+        ->toBe(['amount' => 710, 'watched' => 3, 'plays' => 3, 'titles' => 3, 'estimatedMinutes' => null]);
+});
+
+test('a dropped viewing gives its logged minutes and nothing else, and a show counts once however it was watched', function () {
+    $user = User::factory()->create();
+    $left = MediaItem::factory()->movie()->create(['runtime' => 100]);
+    Play::factory()->for($user)->dropped()->create(['media_item_id' => $left->id, 'amount' => 25]);
+
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08', '2020-01-15']]);
+    [$seen, $seenAfterADrop, $dropped] = $show->children()->firstOrFail()->children()->orderBy('number')->get();
+    MediaItem::query()->whereKey([$seen->id, $seenAfterADrop->id, $dropped->id])->update(['runtime' => 30]);
+    Play::factory()->for($user)->create(['media_item_id' => $seen->id]);
+    Play::factory()->for($user)->dropped()->create(['media_item_id' => $seenAfterADrop->id]);
+    Play::factory()->for($user)->create(['media_item_id' => $seenAfterADrop->id]);
+    Play::factory()->for($user)->dropped()->create(['media_item_id' => $dropped->id]);
+    projectLibrary($user);
+
+    $stats = app(BuildWatchStats::class)->execute($user);
+
+    expect((array) $stats['movie'])->toBe(['amount' => 25, 'watched' => 0, 'plays' => 0, 'titles' => 0, 'estimatedMinutes' => null])
+        ->and((array) $stats['show'])->toBe(['amount' => 60, 'watched' => 2, 'plays' => 2, 'titles' => 1, 'estimatedMinutes' => null]);
+});
+
+test('a title of a module switched off here has no tile', function () {
+    $user = User::factory()->create();
+    [$played, $open] = MediaItem::factory()->game()->count(2)->create();
+    Play::factory()->for($user)->create(['media_item_id' => $played->id, 'amount' => 600]);
+    MediaUserState::factory()->for($user)->create(['media_item_id' => $open->id, 'progress' => 15]);
+    projectLibrary($user);
+
+    expect(app(BuildWatchStats::class)->execute($user))->not->toHaveKey('game');
+});
+
+test('history not filed under its title yet still counts as a title', function () {
+    $user = User::factory()->create();
+    Play::factory()->for($user)->create(['media_item_id' => MediaItem::factory()->movie()->create(['runtime' => 100])->id]);
+
+    expect((array) app(BuildWatchStats::class)->execute($user)['movie'])
+        ->toBe(['amount' => 100, 'watched' => 1, 'plays' => 1, 'titles' => 1, 'estimatedMinutes' => null]);
+
+    projectLibrary($user);
 });

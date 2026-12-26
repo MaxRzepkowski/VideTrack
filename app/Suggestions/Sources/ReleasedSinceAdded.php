@@ -118,7 +118,7 @@ final readonly class ReleasedSinceAdded implements SuggestionSource
 
         $listed = ListItem::query()
             ->whereNotNull('media_item_id')
-            ->whereHas('list', fn ($list) => $list->where('user_id', $viewer->id))
+            ->whereIn('list_id', $viewer->lists()->select('id'))
             ->toBase()
             ->get(['media_item_id', 'created_at']);
 

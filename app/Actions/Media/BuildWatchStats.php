@@ -11,8 +11,9 @@ use App\Library\ReadingTime;
 use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\User;
-use App\Support\Numbers;
-use Illuminate\Support\Collection;
+use App\Support\QueryRow;
+use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * Watch-time statistics for the dashboard tiles (reading estimated as time
@@ -25,6 +26,9 @@ use Illuminate\Support\Collection;
  */
 final readonly class BuildWatchStats
 {
+    /** A tile nothing has been counted into. */
+    private const NOTHING = ['amount' => 0, 'watched' => 0, 'plays' => 0, 'titles' => 0];
+
     public function __construct(
         private MediaTypeRegistry $types,
         private PlayCost $cost,
@@ -38,7 +42,7 @@ final readonly class BuildWatchStats
         $stats = [];
 
         foreach ($this->types->titleCodes() as $code) {
-            $stats[$code] = ['amount' => 0, 'watched' => 0, 'plays' => 0, 'titles' => 0];
+            $stats[$code] = self::NOTHING;
         }
 
         // Counting rules: movies and episodes
@@ -52,60 +56,76 @@ final readonly class BuildWatchStats
         // hierarchy goes.
         [$cost, $costBindings] = $this->cost->sql();
 
-        $completed = PlayOutcome::Completed->value;
         $plays = Play::query()
             ->where('plays.user_id', $user->id)
             ->join('media_items', 'media_items.id', '=', 'plays.media_item_id')
             ->toBase();
 
-        $rows = $this->cost->joinTitles($plays)
-            ->groupBy('media_items.id', 'media_items.type', 'media_items.runtime', 'library_entries.root_id')
-            ->selectRaw('media_items.id as item_id, media_items.type as type, media_items.runtime as runtime, library_entries.root_id as root_id')
-            ->selectRaw('sum(case when plays.outcome = ? then 1 else 0 end) as play_count', [$completed])
-            ->selectRaw('count(*) as attempt_count')
-            ->selectRaw("sum({$cost}) as amount", $costBindings)
+        // History the projection has not filed yet (an import still writing)
+        // belongs to a title all the same, so it counts as one unknown title.
+        $items = $this->cost->joinTitles($plays)
+            ->groupBy('plays.media_item_id', 'media_items.type', 'library_entries.root_id')
+            ->selectRaw('media_items.type as type, coalesce(library_entries.root_id, 0) as root_id, count(*) as attempts')
+            ->selectRaw('sum(case when plays.outcome = ? then 1 else 0 end) as completions', [PlayOutcome::Completed->value])
+            ->selectRaw("sum({$cost}) as amount", $costBindings);
+
+        // Summed by the database: a long history has an episode per row, and
+        // a page needs one row per type. Whether a type counts its attempts
+        // or its completed plays only the registry knows, so both come back.
+        $history = DB::query()
+            ->fromSub($items, 'items')
+            ->groupBy('type')
+            ->selectRaw('type, sum(amount) as amount')
+            ->selectRaw('sum(attempts) as attempts, count(*) as attempted, count(distinct root_id) as attempted_titles')
+            ->selectRaw('sum(completions) as completions, sum(case when completions > 0 then 1 else 0 end) as completed')
+            ->selectRaw('count(distinct case when completions > 0 then root_id end) as completed_titles')
             ->get();
 
-        // A type whose module the instance switched off has no tile to count into.
-        $served = fn (Collection $group, int|string $type): bool => $this->types->has((string) $type);
+        foreach ($history as $row) {
+            $definition = $this->servedType($row);
 
-        foreach ($rows->groupBy('type')->filter($served) as $type => $group) {
-            $definition = $this->types->get((string) $type);
+            if ($definition === null) {
+                continue;
+            }
+
+            [$tally, $watched, $titles] = $definition->countsEveryAttempt()
+                ? ['attempts', 'attempted', 'attempted_titles']
+                : ['completions', 'completed', 'completed_titles'];
             $code = $this->rootCode($definition);
-            $attemptCounting = $definition->countsEveryAttempt();
 
-            $countedRows = $attemptCounting
-                ? $group
-                : $group->filter(fn (object $row) => (Numbers::int($row->play_count) ?? 0) > 0);
-
-            $stats[$code] ??= ['amount' => 0, 'watched' => 0, 'plays' => 0, 'titles' => 0];
-            $stats[$code]['amount'] += Numbers::int($group->sum('amount')) ?? 0;
-            $stats[$code]['watched'] += $countedRows->count();
-            $stats[$code]['plays'] += Numbers::int($group->sum($attemptCounting ? 'attempt_count' : 'play_count')) ?? 0;
-            $stats[$code]['titles'] += $countedRows->pluck('root_id')->unique()->count();
+            $stats[$code] ??= self::NOTHING;
+            $stats[$code]['amount'] += QueryRow::int($row, 'amount');
+            $stats[$code]['watched'] += QueryRow::int($row, $watched);
+            $stats[$code]['plays'] += QueryRow::int($row, $tally);
+            $stats[$code]['titles'] += QueryRow::int($row, $titles);
         }
 
         // Open attempts of progress types (reading / playing / paused): the
         // session counter feeds the amount tally, and a title without any
         // history entry yet still counts as a title.
-        $openStates = MediaUserState::query()
+        $open = MediaUserState::query()
             ->where('media_user_states.user_id', $user->id)
             ->join('media_items', 'media_items.id', '=', 'media_user_states.media_item_id')
-            ->selectRaw('media_items.id as item_id, media_items.type as type, coalesce(media_user_states.progress, 0) as amount')
             ->toBase()
+            ->groupBy('media_items.type')
+            ->selectRaw('media_items.type as type, sum(coalesce(media_user_states.progress, 0)) as amount')
+            ->selectRaw('sum(case when exists (select 1 from plays where plays.user_id = media_user_states.user_id and plays.media_item_id = media_user_states.media_item_id) then 0 else 1 end) as fresh')
             ->get();
 
-        $playedItemIds = $rows->pluck('item_id')->flip();
+        foreach ($open as $row) {
+            $definition = $this->servedType($row);
 
-        foreach ($openStates->groupBy('type')->filter($served) as $type => $group) {
-            $definition = $this->types->get((string) $type);
+            if ($definition === null) {
+                continue;
+            }
+
             $code = $this->rootCode($definition);
 
-            $stats[$code] ??= ['amount' => 0, 'watched' => 0, 'plays' => 0, 'titles' => 0];
-            $stats[$code]['amount'] += Numbers::int($group->sum('amount')) ?? 0;
+            $stats[$code] ??= self::NOTHING;
+            $stats[$code]['amount'] += QueryRow::int($row, 'amount');
 
             if ($definition->progressUnit !== null) {
-                $fresh = $group->filter(fn (object $row) => ! $playedItemIds->has($row->item_id))->count();
+                $fresh = QueryRow::int($row, 'fresh');
 
                 $stats[$code]['watched'] += $fresh;
                 $stats[$code]['titles'] += $fresh;
@@ -120,6 +140,14 @@ final readonly class BuildWatchStats
         }
 
         return $tiles;
+    }
+
+    /** Null for a type whose module the instance switched off: it has no tile to count into. */
+    private function servedType(stdClass $row): ?MediaTypeDefinition
+    {
+        $type = QueryRow::text($row, 'type');
+
+        return $this->types->has($type) ? $this->types->get($type) : null;
     }
 
     private function rootCode(MediaTypeDefinition $definition): string

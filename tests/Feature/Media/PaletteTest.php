@@ -12,8 +12,11 @@ use App\Enums\MediaUserStatus;
 use App\Http\Controllers\Media\PaletteController;
 use App\Library\RecentViews;
 use App\Library\WatchedAt;
+use App\Models\Follow;
+use App\Models\ListItem;
 use App\Models\MediaItem;
 use App\Models\MediaList;
+use App\Models\Person;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
@@ -153,6 +156,35 @@ test('seasons and episodes never surface, only the show', function () {
     $response = $this->actingAs($user)->getJson(route('palette', ['q' => 'matrix']))->assertOk();
 
     expect(collect($response->json('results'))->pluck('title')->all())->toBe(['Matrix Chronicles']);
+});
+
+test('a show held only through a part of it is found, and only by whoever holds it', function (Closure $hold) {
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => ['2020-01-01']]);
+    $show->update(['title' => 'Matrix Chronicles']);
+    $season = $show->children()->firstOrFail();
+    $found = fn (User $asking): array => array_column($this->actingAs($asking)->getJson(route('palette', ['q' => 'matrix']))->assertOk()->json('results'), 'ref');
+
+    $hold($user, $season, $season->children()->firstOrFail());
+
+    expect($found($user))->toBe([$show->provider_ref])
+        ->and($found(User::factory()->create()))->toBe([]);
+})->with([
+    'an episode watched' => [fn (User $user, MediaItem $season, MediaItem $episode) => app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-01-01')))],
+    'an episode rated' => [fn (User $user, MediaItem $season, MediaItem $episode) => app(RateItem::class)->execute($user, $episode, 8)],
+    'an episode among the favorites' => [fn (User $user, MediaItem $season, MediaItem $episode) => app(SetFavorite::class)->execute($user, $episode, true)],
+    'a season on a list' => [fn (User $user, MediaItem $season) => app(SyncListMembership::class)->execute($user, $season, [$user->watchlist()->id])],
+]);
+
+test('a title only a followed creator rang for, or only a collection lists, is not the user\'s yet', function () {
+    $user = User::factory()->create();
+    $backed = MediaItem::factory()->movie()->create(['title' => 'Matrix by a followed director']);
+    $follow = Follow::factory()->for($user)->create(['media_item_id' => $backed->id]);
+    $follow->viaPeople()->attach(Person::factory()->create());
+    $collected = MediaItem::factory()->movie()->create(['title' => 'Matrix of a collection']);
+    ListItem::factory()->create(['list_id' => MediaList::factory()->collection('tmdb', '10')->create()->id, 'media_item_id' => $collected->id]);
+
+    $this->actingAs($user)->getJson(route('palette', ['q' => 'matrix']))->assertOk()->assertJsonPath('results', []);
 });
 
 test('prefix matches come before matches inside the title', function () {
