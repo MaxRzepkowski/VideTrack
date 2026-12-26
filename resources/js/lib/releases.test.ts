@@ -9,7 +9,7 @@ import {
     releaseStatusChip,
 } from '@/lib/releases';
 import { mediaSummary } from '@/test/factories';
-import { setPreferences } from '@/test/page';
+import { setPageProps, setPreferences } from '@/test/page';
 import type { CalendarEntry } from '@/types/media';
 import { describe, expect, it } from 'vitest';
 
@@ -54,15 +54,27 @@ describe('releaseStatusChip', () => {
 
 describe('compactFollowedVia', () => {
     it('keeps the first sponsor and counts the rest', () => {
-        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: 'Keanu Reeves, Brad Pitt, HBO' } }))).toEqual({
-            full: 'Keanu Reeves, Brad Pitt, HBO',
+        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: ['Keanu Reeves', 'Brad Pitt', 'HBO'] } }))).toEqual({
+            full: 'Keanu Reeves, Brad Pitt, and HBO',
             compact: 'Keanu Reeves +2',
         });
-        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: 'Keanu Reeves' } }))).toEqual({
+        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: ['Keanu Reeves'] } }))).toEqual({
             full: 'Keanu Reeves',
             compact: 'Keanu Reeves',
         });
-        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: '' } }))).toBeNull();
+        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: [] } }))).toBeNull();
+        expect(compactFollowedVia(mediaSummary())).toBeNull();
+    });
+
+    it('takes a name with a comma in it for one sponsor', () => {
+        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: ['Studio, Inc.'] } }))?.compact).toBe('Studio, Inc.');
+        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: ['Studio, Inc.', 'HBO'] } }))?.compact).toBe('Studio, Inc. +1');
+    });
+
+    it("joins them all as the page's language does", () => {
+        setPageProps({ languageTag: 'pl-PL' });
+
+        expect(compactFollowedVia(mediaSummary({ extra: { followedVia: ['Keanu Reeves', 'HBO'] } }))?.full).toBe('Keanu Reeves i HBO');
     });
 });
 

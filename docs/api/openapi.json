@@ -7840,7 +7840,10 @@
                                 ]
                             },
                             "followedVia": {
-                                "type": "string"
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
                             },
                             "releaseNote": {
                                 "type": "string"
@@ -8048,7 +8051,10 @@
                                 ]
                             },
                             "followedVia": {
-                                "type": "string"
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
                             },
                             "releaseNote": {
                                 "type": "string"

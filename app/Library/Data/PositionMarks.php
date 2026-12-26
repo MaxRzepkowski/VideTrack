@@ -31,7 +31,7 @@ final readonly class PositionMarks
     public function stateOf(int $itemId, HistoryState $history, bool $canStartOver): UserMediaState
     {
         $follow = $this->follows[$itemId] ?? null;
-        $names = $follow === null ? null : BellSponsors::names($follow);
+        $names = $follow === null ? null : BellSponsors::line($follow);
 
         return new UserMediaState(
             watched: $history->watched,

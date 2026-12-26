@@ -55,7 +55,7 @@ final readonly class FeedItems
     {
         $media = $entry->media;
         $note = $media->extra['releaseNote'] ?? null;
-        $via = $media->extra['followedVia'] ?? null;
+        $via = $media->extra['followedVia'] ?? [];
 
         $facts = [];
 
@@ -76,8 +76,8 @@ final readonly class FeedItems
             }
         }
 
-        if ($via !== null && $via !== '') {
-            $facts[] = __('calendar.because_you_follow_name', ['name' => $via]);
+        if ($via !== []) {
+            $facts[] = __('calendar.because_you_follow_name', ['name' => implode(', ', $via)]);
         }
 
         if ($media->overview !== null && $media->overview !== '') {

@@ -322,7 +322,7 @@ test('a followed saga reaches the calendar with the collection as the reason', f
     $entry = $entries->firstWhere(fn (ReleaseEntry $row) => $row->media->ref === '605');
 
     expect($entry)->not->toBeNull()
-        ->and($entry?->media->extra['followedVia'] ?? null)->toBe('The Matrix Collection');
+        ->and($entry?->media->extra['followedVia'] ?? null)->toBe(['The Matrix Collection']);
 });
 
 test('a muted collection stays listed as muted', function () {

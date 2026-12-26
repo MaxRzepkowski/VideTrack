@@ -673,7 +673,7 @@ test('a title shared by two followed people survives unfollowing one of them', f
         today()->addDays(60)->toDateString(),
     );
 
-    expect($calendar()[0]->entries[0]->media->extra['followedVia'])->toBe('Keanu Reeves, Brad Pitt');
+    expect($calendar()[0]->entries[0]->media->extra['followedVia'])->toBe(['Keanu Reeves', 'Brad Pitt']);
 
     // Unfollowing the FIRST sponsor keeps the title on the calendar while
     // Brad Pitt still backs it.
@@ -681,7 +681,7 @@ test('a title shared by two followed people survives unfollowing one of them', f
 
     expect($user->follows()->where('media_item_id', $movie->id)->exists())->toBeTrue()
         ->and($follow->refresh()->viaPeople()->pluck('name')->all())->toBe(['Brad Pitt'])
-        ->and($calendar()[0]->entries[0]->media->extra['followedVia'])->toBe('Brad Pitt');
+        ->and($calendar()[0]->entries[0]->media->extra['followedVia'])->toBe(['Brad Pitt']);
 
     // Withdrawing the last sponsor finally removes it.
     $this->actingAs($user)->putJson(route('ui.people.follow.update', ['provider' => 'tmdb', 'ref' => '287']), ['mode' => null]);
@@ -827,5 +827,5 @@ test('calendar entries carry the followed person behind them', function () {
     );
 
     expect($days)->toHaveCount(1)
-        ->and($days[0]->entries[0]->media->extra['followedVia'])->toBe('Keanu Reeves');
+        ->and($days[0]->entries[0]->media->extra['followedVia'])->toBe(['Keanu Reeves']);
 });

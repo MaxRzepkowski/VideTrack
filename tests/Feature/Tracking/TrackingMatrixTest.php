@@ -272,7 +272,7 @@ test('a card names the creators behind a title only when they are why it is ther
         ->mapWithKeys(fn (ReleaseEntry $entry): array => [$entry->media->title => $entry->media->extra['followedVia'] ?? null])
         ->all();
 
-    expect($via)->toBe(['John Wick 5' => 'Keanu Reeves', 'Constantine 2' => null]);
+    expect($via)->toBe(['John Wick 5' => ['Keanu Reeves'], 'Constantine 2' => null]);
 });
 
 test('a change to a title reaches exactly the users whose daily pings carry it', function () {

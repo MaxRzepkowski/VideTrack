@@ -1,4 +1,5 @@
 import { countLabel } from '@/lib/counts';
+import { listed } from '@/lib/names';
 import { pageLocale } from '@/lib/pageContext';
 import type { MediaSummary, ProgressUnit } from '@/types/media';
 import { BookImage, BookOpen, BookOpenText, Building2, Clapperboard, Gamepad2, Layers, Tv, UsersRound, type LucideIcon } from '@lucide/vue';
@@ -161,7 +162,7 @@ export function kindsLabel(kinds: string[]): string {
     const locale = pageLocale();
     const names = inRegistryOrder(kinds).map((kind, index) => (index === 0 ? kindPlural(kind) : kindPlural(kind).toLocaleLowerCase(locale)));
 
-    return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);
+    return listed(names);
 }
 
 /** Meta of a media type; unknown types fall back to the show entry. */
