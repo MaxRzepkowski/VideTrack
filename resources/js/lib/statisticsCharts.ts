@@ -9,8 +9,10 @@ import type { RatingPoint } from '@/types/generated';
  * dates (YYYY-MM-DD) already on the user's clock, so they are read in UTC.
  */
 
-/** The scale's steps beneath "nothing": `--color-scale-1` … `--color-scale-4`. */
-export const SCALE_STEPS = 4;
+/** The scale's steps above "nothing", faintest first. */
+const SCALE = ['var(--color-scale-1)', 'var(--color-scale-2)', 'var(--color-scale-3)', 'var(--color-scale-4)'] as const;
+
+export const SCALE_STEPS = SCALE.length;
 
 /**
  * Where a scale is laid: the colour of "nothing" and the scale step its first
@@ -22,9 +24,9 @@ export type ScaleGround = { none: string; first: number };
 
 export const CARD_GROUND: ScaleGround = { none: 'var(--color-surface-raised)', first: 1 };
 
-/** `var(--color-…)` of a step on the scale; 0 is nothing at all. */
+/** `var(--color-…)` of a step on the scale; 0 is nothing at all, and past the end is the brightest. */
 export function scaleColor(step: number, ground: ScaleGround = CARD_GROUND): string {
-    return step <= 0 ? ground.none : `var(--color-scale-${Math.min(step + ground.first - 1, SCALE_STEPS)})`;
+    return step <= 0 ? ground.none : (SCALE[step + ground.first - 2] ?? SCALE[3]);
 }
 
 /**

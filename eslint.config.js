@@ -29,16 +29,41 @@ export default defineConfigWithVueTs(
         },
     },
     {
-        // A visit fired from a layout or a composable repaints every page under
-        // an open <select>. Background work talks to a 204 endpoint through
-        // jsonFetch() instead. Two composables visit only once the user has
-        // acted: useListActions after a create or duplicate they clicked,
-        // useTestMessage after a click on "Send a test message".
-        files: ['resources/js/layouts/**/*.vue', 'resources/js/composables/**/*.ts'],
+        // A visit fired from code every page carries repaints the page under an
+        // open <select>. Background work talks to a 204 endpoint through
+        // jsonFetch() instead. That is the layouts, what they mount on every
+        // page, and the modules any of it may call.
+        files: [
+            'resources/js/layouts/**/*.vue',
+            'resources/js/composables/**/*.ts',
+            'resources/js/directives/**/*.ts',
+            'resources/js/lib/**/*.ts',
+            'resources/js/stores/**/*.ts',
+            'resources/js/components/*.vue',
+            'resources/js/components/{command,header,modal,notifications}/**/*.vue',
+            'resources/js/components/media/*Modal.vue',
+            'resources/js/components/media/watched/**/*.vue',
+            'resources/js/components/lists/ListPicker.vue',
+            'resources/js/components/events/LiveBadge.vue',
+            'resources/js/components/users/UserAvatar.vue',
+        ],
         ignores: [
+            'resources/js/**/*.test.ts',
+            // Each visits once the user has acted: a list they created or
+            // copied, "Send a test message", signing out, a command, a hit of
+            // the palette, a word of the menu, a notification.
             'resources/js/composables/useListActions.ts',
             'resources/js/composables/useTestMessage.ts',
-            'resources/js/composables/**/*.test.ts',
+            'resources/js/lib/signOut.ts',
+            'resources/js/lib/commands.ts',
+            'resources/js/components/command/CommandPalette.vue',
+            'resources/js/components/header/MainMenu.vue',
+            'resources/js/components/AppHeader.vue',
+            // The store: one reload after a write, and off a page whose list was deleted.
+            'resources/js/stores/library.ts',
+            'resources/js/stores/pageReloads.ts',
+            // Listens to visits and stamps the history entry; starts none.
+            'resources/js/stores/historyReturn.ts',
         ],
         rules: {
             'no-restricted-imports': [
