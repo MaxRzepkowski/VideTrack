@@ -14,6 +14,7 @@ import ScrollRow from '@/components/ScrollRow.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import SectionMoreLink from '@/components/SectionMoreLink.vue';
 import ShowMoreToggle from '@/components/ShowMoreToggle.vue';
+import { Button } from '@/components/ui/button';
 import { useCompletedShows } from '@/composables/useCompletedShows';
 import { useFinishedPlaying } from '@/composables/useFinishedPlaying';
 import { usePreferences } from '@/composables/usePreferences';
@@ -154,14 +155,13 @@ const statKinds = computed(() => inRegistryOrder(Object.keys(props.stats)));
                 </SectionHeading>
 
                 <EmptyState v-if="upNextRows.length === 0" :message="trans('dashboard.nothing_here_yet_mark_an_episode')">
-                    <!-- A step smaller on a phone, so the pill keeps to one line there. -->
-                    <Link
-                        :href="route('search')"
-                        class="bg-brand hover:bg-brand/90 text-on-accent inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors sm:px-6 sm:text-base"
-                    >
-                        <Search class="size-4 sm:size-5" />
-                        {{ trans('common.search_movies_and_tv_shows') }}
-                    </Link>
+                    <!-- A step smaller on a phone, and free to break where a language needs more room than a narrow one has. -->
+                    <Button class="h-auto min-h-11 text-sm whitespace-normal sm:text-base" as-child>
+                        <Link :href="route('search')">
+                            <Search />
+                            {{ trans('common.search_movies_and_tv_shows') }}
+                        </Link>
+                    </Button>
                 </EmptyState>
                 <template v-else>
                     <MediaGrid>
