@@ -74,6 +74,10 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
   Settings → Webhooks that it is not delivered: list its host there to keep it. The same goes for a
   container name in a network VideTrack shares with other services (a reverse proxy's): an ordinary
   account gives the service's outside or home-network address instead, or the host is listed.
+- **`SCROBBLE_COMPLETION_THRESHOLD` outside 1–100 is 85.** A `0` no longer means "every stop", nor
+  `101` "never"; a percent within the range reads as before.
+- **`CHECK_FOR_UPDATES` is on for `true`, `on`, `yes` and `1` alone.** Any other value, `off` and `no`
+  among them, turns the check off.
 
 ## API changes
 
