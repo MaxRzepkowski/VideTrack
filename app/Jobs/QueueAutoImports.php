@@ -2,15 +2,13 @@
 
 namespace App\Jobs;
 
-use App\Enums\TaskRunStatus;
-use App\Integrations\Connections\ConnectionStatus;
 use App\Integrations\Import\Contracts\ReadsFromConnection;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportSelection;
+use App\Integrations\Import\DueAutoImports;
 use App\Integrations\Import\ImportSourceRegistry;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
-use App\Models\ServiceConnection;
 use App\Models\TaskRun;
 use App\Tasks\TaskName;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,12 +32,6 @@ class QueueAutoImports implements CarriesTaskRun, ShouldQueue
 
     public int $maxExceptions = self::BREAKS_ALLOWED;
 
-    /**
-     * Started a few minutes early so a source whose last run took a minute
-     * does not slip to the following check.
-     */
-    private const SLACK_MINUTES = 5;
-
     public function __construct(private readonly TaskRun $taskRun) {}
 
     public static function queueTask(): void
@@ -47,7 +39,7 @@ class QueueAutoImports implements CarriesTaskRun, ShouldQueue
         self::dispatch(TaskRun::queueTask(TaskName::AutoImport->value));
     }
 
-    public function handle(ImportSourceRegistry $sources): void
+    public function handle(ImportSourceRegistry $sources, DueAutoImports $due): void
     {
         $this->taskRun->markStarted();
 
@@ -58,38 +50,12 @@ class QueueAutoImports implements CarriesTaskRun, ShouldQueue
                 continue;
             }
 
-            $due = now()->subMinutes(max(1, $source->autoImportMinutes() - self::SLACK_MINUTES));
-
-            $connections = ServiceConnection::query()
-                ->where('service', $source->connectionService())
-                ->where('auto_import', true)
-                ->where('status', ConnectionStatus::Active)
-                ->where(fn ($query) => $query->whereNull('last_imported_at')->orWhere('last_imported_at', '<=', $due))
-                ->with('user')
-                ->get();
-
-            foreach ($connections as $connection) {
-                if ($this->inFlight($connection->user_id, $source->code())) {
-                    continue;
-                }
-
+            foreach ($due->of($source) as $connection) {
                 RunImport::queueTask($connection->user, $source->code(), ImportInput::connection($connection->id), ImportSelection::everything());
                 $queued++;
             }
         }
 
         $this->taskRun->markSuccess(__('tasks.summary_auto_imports', ['count' => $queued]));
-    }
-
-    private function inFlight(int $userId, string $code): bool
-    {
-        return TaskRun::query()
-            ->where('user_id', $userId)
-            ->where('name', ImportSourceRegistry::taskName($code))
-            ->whereIn('status', TaskRunStatus::open())
-            // A row a killed worker left behind never blocks the connection
-            // for good: past twice the run's time limit it is not in flight.
-            ->where('queued_at', '>', now()->subSeconds(2 * RunImport::TIMEOUT_SECONDS))
-            ->exists();
     }
 }

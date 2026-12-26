@@ -3,6 +3,7 @@
 use App\Enums\TaskRunStatus;
 use App\Integrations\Connections\ConnectionRegistry;
 use App\Integrations\Connections\ConnectionStatus;
+use App\Integrations\Import\DueAutoImports;
 use App\Integrations\Import\ImportSourceRegistry;
 use App\Jobs\Middleware\OneRunAtATime;
 use App\Jobs\QueueAutoImports;
@@ -12,6 +13,7 @@ use App\Models\TaskRun;
 use App\Models\User;
 use App\Tasks\RunFailure;
 use App\Tasks\ScheduledTasks;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\Fakes\FakeConnectionImportSource;
 use Tests\Fakes\FakeDeviceService;
@@ -108,6 +110,35 @@ test('a run a killed worker left started does not block the connection for good'
 
     expect(runAutoImport())->toBe([$stuck->id]);
 });
+
+test('finding the due connections costs the same whether one or many wait', function () {
+    $due = app(DueAutoImports::class);
+    $source = app(ImportSourceRegistry::class)->get(FakeConnectionImportSource::CODE);
+    $queries = function () use ($due, $source): int {
+        DB::flushQueryLog();
+        $due->of($source);
+
+        return count(DB::getQueryLog());
+    };
+
+    DB::enableQueryLog();
+    autoConnection();
+    $one = $queries();
+    autoConnection();
+    autoConnection();
+
+    expect($queries())->toBe($one);
+});
+
+test('only a run of the same import by the same user holds a connection back', function (Closure $run) {
+    $connection = autoConnection();
+    TaskRun::factory()->create(['status' => TaskRunStatus::Started, 'queued_at' => now(), 'finished_at' => null, ...$run($connection)]);
+
+    expect(runAutoImport())->toBe([$connection->id]);
+})->with([
+    'a run nobody owns' => [fn (ServiceConnection $connection): array => ['user_id' => null, 'name' => ImportSourceRegistry::taskName(FakeConnectionImportSource::CODE)]],
+    'their import from elsewhere' => [fn (ServiceConnection $connection): array => ['user_id' => $connection->user_id, 'name' => ImportSourceRegistry::taskName('elsewhere')]],
+]);
 
 test('a task job keeps one run per task and user, and a failure closes its row', function () {
     $taskRun = TaskRun::queueTask('auto-import');
