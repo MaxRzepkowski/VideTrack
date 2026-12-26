@@ -21,3 +21,20 @@ test('a total in minutes reads as written; zero is never launched', function () 
         ->and(Playtime::minutes('4.5'))->toBeNull()
         ->and(Playtime::ofSeconds(20))->toBeNull();
 });
+
+test('a total written as hours and minutes reads in minutes', function (string $value, ?int $minutes) {
+    expect(Playtime::hoursAndMinutes($value))->toBe($minutes);
+})->with([
+    'hours and minutes' => ['15h 30min', 930],
+    'minutes with a leading zero' => ['2h 05min', 125],
+    'more than a day' => ['120h 00min', 7200],
+    'minutes alone' => ['30min', 30],
+    'hours alone' => ['5h', 300],
+    'without a space' => ['5h30min', 330],
+    'a bare count of minutes' => ['930', 930],
+    'never played' => ['0min', null],
+    'blank' => ['', null],
+    'more hours than a lifetime holds' => ['99999999999999999999h 00min', null],
+    'another shape' => ['5:30', null],
+    'words around it' => ['about 5h', null],
+]);
