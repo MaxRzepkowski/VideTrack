@@ -22,7 +22,7 @@ final class ComicVineServiceProvider extends ServiceProvider
             if ($this->configured()) {
                 $types->register(new MediaTypeDefinition(
                     code: 'comic',
-                    provider: 'comicvine',
+                    provider: ComicVineProvider::CODE,
                     playable: true,
                     searchable: true,
                     userStatus: true,

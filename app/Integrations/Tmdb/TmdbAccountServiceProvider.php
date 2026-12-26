@@ -4,6 +4,7 @@ namespace App\Integrations\Tmdb;
 
 use App\Catalog\MediaKind;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\Providers\Tmdb\TmdbProvider;
 use App\Integrations\Connections\ConnectionRegistry;
 use App\Integrations\Import\ImportSourceRegistry;
 use Illuminate\Support\ServiceProvider;
@@ -34,7 +35,7 @@ final class TmdbAccountServiceProvider extends ServiceProvider
         $types = $this->app->make(MediaTypeRegistry::class);
 
         foreach ([MediaKind::Movie, MediaKind::Show] as $kind) {
-            if (! $types->has($kind->value) || $types->get($kind->value)->provider !== 'tmdb') {
+            if (! $types->has($kind->value) || $types->get($kind->value)->provider !== TmdbProvider::CODE) {
                 return false;
             }
         }

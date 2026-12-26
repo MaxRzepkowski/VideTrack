@@ -39,6 +39,20 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
 {
     public const CODE = 'hardcover';
 
+    /** Editions asked for per lookup by ISBN: all of one work lead to the same book. */
+    private const EDITIONS_ASKED = 10;
+
+    /** Books asked for a shelf: more than it shows, as those without a cover fall out. */
+    private const SHELF_ROWS = 30;
+
+    /** An upcoming book needs more readers than this: it keeps self-published datestuffing off the shelf, like IGDB's hypes filter. */
+    private const UPCOMING_MIN_READERS = 10;
+
+    /** A tag on more books than this is offered as a genre. */
+    private const GENRE_MIN_BOOKS = 1000;
+
+    private const GENRES_OFFERED = 40;
+
     /** A book that has stood at Hardcover for years (Dune): one title by id, its id alone. */
     public const PROBE_TITLE = 312460;
 
@@ -47,11 +61,6 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
 
     /** Books on one page of a genre listing, and in one answer to a search. */
     private const PAGE_SIZE = 20;
-
-    /** Trending books shown, asked with room for the ones that have no cover. */
-    private const TRENDING_SHOWN = 20;
-
-    private const TRENDING_ASKED = 30;
 
     /**
      * Similar books asked for, the most similar first: more than the page's
@@ -114,7 +123,7 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
         // the work lands on it — take the first edition that carries a book.
         $data = $this->client->query(
             'query ByIsbn($isbns: [String!]!) {
-                editions(where: {isbn_13: {_in: $isbns}}, limit: 10) {
+                editions(where: {isbn_13: {_in: $isbns}}, limit: '.self::EDITIONS_ASKED.') {
                     book { '.HardcoverPayload::SUMMARY_FIELDS.' }
                 }
             }',
@@ -181,7 +190,7 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
         // a second query fills the summaries.
         $data = $this->client->query(
             'query Trending($from: date!, $to: date!) {
-                books_trending(from: $from, to: $to, limit: '.self::TRENDING_ASKED.') { ids }
+                books_trending(from: $from, to: $to, limit: '.self::SHELF_ROWS.') { ids }
             }',
             ['from' => today()->subMonth()->toDateString(), 'to' => today()->toDateString()],
             $this->payload->ttl('listing'),
@@ -190,7 +199,7 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
 
         $cards = $this->cardsInOrder($this->payload->bookIds(data_get($data, 'books_trending.ids')), $this->payload->ttl('listing'));
 
-        return array_slice($cards, 0, self::TRENDING_SHOWN);
+        return array_slice($cards, 0, HardcoverPayload::SHELF_SIZE);
     }
 
     public function discoverableTypes(): array
@@ -204,7 +213,7 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
 
         $data = $this->client->query(
             'query Popular {
-                books(order_by: {users_count: desc_nulls_last}, limit: 30) { '.HardcoverPayload::SUMMARY_FIELDS.' }
+                books(order_by: {users_count: desc_nulls_last}, limit: '.self::SHELF_ROWS.') { '.HardcoverPayload::SUMMARY_FIELDS.' }
             }',
             [],
             $this->payload->ttl('listing'),
@@ -218,14 +227,12 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
     {
         $this->payload->assertBook($type);
 
-        // users_count > 10 keeps self-published datestuffing out of the
-        // section — the analogue of IGDB's hypes filter.
         $data = $this->client->query(
             'query Upcoming($today: date!) {
                 books(
-                    where: {release_date: {_gte: $today}, users_count: {_gt: 10}},
+                    where: {release_date: {_gte: $today}, users_count: {_gt: '.self::UPCOMING_MIN_READERS.'}},
                     order_by: {release_date: asc},
-                    limit: 30
+                    limit: '.self::SHELF_ROWS.'
                 ) { '.HardcoverPayload::SUMMARY_FIELDS.' }
             }',
             ['today' => today()->toDateString()],
@@ -243,9 +250,9 @@ class HardcoverProvider implements MetadataProvider, SupportsBulkExternalIdLooku
         $data = $this->client->query(
             'query Genres {
                 tags(
-                    where: {tag_category: {category: {_eq: "Genre"}}, count: {_gt: 1000}},
+                    where: {tag_category: {category: {_eq: "Genre"}}, count: {_gt: '.self::GENRE_MIN_BOOKS.'}},
                     order_by: {count: desc_nulls_last},
-                    limit: 40
+                    limit: '.self::GENRES_OFFERED.'
                 ) { tag }
             }',
             [],

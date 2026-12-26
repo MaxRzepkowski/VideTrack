@@ -3,6 +3,7 @@
 namespace App\Integrations\MangaBaka;
 
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Mal\MalProvider;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Import\Data\ImportDrop;
 use App\Integrations\Import\Data\ImportListEntry;
@@ -122,7 +123,7 @@ final class MangaBakaRows
         $mal = Payload::id(data_get($series, 'source.my_anime_list.id'));
 
         return $mal !== null
-            ? MediaSubject::direct(MediaKind::Manga->value, 'mal', $mal, $title)
+            ? MediaSubject::direct(MediaKind::Manga->value, MalProvider::CODE, $mal, $title)
             : MediaSubject::external(MediaKind::Manga, [], $title, byTitle: new TitleQuery(
                 $title,
                 Payload::yearOf(Payload::string(Payload::map($series['published'] ?? null), 'start_date')),

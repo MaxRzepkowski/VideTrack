@@ -4,6 +4,7 @@ namespace App\Integrations\Trakt;
 
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Tmdb\TmdbProvider;
 use App\Integrations\Import\Contracts\ExplainsSetup;
 use App\Integrations\Import\Contracts\ReadsFile;
 use App\Integrations\Import\Data\ImportInput;
@@ -212,7 +213,7 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
                 $name = Payload::string($person, 'name');
 
                 yield $ref !== null && $name !== null
-                    ? new PersonListRow($list, 'tmdb', $ref, $name, $addedAt)
+                    ? new PersonListRow($list, TmdbProvider::CODE, $ref, $name, $addedAt)
                     : SkipRow::unrecognized('import.skip_trakt_person_incomplete', ['label' => $this->entryLabel($entry)]);
 
                 continue;
@@ -278,8 +279,8 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
 
         if ($tmdb !== null) {
             return $path === []
-                ? MediaSubject::direct($kind->value, 'tmdb', $tmdb, $label)
-                : MediaSubject::below('show', 'tmdb', $tmdb, $path, $label);
+                ? MediaSubject::direct($kind->value, TmdbProvider::CODE, $tmdb, $label)
+                : MediaSubject::below(MediaKind::Show->value, TmdbProvider::CODE, $tmdb, $path, $label);
         }
 
         $ids = $this->ids($object);

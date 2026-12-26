@@ -3,7 +3,7 @@
 namespace App\Catalog;
 
 /**
- * Request-scoped switch that makes the provider HTTP clients bypass their
+ * The switch that makes the provider HTTP clients bypass their
  * response cache for the duration of a callback. Scheduled refreshes rely on
  * the cache TTL expiring between runs, but a manual "refresh this title" must
  * pull genuinely fresh data — the details cache lives for a day, so a new

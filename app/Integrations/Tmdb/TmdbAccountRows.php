@@ -3,6 +3,7 @@
 namespace App\Integrations\Tmdb;
 
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Tmdb\TmdbProvider;
 use App\Integrations\EpisodeLabel;
 use App\Integrations\Import\Data\ImportListEntry;
 use App\Integrations\Import\Data\ImportListRef;
@@ -59,7 +60,7 @@ final class TmdbAccountRows
         // TMDB names the episode, not its show.
         $label = EpisodeLabel::untitledShow($season, $number, Payload::string($item, 'name'));
 
-        return $this->rated(MediaSubject::below(MediaKind::Show->value, 'tmdb', $show, [$season, $number], $label), $item);
+        return $this->rated(MediaSubject::below(MediaKind::Show->value, TmdbProvider::CODE, $show, [$season, $number], $label), $item);
     }
 
     /**
@@ -109,6 +110,6 @@ final class TmdbAccountRows
         $title = Payload::string($item, 'title') ?? Payload::string($item, 'name') ?? __('import.untitled_entry');
         $year = Payload::yearOf(Payload::string($item, 'release_date') ?? Payload::string($item, 'first_air_date'));
 
-        return MediaSubject::direct($kind->value, 'tmdb', $id, TitleLabel::of($title, $year));
+        return MediaSubject::direct($kind->value, TmdbProvider::CODE, $id, TitleLabel::of($title, $year));
     }
 }

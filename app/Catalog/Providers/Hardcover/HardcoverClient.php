@@ -63,7 +63,7 @@ class HardcoverClient
      */
     public function query(string $graphql, array $variables, int $ttl, ?string $requireKey = null): array
     {
-        $key = $this->cacheKey('hardcover', $graphql, $variables);
+        $key = $this->cacheKey(HardcoverProvider::CODE, $graphql, $variables);
 
         return Payload::named($this->cached(
             $key,

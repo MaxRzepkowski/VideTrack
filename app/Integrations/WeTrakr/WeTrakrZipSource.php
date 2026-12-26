@@ -4,6 +4,7 @@ namespace App\Integrations\WeTrakr;
 
 use App\Catalog\ExternalIdSource;
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Tmdb\TmdbProvider;
 use App\Integrations\EpisodeLabel;
 use App\Integrations\Import\Contracts\ExplainsSetup;
 use App\Integrations\Import\Contracts\ReadsFile;
@@ -258,7 +259,7 @@ final class WeTrakrZipSource implements ExplainsSetup, ReadsFile
         $tmdb = Payload::id($row['tmdb_id']);
 
         if (($kind === MediaKind::Movie || $kind === MediaKind::Show) && $tmdb !== null) {
-            return MediaSubject::direct($kind->value, 'tmdb', $tmdb, $this->rowLabel($row));
+            return MediaSubject::direct($kind->value, TmdbProvider::CODE, $tmdb, $this->rowLabel($row));
         }
 
         if ($kind !== MediaKind::Episode) {
@@ -278,7 +279,7 @@ final class WeTrakrZipSource implements ExplainsSetup, ReadsFile
         $showId = $archive->showId($show);
 
         return $showId !== null
-            ? MediaSubject::below(MediaKind::Show->value, 'tmdb', $showId, [$season, $number], $label)
+            ? MediaSubject::below(MediaKind::Show->value, TmdbProvider::CODE, $showId, [$season, $number], $label)
             : MediaSubject::external(
                 MediaKind::Episode,
                 $imdb === '' ? [] : [ExternalIdSource::Imdb->value => $imdb],

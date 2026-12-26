@@ -134,7 +134,7 @@ final readonly class TmdbTitleParts
                     name: $name,
                     kind: CreatorKind::Network,
                     ref: Payload::id($network['id'] ?? null),
-                    provider: 'tmdb',
+                    provider: TmdbProvider::CODE,
                     logoPath: Payload::string($network, 'logo_path'),
                 );
             }
@@ -169,7 +169,7 @@ final readonly class TmdbTitleParts
                 name: $name,
                 kind: CreatorKind::Company,
                 ref: Payload::id($company['id'] ?? null),
-                provider: 'tmdb',
+                provider: TmdbProvider::CODE,
                 logoPath: Payload::string($company, 'logo_path'),
             );
         }

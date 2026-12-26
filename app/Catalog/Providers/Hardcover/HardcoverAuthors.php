@@ -23,6 +23,14 @@ final readonly class HardcoverAuthors
     private const AUTHOR_BOOKS_PER_REQUEST = 1000;
 
     /**
+     * Requests one shelf may take. A runaway stop, not a shelf cap: together
+     * they read far more books than the longest shelf Hardcover has (the
+     * `Unknown` bucket, ~18k), so a provider that ignored `offset` could not
+     * loop forever.
+     */
+    private const AUTHOR_REQUESTS_MOST = 50;
+
+    /**
      * How librarians title an author's own site among their links ("Official
      * Site", "The Official Website of the JRR Tolkien Estate", or a bare
      * "Website"); a society or a fan page is titled by its own name.
@@ -207,10 +215,7 @@ final readonly class HardcoverAuthors
     {
         $rows = $first;
 
-        // The ceiling is a runaway stop, not a shelf cap: it sits far above the
-        // longest shelf Hardcover has (the `Unknown` bucket, ~18k books), and is
-        // only here so a provider that ignored `offset` could not loop forever.
-        $ceiling = self::AUTHOR_BOOKS_PER_REQUEST * 50;
+        $ceiling = self::AUTHOR_BOOKS_PER_REQUEST * self::AUTHOR_REQUESTS_MOST;
 
         while ($rows !== [] && count($rows) < $ceiling && count($rows) % self::AUTHOR_BOOKS_PER_REQUEST === 0) {
             $page = Payload::list($this->client->query(

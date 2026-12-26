@@ -5,6 +5,7 @@ namespace App\Integrations\Storyteller;
 use App\Catalog\ExternalIdSource;
 use App\Catalog\Isbn;
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Hardcover\HardcoverProvider;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportStatus;
@@ -73,7 +74,7 @@ final class StorytellerRows
         $ids = $this->identifiers($book);
 
         if (isset($ids[self::HARDCOVER_BOOK])) {
-            return MediaSubject::direct(MediaKind::Book->value, 'hardcover', $ids[self::HARDCOVER_BOOK], $title);
+            return MediaSubject::direct(MediaKind::Book->value, HardcoverProvider::CODE, $ids[self::HARDCOVER_BOOK], $title);
         }
 
         $isbn = isset($ids[self::ISBN]) ? Isbn::thirteen($ids[self::ISBN]) : null;

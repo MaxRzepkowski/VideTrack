@@ -42,6 +42,12 @@ class IgdbClient
     /** The most queries IGDB runs in one multiquery. */
     private const MULTIQUERY_LIMIT = 10;
 
+    /** Tokens live about 60 days; renewed a day early, so no request runs into an expiry mid-flight. */
+    private const TOKEN_RENEWED_EARLY_SECONDS = 60 * 60 * 24;
+
+    /** The least a token is kept, however soon IGDB says it expires. */
+    private const TOKEN_KEPT_SECONDS_LEAST = 60;
+
     public function __construct(
         private readonly ProviderCacheContext $cacheContext,
         private readonly ProviderHealth $health,
@@ -59,7 +65,7 @@ class IgdbClient
      */
     public function query(string $endpoint, string $body, int $ttl, bool $requireResults = false): array
     {
-        $key = $this->cacheKey('igdb', $endpoint.'|'.$body);
+        $key = $this->cacheKey(IgdbProvider::CODE, $endpoint.'|'.$body);
 
         return Payload::list($this->cached(
             $key,
@@ -96,7 +102,7 @@ class IgdbClient
         ));
 
         $answer = $this->cached(
-            $this->cacheKey('igdb', self::MULTIQUERY.'|'.$body),
+            $this->cacheKey(IgdbProvider::CODE, self::MULTIQUERY.'|'.$body),
             $ttl,
             fn (): array => $this->results(array_keys($queries), $this->fetch(self::MULTIQUERY, $body)),
             $required === null ? null : fn (mixed $data): bool => Payload::list(Payload::map($data)[$required] ?? null) === [],
@@ -122,7 +128,7 @@ class IgdbClient
      */
     public function count(string $endpoint, string $where, int $ttl): int
     {
-        $key = $this->cacheKey('igdb', $endpoint.'/count|'.$where);
+        $key = $this->cacheKey(IgdbProvider::CODE, $endpoint.'/count|'.$where);
 
         $count = $this->cached($key, $ttl, function () use ($endpoint, $where): int {
             $this->throttle('igdb-api', self::RATE_LIMIT_PER_SECOND);
@@ -238,9 +244,7 @@ class IgdbClient
             throw new ProviderException('IGDB authentication answered without a token. Check '.self::CLIENT_ID_VARIABLE.' / '.self::CLIENT_SECRET_VARIABLE.'.');
         }
 
-        // Tokens live ~60 days; renew a day early so no request ever runs
-        // into an expiry mid-flight.
-        $ttl = max(60, (Payload::int($answer, 'expires_in') ?? 0) - 60 * 60 * 24);
+        $ttl = max(self::TOKEN_KEPT_SECONDS_LEAST, (Payload::int($answer, 'expires_in') ?? 0) - self::TOKEN_RENEWED_EARLY_SECONDS);
 
         // A credential, so the cache store holds it encrypted like any other.
         Cache::put(self::TOKEN_CACHE_KEY, Crypt::encryptString($token), $ttl);

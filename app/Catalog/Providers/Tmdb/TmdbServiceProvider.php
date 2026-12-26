@@ -26,7 +26,7 @@ final class TmdbServiceProvider extends ServiceProvider
         $this->callAfterResolving(MediaTypeRegistry::class, function (MediaTypeRegistry $types): void {
             $types->register(new MediaTypeDefinition(
                 code: 'show',
-                provider: 'tmdb',
+                provider: TmdbProvider::CODE,
                 childType: 'season',
                 searchable: true,
                 specialsChildNumber: 0,
@@ -37,7 +37,7 @@ final class TmdbServiceProvider extends ServiceProvider
             ));
             $types->register(new MediaTypeDefinition(
                 code: 'movie',
-                provider: 'tmdb',
+                provider: TmdbProvider::CODE,
                 playable: true,
                 searchable: true,
                 userStatus: true,
@@ -47,13 +47,13 @@ final class TmdbServiceProvider extends ServiceProvider
             ));
             $types->register(new MediaTypeDefinition(
                 code: 'season',
-                provider: 'tmdb',
+                provider: TmdbProvider::CODE,
                 parentType: 'show',
                 childType: 'episode',
             ));
             $types->register(new MediaTypeDefinition(
                 code: 'episode',
-                provider: 'tmdb',
+                provider: TmdbProvider::CODE,
                 parentType: 'season',
                 playable: true,
             ));

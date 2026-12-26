@@ -18,6 +18,9 @@ use LogicException;
  */
 final readonly class HardcoverPayload
 {
+    /** Books a shelf shows. */
+    public const SHELF_SIZE = 20;
+
     /** Hasura selection shared by every books listing (popular, upcoming, trending, an author's shelf). */
     public const SUMMARY_FIELDS = 'id title release_date release_year rating cached_image cached_contributors book_category_id';
 
@@ -98,7 +101,7 @@ final readonly class HardcoverPayload
             }
         }
 
-        return array_slice($summaries, 0, 20);
+        return array_slice($summaries, 0, self::SHELF_SIZE);
     }
 
     /**

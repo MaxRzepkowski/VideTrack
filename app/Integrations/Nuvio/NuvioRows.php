@@ -4,6 +4,7 @@ namespace App\Integrations\Nuvio;
 
 use App\Catalog\ExternalIdSource;
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Tmdb\TmdbProvider;
 use App\Integrations\Anime\AnimeIdMap;
 use App\Integrations\Anime\AnimeListRefused;
 use App\Integrations\Anime\AnimeListUnavailable;
@@ -152,7 +153,7 @@ class NuvioRows
     {
         return match (true) {
             preg_match('/^tt\d+$/', $id) === 1 => new MediaRow(MediaSubject::external(MediaKind::Movie, [ExternalIdSource::Imdb->value => $id], $label), plays: $plays),
-            preg_match('/^tmdb:(\d+)$/', $id, $tmdb) === 1 => new MediaRow(MediaSubject::direct('movie', 'tmdb', $tmdb[1], $label), plays: $plays),
+            preg_match('/^tmdb:(\d+)$/', $id, $tmdb) === 1 => new MediaRow(MediaSubject::direct(MediaKind::Movie->value, TmdbProvider::CODE, $tmdb[1], $label), plays: $plays),
             preg_match('/^kitsu:(\d+)$/', $id, $kitsu) === 1 => $this->anime((int) $kitsu[1], $label, null, $plays),
             default => SkipRow::unrecognized('import.skip_nuvio_unknown_id', ['label' => $label, 'id' => $id]),
         };
@@ -167,7 +168,7 @@ class NuvioRows
     {
         return match (true) {
             preg_match('/^tt\d+$/', $id) === 1 => new MediaRow(MediaSubject::external(MediaKind::Episode, [], $label, [ExternalIdSource::Imdb->value => $id], $season, $episode), plays: $plays),
-            preg_match('/^tmdb:(\d+)$/', $id, $tmdb) === 1 => new MediaRow(MediaSubject::below('show', 'tmdb', $tmdb[1], [$season, $episode], $label), plays: $plays),
+            preg_match('/^tmdb:(\d+)$/', $id, $tmdb) === 1 => new MediaRow(MediaSubject::below(MediaKind::Show->value, TmdbProvider::CODE, $tmdb[1], [$season, $episode], $label), plays: $plays),
             // An anime add-on numbers the episodes of one Kitsu entry; its season says nothing more.
             preg_match('/^kitsu:(\d+)$/', $id, $kitsu) === 1 => $this->anime((int) $kitsu[1], $label, $episode, $plays),
             default => SkipRow::unrecognized('import.skip_nuvio_unknown_id', ['label' => $label, 'id' => $id]),

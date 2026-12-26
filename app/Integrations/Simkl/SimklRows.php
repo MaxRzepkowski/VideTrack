@@ -4,6 +4,7 @@ namespace App\Integrations\Simkl;
 
 use App\Catalog\ExternalIdSource;
 use App\Catalog\MediaKind;
+use App\Catalog\Providers\Tmdb\TmdbProvider;
 use App\Enums\MediaUserStatus;
 use App\Integrations\Anime\AnimeIdMap;
 use App\Integrations\Anime\AnimeMapping;
@@ -54,7 +55,7 @@ final readonly class SimklRows
     {
         $movie = $this->object($entry, 'movie');
         $label = $this->label($movie);
-        $subject = $this->rootSubject('movie', $movie, $label);
+        $subject = $this->rootSubject(MediaKind::Movie, $movie, $label);
 
         if ($subject === null) {
             yield SkipRow::unrecognized('import.skip_simkl_no_ids', ['label' => $label]);
@@ -88,14 +89,14 @@ final readonly class SimklRows
 
             yield new MediaRow(
                 $tmdb !== null
-                    ? MediaSubject::below('show', 'tmdb', $tmdb, [$season, $number], $episodeLabel)
+                    ? MediaSubject::below(MediaKind::Show->value, TmdbProvider::CODE, $tmdb, [$season, $number], $episodeLabel)
                     : MediaSubject::external(MediaKind::Episode, [], $episodeLabel, $series, $season, $number),
                 plays: [$play],
             );
         }
 
         $root = $tmdb !== null
-            ? MediaSubject::direct('show', 'tmdb', $tmdb, $label)
+            ? MediaSubject::direct(MediaKind::Show->value, TmdbProvider::CODE, $tmdb, $label)
             : MediaSubject::external(MediaKind::Show, $series, $label);
 
         yield from $this->showRow($root, $entry);
@@ -131,7 +132,7 @@ final readonly class SimklRows
         $imdb = $mapping?->standaloneImdb();
         $subject = $imdb !== null
             ? MediaSubject::external(MediaKind::Movie, [ExternalIdSource::Imdb->value => $imdb], $label)
-            : (Payload::string($entry, 'anime_type') === self::ANIME_FILM ? $this->rootSubject('movie', $show, $label) : null);
+            : (Payload::string($entry, 'anime_type') === self::ANIME_FILM ? $this->rootSubject(MediaKind::Movie, $show, $label) : null);
 
         if ($subject === null) {
             yield SkipRow::unrecognized($mapping === null ? 'import.skip_anime_not_in_map' : 'import.skip_anime_special_without_id', ['label' => $label]);
@@ -255,17 +256,17 @@ final readonly class SimklRows
      *
      * @param  array<array-key, mixed>  $object
      */
-    private function rootSubject(string $kind, array $object, string $label): ?MediaSubject
+    private function rootSubject(MediaKind $kind, array $object, string $label): ?MediaSubject
     {
         $ids = $this->ids($object);
 
         if (isset($ids['tmdb'])) {
-            return MediaSubject::direct($kind, 'tmdb', $ids['tmdb'], $label);
+            return MediaSubject::direct($kind->value, TmdbProvider::CODE, $ids['tmdb'], $label);
         }
 
         $foreign = ExternalIdSource::only($ids, ExternalIdSource::Imdb, ExternalIdSource::Tvdb);
 
-        return $foreign === [] ? null : MediaSubject::external(MediaKind::from($kind), $foreign, $label);
+        return $foreign === [] ? null : MediaSubject::external($kind, $foreign, $label);
     }
 
     /**

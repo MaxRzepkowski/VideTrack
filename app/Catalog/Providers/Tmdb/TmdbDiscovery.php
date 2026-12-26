@@ -210,14 +210,10 @@ final readonly class TmdbDiscovery
             $params['without_genres'] = implode('|', $excludedGenres);
         }
 
-        $keywords = $filters['keywords'] ?? null;
+        $keywords = TmdbDiscoverFilters::keywordRefs($filters['keywords'] ?? null);
 
-        if (is_array($keywords) && array_is_list($keywords)) {
-            $keywords = array_slice(array_values(array_filter($keywords, fn (mixed $value): bool => is_string($value) && preg_match('/^\d+$/', $value) === 1)), 0, 10);
-
-            if ($keywords !== []) {
-                $params['with_keywords'] = implode('|', $keywords);
-            }
+        if ($keywords !== []) {
+            $params['with_keywords'] = implode('|', $keywords);
         }
 
         return $params;

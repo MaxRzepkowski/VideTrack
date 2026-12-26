@@ -296,7 +296,7 @@ final readonly class IgdbGames
                 name: $name,
                 kind: CreatorKind::Company,
                 ref: Payload::id($company['id'] ?? null),
-                provider: 'igdb',
+                provider: IgdbProvider::CODE,
             );
         }
 

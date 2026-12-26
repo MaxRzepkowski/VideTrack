@@ -24,6 +24,9 @@ final readonly class TmdbDiscoverFilters
     /** The tail of a region's provider list is one-title services. */
     private const MAX_WATCH_PROVIDERS = 30;
 
+    /** Keywords one listing is narrowed by. */
+    public const MAX_KEYWORDS = 10;
+
     public function __construct(
         private TmdbClient $client,
         private TmdbPayload $payload,
@@ -243,25 +246,28 @@ final readonly class TmdbDiscoverFilters
         return new DiscoverFilter('certification', $label, DiscoverFilterKind::Select, $options, unavailable: $dictionary === []);
     }
 
-    /** The URL names at most ten keyword refs; each gets its immutable label. */
+    /**
+     * The keyword refs an address names, each once and at most so many: the
+     * filter shows and the listing asks for the same ones.
+     *
+     * @return list<string>
+     */
+    public static function keywordRefs(mixed $requested): array
+    {
+        $refs = array_filter(
+            is_array($requested) ? $requested : [$requested],
+            fn (mixed $value): bool => is_string($value) && preg_match('/^\d+$/', $value) === 1,
+        );
+
+        return array_slice(array_values(array_unique($refs)), 0, self::MAX_KEYWORDS);
+    }
+
+    /** The keywords the address names, each with its immutable label. */
     private function keywordFilter(mixed $requested): DiscoverFilter
     {
-        $values = is_string($requested) ? [$requested] : (is_array($requested) ? $requested : []);
-        $refs = [];
-
-        foreach ($values as $value) {
-            if (is_string($value) && preg_match('/^\d+$/', $value) === 1 && ! in_array($value, $refs, true)) {
-                $refs[] = $value;
-            }
-
-            if (count($refs) === 10) {
-                break;
-            }
-        }
-
         $options = [];
 
-        foreach ($refs as $ref) {
+        foreach (self::keywordRefs($requested) as $ref) {
             try {
                 $data = $this->client->get("keyword/{$ref}", [], $this->payload->ttl('dictionary'), 'id');
                 $name = Payload::string($data, 'name');

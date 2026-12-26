@@ -29,7 +29,7 @@ final class IgdbServiceProvider extends ServiceProvider
             if ($this->configured()) {
                 $types->register(new MediaTypeDefinition(
                     code: 'game',
-                    provider: 'igdb',
+                    provider: IgdbProvider::CODE,
                     playable: true,
                     searchable: true,
                     userStatus: true,

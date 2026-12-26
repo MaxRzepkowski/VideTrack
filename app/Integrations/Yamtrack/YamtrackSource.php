@@ -2,6 +2,7 @@
 
 namespace App\Integrations\Yamtrack;
 
+use App\Catalog\MediaKind;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProgressUnit;
 use App\Enums\MediaUserStatus;
@@ -297,6 +298,6 @@ final readonly class YamtrackSource implements ReadsFile
             return null;
         }
 
-        return MediaSubject::below('show', $row['source'], $id, Numbers::ints($path), $label);
+        return MediaSubject::below(MediaKind::Show->value, $row['source'], $id, Numbers::ints($path), $label);
     }
 }
