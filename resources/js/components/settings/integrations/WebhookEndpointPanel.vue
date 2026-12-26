@@ -48,7 +48,7 @@ function discard(): void {
 }
 
 function runTest(): void {
-    router.post(route('settings.integrations.test', { endpoint: props.endpoint.id }), {}, { preserveScroll: true, only: ['sources'] });
+    router.post(route('settings.integrations.test', { endpoint: props.endpoint.id }), {}, { preserveScroll: true, only: ['page'] });
 }
 
 async function rotate(): Promise<void> {
