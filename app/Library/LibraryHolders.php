@@ -2,12 +2,14 @@
 
 namespace App\Library;
 
+use App\Catalog\AncestorSql;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Hierarchy;
 use App\Models\Favorite;
 use App\Models\Follow;
 use App\Models\LibraryEntry;
 use App\Models\ListItem;
+use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\Rating;
@@ -79,71 +81,90 @@ final readonly class LibraryHolders
     }
 
     /**
-     * The roots of every title the user holds anything on. History is read
-     * off the projection, one row per position keyed by its root, so a heavy
-     * library is not climbed episode by episode; the other holdings are a few
-     * rows, climbed to their roots.
-     *
-     * @return Collection<int, int>
+     * The roots of every title the user holds anything on, as a subquery of
+     * ids: a long library stays in the database, neither fetched nor sent
+     * back as parameters. History is read off the projection, one row per
+     * position keyed by its root, so it is not climbed episode by episode;
+     * the other holdings are a few rows, climbed to their roots.
      */
-    public function rootsHeldBy(int $userId): Collection
+    public function rootsHeldBy(int $userId): QueryBuilder
     {
-        return $this->heldRoots($userId);
+        $climbed = MediaItem::query()
+            ->whereIn('media_items.id', $this->union($this->holdingsBesidesHistory($userId, null)))
+            ->selectRaw(AncestorSql::rootColumn('id').' as id');
+        AncestorSql::join($climbed);
+
+        return LibraryEntry::query()->where('user_id', $userId)->select('root_id as id')->toBase()
+            ->union($climbed->toBase());
     }
 
     /**
-     * The roots of every title anyone holds anything on, as rootsHeldBy().
+     * The roots of every title anyone holds anything on, as rootsHeldBy(),
+     * loaded: the nightly work walks them.
      *
      * @return Collection<int, int>
      */
     public function rootsHeldByAnyone(): Collection
     {
-        return $this->heldRoots(null);
-    }
-
-    /**
-     * @param  int|null  $userId  null: anyone's
-     * @return Collection<int, int>
-     */
-    private function heldRoots(?int $userId): Collection
-    {
-        $withHistory = Numbers::ints(LibraryEntry::query()->when($userId !== null, fn (Builder $entries) => $entries->where('user_id', $userId))->distinct()->pluck('root_id'));
-
-        return collect($withHistory)
-            ->merge($this->hierarchy->rootIds($this->heldBesidesHistory($userId, null)))
+        return collect(Numbers::ints(LibraryEntry::query()->distinct()->pluck('root_id')))
+            ->merge($this->hierarchy->rootIds($this->heldBesidesHistory(null, null)))
             ->unique()
             ->values();
     }
 
     /**
-     * Every holding but the plays: a rating, favorite, open state, rewatch
-     * cycle, a bell or mute of their own, or an entry on one of the user's
-     * own lists.
-     *
      * @param  int|null  $userId  null: anyone's
      * @param  Collection<int, int>|null  $ids  null: on any item
      * @return Collection<int, int>
      */
     private function heldBesidesHistory(?int $userId, ?Collection $ids): Collection
     {
-        $on = fn (Builder|QueryBuilder $query, string $column = 'media_item_id') => $ids === null
-            ? $query->whereNotNull($column)
-            : $query->whereIn($column, $ids);
-        $of = fn (Builder $query, string $column = 'user_id') => $userId === null ? $query : $query->where($column, $userId);
+        $held = collect($this->holdingsBesidesHistory($userId, $ids))
+            ->flatMap(fn (QueryBuilder $holding): array => Numbers::ints($holding->distinct()->pluck('media_item_id')));
 
-        $held = collect([
-            $on($of(Rating::query()))->pluck('media_item_id'),
-            $on($of(Favorite::query()))->pluck('media_item_id'),
-            $on($of(MediaUserState::query()))->pluck('media_item_id'),
-            $on($of(WatchCycle::query()))->distinct()->pluck('media_item_id'),
-            $on($of(Follow::query()->chosenByUser()))->pluck('media_item_id'),
+        return $held->unique()->values();
+    }
+
+    /**
+     * Every holding but the plays, each a query of `media_item_id`: a rating,
+     * favorite, open state, rewatch cycle, a bell or mute of their own, or an
+     * entry on one of the user's own lists.
+     *
+     * @param  int|null  $userId  null: anyone's
+     * @param  Collection<int, int>|null  $ids  null: on any item
+     * @return non-empty-list<QueryBuilder>
+     */
+    private function holdingsBesidesHistory(?int $userId, ?Collection $ids): array
+    {
+        $holding = fn (Builder $query, string $table, string $owner): QueryBuilder => $query
+            ->when($userId !== null, fn (Builder $of) => $of->where($owner, $userId))
+            ->when($ids === null, fn (Builder $on) => $on->whereNotNull("{$table}.media_item_id"), fn (Builder $on) => $on->whereIn("{$table}.media_item_id", $ids))
+            ->select("{$table}.media_item_id")
+            ->toBase();
+
+        return [
+            $holding(Rating::query(), 'ratings', 'user_id'),
+            $holding(Favorite::query(), 'favorites', 'user_id'),
+            $holding(MediaUserState::query(), 'media_user_states', 'user_id'),
+            $holding(WatchCycle::query(), 'watch_cycles', 'user_id'),
+            $holding(Follow::query()->chosenByUser(), 'follows', 'user_id'),
             // A collection's own list belongs to no user.
-            $on($of(ListItem::query()->join('lists', 'lists.id', '=', 'list_items.list_id')->whereNotNull('lists.user_id'), 'lists.user_id'), 'list_items.media_item_id')
-                ->distinct()
-                ->pluck('list_items.media_item_id'),
-        ])->flatten();
+            $holding(ListItem::query()->join('lists', 'lists.id', '=', 'list_items.list_id')->whereNotNull('lists.user_id'), 'list_items', 'lists.user_id'),
+        ];
+    }
 
-        return collect(Numbers::ints($held))->unique()->values();
+    /**
+     * @param  non-empty-list<QueryBuilder>  $queries
+     */
+    private function union(array $queries): QueryBuilder
+    {
+        $union = array_shift($queries);
+
+        foreach ($queries as $query) {
+            $union->union($query);
+        }
+
+        return $union;
     }
 
     /**
