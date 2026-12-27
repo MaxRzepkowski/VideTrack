@@ -26,9 +26,10 @@ final readonly class EpisodesReleased implements EventKind
      * Several episodes of one show out today, as one event that lists them: a
      * season dropped at once is one piece of news. It premieres the season
      * when one of them opens it, and leads with that one. Keyed by the show,
-     * the day and the episodes, so a catch-up re-run says nothing new; its
-     * producer leaves out the episodes already said, so the ones dated today
-     * after the day's run arrive in a notification of their own.
+     * the day and the episodes, so a catch-up re-run says nothing new; each
+     * episode is settled as said under the key it would have alone, and its
+     * producer leaves those out, so the ones dated today after the day's run
+     * arrive in a notification of their own.
      *
      * @param  list<ReleaseEntry>  $episodes  of one show, in season and episode order
      */
@@ -40,6 +41,7 @@ final readonly class EpisodesReleased implements EventKind
 
         $opener = array_find($episodes, fn (ReleaseEntry $entry): bool => $entry->opensSeason());
         $lead = $opener ?? $episodes[0];
+        $said = array_map(fn (ReleaseEntry $entry): string => Released::key($entry, $today), $episodes);
 
         return new MediaEventPayload(
             type: $opener === null ? MediaEventType::EpisodeAired : MediaEventType::SeasonPremiere,
@@ -49,6 +51,7 @@ final readonly class EpisodesReleased implements EventKind
             date: $today,
             season: $lead->media->seasonNumber,
             items: array_map(fn (ReleaseEntry $entry): array => $entry->media->jsonSerialize(), $episodes),
+            settles: array_combine($said, $said),
             // Keyed by its day: nothing to remember once the day is over.
             forgottenWithInbox: true,
         );

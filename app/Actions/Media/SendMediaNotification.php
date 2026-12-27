@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\MediaEvent;
 use App\Notifications\MediaEventPayload;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use LogicException;
@@ -90,7 +91,7 @@ final readonly class SendMediaNotification
             'key' => $key,
             'value' => $value,
             'said_at' => now(),
-            'forget_at' => $passing ? now()->addDays(config()->integer('tracker.retention.notifications_days')) : null,
+            'forget_at' => $this->forgetAt($passing),
         ]) > 0;
     }
 
@@ -98,10 +99,16 @@ final readonly class SendMediaNotification
     {
         foreach ($event->settles as $topic => $key) {
             NotificationMemory::query()->upsert(
-                ['user_id' => $user->id, 'key' => $topic, 'value' => $key, 'said_at' => now()],
+                ['user_id' => $user->id, 'key' => $topic, 'value' => $key, 'said_at' => now(), 'forget_at' => $this->forgetAt($event->forgottenWithInbox)],
                 ['user_id', 'key'],
                 ['value', 'said_at'],
             );
         }
+    }
+
+    /** Null for what is remembered for good. */
+    private function forgetAt(bool $passing): ?Carbon
+    {
+        return $passing ? now()->addDays(config()->integer('tracker.retention.notifications_days')) : null;
     }
 }

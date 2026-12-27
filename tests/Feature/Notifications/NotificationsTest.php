@@ -13,6 +13,7 @@ use App\Library\WatchedAt;
 use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\MediaList;
+use App\Models\NotificationMemory;
 use App\Models\TaskRun;
 use App\Models\User;
 use App\Notifications\Events\CollectionParts;
@@ -342,6 +343,33 @@ test('a second run the same day says only the episodes not said yet', function (
         ->all();
 
     expect($said)->toBe([[1], [2, 3], [4]]);
+});
+
+test('an episode whose notification was deleted is not said again with the next one', function () {
+    $user = User::factory()->create();
+    $show = MediaItem::factory()->show()->create();
+    $season = MediaItem::factory()->season($show, 1)->create();
+    $today = today()->toDateString();
+    $air = function (int ...$numbers) use ($season, $show, $today): void {
+        foreach ($numbers as $number) {
+            MediaItem::factory()->episode($season, $number, $today)->create();
+        }
+
+        refreshTitle($show);
+        runNotifyReleases();
+    };
+    Follow::factory()->create(['user_id' => $user->id, 'media_item_id' => $show->id, 'mode' => FollowMode::Follow]);
+
+    // One said alone, then a pair said together: both are gone from the inbox.
+    $air(1);
+    $user->notifications()->delete();
+    $air(2, 3);
+    $user->notifications()->delete();
+    $air(4);
+
+    expect($user->notifications()->sole()->data['media']['number'])->toBe(4)
+        // Nothing of it outlives the day's news in the memory.
+        ->and(NotificationMemory::query()->where('user_id', $user->id)->whereNull('forget_at')->count())->toBe(0);
 });
 
 test('a new title a creator and a followed collection both announce is one notification, signed by the first', function () {
