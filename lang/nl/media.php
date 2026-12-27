@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => 'Je gaat door naar het volgende seizoen',
     'the_episode_becomes_unwatched' => 'De aflevering staat weer op niet gezien',
     'count_episodes_become_unwatched' => ':count aflevering staat weer op niet gezien|:count afleveringen staan weer op niet gezien',
+    'next_neighbour' => 'Volgende',
+    'previous_neighbour' => 'Vorige',
+    'next_photo' => 'Volgende foto',
+    'previous_photo' => 'Vorige foto',
 ];

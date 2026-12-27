@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => 'Du går vidare till nästa säsong',
     'the_episode_becomes_unwatched' => 'Avsnittet blir osett',
     'count_episodes_become_unwatched' => ':count avsnitt blir osett|:count avsnitt blir osedda',
+    'next_neighbour' => 'Nästa',
+    'previous_neighbour' => 'Föregående',
+    'next_photo' => 'Nästa foto',
+    'previous_photo' => 'Föregående foto',
 ];

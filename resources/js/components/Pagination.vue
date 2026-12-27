@@ -72,8 +72,8 @@ watch(
 <template>
     <nav v-if="totalPages > 1" ref="nav" class="flex flex-wrap items-center justify-center gap-2" :aria-label="trans('app.pagination')">
         <button
-            v-tooltip="trans('common.previous')"
-            :aria-label="trans('common.previous')"
+            v-tooltip="trans('common.previous_page')"
+            :aria-label="trans('common.previous_page')"
             type="button"
             :class="ICON_BUTTON_CLASS"
             :disabled="currentPage <= 1"
@@ -101,8 +101,8 @@ watch(
         </template>
 
         <button
-            v-tooltip="trans('common.next')"
-            :aria-label="trans('common.next')"
+            v-tooltip="trans('common.next_page')"
+            :aria-label="trans('common.next_page')"
             type="button"
             :class="ICON_BUTTON_CLASS"
             :disabled="currentPage >= totalPages"

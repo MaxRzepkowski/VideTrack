@@ -5,7 +5,7 @@ import ProgressCaption from '@/components/media/ProgressCaption.vue';
 import ProgressHint from '@/components/media/ProgressHint.vue';
 import type { CompletedShow } from '@/composables/useCompletedShows';
 import { formatNumber } from '@/lib/format';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 
 defineProps<{ entry: CompletedShow }>();
 </script>
@@ -21,7 +21,7 @@ defineProps<{ entry: CompletedShow }>();
             <EpisodeProgressBar :segments="entry.segments" />
             <ProgressCaption
                 :text="
-                    trans('common.current_of_total_episodes_watched', {
+                    transChoice('common.current_of_total_episodes_watched', entry.airedEpisodes, {
                         current: formatNumber(entry.watchedEpisodes),
                         total: formatNumber(entry.airedEpisodes),
                     })

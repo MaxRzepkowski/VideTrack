@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => '直接进入下一季',
     'the_episode_becomes_unwatched' => '这一集变为未看',
     'count_episodes_become_unwatched' => ':count 集变为未看',
+    'next_neighbour' => '下一个',
+    'previous_neighbour' => '上一个',
+    'next_photo' => '下一张照片',
+    'previous_photo' => '上一张照片',
 ];

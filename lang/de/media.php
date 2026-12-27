@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => 'Du machst mit der nächsten Staffel weiter',
     'the_episode_becomes_unwatched' => 'Die Folge gilt dann als ungesehen',
     'count_episodes_become_unwatched' => ':count Folge gilt dann als ungesehen|:count Folgen gelten dann als ungesehen',
+    'next_neighbour' => 'Nächste',
+    'previous_neighbour' => 'Vorherige',
+    'next_photo' => 'Nächstes Foto',
+    'previous_photo' => 'Vorheriges Foto',
 ];

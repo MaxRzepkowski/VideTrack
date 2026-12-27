@@ -115,6 +115,10 @@ describe('activityProgress', () => {
         expect(view?.percent).toBe(100);
     });
 
+    it('counts a single episode as one', () => {
+        expect(activityProgress(entry({ airedEpisodes: 1, watchedEpisodes: 1 }))?.caption).toBe('1 of 1 episode watched');
+    });
+
     it('reads a counter type through its counter', () => {
         expect(activityProgress(entry({ media: book(200), progress: 50 }))).toEqual(counterView(book(200), 50));
     });

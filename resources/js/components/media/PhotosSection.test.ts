@@ -38,7 +38,7 @@ describe('the photo lightbox', () => {
         expect(document.querySelector('[role="dialog"] img:last-child')?.getAttribute('width')).toBe('1280');
 
         [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
-            .find((button) => button.getAttribute('aria-label') === 'Next')
+            .find((button) => button.getAttribute('aria-label') === 'Next photo')
             ?.click();
         await flushPromises();
 

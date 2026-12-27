@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => 'Přejdeš na další řadu',
     'the_episode_becomes_unwatched' => 'Epizoda přestane být zhlédnutá',
     'count_episodes_become_unwatched' => ':count epizoda přestane být zhlédnutá|:count epizody přestanou být zhlédnuté|:count epizod přestane být zhlédnutých',
+    'next_neighbour' => 'Další',
+    'previous_neighbour' => 'Předchozí',
+    'next_photo' => 'Další fotka',
+    'previous_photo' => 'Předchozí fotka',
 ];
