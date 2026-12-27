@@ -4,6 +4,7 @@ use App\Catalog\Data\CascadeLeaf;
 use App\Catalog\Hierarchy;
 use App\Catalog\HierarchyCycle;
 use App\Models\MediaItem;
+use Carbon\CarbonImmutable;
 
 /**
  * @return array{show: MediaItem, specials: MediaItem, season: MediaItem, special: MediaItem, first: MediaItem, unaired: MediaItem}
@@ -97,7 +98,7 @@ test('cascade leaves come in hierarchy order without the specials, for a show an
 
     $leaves = [];
     $queries = queriesRunBy(function () use ($show, $first, &$leaves): void {
-        $leaves = app(Hierarchy::class)->cascadeLeaves(collect([$show, $first]));
+        $leaves = app(Hierarchy::class)->cascadeLeaves(collect([$show, $first]), today());
     });
 
     expect(array_map(fn (CascadeLeaf $leaf): int => $leaf->id, $leaves[$show->id]))->toBe([$s1e1->id, $s1e2->id, $s2e1->id])
@@ -113,7 +114,7 @@ test('a cascade descent through a parent cycle fails loudly', function () {
     $tree['season']->forceFill(['parent_id' => $tree['first']->id])->save();
     $tree['first']->forceFill(['type' => 'season'])->save();
 
-    app(Hierarchy::class)->cascadeLeaves(collect([$tree['season']->refresh()]));
+    app(Hierarchy::class)->cascadeLeaves(collect([$tree['season']->refresh()]), today());
 })->throws(HierarchyCycle::class);
 
 test('a parent cycle fails loudly instead of spinning', function () {
@@ -131,3 +132,17 @@ test('an episode has aired by the end of the day it airs', function () {
         ->and(MediaItem::factory()->episode($tree['season'], 3, today()->toDateString())->create()->hasAired(today()))->toBeTrue()
         ->and(MediaItem::factory()->episode($tree['season'], 4, today()->addDay()->toDateString())->create()->hasAired(today()))->toBeFalse();
 });
+
+test('an episode with a broadcast slot has aired on the day it falls on for the reader, by every way of asking', function (string $zone, bool $aired) {
+    // Friday 21:00 in New York: Saturday 3:00 in Warsaw.
+    $episode = MediaItem::factory()->episode(showTree()['season'], 3, '2026-10-09')->create(['release_time' => '2026-10-10 01:00:00']);
+    $friday = CarbonImmutable::parse('2026-10-09', $zone);
+
+    expect($episode->hasAired($friday))->toBe($aired)
+        ->and(MediaItem::airedBy('2026-10-09', $episode->release_time, $friday))->toBe($aired)
+        ->and((bool) MediaItem::query()->withAiredFlag($friday)->toBase()->where('id', $episode->id)->value('aired'))->toBe($aired)
+        ->and(MediaItem::query()->notYetAired($friday)->whereKey($episode->id)->exists())->toBe(! $aired);
+})->with([
+    'New York' => ['America/New_York', true],
+    'Warsaw' => ['Europe/Warsaw', false],
+]);

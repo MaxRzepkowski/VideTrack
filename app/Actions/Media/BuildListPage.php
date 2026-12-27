@@ -97,7 +97,7 @@ final readonly class BuildListPage
             'typeOptions' => fn (): array => $this->browsing->types($list),
             'genreOptions' => fn (): array => $this->browsing->genres($list),
             // The saga as a whole; a list a user typed out has none.
-            'collectionOverview' => fn (): ?CollectionOverview => $this->collectionOverview->execute($list),
+            'collectionOverview' => fn (): ?CollectionOverview => $this->collectionOverview->execute($viewer, $list),
             // Every part of a collection, for its rating arc: a provider's
             // collection is as long as the provider says, not as a library grows.
             'collectionParts' => fn (): ?Collection => $list->isCollection() ? $this->entries($list->items()->with(ListPositionCards::RELATIONS)->get())->map(fn (ListItemEntry $item): MediaSummary => $item->media) : null,

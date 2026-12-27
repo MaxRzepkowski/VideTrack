@@ -5,9 +5,11 @@ use App\Catalog\ItemMetadata;
 use App\Catalog\ProviderException;
 use App\Catalog\Providers\Tvmaze\TvmazeClient;
 use App\Catalog\TitleStore;
+use App\Events\Media\EpisodesRetimed;
 use App\Models\MediaItem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 
 test('backfills episode air times only when tvmaze reports a real airtime', function () {
@@ -112,6 +114,20 @@ test('a cached tvmaze id skips the lookup on a later run', function () {
     // No lookup/search endpoint was faked, so any such call would have failed.
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/lookup/')
         || str_contains($request->url(), '/search/'));
+});
+
+test('a schedule is announced only when it moved an episode', function () {
+    Event::fake([EpisodesRetimed::class]);
+    $show = MediaItem::factory()->show()->create(['metadata' => ['modules' => ['tvmazeId' => 42]]]);
+    MediaItem::factory()->episode(MediaItem::factory()->season($show, 1)->create(), 1, '2026-07-20')->create();
+    Http::fake(['api.tvmaze.com/shows/42/episodes' => Http::response([
+        ['season' => 1, 'number' => 1, 'airtime' => '21:00', 'airstamp' => '2026-07-20T01:00:00+00:00'],
+    ])]);
+
+    app(SyncAirSchedule::class)->execute($show);
+    app(SyncAirSchedule::class)->execute($show);
+
+    Event::assertDispatchedTimes(EpisodesRetimed::class, 1);
 });
 
 test('a show tvmaze does not know is remembered, not asked about on every run', function () {

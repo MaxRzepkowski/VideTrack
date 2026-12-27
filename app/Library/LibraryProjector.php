@@ -127,20 +127,24 @@ final class LibraryProjector
      * with such a release are worked out again for everyone with history on
      * them.
      *
+     * @param  Collection<int, User>  $users
      * @return array<int, list<int>> user id => the titles worked out for them
      */
-    public function projectReleasedSince(CarbonInterface $since): array
+    public function projectReleasedSince(CarbonInterface $since, Collection $users): array
     {
-        $today = today();
         $released = MediaItem::query()
             ->whereNotNull('parent_id')
             ->where('release_date', '>=', $since->copy()->startOfDay())
-            ->where('release_date', '<', MediaItem::airedCutoff($today))
+            // Two days further than the instance's: the user's day can be a day
+            // ahead of it, and an episode with a broadcast slot can be out on
+            // the day before its date (1:00 in Tokyo).
+            ->where('release_date', '<', MediaItem::airedCutoff(today()->addDays(2)))
             ->pluck('id');
 
         $rootsByUser = [];
         $entries = LibraryEntry::query()
             ->ofRoots()
+            ->whereIn('user_id', $users->pluck('id'))
             ->whereIn('root_id', $this->hierarchy->rootIds(Numbers::ints($released)))
             ->get(['user_id', 'root_id']);
 
@@ -148,8 +152,8 @@ final class LibraryProjector
             $rootsByUser[$entry->user_id][] = $entry->root_id;
         }
 
-        foreach (User::query()->whereIn('id', array_keys($rootsByUser))->get() as $user) {
-            $this->projectRoots($user, $rootsByUser[$user->id]);
+        foreach ($users as $user) {
+            $this->projectRoots($user, $rootsByUser[$user->id] ?? []);
         }
 
         return $rootsByUser;

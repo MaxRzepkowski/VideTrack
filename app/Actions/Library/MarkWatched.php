@@ -2,6 +2,7 @@
 
 namespace App\Actions\Library;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProgressTotals;
@@ -125,8 +126,9 @@ final readonly class MarkWatched
             return 1;
         }
 
+        $today = UserCalendar::of($user)->today();
         $aired = $this->hierarchy->playableLeaves($item)->filter(
-            fn (MediaItem $leaf) => $leaf->hasAired(today())
+            fn (MediaItem $leaf) => $leaf->hasAired($today)
         );
 
         // ANY entry settles a leaf — a skipped episode stays skipped when its

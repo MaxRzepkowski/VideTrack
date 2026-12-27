@@ -7,6 +7,7 @@ use App\Catalog\Data\LocalizedTitle;
 use App\Catalog\DatePrecision;
 use App\Catalog\TitleStatus;
 use App\Support\Locales;
+use App\Support\StoredTime;
 use Carbon\CarbonInterface;
 use Database\Factories\MediaItemFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -81,17 +82,22 @@ class MediaItem extends Model
 
     /**
      * Out by the end of `$today`. The one rule for "aired"; the caller says
-     * whose today it is.
+     * whose today it is, as its first moment on their clock. A broadcast slot
+     * counts on the day it falls on there (21:00 on Monday in New York is
+     * Tuesday in Warsaw), as the calendar places it; a release without one on
+     * its own date.
      */
     public function hasAired(CarbonInterface $today): bool
     {
-        return self::airedBy($this->release_date?->toDateString(), $today);
+        return self::airedBy($this->release_date?->toDateString(), $this->release_time, $today);
     }
 
-    /** The same rule for a release date read off a card (`Y-m-d`): out by the end of `$today`; no date is not out. */
-    public static function airedBy(?string $releaseDate, CarbonInterface $today): bool
+    /** The same rule for a release read off a card (its date `Y-m-d` and its slot); one without either is not out. */
+    public static function airedBy(?string $releaseDate, ?CarbonInterface $releaseTime, CarbonInterface $today): bool
     {
-        return $releaseDate !== null && substr($releaseDate, 0, 10) < substr(self::airedCutoff($today), 0, 10);
+        return $releaseTime === null
+            ? $releaseDate !== null && substr($releaseDate, 0, 10) < substr(self::airedCutoff($today), 0, 10)
+            : $releaseTime->lessThan(self::dayAfter($today));
     }
 
     /**
@@ -101,7 +107,10 @@ class MediaItem extends Model
      */
     public function scopeWithAiredFlag(Builder $query, CarbonInterface $today): void
     {
-        $query->selectRaw('release_date is not null and release_date < ? as aired', [self::airedCutoff($today)]);
+        $query->selectRaw(
+            'case when release_time is not null then release_time < ? else release_date is not null and release_date < ? end as aired',
+            [StoredTime::of(self::dayAfter($today)), self::airedCutoff($today)],
+        );
     }
 
     /**
@@ -113,8 +122,12 @@ class MediaItem extends Model
     public function scopeNotYetAired(Builder $query, CarbonInterface $today): void
     {
         $query->where(fn (Builder $ahead) => $ahead
-            ->whereNull('release_date')
-            ->orWhere('release_date', '>=', self::airedCutoff($today)));
+            ->where('release_time', '>=', StoredTime::of(self::dayAfter($today)))
+            ->orWhere(fn (Builder $dated) => $dated
+                ->whereNull('release_time')
+                ->where(fn (Builder $date) => $date
+                    ->whereNull('release_date')
+                    ->orWhere('release_date', '>=', self::airedCutoff($today)))));
     }
 
     /**
@@ -154,7 +167,13 @@ class MediaItem extends Model
     /** Release dates are stored midnight-stamped; anything before the next day's midnight is out. */
     public static function airedCutoff(CarbonInterface $today): string
     {
-        return $today->copy()->addDay()->startOfDay()->toDateTimeString();
+        return self::dayAfter($today)->toDateTimeString();
+    }
+
+    /** The first moment after `$today`, on the clock it is told in. */
+    private static function dayAfter(CarbonInterface $today): CarbonInterface
+    {
+        return $today->copy()->addDay()->startOfDay();
     }
 
     /**

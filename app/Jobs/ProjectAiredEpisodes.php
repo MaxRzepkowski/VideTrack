@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
-use App\Library\LibraryProjector;
+use App\Library\DayTurns;
 use App\Models\TaskRun;
 use App\Tasks\TaskName;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,16 +12,13 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
- * Each day the titles with an episode out in the last days are worked out
- * again ({@see LibraryProjector::projectReleasedSince()}); a title whose
- * count did not move writes nothing.
+ * Every account whose day has turned has its titles with an episode out in
+ * the last days worked out again ({@see DayTurns}); a title whose count did
+ * not move writes nothing.
  */
 class ProjectAiredEpisodes implements CarriesTaskRun, ShouldQueue
 {
     use Dispatchable, Queueable, RunsAsTask;
-
-    /** How far back a release is still picked up: a scheduler asleep for a few days still catches up. */
-    public const LOOKBACK_DAYS = 7;
 
     public int $timeout = 600;
 
@@ -34,11 +31,11 @@ class ProjectAiredEpisodes implements CarriesTaskRun, ShouldQueue
         self::dispatch(TaskRun::queueTask(TaskName::ProjectAiredEpisodes->value));
     }
 
-    public function handle(LibraryProjector $projector): void
+    public function handle(DayTurns $days): void
     {
         $this->taskRun->markStarted();
 
-        $projected = $projector->projectReleasedSince(today()->subDays(self::LOOKBACK_DAYS));
+        $projected = $days->project();
         $titles = count(array_unique(array_merge([], ...array_values($projected))));
         $accounts = count($projected);
 

@@ -54,6 +54,6 @@ final readonly class TitleStandings
     {
         [$date, $precision] = $this->storedDates[$title->key()] ?? [$title->releaseDate, $title->releasePrecision];
 
-        return $date !== null && MediaItem::airedBy($precision->lastDay($date), $this->today);
+        return $date !== null && MediaItem::airedBy($precision->lastDay($date), null, $this->today);
     }
 }

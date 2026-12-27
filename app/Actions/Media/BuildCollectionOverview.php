@@ -2,6 +2,7 @@
 
 namespace App\Actions\Media;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Data\CreatorLink;
 use App\Catalog\Data\KeywordData;
 use App\Catalog\Data\TitleCredits;
@@ -14,6 +15,7 @@ use App\Models\ListItem;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\Person;
+use App\Models\User;
 
 /**
  * The saga as a whole, read off the parts the collection list holds: their
@@ -23,7 +25,7 @@ use App\Models\Person;
  */
 final readonly class BuildCollectionOverview
 {
-    public function execute(MediaList $list): ?CollectionOverview
+    public function execute(User $viewer, MediaList $list): ?CollectionOverview
     {
         if (! $list->isCollection()) {
             return null;
@@ -34,7 +36,8 @@ final readonly class BuildCollectionOverview
         $parts = array_values($list->items->map(fn (ListItem $item): ?MediaItem => $item->mediaItem)->filter()->all());
         $metadata = array_map(fn (MediaItem $part): ItemMetadata => ItemMetadata::fromStored($part->metadata), $parts);
 
-        $released = count(array_filter($parts, fn (MediaItem $part): bool => $part->hasAired(today())));
+        $today = UserCalendar::of($viewer)->today();
+        $released = count(array_filter($parts, fn (MediaItem $part): bool => $part->hasAired($today)));
         $budgets = array_values(array_filter(array_map(fn (ItemMetadata $item): ?int => $item->budget(), $metadata)));
         $revenues = array_values(array_filter(array_map(fn (ItemMetadata $item): ?int => $item->revenue(), $metadata)));
         $runtimes = array_values(array_filter(array_map(fn (MediaItem $part): ?int => $part->runtime, $parts)));

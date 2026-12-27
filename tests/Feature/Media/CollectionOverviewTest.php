@@ -31,9 +31,9 @@ function sagaOf(array $parts, string $ref = '10'): array
     return [$list, $items];
 }
 
-function overviewOf(MediaList $list): ?CollectionOverview
+function overviewOf(MediaList $list, ?User $viewer = null): ?CollectionOverview
 {
-    return app(BuildCollectionOverview::class)->execute($list->fresh());
+    return app(BuildCollectionOverview::class)->execute($viewer ?? User::factory()->create(), $list->fresh());
 }
 
 test('a list a user typed out has no overview, on the action and on the page', function () {
@@ -80,6 +80,17 @@ test('parts out already and parts to come are counted by the rule every page air
     expect([$overview?->titleCount, $overview?->releasedCount, $overview?->upcomingCount, $overview?->totalRuntime])
         ->toBe([4, 2, 2, 274]);
 });
+
+test("a part out today is out on the viewer's today", function (string $zone, int $released) {
+    // Sunday has begun in Auckland while it is Saturday noon here.
+    [$list] = sagaOf([['release_date' => today()->addDay()->toDateString()]]);
+    $viewer = User::factory()->create(['preferences' => ['timezone' => $zone]]);
+
+    expect(overviewOf($list, $viewer)?->releasedCount)->toBe($released);
+})->with([
+    'Auckland' => ['Pacific/Auckland', 1],
+    'Warsaw' => ['Europe/Warsaw', 0],
+]);
 
 test('what the parts share is gathered once each, the most shared first', function () {
     $studio = fn (string $name, string $ref) => ['name' => $name, 'kind' => 'company', 'ref' => $ref, 'provider' => 'tmdb', 'logoPath' => null];
@@ -156,7 +167,8 @@ test('the cast gathers a person once, with every character, the most returning f
 });
 
 test('the overview reads in the same number of queries however long the saga is', function () {
-    $queries = function (int $parts): array {
+    $viewer = User::factory()->create();
+    $queries = function (int $parts) use ($viewer): array {
         [$list, $items] = sagaOf(array_fill(0, $parts, []), (string) $parts);
 
         foreach ($items as $part) {
@@ -165,7 +177,7 @@ test('the overview reads in the same number of queries however long the saga is'
 
         $list = $list->fresh();
 
-        return queriesRunBy(fn () => app(BuildCollectionOverview::class)->execute($list));
+        return queriesRunBy(fn () => app(BuildCollectionOverview::class)->execute($viewer, $list));
     };
 
     expectSameQueries($queries(2), $queries(6));

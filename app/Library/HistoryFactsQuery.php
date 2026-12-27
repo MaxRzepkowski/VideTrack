@@ -2,6 +2,7 @@
 
 namespace App\Library;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Data\CascadeLeaf;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
@@ -39,7 +40,8 @@ final readonly class HistoryFactsQuery
         $playable = collect($items)->filter($isPlayable);
         $containers = collect($items)->reject($isPlayable);
 
-        $leaves = $this->hierarchy->cascadeLeaves($containers->values());
+        $today = UserCalendar::of($user)->today();
+        $leaves = $this->hierarchy->cascadeLeaves($containers->values(), $today);
 
         // Root context for nested containers (seasons): the season holding
         // the show's "first gap" is in progress even with zero own plays.
@@ -49,7 +51,7 @@ final readonly class HistoryFactsQuery
             ->whereIn('id', collect($nestedRootOf)->unique()->reject(fn (int $id) => isset($leaves[$id])))
             ->get();
 
-        $leaves += $this->hierarchy->cascadeLeaves($missingRoots);
+        $leaves += $this->hierarchy->cascadeLeaves($missingRoots, $today);
 
         // Roots by id, whether they were asked for or only reached through a
         // season: a season declares no runtime of its own, so the length its

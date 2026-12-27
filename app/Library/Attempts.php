@@ -2,6 +2,7 @@
 
 namespace App\Library;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Data\SubtreeNode;
 use App\Catalog\Hierarchy;
 use App\Enums\PlayOutcome;
@@ -142,7 +143,7 @@ final readonly class Attempts
      */
     public function fullyWatched(User $user, MediaItem $container, ?int $cycleId): bool
     {
-        $aired = $this->hierarchy->playableNodes($container)
+        $aired = $this->hierarchy->playableNodes($container, UserCalendar::of($user)->today())
             ->filter(fn (SubtreeNode $leaf): bool => $leaf->aired)
             ->pluck('id');
 

@@ -94,8 +94,11 @@ test('what is not out yet stays off the progress until it is, and is counted apa
     $outToday = MediaItem::factory()->movie()->create(['release_date' => today()->toDateString()]);
     $announced = MediaItem::factory()->movie()->create(['release_date' => today()->addDay()->toDateString()]);
     $undated = MediaItem::factory()->movie()->create(['release_date' => null]);
+    // Dated today where it airs, which is after midnight here.
+    $tonight = episodeOf(makeShowTree([1 => [today()->toDateString()]]), 1, 1);
+    $tonight->update(['release_time' => today()->addDay()->addHours(3)]);
 
-    foreach ([$watched, $outToday, $announced, $undated] as $position => $film) {
+    foreach ([$watched, $outToday, $announced, $undated, $tonight] as $position => $film) {
         $list->items()->create(['media_item_id' => $film->id, 'position' => $position + 1]);
     }
 
@@ -106,9 +109,9 @@ test('what is not out yet stays off the progress until it is, and is counted apa
         ->get(listPage($list))
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps(fn (Assert $reload) => $reload
-                ->where('stats.trackableCount', 4)
+                ->where('stats.trackableCount', 5)
                 ->where('stats.completedCount', 1)
-                ->where('stats.upcomingCount', 2)));
+                ->where('stats.upcomingCount', 3)));
 });
 
 test('list statistics total every position but only media contributes to size and progress', function () {
