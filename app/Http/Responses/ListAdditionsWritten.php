@@ -6,6 +6,7 @@ use App\Http\Resources\Api\V1\ListAdditionResource;
 use App\Library\Data\ListAddition;
 use App\Library\Data\UserMediaState;
 use App\Library\ListAddOutcome;
+use App\Support\JsonMap;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,8 @@ final readonly class ListAdditionsWritten implements Responsable
                 'unavailable' => $this->count(ListAddOutcome::Unavailable),
                 'itemsCount' => $this->itemsCount,
             ],
-            'states' => $this->states,
+            /** @var array<string, UserMediaState> */
+            'states' => JsonMap::of($this->states),
         ]);
     }
 

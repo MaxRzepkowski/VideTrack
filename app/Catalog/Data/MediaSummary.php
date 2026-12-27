@@ -9,9 +9,11 @@ use App\Catalog\EpisodeBadge;
 use App\Catalog\EpisodeType;
 use App\Catalog\GameKind;
 use App\Enums\ReleaseKind;
+use App\Support\JsonMap;
 use BackedEnum;
 use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+use stdClass;
 
 /**
  * Provider-agnostic summary of a media position — enough to render a media
@@ -185,7 +187,7 @@ final readonly class MediaSummary implements JsonSerializable
      *     number: int|null,
      *     totalRuntime: int|null,
      *     progressTotal: int|null,
-     *     extra: CardExtra
+     *     extra: CardExtra|stdClass
      * }
      */
     public function jsonSerialize(): array
@@ -204,7 +206,7 @@ final readonly class MediaSummary implements JsonSerializable
             'number' => $this->number,
             'totalRuntime' => $this->totalRuntime,
             'progressTotal' => $this->progressTotal,
-            'extra' => $this->wireExtra(),
+            'extra' => JsonMap::of($this->wireExtra()),
         ];
     }
 

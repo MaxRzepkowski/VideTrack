@@ -7,7 +7,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": null,
-            "extra": []
+            "extra": {}
         },
         "showTitle": null,
         "date": "2026-10-10",
@@ -200,7 +200,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": "2027-03-12",
-            "extra": []
+            "extra": {}
         },
         "showTitle": null,
         "date": "2027-03-12",
@@ -237,7 +237,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": "2027-03-12",
-            "extra": []
+            "extra": {}
         },
         "showTitle": null,
         "date": "2027-03-12",
@@ -297,7 +297,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": "2027-03-12",
-            "extra": []
+            "extra": {}
         },
         "showTitle": null,
         "date": null,
@@ -335,7 +335,7 @@
             "ref": "1399",
             "title": "Severance",
             "releaseDate": "2022-02-18",
-            "extra": []
+            "extra": {}
         },
         "showTitle": null,
         "date": null,
@@ -352,7 +352,7 @@
             "ref": "1399",
             "title": "Severance",
             "releaseDate": "2022-02-18",
-            "extra": []
+            "extra": {}
         },
         "showTitle": null,
         "date": null,
@@ -369,7 +369,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": "2027-03-12",
-            "extra": []
+            "extra": {}
         },
         "showTitle": null,
         "date": "2027-03-12",
@@ -407,7 +407,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": "2027-03-12",
-            "extra": []
+            "extra": {}
         },
         "showTitle": null,
         "date": "2027-03-12",
@@ -446,7 +446,7 @@
                 "ref": "603",
                 "title": "Dune",
                 "releaseDate": "2027-03-12",
-                "extra": []
+                "extra": {}
             }
         ],
         "showTitle": null,
@@ -467,7 +467,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": "2027-03-12",
-            "extra": []
+            "extra": {}
         },
         "items": [
             {
@@ -475,7 +475,7 @@
                 "ref": "603",
                 "title": "Dune",
                 "releaseDate": "2027-03-12",
-                "extra": []
+                "extra": {}
             },
             {
                 "type": "movie",
@@ -502,7 +502,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": "2027-03-12",
-            "extra": []
+            "extra": {}
         },
         "items": [
             {
@@ -510,7 +510,7 @@
                 "ref": "603",
                 "title": "Dune",
                 "releaseDate": "2027-03-12",
-                "extra": []
+                "extra": {}
             },
             {
                 "type": "movie",
@@ -540,7 +540,7 @@
             "ref": "603",
             "title": "Dune",
             "releaseDate": "2027-03-12",
-            "extra": []
+            "extra": {}
         },
         "items": [
             {
@@ -548,7 +548,7 @@
                 "ref": "603",
                 "title": "Dune",
                 "releaseDate": "2027-03-12",
-                "extra": []
+                "extra": {}
             }
         ],
         "showTitle": null,

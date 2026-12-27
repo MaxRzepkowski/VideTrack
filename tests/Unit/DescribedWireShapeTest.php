@@ -25,7 +25,8 @@ function describedTo(string $class, string $method = 'jsonSerialize'): ?Type
 
 test('the spec takes a class for what it says it sends', function () {
     // The alias is spelled out, an enum stands as itself, an optional field
-    // stays optional and `internal`, which Card keeps home, is not there.
+    // stays optional, a map that goes out bare when empty is the map, and
+    // `internal`, which Card keeps home, is not there.
     expect(describedTo(Card::class)?->toString())->toBe('array{title: string, year: int|null, tags: array<string>, tone: Tests\Fixtures\WireShapes\Described\Tone, grade: Tests\Fixtures\WireShapes\Described\Grade, badge: Tests\Fixtures\WireShapes\Described\Badge|null, bag: array{note?: string, mood?: Tests\Fixtures\WireShapes\Described\Kinds\Mood, ...<string, mixed>}, counts: array<string, int>, flagged?: boolean, nested: array{anything: mixed}}');
 });
 

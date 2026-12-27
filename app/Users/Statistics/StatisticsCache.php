@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use JsonSerializable;
 use LogicException;
+use stdClass;
 
 /**
  * The statistics page's sections as they were last worked out, so a second
@@ -90,13 +91,14 @@ final readonly class StatisticsCache
      */
     private static function decode(string $encoded): array
     {
-        $decoded = json_decode($encoded, true, flags: JSON_THROW_ON_ERROR);
+        // Into objects, not arrays: an empty map read back as an array would go out as `[]`.
+        $decoded = json_decode($encoded, flags: JSON_THROW_ON_ERROR);
 
         // A section is an object with named fields; anything else was never written here.
-        if (! is_array($decoded) || array_is_list($decoded)) {
+        if (! $decoded instanceof stdClass) {
             throw new LogicException('A kept statistics section is not an object.');
         }
 
-        return Payload::named($decoded);
+        return Payload::named(get_object_vars($decoded));
     }
 }

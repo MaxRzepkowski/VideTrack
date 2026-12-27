@@ -3,6 +3,7 @@
 namespace App\Support\WireShapes;
 
 use LogicException;
+use PHPStan\PhpDocParser\Ast\NodeTraverser;
 use PHPStan\PhpDocParser\Ast\PhpDoc\PhpDocNode;
 use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
@@ -96,6 +97,11 @@ final readonly class WireDescription
 
     private function parse(string $comment): PhpDocNode
     {
-        return $this->docs->parse(new TokenIterator($this->lexer->tokenize($comment)));
+        $doc = $this->docs->parse(new TokenIterator($this->lexer->tokenize($comment)));
+
+        // Rewrites the types inside the comment, in place.
+        (new NodeTraverser([new EmptyMapVisitor]))->traverse([$doc]);
+
+        return $doc;
     }
 }

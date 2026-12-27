@@ -45,7 +45,11 @@ class StatisticsController extends Controller
      * lengths), `origins` (countries, languages, networks or studios),
      * `creators` (cast, directors, writers, authors), `ratings` (against
      * everyone else's) or `records` (streak, busiest day, marathon); `summary`
-     * is the top, the same as the statistics without a section.
+     * is the top, the same as the statistics without a section. In
+     * `activity`, `watchMinutes` holds what was watched and played and
+     * `readingMinutes` is estimated at the user's reading pace; `weekdays`
+     * starts on Monday, and `firstWeekday` (1 is Monday, 7 Sunday) is the day
+     * the user's own week opens on.
      *
      * @response array{data: StatisticsPage|StatisticsActivity|StatisticsTaste|StatisticsOrigins|StatisticsCreators|StatisticsRatings|StatisticsRecords, meta: array{period: array{kind: PeriodKind, from: string|null, to: string|null}, type: string|null}}
      */

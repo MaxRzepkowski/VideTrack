@@ -12,6 +12,8 @@ function goldenShape(mixed $value): mixed
         $value instanceof BackedEnum => $value->value,
         $value instanceof UnitEnum => $value->name,
         $value instanceof CarbonInterface => $value->toIso8601String(),
+        // An empty map, as it goes out.
+        $value instanceof stdClass => $value,
         is_object($value) => ['@class' => class_basename($value), ...array_map(goldenShape(...), get_object_vars($value))],
         is_array($value) => array_map(goldenShape(...), $value),
         default => $value,
