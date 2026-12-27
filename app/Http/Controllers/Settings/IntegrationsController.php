@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Integrations\BuildIntegrationsPage;
 use App\Actions\Scrobble\AddWebhookEndpoint;
 use App\Actions\Scrobble\IssueWebhookToken;
+use App\Actions\Scrobble\RemoveWebhookEndpoint;
 use App\Actions\Scrobble\TestWebhookEndpoint;
 use App\Actions\Scrobble\UpdateWebhookEndpoint;
 use App\Http\Controllers\Controller;
@@ -64,11 +65,11 @@ class IntegrationsController extends Controller
         return back();
     }
 
-    public function destroy(WebhookEndpoint $endpoint): RedirectResponse
+    public function destroy(WebhookEndpoint $endpoint, RemoveWebhookEndpoint $remove): RedirectResponse
     {
         Gate::authorize('delete', $endpoint);
 
-        $endpoint->delete();
+        $remove->execute($endpoint);
 
         return back();
     }

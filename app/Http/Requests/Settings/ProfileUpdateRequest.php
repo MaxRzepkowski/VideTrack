@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Accounts\AccountEmail;
+use App\Accounts\Data\AvatarChange;
 use App\Accounts\ProfileField;
 use App\Accounts\Username;
 use App\Http\Requests\Settings\Concerns\ConfirmsAccount;
@@ -11,6 +12,7 @@ use App\Support\Payload;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
@@ -75,6 +77,18 @@ class ProfileUpdateRequest extends FormRequest
     public function profile(): array
     {
         return Payload::named($this->safe()->except(['avatar', 'remove_avatar', self::CONFIRM_PASSWORD, self::CONFIRM_USERNAME]));
+    }
+
+    /** The portrait the form replaces or takes away; null when it says nothing of it. */
+    public function avatar(): ?AvatarChange
+    {
+        $upload = $this->file('avatar');
+
+        if ($upload instanceof UploadedFile) {
+            return new AvatarChange((string) $upload->getRealPath());
+        }
+
+        return $this->boolean('remove_avatar') ? new AvatarChange(null) : null;
     }
 
     private function changesEmail(User $viewer): bool

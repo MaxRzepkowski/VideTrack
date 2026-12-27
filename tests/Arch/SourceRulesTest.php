@@ -77,6 +77,18 @@ test('HTTP to outside services goes through a *Client', function () {
     expect(array_values($offenders))->toBe([]);
 });
 
+test('a controller writes nothing itself: a change goes through an action', function () {
+    // By the method's name, whatever it is called on: an action has one public method, execute().
+    $writes = implode('|', [
+        'save', 'saveMany', 'saveQuietly', 'update', 'updateQuietly', 'updateOrCreate', 'updateOrInsert', 'delete', 'deleteQuietly', 'forceDelete',
+        'destroy', 'truncate', 'restore', 'create', 'createMany', 'createOrFirst', 'forceCreate', 'firstOrCreate', 'fill', 'forceFill', 'insert',
+        'insertOrIgnore', 'upsert', 'increment', 'decrement', 'touch', 'attach', 'detach', 'sync', 'syncWithoutDetaching', 'toggle', 'createToken', 'markAsRead',
+    ]);
+    $offenders = array_filter(filesMatching("/(?:->|::)(?:{$writes})\\(/"), fn (string $path): bool => str_starts_with($path, 'app/Http/Controllers/'));
+
+    expect(array_values($offenders))->toBe([]);
+});
+
 test('an integration asks a service through ServiceHttpClient', function () {
     // One place for the wait, the instance's User-Agent, which failures are
     // asked again and how a dropped connection or a lingering 429 is told.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Users\ChangePassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdatePasswordRequest;
 use App\Models\User;
@@ -23,9 +24,9 @@ class PasswordController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(#[CurrentUser] User $viewer, UpdatePasswordRequest $request): RedirectResponse
+    public function update(#[CurrentUser] User $viewer, UpdatePasswordRequest $request, ChangePassword $change): RedirectResponse
     {
-        $viewer->update(['password' => $request->password()]);
+        $change->execute($viewer, $request->password());
 
         return back();
     }

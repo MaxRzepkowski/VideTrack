@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Accounts\Data\ApiTokenItem;
+use App\Actions\Users\IssueApiToken;
+use App\Actions\Users\RevokeApiToken;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\StoreApiTokenRequest;
 use App\Models\User;
@@ -37,18 +39,16 @@ class ApiTokenController extends Controller
         ]);
     }
 
-    public function store(#[CurrentUser] User $viewer, StoreApiTokenRequest $request): RedirectResponse
+    public function store(#[CurrentUser] User $viewer, StoreApiTokenRequest $request, IssueApiToken $issue): RedirectResponse
     {
-        $token = $viewer->createToken($request->name(), $request->abilities(), $request->expiresAt());
-
-        return back()->with('created_token', $token->plainTextToken);
+        return back()->with('created_token', $issue->execute($viewer, $request->name(), $request->abilities(), $request->expiresAt()));
     }
 
-    public function destroy(PersonalAccessToken $token): RedirectResponse
+    public function destroy(PersonalAccessToken $token, RevokeApiToken $revoke): RedirectResponse
     {
         Gate::authorize('delete', $token);
 
-        $token->delete();
+        $revoke->execute($token);
 
         return back();
     }
