@@ -230,12 +230,17 @@ export function useMediaActions() {
      * Dropping is a dated history entry: it can carry the hours sunk into the
      * attempt (progress types) and the moment it happened ('now' | 'release' |
      * ISO date — same convention as logging a play). Null clears the status,
-     * which resumes the attempt.
+     * which resumes the attempt. An action on a completion names the entry
+     * the user saw, even when the write waits behind another one.
      */
-    const setStatus = (media: MediaSummary, status: UserMediaState['status'], amount?: number | null, droppedAt?: WatchedAtChoice): void => {
+    const setStatus = (
+        media: MediaSummary,
+        status: UserMediaState['status'],
+        { amount = null, droppedAt = null, playId }: { amount?: number | null; droppedAt?: WatchedAtChoice | null; playId?: number } = {},
+    ): void => {
         void send(media, 'ui.media.status.update', {
             method: 'PUT',
-            body: { status, amount: amount ?? null, dropped_at: droppedAt ?? null },
+            body: { status, amount, dropped_at: droppedAt, ...(playId === undefined ? {} : { play_id: playId }) },
         });
     };
 

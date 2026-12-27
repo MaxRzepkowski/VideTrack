@@ -5,7 +5,9 @@ namespace App\Library;
 use App\Accounts\UserCalendar;
 use App\Catalog\Data\SubtreeNode;
 use App\Catalog\Hierarchy;
+use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
+use App\Exceptions\CompletionChanged;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
@@ -24,19 +26,33 @@ final readonly class Attempts
 {
     public function __construct(
         private Hierarchy $hierarchy,
+        private MediaTypeRegistry $types,
         private WatchCycleResolver $cycles,
     ) {}
 
     /** The newest entry of the position in the cycle; a tie of moments goes to the later write. */
     public function latest(User $user, MediaItem $item, ?int $cycleId): ?Play
     {
-        return Play::query()
-            ->where('user_id', $user->id)
-            ->where('media_item_id', $item->id)
-            ->inCycle($cycleId)
-            ->orderByDesc('watched_at')
-            ->orderByDesc('id')
-            ->first();
+        return Play::query()->historyOf($user, $item)->inCycle($cycleId)->first();
+    }
+
+    /**
+     * Dropping or reopening a completion rewrites history. The caller must
+     * have seen that very entry, even if a newer one has the same date.
+     * An open attempt has no closing entry.
+     */
+    public function completionForStatus(MediaItem $item, ?Play $closingEntry, ?int $playId): ?Play
+    {
+        $type = $this->types->get($item->type);
+        $completion = $type->playable && $type->takesOpenStatus() && $closingEntry?->outcome === PlayOutcome::Completed
+            ? $closingEntry
+            : null;
+
+        if ($completion?->id !== $playId) {
+            throw new CompletionChanged('The requested completion does not match the current attempt.');
+        }
+
+        return $completion;
     }
 
     /** The newest entry of the position in the cycle under way for it: what closed its latest attempt. */

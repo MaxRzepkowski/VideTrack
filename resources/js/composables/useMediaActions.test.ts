@@ -264,11 +264,14 @@ describe('a write', () => {
         expect(actions.stateOf(movie()).value.listIds).toEqual([3]);
     });
 
-    it('says so when the request never got an answer', async () => {
+    it('reports a lost answer without resending the write', async () => {
         const error = vi.spyOn(toast, 'error').mockImplementation(() => 1);
         const { writeState } = await import('@/stores/library');
+        const send = vi.fn(() => Promise.reject(new TypeError('offline')));
 
-        expect(await writeState(movie(), () => Promise.reject(new TypeError('offline')))).toBe(false);
+        expect(await writeState(movie(), send)).toBe(false);
+        await vi.runAllTimersAsync();
+        expect(send).toHaveBeenCalledTimes(1);
         expect(error).toHaveBeenCalledWith('Something went wrong. Please try again.');
     });
 });
@@ -363,7 +366,7 @@ describe('the requests', () => {
 
         actions.setFavorite(movie(), true);
         actions.setFollow(show(), 'mute');
-        actions.setStatus(game(), 'dropped', 90, 'now');
+        actions.setStatus(game(), 'dropped', { amount: 90, droppedAt: 'now' });
         actions.discardProgress(game('g2'));
 
         expect(calls.map((call) => [call.url, call.body])).toEqual([

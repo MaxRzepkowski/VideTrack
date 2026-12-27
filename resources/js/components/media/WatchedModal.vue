@@ -17,13 +17,13 @@ import { localDateTimeInput } from '@/lib/format';
 import { hasProgress, parseDecimal, playActionLabels, positionText, progressFromInput, progressToInput } from '@/lib/progress';
 import {
     choiceStatus,
+    dropAmount,
     fieldAmount,
     recordedMoment,
     primaryAction,
     removesCompletion,
     stepOf,
     unmarkCount,
-    windowKind,
     type StatusChoice,
     type WindowRow,
     type WindowStep,
@@ -32,7 +32,7 @@ import { attemptItems, choiceItems, rowItems, stepTitle } from '@/lib/statusWind
 import { addLabel, attemptText, completionRemovalWarning, rowText } from '@/lib/statusWindowText';
 import { nextEpisodeAction, sessionLabel, statusCaption, statusFacts, watchedAtChoice, type ActionTone, type WhenMode } from '@/lib/watchedModal';
 import type { AttemptStatus } from '@/types/generated';
-import type { WatchedAtChoice } from '@/types/media';
+import type { PlayEntry, WatchedAtChoice } from '@/types/media';
 import type { LucideIcon } from '@lucide/vue';
 import { ArrowLeft, Ban, Check, Plus } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
@@ -65,7 +65,10 @@ const amount = ref<string | number>('');
 
 const unfolded = ref<WindowRow | null>(null);
 
-const { plays, cycles, loadPlays, loadCycles, clear: clearHistory } = usePlayHistory(() => media.value);
+const { plays, cycles, loadPlays, waitingForCompletion, changeStep, canChange } = usePlayHistory(
+    () => media.value,
+    () => state.value,
+);
 
 const withProgress = computed(() => media.value !== null && hasProgress(media.value));
 const position = computed(() => (media.value ? positionText(media.value) : null));
@@ -99,31 +102,9 @@ watch(
         mode.value = 'now';
         customDate.value = localDateTimeInput();
         unfolded.value = null;
-        clearHistory();
         enterView();
-
-        if (isPlayable(opened)) {
-            void loadPlays();
-        }
-
-        // Only a show that has already been started over has cycles worth
-        // fetching: without a reset there is exactly one.
-        if (windowKind(opened) === 'series' && state.value.cycle > 1) {
-            void loadCycles();
-        }
     },
     { immediate: true },
-);
-
-// Status writes change the entries: refresh the list whenever the status
-// flips while the window is open. Not on opening: that read is on its way.
-watch(
-    () => [media.value, state.value?.status] as const,
-    ([current, status], [previous, before]) => {
-        if (current && current === previous && status !== before && isPlayable(current)) {
-            void loadPlays();
-        }
-    },
 );
 
 const caption = computed(() => (media.value && state.value ? statusCaption(media.value, state.value, false) : null));
@@ -157,7 +138,7 @@ const primary = computed<{ label: string; icon: LucideIcon; tone: ActionTone; da
                 icon: Ban,
                 tone: 'drop',
                 dated: true,
-                act: () => drop(at.newAttempt),
+                act: () => drop(at.newAttempt, at.completion),
             };
         case 'correct':
             return { label: trans('common.save'), icon: Check, tone: 'progress', dated: false, act: saveCounter };
@@ -217,7 +198,7 @@ const rows = computed(() =>
 const choices = computed(() => (media.value && state.value ? choiceItems(media.value, state.value) : []));
 const attempts = computed(() => (media.value && state.value ? attemptItems(media.value, state.value) : []));
 
-function pressRow(row: WindowRow): void {
+async function pressRow(row: WindowRow): Promise<void> {
     const current = media.value;
     const shown = state.value;
 
@@ -241,9 +222,14 @@ function pressRow(row: WindowRow): void {
         case 'hold':
             writeAndClose(() => setStatus(current, 'on_hold'));
             break;
-        case 'change':
-            show({ name: 'change' });
+        case 'change': {
+            const previous = view.value;
+            const step = await changeStep();
+            if (step && previous === view.value && current === media.value) {
+                show(step);
+            }
             break;
+        }
         case 'add':
             show({ name: 'add' });
             break;
@@ -280,8 +266,9 @@ function pressRow(row: WindowRow): void {
 async function pressChoice(choice: StatusChoice): Promise<void> {
     const current = media.value;
     const shown = state.value;
+    const at = view.value;
 
-    if (!current || !shown) {
+    if (!current || !shown || at.name !== 'change' || !canChange(at.completion)) {
         return;
     }
 
@@ -296,7 +283,7 @@ async function pressChoice(choice: StatusChoice): Promise<void> {
     const step = stepOf(choice);
 
     if (step !== null) {
-        show({ name: step, newAttempt: false, note: item?.description ?? '' });
+        show({ name: step, newAttempt: false, note: item?.description ?? '', completion: at.completion });
 
         return;
     }
@@ -305,7 +292,7 @@ async function pressChoice(choice: StatusChoice): Promise<void> {
     const asks = removesCompletion(current, shown, choice);
 
     if (!asks || (await confirm({ message: completionRemovalWarning(current), confirmLabel: item?.label ?? '' }))) {
-        writeAndClose(() => setStatus(current, choiceStatus(current, choice)));
+        writeAndClose(() => setStatus(current, choiceStatus(current, choice), { playId: at.completion?.id }));
     }
 }
 
@@ -362,13 +349,15 @@ function complete(newAttempt: boolean): void {
     }
 }
 
-function drop(newAttempt: boolean): void {
+function drop(newAttempt: boolean, completion?: PlayEntry): void {
     const current = media.value;
-    const count = withProgress.value ? parseAmount(amount.value) : null;
 
-    if (current) {
+    if (current && (newAttempt || canChange(completion))) {
+        const count = dropAmount(current, amount.value, completion);
         writeDated((when) =>
-            newAttempt ? startOver(current, { status: 'dropped', watchedAt: when, amount: count }) : setStatus(current, 'dropped', count, when),
+            newAttempt
+                ? startOver(current, { status: 'dropped', watchedAt: when, amount: count })
+                : setStatus(current, 'dropped', { amount: count, droppedAt: when, playId: completion?.id }),
         );
     }
 }
@@ -496,7 +485,12 @@ async function unmark(): Promise<void> {
 
                 <template v-if="view.name === 'main' && rows.length">
                     <div v-if="primary || showEpisodes" class="border-line border-t" />
-                    <StatusRows :rows="rows" :unfolded="unfolded" :blocked="pickedMoment ? null : 'wholeRun'" @press="pressRow">
+                    <StatusRows
+                        :rows="rows"
+                        :unfolded="unfolded"
+                        :blocked="waitingForCompletion ? 'change' : pickedMoment ? null : 'wholeRun'"
+                        @press="pressRow"
+                    >
                         <template #unfolded>
                             <div class="px-5 pb-2">
                                 <WatchedHistory :media="media" :plays="plays" :with-progress="withProgress" @changed="loadPlays" @emptied="close" />

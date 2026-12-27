@@ -50,44 +50,40 @@ final readonly class ResumeAttempt
 
     public function execute(User $user, MediaItem $item, LoggedSessions $sessions = LoggedSessions::Keep): void
     {
-        // Up to four writes on two positions, in one transaction (a season
-        // resumed while its show stays dropped would contradict itself) and
-        // one projection of the title after them all, not one per write.
         $this->projector->deferring($user, fn () => DB::transaction(function () use ($user, $item, $sessions): void {
             $root = $this->rootOf($item);
 
-            // Read before writing: clearing the season changes what it shows, and
-            // the decision below is about what it showed when the user clicked.
             $inherited = $root !== null && LibraryEntry::query()
                 ->where('user_id', $user->id)
                 ->where('media_item_id', $item->id)
                 ->where('status_inherited', true)
                 ->exists();
 
-            // Also before writing: an attempt started over from a drop is the
-            // one being resumed or thrown away here, and the drop under it
-            // stays history — clearing that attempt must not uncover the drop
-            // as if it were the thing to undo.
-            $dropped = $this->attempts->closedByDrop($user, $item);
+            if ($inherited) {
+                // A discard request for the season cannot discard the show's attempt.
+                $this->resume($user, $root, LoggedSessions::Keep);
 
-            match ($sessions) {
-                LoggedSessions::Discard => $this->discard->execute($user, $item),
-                LoggedSessions::Keep => $this->status->execute($user, $item, null),
-            };
-
-            if ($dropped) {
-                $this->undoDrop->execute($user, $item, $sessions);
-            }
-
-            if (! $inherited) {
                 return;
             }
 
-            // The show is resumed, never discarded: a container logs no sessions
-            // of its own, and what the user threw away was the season's attempt.
-            $this->status->execute($user, $root, null);
-            $this->undoDrop->execute($user, $root);
+            $this->resume($user, $item, $sessions);
         }));
+    }
+
+    private function resume(User $user, MediaItem $item, LoggedSessions $sessions): void
+    {
+        // Clearing a hold can uncover an earlier drop. Only a drop that
+        // closed the attempt before the click is being taken back.
+        $dropped = $this->attempts->closedByDrop($user, $item);
+
+        match ($sessions) {
+            LoggedSessions::Discard => $this->discard->execute($user, $item),
+            LoggedSessions::Keep => $this->status->execute($user, $item, null),
+        };
+
+        if ($dropped) {
+            $this->undoDrop->execute($user, $item, $sessions);
+        }
     }
 
     /**

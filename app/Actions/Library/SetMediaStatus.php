@@ -2,7 +2,6 @@
 
 namespace App\Actions\Library;
 
-use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
@@ -10,7 +9,6 @@ use App\Library\Attempts;
 use App\Library\Events\MediaStatusChanged;
 use App\Library\Events\PlayRemoved;
 use App\Library\MutationContext;
-use App\Library\WatchCycleResolver;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
@@ -38,14 +36,12 @@ final readonly class SetMediaStatus
 {
     public function __construct(
         private MediaTypeRegistry $types,
-        private Hierarchy $hierarchy,
-        private WatchCycleResolver $cycles,
         private Attempts $attempts,
         private UndoDrop $undoDrop,
         private MutationContext $mutations,
     ) {}
 
-    public function execute(User $user, MediaItem $item, ?MediaUserStatus $status): void
+    public function execute(User $user, MediaItem $item, ?MediaUserStatus $status, ?int $playId = null): void
     {
         if ($status === null) {
             $state = MediaUserState::query()
@@ -88,20 +84,23 @@ final readonly class SetMediaStatus
             throw new LogicException("A [{$item->type}] is in progress through what is logged under it, not on its own.");
         }
 
-        DB::transaction(function () use ($user, $item, $status): void {
+        DB::transaction(function () use ($user, $item, $status, $playId): void {
             // Read before writing: the current attempt is either the dropped
             // one, resumed first with its counter, or the one a completion
             // closed. Undoing a drop uncovers what came before it, which is
             // history of its own, not the attempt being changed.
-            $dropped = $this->attempts->closedByDrop($user, $item);
-
-            $this->undoDrop->execute($user, $item);
-
             $previous = $this->currentStatus($user, $item);
+            $closed = $previous === null ? $this->attempts->current($user, $item) : null;
+            $completion = $this->attempts->completionForStatus($item, $closed, $playId);
+
+            if ($closed?->outcome === PlayOutcome::Dropped) {
+                $this->undoDrop->execute($user, $item);
+                $previous = $this->currentStatus($user, $item);
+            }
 
             MediaUserState::query()->updateOrCreate(
                 ['user_id' => $user->id, 'media_item_id' => $item->id],
-                ['status' => $status, ...($dropped ? [] : $this->reopenCompletion($user, $item, $previous))],
+                ['status' => $status, ...($completion === null ? [] : $this->reopenCompletion($user, $item, $completion))],
             );
 
             $this->announce($user, $item, $status, $previous);
@@ -115,32 +114,19 @@ final readonly class SetMediaStatus
      *
      * @return array{progress?: int|null}
      */
-    private function reopenCompletion(User $user, MediaItem $item, ?MediaUserStatus $open): array
+    private function reopenCompletion(User $user, MediaItem $item, Play $completion): array
     {
-        $definition = $this->types->get($item->type);
-
-        if ($open !== null || ! $definition->playable) {
-            return [];
-        }
-
-        $root = $this->hierarchy->rootOf($item);
-        $latest = $this->attempts->latest($user, $item, $this->cycles->activeFor($user, $root)?->id);
-
-        if ($latest?->outcome !== PlayOutcome::Completed) {
-            return [];
-        }
-
-        $latest->delete();
+        $completion->delete();
 
         Event::dispatch(new PlayRemoved(
             userId: $user->id,
             source: $this->mutations->current(),
             itemId: $item->id,
-            rootId: $root->id,
-            playIds: [$latest->id],
+            rootId: $item->id,
+            playIds: [$completion->id],
         ));
 
-        return ['progress' => $definition->progressUnit === null ? null : $latest->amount ?? 0];
+        return ['progress' => $this->types->get($item->type)->progressUnit === null ? null : $completion->amount ?? 0];
     }
 
     private function currentStatus(User $user, MediaItem $item): ?MediaUserStatus

@@ -11,6 +11,7 @@ use App\Actions\Library\SetFavorite;
 use App\Actions\Library\SetMediaStatus;
 use App\Actions\Library\SyncListMembership;
 use App\Catalog\TitleStore;
+use App\Exceptions\CompletionChanged;
 use App\Exceptions\NothingToTakeOff;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MediaRequest;
@@ -25,11 +26,6 @@ use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Support\Facades\App;
 
-/**
- * Everything a client can set on one position other than its history and
- * its bell: rating, status, progress, favorite, list membership. Thin — the
- * actions do the work; every write answers with the states it touched.
- */
 class MediaStateController extends Controller
 {
     public function rate(
@@ -60,11 +56,14 @@ class MediaStateController extends Controller
     }
 
     /**
-     * Two semantics behind one field: `dropped` closes the current attempt,
-     * `on_hold` and `in_progress` set the open one, null clears both — on a
-     * season, the show's inherited one included. Clearing resumes the attempt
-     * with the sessions logged before the pause; `discard_progress` throws it
-     * away. A position nobody stored has nothing to clear.
+     * Change the current attempt's status
+     *
+     * `dropped` closes the current attempt. `on_hold` and `in_progress` set the open one.
+     * To replace a completion, send its `play_id` from the title's history. A missing
+     * or stale id returns 422. Repeating a drop for the same entry leaves it in place.
+     * Null clears the visible status, keeping logged sessions unless `discard_progress` is true.
+     * On a season, clearing an inherited status resumes the show. Check the resulting state
+     * before clearing again, as a different status may have become visible.
      */
     public function status(
         #[CurrentUser] User $viewer,
@@ -84,17 +83,26 @@ class MediaStateController extends Controller
             return $written->of($viewer, $item);
         }
 
-        $item = $persist->persist($request->mediaType(), $request->mediaRef(), App::getLocale());
+        $playId = $request->playId();
+        $item = $playId === null
+            ? $persist->persist($request->mediaType(), $request->mediaRef(), App::getLocale())
+            : ($request->storedItem() ?? throw new CompletionChanged('No title for this entry.'));
 
         if ($request->wantsDrop()) {
-            $drop->execute($viewer, $item, $request->droppedAt(), $request->amount());
+            $drop->execute($viewer, $item, $request->droppedAt(), $request->amount(), $playId);
         } else {
-            $setStatus->execute($viewer, $item, $status);
+            $setStatus->execute($viewer, $item, $status, $playId);
         }
 
         return $written->of($viewer, $item);
     }
 
+    /**
+     * Add a session or correct the total
+     *
+     * Supply exactly one non-null amount in the title's unit. Sending both amounts
+     * or neither returns 422 without resuming the attempt.
+     */
     public function progress(
         #[CurrentUser] User $viewer,
         UpdateProgressRequest $request,

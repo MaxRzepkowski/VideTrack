@@ -81,6 +81,19 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
 
 ## API changes
 
+- **Identify the completion when changing its status.** For a completed film or a title with a progress
+  counter and no open attempt, read `GET /api/v1/media/{type}/{ref}/plays` and send the latest entry's
+  `id` as `play_id` to `PUT /api/v1/media/{type}/{ref}/status` when setting `dropped`, `on_hold` or
+  `in_progress`. MCP clients pass the ID from `get_history` to `set_status`. Omit the field for open
+  attempts and for clears. A missing or stale ID returns 422. Check the history again before choosing
+  a different entry. A retry of the same drop must keep the original ID, even if the date changed.
+- **Send one progress amount per request.** For `PUT /api/v1/media/{type}/{ref}/progress` and the MCP
+  tool `log_progress`, use `add` for a session or `set` for a total, including zero. Omit the other field
+  or pass null. Clients sending both amounts or neither receive a validation error. To replace the
+  total, send only `set`.
+- **Check the visible status before clearing it again.** Removing a hold can reveal an earlier drop.
+  Repeating the clear can undo that drop. The MCP tool `set_status` no longer advertises all calls as
+  safe to retry. Reconnect MCP clients to refresh the tool descriptions and retry hints.
 - **`GET /api/v1/lists/{list}` serves its positions a page at a time.** `data.items` holds one page (25
   unless `per_page` says up to 100), `meta` and `links` describe it as on `GET /api/v1/library`, and `page`
   walks it; `data.itemsCount` is still the whole list. A script that read the whole list from one answer

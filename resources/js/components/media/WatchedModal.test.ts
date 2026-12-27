@@ -12,6 +12,7 @@ import type { UserMediaState } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'vue-sonner';
 
 const history: { plays: unknown[]; cycles: unknown[] } = { plays: [], cycles: [] };
 
@@ -38,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
     useMediaModals().close();
     wrapper.unmount();
+    vi.restoreAllMocks();
     vi.useRealTimers();
 });
 
@@ -409,6 +411,77 @@ describe('the history', () => {
 });
 
 describe('changing the status', () => {
+    const viewing = { id: 7, watchedAt: '2026-03-01T20:00:00+00:00', outcome: 'completed', amount: null, cycle: 1, source: null };
+    const finished = { watched: true, plays: 1, watchedAt: viewing.watchedAt };
+    const playthrough = { ...viewing, amount: 600 };
+
+    it('waits for the history before changing the status of a watched film', async () => {
+        let respond!: (response: Response) => void;
+        const pending = new Promise<Response>((resolve) => (respond = resolve));
+        answerWith(() => pending);
+        await open(movie, finished);
+
+        expect(row('Change status').attributes('disabled')).toBeDefined();
+        respond(new Response(JSON.stringify({ data: [viewing] })));
+        await flushPromises();
+        expect(row('Change status').attributes('disabled')).toBeUndefined();
+    });
+
+    it('keeps the dialog open when another viewing arrived before the history was read', async () => {
+        const error = vi.spyOn(toast, 'error').mockReturnValue(1);
+        history.plays = [{ ...viewing, id: 8 }, viewing];
+        await open(movie, finished);
+
+        await row('Change status').trigger('click');
+
+        expect(error).toHaveBeenCalledWith('Your history has changed. Reload the page and check the latest entry.');
+        expect(row('Change status').exists()).toBe(true);
+        expect(writes()).toEqual([]);
+    });
+
+    it('names the viewing whose removal the user confirmed', async () => {
+        history.plays = [viewing];
+        await open(movie, finished);
+        await row('Change status').trigger('click');
+        await row('On hold').trigger('click');
+        await flushPromises();
+
+        expect(writes()).toEqual([
+            { url: '/ui.media.status.update/movie/m1', method: 'PUT', body: { status: 'on_hold', amount: null, dropped_at: null, play_id: 7 } },
+        ]);
+    });
+
+    it('keeps the selected viewing even if another arrives while choosing the date', async () => {
+        history.plays = [viewing];
+        await open(movie, finished);
+        await row('Change status').trigger('click');
+        await row('Dropped').trigger('click');
+
+        const newer = { ...viewing, id: 9, watchedAt: '2026-04-01T20:00:00+00:00' };
+        history.plays = [newer, viewing];
+        absorbUserStates({ 'movie:m1': userState({ watched: true, watchedAt: newer.watchedAt, plays: 2 }) });
+        await flushPromises();
+        await pickWhen('Original date');
+        await button('Drop this title').trigger('click');
+
+        expect(nth(writes(), 0).body).toEqual({ status: 'dropped', amount: null, dropped_at: '2026-03-01T20:00:00.000Z', play_id: 7 });
+    });
+
+    it('never sends an untargeted drop if a completion appeared while the step was open', async () => {
+        const error = vi.spyOn(toast, 'error').mockReturnValue(1);
+        await open(movie, { status: 'on_hold' });
+        await row('Change status').trigger('click');
+        await row('Dropped').trigger('click');
+
+        history.plays = [viewing];
+        absorbUserStates({ 'movie:m1': userState(finished) });
+        await flushPromises();
+        await button('Drop this title').trigger('click');
+
+        expect(writes()).toEqual([]);
+        expect(error).toHaveBeenCalledWith('Your history has changed. Reload the page and check the latest entry.');
+    });
+
     it("takes a film's hold or drop off", async () => {
         await open(movie, { status: 'on_hold' });
 
@@ -425,7 +498,8 @@ describe('changing the status', () => {
     });
 
     it('goes back from the status the title already has', async () => {
-        await open(movie, { watched: true, plays: 1 });
+        history.plays = [viewing];
+        await open(movie, finished);
 
         await row('Change status').trigger('click');
         await row('Watched').trigger('click');
@@ -444,7 +518,8 @@ describe('changing the status', () => {
     });
 
     it('takes a completion out of the history only once confirmed', async () => {
-        await open(game, { watched: true, plays: 1, playedAmount: 600 });
+        history.plays = [playthrough];
+        await open(game, { ...finished, playedAmount: playthrough.amount });
         await row('Change status').trigger('click');
 
         answerConfirm.mockResolvedValueOnce(false);
@@ -460,25 +535,41 @@ describe('changing the status', () => {
         await flushPromises();
 
         expect(writes()).toEqual([
-            { url: '/ui.media.status.update/game/g1', method: 'PUT', body: { status: 'in_progress', amount: null, dropped_at: null } },
+            { url: '/ui.media.status.update/game/g1', method: 'PUT', body: { status: 'in_progress', amount: null, dropped_at: null, play_id: 7 } },
         ]);
     });
 
-    it('turns a completion into a drop with its hours, in a step that says so', async () => {
-        await open(game, { watched: true, plays: 1, playedAmount: 600 });
+    it('edits the hours of the selected playthrough alone when changing it to a drop', async () => {
+        history.plays = [playthrough, { ...playthrough, id: 5, amount: 120 }];
+        await open(game, { ...finished, plays: 2, playedAmount: 720 });
         await row('Change status').trigger('click');
         await row('Dropped').trigger('click');
 
         expect(screen().text()).toContain('The completion turns into a drop');
         expect((screen().find('input[type="number"]').element as HTMLInputElement).value).toBe('10');
 
+        await screen().find('input[type="number"]').setValue('1.5');
         await button('Drop this title').trigger('click');
 
-        expect(writes()[0]).toMatchObject({ url: '/ui.media.status.update/game/g1', body: { status: 'dropped', amount: 600, dropped_at: 'now' } });
+        expect(nth(writes(), 0).body).toEqual({ status: 'dropped', amount: 90, dropped_at: 'now', play_id: 7 });
+    });
+
+    it('leaves two minutes intact when the rounded hours were not edited', async () => {
+        history.plays = [
+            { ...playthrough, amount: 2 },
+            { ...playthrough, id: 5 },
+        ];
+        await open(game, { ...finished, plays: 2, playedAmount: 602 });
+        await row('Change status').trigger('click');
+        await row('Dropped').trigger('click');
+        await button('Drop this title').trigger('click');
+
+        expect(nth(writes(), 0).body).toEqual({ status: 'dropped', amount: null, dropped_at: 'now', play_id: 7 });
     });
 
     it('keeps the date of the completion a drop replaces, when asked', async () => {
-        await open(game, { watched: true, plays: 1, playedAmount: 600, watchedAt: '2026-03-01T20:00:00+00:00' });
+        history.plays = [playthrough];
+        await open(game, { ...finished, playedAmount: playthrough.amount });
         await row('Change status').trigger('click');
         await row('Dropped').trigger('click');
 
@@ -494,11 +585,12 @@ describe('changing the status', () => {
 
         await button('Drop this title').trigger('click');
 
-        expect(writes()[0]).toMatchObject({ body: { status: 'dropped', amount: 600, dropped_at: '2026-03-01T20:00:00.000Z' } });
+        expect(nth(writes(), 0).body).toEqual({ status: 'dropped', amount: null, dropped_at: '2026-03-01T20:00:00.000Z', play_id: 7 });
     });
 
     it('leaves the original date in its step: another dated step starts from now', async () => {
-        await open(game, { watched: true, plays: 1, playedAmount: 600, watchedAt: '2026-03-01T20:00:00+00:00', canStartOver: true });
+        history.plays = [playthrough];
+        await open(game, { ...finished, playedAmount: playthrough.amount, canStartOver: true });
         await row('Change status').trigger('click');
         await row('Dropped').trigger('click');
         await screen().find('button[aria-label="Change the date"]').trigger('keydown', { key: 'Enter' });
@@ -557,9 +649,30 @@ describe('seasons and episodes', () => {
         ]);
     });
 
-    it("sends a season wearing its show's status to the show's page", async () => {
-        await open(season, { status: 'on_hold', rootStatus: 'on_hold', statusInherited: true, watchedEpisodes: 2, airedEpisodes: 8 });
+    it("removes a season's own skip without changing the show's hold", async () => {
+        await open(season, { status: 'dropped', rootStatus: 'on_hold', watchedEpisodes: 2, airedEpisodes: 8, remainingEpisodes: 0 });
 
+        expect(row('Watch the whole season').text()).toContain('The skip is removed');
+        expect(screen().text()).not.toContain('Go to the show');
+        await row('Remove the skip').trigger('click');
+
+        expect(writes()).toEqual([
+            { url: '/ui.media.status.update/season/s1:2', method: 'PUT', body: { status: null, amount: null, dropped_at: null } },
+        ]);
+    });
+
+    it('explains what resumes a show when a season inherits its hold', async () => {
+        await open(season, {
+            status: 'on_hold',
+            rootStatus: 'on_hold',
+            statusInherited: true,
+            watchedEpisodes: 2,
+            airedEpisodes: 8,
+            remainingEpisodes: 6,
+        });
+
+        expect(row('Watch the remaining 6 episodes').text()).toContain('Resumes the show');
+        expect(row('Go to the show').text()).toContain('The show’s status changes there');
         expect(row('Go to the show').attributes('href')).toBe('/show.details/s1');
         expect(buttonTexts(screen()).some((label) => label.startsWith('Change status'))).toBe(false);
     });

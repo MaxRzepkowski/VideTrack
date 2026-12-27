@@ -4689,7 +4689,8 @@
         "/media/{type}/{ref}/status": {
             "put": {
                 "operationId": "v1.media.status.update",
-                "summary": "Two semantics behind one field: `dropped` closes the current attempt,\n`on_hold` and `in_progress` set the open one, null clears both \u2014 on a\nseason, the show's inherited one included. Clearing resumes the attempt\nwith the sessions logged before the pause; `discard_progress` throws it\naway. A position nobody stored has nothing to clear",
+                "description": "`dropped` closes the current attempt. `on_hold` and `in_progress` set the open one.\nTo replace a completion, send its `play_id` from the title's history. A missing\nor stale id returns 422. Repeating a drop for the same entry leaves it in place.\nNull clears the visible status, keeping logged sessions unless `discard_progress` is true.\nOn a season, clearing an inherited status resumes the show. Check the resulting state\nbefore clearing again, as a different status may have become visible.",
+                "summary": "Change the current attempt's status",
                 "tags": [
                     "MediaState"
                 ],
@@ -4783,6 +4784,8 @@
         "/media/{type}/{ref}/progress": {
             "put": {
                 "operationId": "v1.media.progress.update",
+                "description": "Supply exactly one non-null amount in the title's unit. Sending both amounts\nor neither returns 422 without resuming the attempt.",
+                "summary": "Add a session or correct the total",
                 "tags": [
                     "MediaState"
                 ],
@@ -9980,6 +9983,11 @@
                             null
                         ]
                     },
+                    "play_id": {
+                        "type": "integer",
+                        "description": "Required when changing a completion. Use the latest entry's id from GET \u2026/plays.",
+                        "minimum": 1
+                    },
                     "amount": {
                         "type": [
                             "integer",
@@ -10029,7 +10037,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "One of the two: `add` appends a session, `set` overwrites the\ncounter (progress editor). Units come from the type registry.",
+                        "description": "Add a session in the title's unit. Supply exactly one non-null value, `add` or `set`.",
                         "minimum": 1,
                         "maximum": 1000000
                     },
@@ -10038,6 +10046,7 @@
                             "integer",
                             "null"
                         ],
+                        "description": "Replace the total in the title's unit, including zero. Supply exactly one non-null value, `add` or `set`.",
                         "minimum": 0,
                         "maximum": 1000000
                     }

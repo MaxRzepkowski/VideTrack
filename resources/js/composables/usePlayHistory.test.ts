@@ -1,9 +1,9 @@
 import { usePlayHistory } from '@/composables/usePlayHistory';
-import { mediaSummary } from '@/test/factories';
+import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { nth } from '@/test/lists';
 import type { MediaSummary } from '@/types/media';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick, ref } from 'vue';
 import { toast } from 'vue-sonner';
 
 const answers: { url: string; resolve: (response: Response) => void; reject: (error: unknown) => void }[] = [];
@@ -13,6 +13,8 @@ vi.mock('@/lib/http', async (actual) => ({
     jsonFetch: (url: string) => new Promise<Response>((resolve, reject) => answers.push({ url, resolve, reject })),
 }));
 
+beforeEach(() => useMediaTypes());
+
 afterEach(() => {
     answers.length = 0;
     vi.restoreAllMocks();
@@ -20,6 +22,7 @@ afterEach(() => {
 
 const movie = mediaSummary({ type: 'movie', ref: 'm1' });
 const play = { id: 7, watchedAt: '2026-10-01T20:00:00Z', outcome: 'completed' as const, amount: null, cycle: 1 };
+const watched = userState({ watched: true, watchedAt: play.watchedAt, plays: 1 });
 
 function answer(index: number, status: number, data: unknown = []): Promise<void> {
     nth(answers, index).resolve(new Response(JSON.stringify({ data }), { status }));
@@ -28,54 +31,83 @@ function answer(index: number, status: number, data: unknown = []): Promise<void
 }
 
 describe('reading the history', () => {
-    it("lists the title's plays and cycles", async () => {
-        const { plays, cycles, loadPlays, loadCycles } = usePlayHistory(() => movie);
+    it("lists a film's plays and a restarted show's cycles", async () => {
+        const { plays } = usePlayHistory(
+            () => movie,
+            () => watched,
+        );
+        const show = mediaSummary({ type: 'show', ref: 's1' });
+        const { cycles } = usePlayHistory(
+            () => show,
+            () => userState({ cycle: 2 }),
+        );
 
-        const loading = [loadPlays(), loadCycles()];
-
-        expect(answers.map((call) => call.url)).toEqual(['/ui.media.plays.index/movie/m1', '/ui.media.cycles.index/movie/m1']);
+        expect(answers.map((call) => call.url)).toEqual(['/ui.media.plays.index/movie/m1', '/ui.media.cycles.index/show/s1']);
 
         await answer(0, 200, [play]);
         await answer(1, 200, [{ number: 1 }]);
-        await Promise.all(loading);
 
         expect(plays.value).toEqual([play]);
         expect(cycles.value).toEqual([{ number: 1 }]);
     });
 
-    it('says a failed read failed instead of showing an empty history', async () => {
+    it('retries a failed history read before offering to change the completion', async () => {
         const error = vi.spyOn(toast, 'error').mockReturnValue(1);
-        const { plays, loadPlays } = usePlayHistory(() => movie);
-
-        const loading = loadPlays();
+        const { plays, changeStep } = usePlayHistory(
+            () => movie,
+            () => watched,
+        );
 
         await answer(0, 500);
-        await loading;
-
-        const offline = loadPlays();
+        const offline = changeStep();
 
         nth(answers, 1).reject(new TypeError('Failed to fetch'));
-        await offline;
+        expect(await offline).toBeNull();
 
         expect(error).toHaveBeenCalledTimes(2);
         expect(plays.value).toEqual([]);
+
+        const retry = changeStep();
+        await answer(2, 200, [play]);
+        expect(await retry).toEqual({ name: 'change', completion: play });
+    });
+
+    it('waits for the newest read of the same title and ignores a late answer', async () => {
+        const { loadPlays, changeStep, waitingForCompletion } = usePlayHistory(
+            () => movie,
+            () => watched,
+        );
+        const loading = loadPlays();
+
+        expect(waitingForCompletion.value).toBe(true);
+        expect(await changeStep()).toBeNull();
+        await answer(1, 200, [play]);
+        await loading;
+        await answer(0, 200, [{ ...play, id: 3 }]);
+
+        expect(waitingForCompletion.value).toBe(false);
+        expect(await changeStep()).toEqual({ name: 'change', completion: play });
     });
 
     it('drops an answer that lands after the modal moved on to another title', async () => {
         const current = ref<MediaSummary | null>(movie);
-        const { plays, loadPlays } = usePlayHistory(() => current.value);
-
-        const loading = loadPlays();
+        const { plays } = usePlayHistory(
+            () => current.value,
+            () => watched,
+        );
 
         current.value = mediaSummary({ type: 'movie', ref: 'm2' });
+        await nextTick();
         await answer(0, 200, [play]);
-        await loading;
 
         expect(plays.value).toEqual([]);
     });
 
     it('reads nothing with no title open', async () => {
-        const { loadPlays } = usePlayHistory(() => null);
+        const { loadPlays } = usePlayHistory(
+            () => null,
+            () => null,
+        );
 
         await loadPlays();
 

@@ -48,13 +48,13 @@ final readonly class DropAttempt
      *                            type's progress unit; defaults to the open
      *                            state's accumulated sessions.
      */
-    public function execute(User $user, MediaItem $item, WatchedAt $droppedAt, ?int $amount = null): void
+    public function execute(User $user, MediaItem $item, WatchedAt $droppedAt, ?int $amount = null, ?int $playId = null): void
     {
         // The dropped-play write and the open-state cleanup are one unit: a
         // mid-sequence failure must never leave a dropped play sitting next to
         // a still-open state (they contradict). Snapshot read included so the
         // decision runs against a consistent view.
-        DB::transaction(function () use ($user, $item, $amount, $droppedAt): void {
+        DB::transaction(function () use ($user, $item, $amount, $droppedAt, $playId): void {
             $root = $this->hierarchy->rootOf($item);
             $cycleId = $this->cycles->activeFor($user, $root)?->id;
             $state = MediaUserState::query()
@@ -64,13 +64,14 @@ final readonly class DropAttempt
 
             $latest = $this->attempts->latest($user, $item, $cycleId);
 
-            // Already dropped with nothing new since — idempotent.
-            if ($latest?->outcome === PlayOutcome::Dropped && $state === null) {
+            if ($state === null && $this->alreadyDropped($user, $item, $cycleId, $latest, $playId)) {
                 return;
             }
 
-            if ($state === null && $latest?->outcome === PlayOutcome::Completed && $this->takesStatus($item)) {
-                $this->dropCompletion($user, $item, $root, $latest, $droppedAt, $amount);
+            $completion = $this->attempts->completionForStatus($item, $state === null ? $latest : null, $playId);
+
+            if ($completion !== null) {
+                $this->dropCompletion($user, $item, $root, $completion, $droppedAt, $amount);
 
                 return;
             }
@@ -97,11 +98,19 @@ final readonly class DropAttempt
         });
     }
 
-    private function takesStatus(MediaItem $item): bool
+    /** A backdated drop still identifies a retry after another completion becomes the newest. */
+    private function alreadyDropped(User $user, MediaItem $item, ?int $cycleId, ?Play $latest, ?int $playId): bool
     {
-        $definition = $this->types->get($item->type);
+        if ($playId === null || $playId === $latest?->id) {
+            return $latest?->outcome === PlayOutcome::Dropped;
+        }
 
-        return $definition->playable && $definition->takesOpenStatus();
+        return Play::query()
+            ->historyOf($user, $item)
+            ->inCycle($cycleId)
+            ->whereKey($playId)
+            ->where('outcome', PlayOutcome::Dropped->value)
+            ->exists();
     }
 
     /** The completion that closed the attempt turns into its drop, in place: one entry, as the attempt had. */

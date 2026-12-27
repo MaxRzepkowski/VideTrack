@@ -40,9 +40,18 @@ describe('MediaStatusPanel', () => {
         expect(statusRow('movie', { listIds: [5] })).toContain('Backlog');
     });
 
-    it('names a reading in progress for a book, and a hold that came from the show', () => {
+    it('names a reading in progress for a book', () => {
         expect(statusRow('book', { status: 'in_progress', progress: 40 })).toContain('Reading');
-        expect(statusRow('season', { status: 'on_hold', statusInherited: true })).toContain('On hold with the show');
+    });
+
+    it("distinguishes a season's own hold from the same hold inherited from its show", () => {
+        const held = { status: 'on_hold', rootStatus: 'on_hold', watchedEpisodes: 2, airedEpisodes: 8 } as const;
+
+        expect(statusRow('season', { ...held, statusInherited: true })).toContain('On hold with the show');
+
+        const own = statusRow('season', held);
+        expect(own).toContain('On hold');
+        expect(own).not.toContain('with the show');
     });
 
     it('names the cycle a show is in once it has been started over', () => {

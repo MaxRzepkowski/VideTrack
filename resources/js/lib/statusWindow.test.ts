@@ -1,18 +1,20 @@
 import {
     attemptChoices,
     choiceStatus,
+    dropAmount,
     fieldAmount,
     primaryAction,
     recordedMoment,
     removesCompletion,
     stepOf,
+    visibleCompletion,
     type Primary,
 } from '@/lib/statusWindow';
 import { attemptItems, choiceItems, ROW_LOOK, rowItems, stepTitle } from '@/lib/statusWindowItems';
 import { completionRemovalWarning } from '@/lib/statusWindowText';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import type { EpisodePointer, UserMediaState } from '@/types/generated';
-import type { MediaSummary } from '@/types/media';
+import type { MediaSummary, PlayEntry } from '@/types/media';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 beforeEach(() => useMediaTypes());
@@ -23,6 +25,7 @@ const book = mediaSummary({ type: 'book', progressTotal: 400 });
 const show = mediaSummary({ type: 'show', ref: 's1' });
 const season = mediaSummary({ type: 'season', ref: 's1:2' });
 const episode = mediaSummary({ type: 'episode', ref: 's1:2:3' });
+const completion: PlayEntry = { id: 8, cycle: 1, watchedAt: '2026-03-01T20:00:00+00:00', outcome: 'completed', amount: 600, source: null };
 
 const pointer = (number: number): EpisodePointer => ({ type: 'episode', ref: `s1:1:${number}`, title: 'Woe', number, seasonNumber: 1 });
 
@@ -240,11 +243,39 @@ describe('adding an attempt', () => {
     });
 });
 
+describe('the completion shown in the status window', () => {
+    const finished = userState({ watched: true, plays: 1, watchedAt: completion.watchedAt, playedAmount: completion.amount });
+
+    it('uses the first entry in the active cycle, respecting the server order for a tie', () => {
+        const earlier = { ...completion, id: 2, amount: 110 };
+        const otherCycle = { ...completion, cycle: 2, amount: 80, id: 9 };
+
+        expect(visibleCompletion({ ...finished, plays: 3, playedAmount: 790 }, [otherCycle, completion, earlier])).toEqual(completion);
+    });
+
+    it('refuses a history that no longer agrees with the card', () => {
+        expect(visibleCompletion(finished, [])).toBeNull();
+        expect(visibleCompletion(finished, [{ ...completion, id: 0 }])).toBeNull();
+        expect(visibleCompletion(finished, [{ ...completion, cycle: 2 }])).toBeNull();
+        expect(visibleCompletion(finished, [{ ...completion, amount: 750 }])).toBeNull();
+        expect(visibleCompletion(finished, [{ ...completion, watchedAt: '2026-04-01T20:00:00Z' }])).toBeNull();
+        expect(visibleCompletion(finished, [completion, { ...completion, id: 3, amount: null }])).toBeNull();
+        expect(visibleCompletion(finished, [{ ...completion, id: 9, outcome: 'dropped', amount: null }, completion])).toBeNull();
+    });
+
+    it('leaves exact minutes and older page counts on the entry unless edited', () => {
+        expect(dropAmount(game, '0', { ...completion, amount: 2 })).toBeNull();
+        expect(dropAmount(game, 1.5, { ...completion, amount: 2 })).toBe(90);
+        expect(dropAmount(book, '600', completion)).toBeNull();
+        expect(dropAmount(book, 125, completion)).toBe(125);
+    });
+});
+
 describe('the date of the entry a step turns into another', () => {
     it('offers the completion a drop replaces, and the drop a completion replaces', () => {
-        const drop = { name: 'drop' as const, newAttempt: false, note: '' };
+        const drop = { name: 'drop' as const, newAttempt: false, note: '', completion };
         const complete = { name: 'complete' as const, newAttempt: false, note: '' };
-        const watched = userState({ watched: true, plays: 1, watchedAt: '2026-03-01T20:00:00+00:00' });
+        const watched = userState({ watched: true, plays: 2, watchedAt: '2026-05-01T20:00:00+00:00' });
         const dropped = userState({ status: 'dropped', latestDropped: true, droppedAt: '2026-04-01T20:00:00+00:00' });
 
         expect(recordedMoment(drop, game, watched)).toBe('2026-03-01T20:00:00+00:00');
@@ -272,7 +303,9 @@ describe('the count field', () => {
         expect(fieldAmount({ name: 'complete', newAttempt: false, note: '' }, book, userState({ progress: 12 }))).toBe(400);
         expect(fieldAmount({ name: 'complete', newAttempt: true, note: '' }, book, userState())).toBe(400);
         expect(fieldAmount({ name: 'complete', newAttempt: true, note: '' }, game, userState())).toBeNull();
-        expect(fieldAmount({ name: 'drop', newAttempt: false, note: '' }, game, userState({ watched: true, playedAmount: 600 }))).toBe(600);
+        expect(fieldAmount({ name: 'drop', newAttempt: false, note: '', completion }, game, userState({ watched: true, playedAmount: 1200 }))).toBe(
+            600,
+        );
         expect(fieldAmount({ name: 'drop', newAttempt: true, note: '' }, game, userState({ watched: true }))).toBeNull();
         expect(fieldAmount({ name: 'main' }, book, userState({ progress: 12 }))).toBe(12);
         expect(fieldAmount({ name: 'main' }, game, userState({ progress: 60 }))).toBeNull();
