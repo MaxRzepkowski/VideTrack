@@ -9,7 +9,6 @@ use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderRegistry;
 use App\Catalog\TitleStore;
 use App\Models\MediaItem;
-use App\Support\Numbers;
 
 /**
  * "How long does the whole thing take" for a detail page — every episode's
@@ -19,10 +18,11 @@ use App\Support\Numbers;
  * A specials season asked directly still totals its own episodes.
  *
  * A tracked item answers straight from the database: its whole tree is stored
- * and rolled up into `total_runtime` (see TitleStore) — no provider
- * call at all. An untracked show has to be walked at the provider, which is
- * why the caller defers it; SupportsHierarchy::leaves keeps that walk to as
- * few requests as the provider can manage (TMDB: one or two).
+ * and rolled up into `total_runtime` (see TitleStore) — no provider call at
+ * all, also when no part of it has a runtime. An untracked show has to be
+ * walked at the provider, which is why the caller defers it;
+ * SupportsHierarchy::leaves keeps that walk to as few requests as the
+ * provider can manage (TMDB: one or two).
  */
 final readonly class ResolveTotalRuntime
 {
@@ -36,8 +36,8 @@ final readonly class ResolveTotalRuntime
     {
         $stored = $this->stored($type, $ref);
 
-        if ($stored !== null) {
-            return $stored;
+        if ($stored?->total_runtime !== null) {
+            return $stored->total_runtime;
         }
 
         $definition = $this->types->get($type);
@@ -51,6 +51,12 @@ final readonly class ResolveTotalRuntime
         // A season carries its episodes with the page — sum them directly.
         if ($this->types->get($childType)->childType === null) {
             return $this->sum($this->childRuntimes($details->children));
+        }
+
+        // Its stored tree has the episodes the provider would be asked for,
+        // none with a runtime at the last refresh; the next one may bring it.
+        if ($stored !== null) {
+            return null;
         }
 
         // A show carries seasons only, so its episodes have to be fetched, in
@@ -77,15 +83,15 @@ final readonly class ResolveTotalRuntime
         return $this->sum($this->childRuntimes($leaves));
     }
 
-    private function stored(string $type, string $ref): ?int
+    private function stored(string $type, string $ref): ?MediaItem
     {
-        return Numbers::int(MediaItem::query()
+        return MediaItem::query()
             ->where([
                 'provider' => $this->types->get($type)->provider,
                 'type' => $type,
                 'provider_ref' => $ref,
             ])
-            ->value('total_runtime'));
+            ->first(['id', 'total_runtime']);
     }
 
     /**
