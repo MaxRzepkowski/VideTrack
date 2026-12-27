@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('MAIL_MAILER') ?: 'log',
 
     /*
     |--------------------------------------------------------------------------
@@ -109,7 +109,7 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'videtrack@localhost'),
+        'address' => env('MAIL_FROM_ADDRESS') ?: 'videtrack@localhost',
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'VideTrack')),
     ],
 

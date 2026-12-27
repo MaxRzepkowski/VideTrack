@@ -32,7 +32,7 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 43200),
+    'lifetime' => (int) (env('SESSION_LIFETIME') ?: 43200),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -167,12 +167,14 @@ return [
     | to the server if the browser has a HTTPS connection. This will keep
     | the cookie from being sent to you when it can't be done securely.
     |
-    | Unset, it follows APP_URL: an instance served over https:// keeps its
+    | Unset or blank, it follows APP_URL: an instance served over https:// keeps its
     | cookie off plain http, one served over http:// sends it over plain http.
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://')),
+    'secure' => in_array($secure = env('SESSION_SECURE_COOKIE'), [null, ''], true)
+        ? str_starts_with((string) env('APP_URL', ''), 'https://')
+        : $secure,
 
     /*
     |--------------------------------------------------------------------------

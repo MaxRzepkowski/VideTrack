@@ -1,8 +1,13 @@
 <?php
 
-$version = env('APP_VERSION', 'dev');
+// A variable left blank ("BACKUPS_ENABLED=") means its default, the same as
+// one that is not there: read as it stands, a blank number is 0 and a blank
+// switch is off.
+$setting = fn (string $name, bool|int|string $default): bool|int|string => in_array($value = env($name), [null, ''], true) ? $default : $value;
 
-$source = env('SOURCE_URL', 'https://github.com/MaxRzepkowski/VideTrack');
+$version = $setting('APP_VERSION', 'dev');
+
+$source = $setting('SOURCE_URL', 'https://github.com/MaxRzepkowski/VideTrack');
 
 $userAgent = "VideTrack/{$version} (+{$source})";
 
@@ -54,14 +59,14 @@ return [
     | turns it off.
     */
 
-    'check_for_updates' => filter_var(env('CHECK_FOR_UPDATES', true), FILTER_VALIDATE_BOOL),
+    'check_for_updates' => filter_var($setting('CHECK_FOR_UPDATES', true), FILTER_VALIDATE_BOOL),
 
     /*
     | The API reference linked from Settings → API. It lives with the source, so
     | a fork on another host or branch points it at its own copy.
     */
 
-    'api_docs_url' => env('API_DOCS_URL', 'https://github.com/MaxRzepkowski/VideTrack/blob/main/docs/api.md'),
+    'api_docs_url' => $setting('API_DOCS_URL', 'https://github.com/MaxRzepkowski/VideTrack/blob/main/docs/api.md'),
 
     /*
     | The MCP server at /api/mcp: an AI assistant (any MCP client) reads and
@@ -70,7 +75,7 @@ return [
     | it without revoking the tokens.
     */
 
-    'mcp_enabled' => filter_var(env('MCP_ENABLED', true), FILTER_VALIDATE_BOOL),
+    'mcp_enabled' => filter_var($setting('MCP_ENABLED', true), FILTER_VALIDATE_BOOL),
 
     /*
     |--------------------------------------------------------------------------
@@ -86,7 +91,7 @@ return [
     'http' => [
         // Not HTTP_USER_AGENT: during a web request PHP fills that name with
         // the visitor's browser header, which would go out to every service.
-        'user_agent' => env('VIDETRACK_USER_AGENT', $userAgent),
+        'user_agent' => $setting('VIDETRACK_USER_AGENT', $userAgent),
     ],
 
     /*
@@ -102,7 +107,7 @@ return [
     */
 
     'integrations' => [
-        'private_hosts' => (string) env('INTEGRATION_PRIVATE_HOSTS', ''),
+        'private_hosts' => (string) $setting('INTEGRATION_PRIVATE_HOSTS', ''),
     ],
 
     /*
@@ -128,7 +133,7 @@ return [
     |
     */
 
-    'registration_enabled' => in_array($registration = env('REGISTRATION_ENABLED'), [null, ''], true)
+    'registration_enabled' => ($registration = $setting('REGISTRATION_ENABLED', '')) === ''
         ? null
         : filter_var($registration, FILTER_VALIDATE_BOOL),
 
@@ -156,7 +161,7 @@ return [
     */
 
     'auth' => [
-        'password_login' => filter_var(env('PASSWORD_LOGIN_ENABLED', true), FILTER_VALIDATE_BOOL),
+        'password_login' => filter_var($setting('PASSWORD_LOGIN_ENABLED', true), FILTER_VALIDATE_BOOL),
         'providers' => [
             'oidc' => [
                 'issuer' => env('OIDC_ISSUER'),
@@ -175,7 +180,7 @@ return [
                 'client_secret' => env('GITHUB_CLIENT_SECRET'),
             ],
             'gitlab' => [
-                'url' => env('GITLAB_URL', 'https://gitlab.com'),
+                'url' => $setting('GITLAB_URL', 'https://gitlab.com'),
                 'client_id' => env('GITLAB_CLIENT_ID'),
                 'client_secret' => env('GITLAB_CLIENT_SECRET'),
             ],
@@ -205,7 +210,7 @@ return [
 
     // The instance's language, the same variable `app.locale` reads: a
     // request switches `app.locale` to its viewer's, this one stays.
-    'default_locale' => env('DEFAULT_LOCALE', 'en'),
+    'default_locale' => $setting('DEFAULT_LOCALE', 'en'),
     'supported_locales' => array_keys($locales),
 
     // What each UI language means outside the UI: the language tag providers
@@ -255,7 +260,7 @@ return [
         'base_url' => 'https://query.wikidata.org',
         // Wikidata asks for a descriptive client with a way to reach its
         // operator; an instance that queries it heavily sets its own.
-        'user_agent' => env('WIKIDATA_USER_AGENT', env('VIDETRACK_USER_AGENT', $userAgent)),
+        'user_agent' => $setting('WIKIDATA_USER_AGENT', $setting('VIDETRACK_USER_AGENT', $userAgent)),
         'cache' => [
             'query' => 60 * 60 * 24, // seconds
             // A failed or timed-out question stays failed for this long, so a
@@ -459,7 +464,7 @@ return [
         'public_key' => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),
         'subject' => env('VAPID_SUBJECT'),
-        'keys_path' => env('VAPID_KEYS_PATH', storage_path('app/private/vapid.json')),
+        'keys_path' => $setting('VAPID_KEYS_PATH', storage_path('app/private/vapid.json')),
     ],
 
     /*
@@ -517,7 +522,7 @@ return [
         'credits_floor' => 75,
         'next_episode_floor' => 50,
         'next_episode_minutes' => 10,
-        'dedup_window_hours' => (int) env('SCROBBLE_DEDUP_WINDOW_HOURS', 6),
+        'dedup_window_hours' => (int) $setting('SCROBBLE_DEDUP_WINDOW_HOURS', 6),
         // Addresses one account may have for one server: enough for every
         // server and player in a home, short of an unbounded pile of tokens.
         'endpoints_per_source' => 10,
@@ -531,7 +536,7 @@ return [
 
     // The Instance page says the disk runs low when less than this is free
     // beside the database (or the storage, for another database engine).
-    'low_disk_megabytes' => (int) env('LOW_DISK_MEGABYTES', 1024),
+    'low_disk_megabytes' => (int) $setting('LOW_DISK_MEGABYTES', 1024),
 
     // A title whose refresh takes the worker's memory past this many MB is
     // named in the run's details, so a title that runs it out of memory
@@ -555,7 +560,7 @@ return [
         'task_runs_days' => 30,
         'failed_jobs_days' => 30,
         'notifications_days' => 30,
-        'webhook_deliveries_days' => (int) env('SCROBBLE_DELIVERY_RETENTION_DAYS', 30),
+        'webhook_deliveries_days' => (int) $setting('SCROBBLE_DELIVERY_RETENTION_DAYS', 30),
         'webhook_deliveries_per_endpoint' => 100,
         // A file import's upload is read by its run within minutes; one older
         // than this, with no run waiting that could read it, was left behind.
@@ -584,7 +589,7 @@ return [
     // disk; left empty, the backups go beside the database. How many stay, of
     // each: the newest of each of the last days, and of each of the last weeks.
     'backups' => [
-        'enabled' => filter_var(env('BACKUPS_ENABLED', true), FILTER_VALIDATE_BOOL),
+        'enabled' => filter_var($setting('BACKUPS_ENABLED', true), FILTER_VALIDATE_BOOL),
         'directory' => env('BACKUPS_DIRECTORY') ?: null,
         'keep_daily' => 7,
         'keep_weekly' => 4,
@@ -597,10 +602,10 @@ return [
         // How long a show counts as on the air where its provider names no
         // end: the "live" marks, the countdowns and the calendar's end time
         // fall back on it.
-        'fallback_minutes' => (int) env('TRACKER_EVENTS_FALLBACK_MINUTES', 30),
+        'fallback_minutes' => (int) $setting('TRACKER_EVENTS_FALLBACK_MINUTES', 30),
         // How far ahead the "live" button is told of an event, so it switches
         // itself on at the start on a page opened earlier.
-        'live_lookahead_hours' => (int) env('TRACKER_EVENTS_LIVE_LOOKAHEAD_HOURS', 12),
+        'live_lookahead_hours' => (int) $setting('TRACKER_EVENTS_LIVE_LOOKAHEAD_HOURS', 12),
     ],
 
     /*
@@ -677,8 +682,8 @@ return [
         'web' => 240,
         // Pages that fan out to an upstream provider.
         'provider_pages' => 120,
-        'api' => (int) env('API_RATE_LIMIT_PER_MINUTE', 240),
-        'webhooks_per_endpoint' => (int) env('WEBHOOK_RATE_LIMIT_PER_MINUTE', 60),
+        'api' => (int) $setting('API_RATE_LIMIT_PER_MINUTE', 240),
+        'webhooks_per_endpoint' => (int) $setting('WEBHOOK_RATE_LIMIT_PER_MINUTE', 60),
         'webhooks_per_ip' => 300,
         'ical_per_feed' => 30,
         'ical_per_ip' => 120,

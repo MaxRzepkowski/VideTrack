@@ -5,12 +5,18 @@ use Illuminate\Support\Env;
 /** The tracker's settings as an instance with this one variable set reads them. */
 function trackerConfigWith(string $variable, string $value): array
 {
+    return configFileWith('tracker', $variable, $value);
+}
+
+/** One file of the settings as an instance with this one variable reads it; null for a variable that is not there. */
+function configFileWith(string $file, string $variable, ?string $value): array
+{
     $environment = Env::getRepository();
     $before = $environment->get($variable);
-    $environment->set($variable, $value);
+    $value === null ? $environment->clear($variable) : $environment->set($variable, $value);
 
     try {
-        return require config_path('tracker.php');
+        return require config_path("{$file}.php");
     } finally {
         $before === null ? $environment->clear($variable) : $environment->set($variable, $before);
     }
@@ -47,3 +53,29 @@ test('a completion threshold that is no percent leaves the default', function (s
     'over the whole' => ['101'],
     'a word' => ['most'],
 ]);
+
+test('a variable left blank means what one that is not there does', function (string $file, string $variable, string $setting) {
+    $unset = data_get(configFileWith($file, $variable, null), $setting);
+
+    expect(data_get(configFileWith($file, $variable, ''), $setting))->toBe($unset);
+})->with([
+    'a rate limit' => ['tracker', 'API_RATE_LIMIT_PER_MINUTE', 'rate_limits.api'],
+    'a retention' => ['tracker', 'SCROBBLE_DELIVERY_RETENTION_DAYS', 'retention.webhook_deliveries_days'],
+    'the backups' => ['tracker', 'BACKUPS_ENABLED', 'backups.enabled'],
+    'signing in with a password' => ['tracker', 'PASSWORD_LOGIN_ENABLED', 'auth.password_login'],
+    'the open sign-up' => ['tracker', 'REGISTRATION_ENABLED', 'registration_enabled'],
+    'the language' => ['tracker', 'DEFAULT_LOCALE', 'default_locale'],
+    'the time zone' => ['app', 'APP_TIMEZONE', 'timezone'],
+    'how long a session lasts' => ['session', 'SESSION_LIFETIME', 'lifetime'],
+    'the secure cookie' => ['session', 'SESSION_SECURE_COOKIE', 'secure'],
+    'the mailer' => ['mail', 'MAIL_MAILER', 'default'],
+    'the sender' => ['mail', 'MAIL_FROM_ADDRESS', 'from.address'],
+]);
+
+test('a cookie said not to be secure is not, on an https address too', function () {
+    expect(configFileWith('session', 'SESSION_SECURE_COOKIE', 'false')['secure'])->toBeFalse();
+});
+
+test('a zero written out stays a zero', function () {
+    expect(trackerConfigWith('SCROBBLE_DEDUP_WINDOW_HOURS', '0')['scrobble']['dedup_window_hours'])->toBe(0);
+});
