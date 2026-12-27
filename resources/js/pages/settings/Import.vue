@@ -352,8 +352,6 @@ function submit(): void {
                                         </label>
                                     </div>
                                 </fieldset>
-
-                                <p class="text-ink-muted text-sm">{{ trans('import.nothing_you_already_have_is_overwritten') }}</p>
                             </div>
                         </template>
 
