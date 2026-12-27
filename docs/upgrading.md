@@ -1,7 +1,7 @@
 # Upgrading VideTrack
 
 Versions follow [SemVer](https://semver.org/). While the version starts with `0.`, a minor
-release (`0.2.0`) may change behaviour; the [changelog](../CHANGELOG.md) says what changed.
+release (`0.2.0`) may change behavior; the [changelog](../CHANGELOG.md) says what changed.
 
 ## Upgrade
 
@@ -59,8 +59,8 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
 
 - **`docker compose pull` updates images, not your `compose.yaml`.** The services next to VideTrack
   are in [`deploy/compose.yaml`](../deploy/compose.yaml): the `apprise` container, which sends
-  notifications to Telegram, ntfy, e-mail and more, with the `APPRISE_API_URL` line that names it.
-  Without them the instance offers Discord and e-mail alone; copy both into your file to offer the
+  notifications to Telegram, ntfy, email and more, with the `APPRISE_API_URL` line that names it.
+  Without them the instance offers Discord and email alone; copy both into your file to offer the
   Apprise services too.
 - **The `apprise` container is pinned to a minor version** (`caronc/apprise:2.1`): `docker compose pull`
   brings its patches. A newer minor, with the services Apprise added, is the tag you set in `compose.yaml`.

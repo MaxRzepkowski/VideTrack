@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
  * GET /api/v1/media/{type}/{ref}.
  */
 #[Name('get_title')]
-#[Description('One title, season or episode in full: what it is about, its genres, its seasons or episodes, its `ids` in the catalogues known for it (its own, IMDb, TheTVDB, Wikidata, Goodreads, ISBN), its poster and backdrop addresses, and the user\'s `state`.')]
+#[Description('One title, season or episode in full: what it is about, its genres, its seasons or episodes, its `ids` in the catalogs known for it (its own, IMDb, TheTVDB, Wikidata, Goodreads, ISBN), its poster and backdrop addresses, and the user\'s `state`.')]
 #[IsReadOnly]
 final class GetTitle extends LibraryTool
 {

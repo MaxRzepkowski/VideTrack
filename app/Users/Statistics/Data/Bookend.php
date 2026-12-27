@@ -12,7 +12,7 @@ final readonly class Bookend
     public function __construct(
         /** What was finished, in its title's context (an episode names its show). */
         public MediaSummary $media,
-        /** ISO 8601 in the user's timezone. */
+        /** ISO 8601 in the user's time zone. */
         public string $at,
     ) {}
 }

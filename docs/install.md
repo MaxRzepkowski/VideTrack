@@ -31,7 +31,7 @@ app key and web push keys;
 
 `compose.yaml` binds the port to `127.0.0.1:8080`, for a reverse proxy on the same machine that
 serves the instance over HTTPS. Set `APP_URL` to the address people open (`https://tracker.example.com`):
-links that go to someone else (a password-reset e-mail, a Discord message) are built from it, and an
+links that go to someone else (a password-reset email, a Discord message) are built from it, and an
 `https://` address keeps the session cookie on HTTPS.
 
 The app believes `X-Forwarded-*` headers only from private addresses (`TRUSTED_PROXIES`), which is
@@ -168,7 +168,7 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 | `PASSWORD_LOGIN_ENABLED` | `true` | `false` leaves the providers as the only way in (ignored while none is configured) |
 | `DEFAULT_LOCALE` | `en` | language of new accounts, one of the codes under `lang/` (`en`, `de`, `pt_BR`…); each user picks their own |
 | `APP_TIMEZONE` | `UTC` | storage time zone; display uses each user's preference |
-| `MAIL_MAILER` | `log` | how the instance sends mail: password-reset links, and the e-mail notification channel, offered only when mail really goes out. `log` only writes it to the container log. `smtp` with `MAIL_HOST`, `MAIL_PORT` (`587`), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` |
+| `MAIL_MAILER` | `log` | how the instance sends mail: password-reset links, and the email notification channel, offered only when mail really goes out. `log` only writes it to the container log. `smtp` with `MAIL_HOST`, `MAIL_PORT` (`587`), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` |
 | `MAIL_FROM_ADDRESS` | `videtrack@localhost` | sender of the mail the instance sends |
 | `TRUSTED_PROXIES` | `PRIVATE_SUBNETS` | whose `X-Forwarded-*` headers to believe (client address for throttling, HTTPS detection); list a proxy on a public address here. `*` is right only when nothing but the proxy can reach the app |
 | `SESSION_SECURE_COOKIE` | follows `APP_URL` | `true` sends the session cookie over HTTPS only; unset, it is `true` exactly when `APP_URL` starts with `https://` |
@@ -195,9 +195,9 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 ## Notifications through Apprise
 
 On Settings → Notifications every user picks where their notifications go besides the bell: Discord,
-e-mail sent by this instance (when [mail is set up](#settings)), and every service
+email sent by this instance (when [mail is set up](#settings)), and every service
 [Apprise](https://github.com/caronc/apprise) delivers to: Telegram, ntfy, Signal, Matrix, Slack,
-Gotify, Pushover, e-mail through any mail server and [many more](https://github.com/caronc/apprise/wiki).
+Gotify, Pushover, email through any mail server and [many more](https://github.com/caronc/apprise/wiki).
 Apprise runs as the second container in [`compose.yaml`](../deploy/compose.yaml)
 ([apprise-api](https://github.com/caronc/apprise-api)), and `APPRISE_API_URL` there points VideTrack
 at it: nothing to set up. The list of services comes from that container, so a service Apprise adds
@@ -210,7 +210,7 @@ for an administrator, or when `INTEGRATION_PRIVATE_HOSTS` lists the host. The ch
 is saved; Apprise looks the name up again when it sends.
 
 Without the container, delete the `apprise` service and the `APPRISE_API_URL` line from
-`compose.yaml`: its services disappear from the settings, and Discord and e-mail stay.
+`compose.yaml`: its services disappear from the settings, and Discord and email stay.
 
 ## Notifications in the browser
 

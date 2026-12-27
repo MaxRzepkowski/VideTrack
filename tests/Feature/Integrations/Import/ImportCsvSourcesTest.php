@@ -56,7 +56,7 @@ test('an IMDb export brings over ratings and the watchlist by IMDb id', function
         ->and($taskRun->errors)->toBe([
             'The Wonderful Story of Henry Sugar (2023): no match for imdb tt16968450, nor by name.',
             'Breaking Bad: Ozymandias (2013): an episode cannot go on the backlog.',
-            'Hotel Transylvania 3 (2018): IMDb title type "Video Game" is not tracked here.',
+            'Hotel Transylvania 3 (2018): IMDb title type “Video Game” is not tracked here.',
         ]);
 
     // Nothing is inferred from a rating: no play appears.
@@ -121,7 +121,7 @@ test('a Goodreads export places books by ISBN, then by title and author, when Ha
         ->and($taskRun->summary)->toContain('plays: 1', 'ratings: 1', 'statuses: 1', 'list items: 1', 'unrecognized entries: 1, skipped for another reason: 1', '1 title matched by name, not by id.')
         ->and($taskRun->errors)->toBe([
             'Nowhere Book: no match for goodreads 1, nor by name.',
-            'Owned Thing: the shelf "owned" has no counterpart here.',
+            'Owned Thing: the shelf “owned” has no counterpart here.',
         ]);
 
     $play = $user->plays()->firstOrFail();

@@ -36,13 +36,13 @@ describe('ChannelPanel', () => {
         const mail = channelKind({
             driver: 'mail',
             code: 'mail',
-            label: 'E-mail',
+            label: 'Email',
             fields: [],
-            note: "Sent by this instance to your account's e-mail address.",
+            note: "Sent by this instance to your account's email address.",
         });
-        const panel = mountPanel(channel({ driver: 'mail', kind: 'mail', kindLabel: 'E-mail', values: {} }), mail);
+        const panel = mountPanel(channel({ driver: 'mail', kind: 'mail', kindLabel: 'Email', values: {} }), mail);
 
-        expect(panel.text()).toContain("Sent by this instance to your account's e-mail address.");
+        expect(panel.text()).toContain("Sent by this instance to your account's email address.");
         expect(panel.text()).not.toContain('Saved');
         expect(button(panel, 'Edit settings')).toBeUndefined();
     });

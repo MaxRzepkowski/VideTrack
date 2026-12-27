@@ -14,7 +14,7 @@ class UserPromoteCommand extends Command
     use ResolvesUsers;
 
     protected $signature = 'vide:user:promote
-        {user : Username or e-mail}
+        {user : Username or email}
         {--demote : Revoke the admin role instead}
         {--force : With --demote, demote the only administrator who can sign in too}';
 

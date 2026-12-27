@@ -33,7 +33,7 @@ final class CancelRewatch extends LibraryTool
     {
         return [
             ...$this->position($schema),
-            'cycle' => $schema->integer()->min(WatchCycle::FIRST_REWATCH)->description('The `cycle` of the show\'s state as last seen (from `get_title` or the answer that started the rewatch). Given, a cancel repeated or sent after another one is refused instead of cancelling the run before.'),
+            'cycle' => $schema->integer()->min(WatchCycle::FIRST_REWATCH)->description('The `cycle` of the show\'s state as last seen (from `get_title` or the answer that started the rewatch). Given, a cancel repeated or sent after another one is refused instead of canceling the run before.'),
         ];
     }
 

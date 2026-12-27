@@ -150,7 +150,7 @@ test('the account comes over: the watchlist, favorites, ratings and public lists
     $episode = MediaItem::query()->where('type', 'episode')->where('number', 5)->sole();
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->errors)->toBe(['TMDB list "Kept To Myself": TMDB shows only public lists to other apps. Make it public on TMDB to import it.'])
+        ->and($taskRun->errors)->toBe(['TMDB list “Kept To Myself”: TMDB shows only public lists to other apps. Make it public on TMDB to import it.'])
         ->and($user->watchlist()->items()->pluck('media_item_id')->all())->toBe([$items['chronicle']->id])
         ->and($user->favorites()->pluck('media_item_id')->all())->toBe([$items['bigBang']->id])
         // 8.5 of ten in halves, to the nearest whole point.
@@ -231,7 +231,7 @@ test('a list gone from TMDB stays out with a word, the run goes on', function ()
     $taskRun = runConnectionImport(tmdbConnection($user), TmdbAccountSource::CODE);
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
-        ->and($taskRun->errors)->toBe(['TMDB list "Kept To Myself": TMDB no longer has it.'])
+        ->and($taskRun->errors)->toBe(['TMDB list “Kept To Myself”: TMDB no longer has it.'])
         ->and($user->lists()->where('title', 'Kept To Myself')->exists())->toBeFalse();
 });
 

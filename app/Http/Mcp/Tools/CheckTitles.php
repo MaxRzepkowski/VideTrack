@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /** POST /api/v1/lookup. */
 #[Name('check_titles')]
-#[Description('Look up many titles by name at once and see the user\'s `state` for each: whether they watched it, how they rated it, whether it is on a list; with its poster and backdrop (`posterUrl`, `backdropUrl`). A title is matched by its name (or another name it goes by) and its year, a year either way; `media` is missing when nothing matches, `unavailable` when its catalogue could not be asked.')]
+#[Description('Look up many titles by name at once and see the user\'s `state` for each: whether they watched it, how they rated it, whether it is on a list; with its poster and backdrop (`posterUrl`, `backdropUrl`). A title is matched by its name (or another name it goes by) and its year, a year either way; `media` is missing when nothing matches, `unavailable` when its catalog could not be asked.')]
 #[IsReadOnly]
 final class CheckTitles extends LibraryTool
 {

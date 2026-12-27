@@ -8,7 +8,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 enum PeriodKind: string
 {
-    /** One calendar year in the user's timezone. */
+    /** One calendar year in the user's time zone. */
     case Year = 'year';
     /** The whole history, from what was first finished to today. */
     case All = 'all';

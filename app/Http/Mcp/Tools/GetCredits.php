@@ -45,7 +45,7 @@ final class GetCredits extends LibraryTool
             'ref' => $schema->string()->max(MediaRef::MAX_LENGTH)->description('The `ref` from the search result.')->required(),
             'type' => $schema->string()->enum(array_keys($this->types->all()))->description('Only titles of this media type.'),
             'department' => $schema->string()->enum(array_column(Department::cases(), 'value'))->description('A person only: titles they had this part in.'),
-            'sort' => $schema->string()->enum(array_column(CreditOrder::cases(), 'value'))->description('A person only: the catalogue\'s order (left out; for films and books, the most popular first), or by release, oldest first.'),
+            'sort' => $schema->string()->enum(array_column(CreditOrder::cases(), 'value'))->description('A person only: the catalog\'s order (left out; for films and books, the most popular first), or by release, oldest first.'),
             'role' => $schema->string()->enum(array_column(CompanyRole::cases(), 'value'))->description('A company or network only: titles it had this role on. Applied to each page, so a page may come back empty while more follow.'),
             'page' => $schema->integer()->min(1)->description('The next page; 1 when left out.'),
         ];

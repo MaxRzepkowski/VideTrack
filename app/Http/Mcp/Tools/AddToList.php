@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 /** POST /api/v1/lists/{list}/items. */
 #[Name('add_to_list')]
-#[Description('Put titles, seasons or episodes on one of the user\'s lists (`get_lists`; the Backlog is the one with `systemKey` "'.MediaList::SYSTEM_WATCHLIST.'"), up to '.AddListItemsRequest::MAX_ITEMS.' in one call. They go on the end in the order given; one already on the list keeps its place. The answer has no cards: `data` lists each title once, in the order first given, with its `outcome` ("'.ListAddOutcome::Added->value.'"; "'.ListAddOutcome::Present->value.'", already there; "'.ListAddOutcome::NotFound->value.'", its catalogue does not know the ref; "'.ListAddOutcome::Unavailable->value.'", its catalogue could not be asked), and `states` holds the states of those now on the list, keyed `type:ref`.')]
+#[Description('Put titles, seasons or episodes on one of the user\'s lists (`get_lists`; the Backlog is the one with `systemKey` "'.MediaList::SYSTEM_WATCHLIST.'"), up to '.AddListItemsRequest::MAX_ITEMS.' in one call. They go on the end in the order given; one already on the list keeps its place. The answer has no cards: `data` lists each title once, in the order first given, with its `outcome` ("'.ListAddOutcome::Added->value.'"; "'.ListAddOutcome::Present->value.'", already there; "'.ListAddOutcome::NotFound->value.'", its catalog does not know the ref; "'.ListAddOutcome::Unavailable->value.'", its catalog could not be asked), and `states` holds the states of those now on the list, keyed `type:ref`.')]
 #[IsIdempotent]
 final class AddToList extends LibraryTool
 {

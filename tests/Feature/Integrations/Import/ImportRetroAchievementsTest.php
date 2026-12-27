@@ -128,8 +128,8 @@ test('games are placed by their title: an award is a finished play on its day, a
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
         ->and($taskRun->errors)->toBe([
-            '~Hack~ Knuckles the Echidna in Sonic the Hedgehog (Mega Drive / Genesis): a hack, a homebrew game or an achievement subset, which no game catalogue lists.',
-            'Mega Man: Powered Up [Subset - 468 Stages] (PlayStation Portable): a hack, a homebrew game or an achievement subset, which no game catalogue lists.',
+            '~Hack~ Knuckles the Echidna in Sonic the Hedgehog (Mega Drive / Genesis): a hack, a homebrew game or an achievement subset, which no game catalog lists.',
+            'Mega Man: Powered Up [Subset - 468 Stages] (PlayStation Portable): a hack, a homebrew game or an achievement subset, which no game catalog lists.',
             'Tetris (Game Boy): no match for an entry without ids, nor by name.',
         ])
         ->and($user->plays()->where('media_item_id', $zelda->id)->sole()->watched_at->toIso8601ZuluString())->toBe('2025-03-02T21:10:00Z')

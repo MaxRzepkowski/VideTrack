@@ -69,9 +69,9 @@ describe('the login page', () => {
     });
 
     it('says why the last trip to a provider ended without signing in', () => {
-        setPageProps({ identityProviders: [HOME_SSO], errors: { identity: 'The login was cancelled.' } });
+        setPageProps({ identityProviders: [HOME_SSO], errors: { identity: 'The login was canceled.' } });
 
-        expect(page().text()).toContain('The login was cancelled.');
+        expect(page().text()).toContain('The login was canceled.');
     });
 
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {

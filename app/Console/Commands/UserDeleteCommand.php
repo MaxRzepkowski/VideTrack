@@ -14,7 +14,7 @@ class UserDeleteCommand extends Command
     use ResolvesUsers;
 
     protected $signature = 'vide:user:delete
-        {user : Username or e-mail}
+        {user : Username or email}
         {--force : Skip the confirmation prompt, and delete the only administrator who can sign in too}';
 
     protected $description = 'Delete a user account with all their plays, ratings, favorites and lists';
