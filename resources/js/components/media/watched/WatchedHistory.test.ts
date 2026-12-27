@@ -50,15 +50,49 @@ describe('WatchedHistory', () => {
         expect(list.emitted('changed')).toHaveLength(1);
     });
 
-    it('writes nothing when the hours stay what they were', async () => {
-        const list = history([play()]);
+    it.each([
+        { media: game, amount: 90 },
+        { media: game, amount: 2 },
+        { media: mediaSummary({ type: 'book', progressTotal: 320 }), amount: 400 },
+    ])('preserves $amount units on saving an untouched $media.type entry', async ({ media, amount }) => {
+        const list = history([play({ amount })], media);
 
-        await list.find('[aria-label="Edit hours"]').trigger('click');
-        await list.find('[aria-label="Save"]').trigger('click');
+        await list.get('button').trigger('click');
+        await list.get('[aria-label="Save"]').trigger('click');
         await flushPromises();
 
         expect(sent).toEqual([]);
+        expect(list.emitted('changed')).toBeUndefined();
         expect(list.find('input').exists()).toBe(false);
+    });
+
+    it('leaves the original minutes alone when the user types the rounded hours back and presses Enter', async () => {
+        const list = history([play({ amount: 61 })]);
+
+        await list.get('[aria-label="Edit hours"]').trigger('click');
+        const input = list.get('input');
+        await input.setValue('2');
+        await input.setValue('1');
+        await input.trigger('keyup', { key: 'Enter' });
+        await flushPromises();
+
+        expect(sent).toEqual([]);
+        expect(list.emitted('changed')).toBeUndefined();
+        expect(list.find('input').exists()).toBe(false);
+    });
+
+    it('can clear a short play even when the previous entry had an empty field', async () => {
+        const list = history([play({ amount: null }), play({ id: 8, amount: 2 })]);
+
+        await list.get('button[aria-label="Edit hours"]').trigger('click');
+        await list.get('button[aria-label="Edit hours"]').trigger('click');
+        expect(list.get('input').element.value).toBe('0');
+        await list.get('input').setValue('');
+        await list.get('[aria-label="Save"]').trigger('click');
+        await flushPromises();
+
+        expect(sent).toEqual([{ url: '/ui.plays.update/8', method: 'PATCH', body: { amount: null } }]);
+        expect(list.emitted('changed')).toHaveLength(1);
     });
 
     it('offers no correction where the title counts no progress', () => {

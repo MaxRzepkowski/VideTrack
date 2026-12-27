@@ -232,6 +232,17 @@ test('a play amount can be corrected but only by its owner', function () {
     expect($play->refresh()->amount)->toBe(3000);
 });
 
+test('clearing the minutes of a short play keeps the history entry', function () {
+    $user = User::factory()->create();
+    $play = Play::factory()->for($user)->for(MediaItem::factory()->game())->create(['amount' => 2]);
+    projectLibrary($user);
+
+    $this->actingAs($user)->patchJson(route('ui.plays.update', ['play' => $play]), ['amount' => null])
+        ->assertOk()->assertJsonPath('data.amount', null);
+
+    expect($play->refresh()->amount)->toBeNull();
+});
+
 test('game stats prefer real playtime and count in-progress sessions', function () {
     $user = User::factory()->create();
 
