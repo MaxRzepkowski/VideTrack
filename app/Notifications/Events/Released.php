@@ -23,18 +23,16 @@ final readonly class Released
     }
 
     /**
-     * One release on a day as an event of its kind, keyed by the release and
-     * the day so a catch-up re-run never says it twice. A home release keys
-     * apart from a premiere of the same title on the same day.
+     * One release on a day as an event of its kind. A home release keys apart
+     * from a premiere of the same title on the same day.
      */
     public static function entry(MediaEventType $type, ReleaseEntry $entry, string $today): MediaEventPayload
     {
         $media = $entry->media;
-        $prefix = $type === MediaEventType::HomeRelease ? 'home-release' : 'released';
 
         return new MediaEventPayload(
             type: $type,
-            key: "{$prefix}:{$media->type}:{$media->ref}:{$today}",
+            key: $type === MediaEventType::HomeRelease ? "home-release:{$media->type}:{$media->ref}:{$today}" : self::key($entry, $today),
             media: $media->jsonSerialize(),
             showTitle: $entry->showTitle,
             date: $today,
@@ -42,5 +40,11 @@ final readonly class Released
             // Keyed by its day: nothing to remember once the day is over.
             forgottenWithInbox: true,
         );
+    }
+
+    /** What a release out on a day is remembered by once said: the release and the day, so a catch-up re-run never says it twice. */
+    public static function key(ReleaseEntry $entry, string $today): string
+    {
+        return "released:{$entry->media->type}:{$entry->media->ref}:{$today}";
     }
 }

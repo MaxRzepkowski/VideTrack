@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Catalog\Data\MediaSummary;
 use App\Catalog\DatePrecision;
 use App\Catalog\RelatedReleaseCard;
 use App\Models\NotificationMemory;
@@ -63,7 +62,8 @@ final readonly class MediaEventPayload
         /**
          * Other topics this event settles when it is said, without deciding
          * by them: a show back with a new season settles its status as
-         * running. Not stored with the notification.
+         * running, several episodes out together settle each as said. Not
+         * stored with the notification.
          *
          * @var array<string, string> topic => the key it now stands at
          */
@@ -181,28 +181,6 @@ final readonly class MediaEventPayload
     public function titles(): array
     {
         return array_map(fn (array $item): string => Payload::text($item, 'title'), $this->items ?? [$this->media]);
-    }
-
-    /**
-     * The `type:ref` of every title the event lists, as `MediaSummary::key()`
-     * names a card.
-     *
-     * @return list<string>
-     */
-    public function cardKeys(): array
-    {
-        $keys = [];
-
-        foreach ($this->items ?? [$this->media] as $card) {
-            $type = Payload::string($card, 'type');
-            $ref = Payload::string($card, 'ref');
-
-            if ($type !== null && $ref !== null) {
-                $keys[] = MediaSummary::keyOf($type, $ref);
-            }
-        }
-
-        return $keys;
     }
 
     /** An event about several titles has a page of its own. */

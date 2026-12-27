@@ -5,12 +5,13 @@ namespace App\Tracking\Surfaces;
 use App\Accounts\Preferences\NotificationEvent;
 use App\Actions\Media\SendMediaNotification;
 use App\Enums\ReleaseKind;
+use App\Models\NotificationMemory;
 use App\Models\User;
 use App\Notifications\Events\EpisodesReleased;
 use App\Notifications\Events\HomeRelease;
 use App\Notifications\Events\Released;
 use App\Notifications\MediaEventPayload;
-use App\Notifications\MediaEventType;
+use App\Support\Payload;
 use App\Tracking\Releases\ReleaseEntry;
 use App\Tracking\Releases\ReleaseFeed;
 use App\Tracking\Surface;
@@ -58,15 +59,14 @@ final readonly class TodaysReleases
 
         // A show's episodes out together are one piece of news, said where
         // its first one comes.
-        $episodesOf = $entries
-            ->filter(fn (ReleaseEntry $entry): bool => $entry->isPart())
-            ->groupBy(fn (ReleaseEntry $entry): int => $entry->rootId);
+        $episodes = $entries->filter(fn (ReleaseEntry $entry): bool => $entry->isPart());
+        $episodesOf = $episodes->groupBy(fn (ReleaseEntry $entry): int => $entry->rootId);
 
-        $said = $episodesOf->isEmpty() ? [] : $this->episodesSaid($user, $today);
+        $said = $this->episodesSaid($user, $episodes, $today);
 
         foreach ($entries as $entry) {
             $event = $entry->isPart()
-                ? $this->episodesEvent($episodesOf->pull($entry->rootId)?->reject(fn (ReleaseEntry $episode): bool => isset($said[$episode->media->key()])), $today)
+                ? $this->episodesEvent($episodesOf->pull($entry->rootId)?->reject(fn (ReleaseEntry $episode): bool => isset($said[Released::key($episode, $today)])), $today)
                 : $this->titleEvent($entry, $user, $today);
 
             if ($event !== null && $event->wantedBy($user)) {
@@ -94,26 +94,23 @@ final readonly class TodaysReleases
 
     /**
      * The episodes the user already heard about today, alone or among their
-     * show's, so a second run the same day says only what is new.
+     * show's, so a second run the same day says only what is new. Read from
+     * the notification memory: a notification the user deleted was still said.
      *
-     * @return array<string, true> card key => true
+     * @param  Collection<int, ReleaseEntry>  $episodes
+     * @return array<array-key, int> the keys of the ones said, flipped ({@see Released::key()})
      */
-    private function episodesSaid(User $user, string $today): array
+    private function episodesSaid(User $user, Collection $episodes, string $today): array
     {
-        $said = [];
-
-        $notifications = $user->notifications()
-            ->whereIn('data->event', [MediaEventType::EpisodeAired->value, MediaEventType::SeasonPremiere->value])
-            ->where('data->date', $today)
-            ->get();
-
-        foreach ($notifications as $notification) {
-            foreach (MediaEventPayload::fromStored($notification->data)->cardKeys() as $key) {
-                $said[$key] = true;
-            }
+        if ($episodes->isEmpty()) {
+            return [];
         }
 
-        return $said;
+        return array_flip(Payload::strings(NotificationMemory::query()
+            ->where('user_id', $user->id)
+            ->whereIn('key', $episodes->map(fn (ReleaseEntry $episode): string => Released::key($episode, $today)))
+            ->pluck('key')
+            ->all()));
     }
 
     /**
