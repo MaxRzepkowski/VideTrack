@@ -27,7 +27,7 @@ test('an account that never chose anything reads every default', function () {
 test('the typed reads of an untouched account', function () {
     $preferences = UserPreferences::fromStored([]);
 
-    expect($preferences->spoilerProtection())->toBeFalse()
+    expect($preferences->resolved()['spoiler_protection'])->toBeFalse()
         ->and($preferences->region())->toBeNull()
         ->and($preferences->upNextSort())->toBe(UpNextSort::Remaining)
         ->and($preferences->personFollowScope())->toBe(PersonFollowScope::KnownFor)
@@ -74,7 +74,7 @@ test('a choice that no longer means anything reads as the default', function () 
 
     $untouched = UserPreferences::fromStored([]);
 
-    expect($preferences->spoilerProtection())->toBe($untouched->spoilerProtection())
+    expect($preferences->resolved()['spoiler_protection'])->toBe($untouched->resolved()['spoiler_protection'])
         ->and($preferences->upNextSort())->toBe($untouched->upNextSort())
         ->and($preferences->resolved()['timezone'])->toBeNull()
         ->and($preferences->region())->toBeNull()
@@ -113,9 +113,9 @@ test('a partial write keeps every other choice, unknown ones too, and stores no 
     $merged = $preferences->merge(['spoiler_protection' => true, 'timezone' => null]);
 
     expect($merged->toStored())->toBe(['calendar_dropped' => false, 'future_setting' => 'kept', 'spoiler_protection' => true, 'timezone' => null])
-        ->and($merged->spoilerProtection())->toBeTrue()
+        ->and($merged->resolved()['spoiler_protection'])->toBeTrue()
         ->and($merged->matrix(Surface::Calendar))->not->toContain(TrackingSource::Dropped)
-        ->and($preferences->spoilerProtection())->toBeFalse();
+        ->and($preferences->resolved()['spoiler_protection'])->toBeFalse();
 });
 
 test("a kind of title's own sources are its whole say on a surface, the rest follows the defaults", function () {

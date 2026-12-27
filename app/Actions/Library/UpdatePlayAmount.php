@@ -22,7 +22,7 @@ final readonly class UpdatePlayAmount
 
     public function execute(User $user, Play $play, ?int $amount): void
     {
-        $previous = $play->amount === null ? null : (int) $play->amount;
+        $previous = $play->amount;
 
         if ($previous === $amount) {
             return;

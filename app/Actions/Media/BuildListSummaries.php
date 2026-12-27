@@ -20,18 +20,21 @@ use LogicException;
  */
 final readonly class BuildListSummaries
 {
+    /** How many covers a list's collage is made of. */
+    private const COLLAGE_COVERS = 4;
+
+    /** Leading items looked at for those covers: slack for the ones without a picture, never the whole list. */
+    private const COLLAGE_CANDIDATES = 12;
+
     /**
      * @return list<ListOverview>
      */
     public function execute(User $owner, PanelReader $reader): array
     {
-        // The collage needs a handful of posters, not the whole list — the
-        // per-parent eager-load limit keeps big lists cheap. 12 leaves slack
-        // for leading items without a poster (filtered below).
         return array_values($owner->lists()
             ->when($reader === PanelReader::Visitor, fn (Builder $query) => $query->where('is_public', true))
             ->withCount('items')
-            ->with(['items' => fn (Relation $query) => $query->with(['mediaItem', 'person', 'company'])->limit(12)])
+            ->with(['items' => fn (Relation $query) => $query->with(['mediaItem', 'person', 'company'])->limit(self::COLLAGE_CANDIDATES)])
             ->inManualOrder()
             ->get()
             ->map(fn (MediaList $list) => new ListOverview(
@@ -53,7 +56,7 @@ final readonly class BuildListSummaries
                         default => null,
                     })
                     ->filter()
-                    ->take(4)
+                    ->take(self::COLLAGE_COVERS)
                     ->all()),
             ))
             ->all());

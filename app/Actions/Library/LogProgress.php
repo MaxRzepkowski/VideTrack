@@ -73,7 +73,7 @@ final readonly class LogProgress
                 ]);
 
             if ($add !== null) {
-                $state->progress = $this->clamp((int) ($state->progress ?? 0) + $add, $cap);
+                $state->progress = $this->clamp(($state->progress ?? 0) + $add, $cap);
                 $state->status = MediaUserStatus::InProgress;
             }
 
@@ -105,7 +105,7 @@ final readonly class LogProgress
                 itemId: $item->id,
                 added: $add,
                 set: $set,
-                progress: (int) $state->progress,
+                progress: $state->progress ?? 0,
             ));
 
             return true;

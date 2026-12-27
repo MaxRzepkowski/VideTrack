@@ -36,7 +36,7 @@ abstract class OpenIdConnectIdentity extends SocialiteIdentity
             provider: $this->code(),
             subject: $subject,
             email: $user->getEmail(),
-            emailVerified: in_array($raw['email_verified'] ?? null, [true, 'true'], true),
+            emailVerified: Payload::bool($raw, 'email_verified') === true || Payload::text($raw, 'email_verified') === 'true',
             name: $user->getName(),
             username: $user->getNickname(),
         );
