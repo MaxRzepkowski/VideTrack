@@ -8,6 +8,7 @@ use App\Catalog\ProgressUnit;
 use App\Catalog\RelatedReleaseKind;
 use App\Enums\ReleaseDateMode;
 use App\Enums\UpNextSort;
+use App\Support\JsonMap;
 use App\Support\Payload;
 use App\Tracking\Surface;
 use App\Tracking\TrackingSource;
@@ -107,8 +108,7 @@ final readonly class UserPreferences
 
         // What the user chose, provider by provider; one left out keeps to
         // MatureChoices' own level, so no default is copied here.
-        $levels = array_map(fn (MatureContent $level): string => $level->value, $this->matureLevels());
-        $resolved[self::MATURE_CONTENT] = $levels === [] ? new stdClass : $levels;
+        $resolved[self::MATURE_CONTENT] = JsonMap::of(array_map(fn (MatureContent $level): string => $level->value, $this->matureLevels()));
 
         return $resolved;
     }

@@ -2,6 +2,7 @@
 
 namespace App\Accounts\Preferences;
 
+use App\Support\JsonMap;
 use App\Support\Payload;
 use App\Tracking\Surface;
 use App\Tracking\TrackingSource;
@@ -65,20 +66,15 @@ final readonly class TypeSources
     }
 
     /**
-     * As the page reads them: a map even when empty, which an empty PHP array
-     * would not reach it as.
+     * As the page reads them: a map even when empty.
      *
      * @return array<string, array<value-of<Surface>, list<value-of<TrackingSource>>>>|stdClass
      */
     public function toWire(): array|stdClass
     {
-        if ($this->types === []) {
-            return new stdClass;
-        }
-
-        return array_map(
+        return JsonMap::of(array_map(
             fn (array $surfaces): array => array_map(fn (array $rows): array => array_map(fn (TrackingSource $row): string => $row->value, $rows), $surfaces),
             $this->types,
-        );
+        ));
     }
 }

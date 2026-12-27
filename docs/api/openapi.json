@@ -5596,7 +5596,7 @@
         "/statistics/{section}": {
             "get": {
                 "operationId": "v1.statistics.show",
-                "summary": "One section of the statistics page: `activity` (when things were\nfinished), `taste` (where the time went, release years, genres,\nlengths), `origins` (countries, languages, networks or studios),\n`creators` (cast, directors, writers, authors), `ratings` (against\neveryone else's) or `records` (streak, busiest day, marathon); `summary`\nis the top, the same as the statistics without a section",
+                "summary": "One section of the statistics page: `activity` (when things were\nfinished), `taste` (where the time went, release years, genres,\nlengths), `origins` (countries, languages, networks or studios),\n`creators` (cast, directors, writers, authors), `ratings` (against\neveryone else's) or `records` (streak, busiest day, marathon); `summary`\nis the top, the same as the statistics without a section. In\n`activity`, `watchMinutes` holds what was watched and played and\n`readingMinutes` is estimated at the user's reading pace; `weekdays`\nstarts on Monday, and `firstWeekday` (1 is Monday, 7 Sunday) is the day\nthe user's own week opens on",
                 "tags": [
                     "Statistics"
                 ],
@@ -8671,7 +8671,6 @@
                 "type": "object",
                 "properties": {
                     "bucket": {
-                        "description": "What a column holds, by how long the period is.",
                         "$ref": "#/components/schemas/ActivityBucket"
                     },
                     "buckets": {
@@ -8690,12 +8689,10 @@
                         "type": "integer"
                     },
                     "watchMinutes": {
-                        "type": "integer",
-                        "description": "Minutes watched and played."
+                        "type": "integer"
                     },
                     "readingMinutes": {
-                        "type": "integer",
-                        "description": "Minutes read, estimated at the user's reading pace (see ReadingTime)."
+                        "type": "integer"
                     },
                     "days": {
                         "type": [
@@ -8738,8 +8735,7 @@
                         ]
                     },
                     "firstWeekday": {
-                        "type": "integer",
-                        "description": "The weekday the user's week opens on (ISO: 1 is Monday, 7 Sunday): weeks, the weekday chart and the calendar of days start there."
+                        "type": "integer"
                     }
                 },
                 "required": [

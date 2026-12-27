@@ -5,6 +5,7 @@ namespace App\Catalog;
 use App\Catalog\Data\MediaSummary;
 use App\Models\Company;
 use App\Models\Person;
+use stdClass;
 
 /**
  * A title, a person and a company in the shape they leave the instance in:
@@ -30,7 +31,7 @@ use App\Models\Person;
  *     backdropUrl: string|null,
  *     ...
  * }
- * @phpstan-type PublicCard PublicFields&array{extra: CardExtra, ...}
+ * @phpstan-type PublicCard PublicFields&array{extra: CardExtra|stdClass, ...}
  * @phpstan-type PublicPerson array{provider: string, ref: string, name: string, profilePath: string|null, profileUrl: string|null}
  * @phpstan-type PublicCompany array{provider: string, ref: string, kind: string, name: string, logoPath: string|null, logoUrl: string|null}
  */

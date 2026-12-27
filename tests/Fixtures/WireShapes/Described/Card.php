@@ -4,6 +4,7 @@ namespace Tests\Fixtures\WireShapes\Described;
 
 use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+use stdClass;
 use Tests\Fixtures\WireShapes\Described\Kinds\Mood;
 
 /**
@@ -43,7 +44,7 @@ final readonly class Card implements JsonSerializable
      *     grade: value-of<Grade>,
      *     badge: Badge|null,
      *     bag: Bag,
-     *     counts: array<string, int>,
+     *     counts: array<string, int>|stdClass,
      *     flagged?: bool,
      *     nested: array{anything: mixed}
      * }
@@ -58,7 +59,7 @@ final readonly class Card implements JsonSerializable
             'grade' => $this->grade->value,
             'badge' => $this->badge,
             'bag' => $this->bag,
-            'counts' => [],
+            'counts' => new stdClass,
             'nested' => ['anything' => null],
         ];
     }

@@ -4,7 +4,9 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Catalog\Data\IdLookup;
 use App\Library\Data\UserMediaState;
+use App\Support\JsonMap;
 use Illuminate\Http\Request;
+use stdClass;
 
 /**
  * One title asked for by an id: what was asked, the card found under it with
@@ -20,7 +22,7 @@ class IdLookupResource extends ApiResource
     }
 
     /**
-     * @return array{source: string, id: string, type: string, media: MediaSummaryResource|null, ids: array<string, string>, unavailable: bool}
+     * @return array{source: string, id: string, type: string, media: MediaSummaryResource|null, ids: array<string, string>|stdClass, unavailable: bool}
      */
     public function toArray(Request $request): array
     {
@@ -29,7 +31,7 @@ class IdLookupResource extends ApiResource
             'id' => $this->lookup->query->id,
             'type' => $this->lookup->query->kind->value,
             'media' => $this->lookup->match === null ? null : new MediaSummaryResource($this->lookup->match, $this->state),
-            'ids' => $this->lookup->ids,
+            'ids' => JsonMap::of($this->lookup->ids),
             'unavailable' => $this->lookup->unavailable,
         ];
     }

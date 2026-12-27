@@ -9,7 +9,9 @@ use App\Catalog\Data\TitleCredits;
 use App\Catalog\PublicShapes;
 use App\Catalog\TitleStatus;
 use App\Library\Data\UserMediaState;
+use App\Support\JsonMap;
 use Illuminate\Http\Request;
+use stdClass;
 
 /**
  * The full detail payload, minus what only a rendered page needs (images
@@ -47,8 +49,8 @@ class MediaDetailsResource extends ApiResource
      *     certification: string|null,
      *     keywords: list<string>,
      *     ids: array<string, string>,
-     *     externalLinks: array<string, string>,
-     *     extra: array<string, mixed>,
+     *     externalLinks: array<string, string>|stdClass,
+     *     extra: array<string, mixed>|stdClass,
      *     children: list<MediaSummaryResource>,
      *     state: UserMediaState,
      *     credits?: TitleCreditsResource,
@@ -68,8 +70,8 @@ class MediaDetailsResource extends ApiResource
             'certification' => $this->certification,
             'keywords' => array_map(fn (KeywordData $keyword): string => $keyword->name, $this->keywords),
             'ids' => $this->ids,
-            'externalLinks' => $this->externalLinks,
-            'extra' => $this->extraWithStates(),
+            'externalLinks' => JsonMap::of($this->externalLinks),
+            'extra' => JsonMap::of($this->extraWithStates()),
             'children' => MediaSummaryResource::cards($this->children, $this->states),
             'state' => $this->states[$this->summary->key()],
             ...($this->credits === null ? [] : ['credits' => new TitleCreditsResource($this->credits)]),
