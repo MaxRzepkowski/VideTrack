@@ -416,7 +416,7 @@ test('a paused or abandoned film moves to its own matrix row', function () {
     $user = User::factory()->create();
 
     $onHold = watchedFilmWithHomeRelease($user);
-    app(SetMediaStatus::class)->execute($user, $onHold, MediaUserStatus::OnHold);
+    app(SetMediaStatus::class)->execute($user, $onHold, MediaUserStatus::OnHold, $user->plays()->sole()->id);
 
     // Still there under the on-hold row, gone once that row is off — the same
     // partition the container track uses.

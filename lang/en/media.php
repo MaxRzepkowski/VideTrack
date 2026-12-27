@@ -457,6 +457,7 @@ return [
     'the_drop_turns_into_a_completion' => 'The drop turns into a completion',
     'the_completion_leaves_the_history' => 'The completion leaves the history',
     'the_completion_turns_into_a_drop' => 'The completion turns into a drop',
+    'history_changed_reload' => 'Your history has changed. Reload the page and check the latest entry.',
     'the_hold_is_removed' => 'The hold is removed',
     'remove_the_hold' => 'Remove the hold',
     'remove_the_drop' => 'Remove the drop',

@@ -457,6 +457,7 @@ return [
     'the_drop_turns_into_a_completion' => 'Porzucenie zmienia się w ukończenie',
     'the_completion_leaves_the_history' => 'Ukończenie znika z historii',
     'the_completion_turns_into_a_drop' => 'Ukończenie zmienia się w porzucenie',
+    'history_changed_reload' => 'Historia się zmieniła. Odśwież stronę i sprawdź ostatni wpis.',
     'the_hold_is_removed' => 'Wstrzymanie znika',
     'remove_the_hold' => 'Usuń wstrzymanie',
     'remove_the_drop' => 'Usuń porzucenie',

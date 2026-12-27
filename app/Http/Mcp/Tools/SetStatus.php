@@ -11,14 +11,12 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
-use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 /**
  * PUT /api/v1/media/{type}/{ref}/status.
  */
 #[Name('set_status')]
-#[Description('Change the status of the current attempt: dropped (with when), on hold, in progress (a title that counts its progress), or clear the status: clearing resumes where the user left off, or starts afresh with `discard_progress`. Any status on a dropped title removes the drop from the history, and on a completed one turns the completion into a drop or, on hold or in progress, takes it out of the history; `start_over` keeps both beside a new attempt.')]
-#[IsIdempotent]
+#[Description('Change the current attempt. On a film or a title with a progress counter, dropping a completed attempt changes that entry in place. Dropping a show keeps its episode history. Use `on_hold` to pause, `in_progress` for a title with a counter, or `start_over` for a separate attempt. Clearing a status resumes where the user left off unless `discard_progress` is set. Check the resulting state before clearing again, as a second clear may remove a different status.')]
 final class SetStatus extends LibraryTool
 {
     protected function ability(): TokenAbility
@@ -34,6 +32,7 @@ final class SetStatus extends LibraryTool
         return [
             ...$this->position($schema),
             'status' => $schema->string()->enum([PositionStatus::Dropped->value, PositionStatus::OnHold->value, PositionStatus::InProgress->value, self::CLEARED])->description('"none" clears the status.')->required(),
+            'play_id' => $schema->integer()->min(1)->description('Required to change a completion to dropped, on hold or in progress. Use the latest completion id from `get_history`. Omit for an open attempt.'),
             'dropped_at' => $schema->string()->description('When it was dropped: "now", "release", a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'discard_progress' => $schema->boolean()->description('With "none": throw away what was logged of the paused attempt.'),
         ];
@@ -45,7 +44,7 @@ final class SetStatus extends LibraryTool
 
         return $this->relay($this->api->call($http, 'PUT', 'media.status.update', self::at($request), [
             'status' => $status === self::CLEARED ? null : $status,
-            ...$request->only(['dropped_at', 'discard_progress']),
+            ...$request->only(['play_id', 'dropped_at', 'discard_progress']),
         ]));
     }
 }

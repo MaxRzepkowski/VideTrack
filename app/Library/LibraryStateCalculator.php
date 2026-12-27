@@ -136,16 +136,6 @@ final readonly class LibraryStateCalculator
         // tiles price it.
         $default = $item->runtime ?? $facts->roots[$rootId]->runtime ?? 0;
 
-        $status = $this->openStatus($item->id, $facts);
-
-        // A dropped container (show / skipped season) reads as the displayed
-        // status until a play resumes the attempt, and says when.
-        if ($status === null && isset($facts->drops[$item->id])) {
-            $status = PositionStatus::Dropped;
-        }
-
-        $droppedAt = $status === PositionStatus::Dropped ? $this->moment($facts->drops[$item->id] ?? null) : null;
-
         // In progress: own plays, or the root's first gap sits inside this
         // container (season 1 done → season 2 is 0/N in progress). A show is
         // also being watched when all it holds in this cycle is a special:
@@ -165,49 +155,29 @@ final readonly class LibraryStateCalculator
         $progression = ! $this->hierarchy->isSpecials($item);
         $inProgress = $inProgress && $progression;
 
-        // A season reads what its show reads: dropping or pausing the show
-        // closed the cycle, so the season the user stood in is not open any
-        // more — it would otherwise keep claiming "in progress" on every
-        // shelf. Only what READ as in progress changes hands: a completed
-        // season keeps its completion, an untouched one stays untouched. A
-        // show carries no `in_progress` of its own (that one is derived,
-        // never stored), so the only open state there is to inherit is the
-        // pause.
-        $rootStatus = null;
+        // Even a season with its own status needs the show's for the card
+        // to explain which status a resume would clear.
+        $status = $this->containerStatus($item->id, $facts);
+        $rootStatus = $rootId === $item->id ? null : $this->containerStatus($rootId, $facts);
         $statusInherited = false;
 
-        if ($rootId !== $item->id) {
-            // Exposed whatever the season itself reads: the client words the
-            // status with it ("dropped with the show") and warns that clearing
-            // it reaches the show — which is what clearing really does, see
-            // ResumeAttempt.
-            $rootStatus = isset($facts->drops[$rootId]) ? PositionStatus::Dropped : $this->openStatus($rootId, $facts);
+        if ($rootStatus !== null && $inProgress) {
+            $inProgress = false;
 
-            if ($rootStatus !== null && $inProgress) {
-                $inProgress = false;
-
-                // Wearing the show's status takes having started this season:
-                // one that only holds the pointer with nothing watched ("0 of
-                // 10") was never begun, so it reads as untouched rather than as
-                // given up on. Only a season showing NOTHING of its own wears
-                // it; the season's own drop or pause outranks the show's.
-                if ($watchedEpisodes > 0) {
-                    $statusInherited = $status === null;
-                    $status ??= $rootStatus;
-
-                    // The show's drop date only travels with the show's drop:
-                    // a season paused on its own keeps no date.
-                    if ($statusInherited && $rootStatus === PositionStatus::Dropped) {
-                        $droppedAt ??= $this->moment($facts->drops[$rootId] ?? null);
-                    }
-                }
+            // A season holding only the next-episode pointer was never
+            // started. A started season's own skip or hold takes priority.
+            if ($watchedEpisodes > 0 && $status === null) {
+                $statusInherited = true;
+                $status = $rootStatus;
             }
         }
+
+        $statusOwnerId = $statusInherited ? $rootId : $item->id;
 
         return new HistoryState(
             watched: $watched,
             watchedAt: $this->moment($this->latest(array_map(fn (CascadeLeaf $leaf): ?string => $facts->current[$leaf->id]->lastWatchedAt ?? null, $leaves))),
-            droppedAt: $droppedAt,
+            droppedAt: $status === PositionStatus::Dropped ? $this->moment($facts->drops[$statusOwnerId] ?? null) : null,
             plays: array_sum(array_map(fn (CascadeLeaf $leaf): int => $facts->history[$leaf->id]->completions ?? 0, $leaves)),
             cycle: $facts->cycleOf($item),
             completedCycles: $this->completedCycles($aired, $facts),
@@ -231,6 +201,12 @@ final readonly class LibraryStateCalculator
             progression: $progression,
             segments: $progression ? $this->segments($aired, $completed, $settled) : null,
         );
+    }
+
+    /** A hold can be imported over a past drop in the same cycle. */
+    private function containerStatus(int $itemId, HistoryFacts $facts): ?PositionStatus
+    {
+        return $this->openStatus($itemId, $facts) ?? (isset($facts->drops[$itemId]) ? PositionStatus::Dropped : null);
     }
 
     private function openStatus(int $itemId, HistoryFacts $facts): ?PositionStatus

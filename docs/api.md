@@ -59,11 +59,26 @@ and the creator's state in `creatorStates`. For a company or network, use `compa
 in place of `people`. The Backlog takes titles only.
 
 A status (`PUT media/{type}/{ref}/status`: `dropped`, `on_hold`, `in_progress` for a title that counts its progress, or null)
-changes the current attempt wherever it stands. On a dropped title it resumes the dropped attempt where it was
-left (the hours or the page the drop kept) and the drop leaves the history, as a session, an episode or a
-reader's position does; marking it watched finishes it, the drop becoming the completion. On a completed
-title, `dropped` turns the completion into the drop, and `on_hold` or `in_progress` takes the completion out
-of the history and opens the attempt at its hours or page. A show is in progress through its episodes.
+changes the current attempt wherever it stands. Repeating a drop leaves it in place. Resuming a dropped
+title restores the hours or page the drop kept and removes the drop from the history. Logging a session,
+episode or reading position also resumes it. Marking it watched turns the drop into a completion. On a completed
+film or title with a progress counter, `dropped` turns the completion into the drop, and `on_hold` or
+`in_progress` takes the completion out of the history and reopens the attempt. A show is in progress
+through its episodes. Dropping the show keeps those viewings.
+
+To change a completion, read `GET media/{type}/{ref}/plays` and send the latest entry's `id` as `play_id`,
+for example `{"status":"dropped","play_id":42,"dropped_at":"2026-02-01"}`. Omit `play_id` for an open
+attempt, a new title, a show, a skip or a clear. A missing or stale completion ID returns 422 on
+`play_id`. Read the history again and confirm the intended entry before making a new change.
+
+An earlier date is allowed. History is ordered by time, then by entry ID. If dating a drop earlier leaves a
+later completion, the title still shows as completed. Repeating the drop with the same ID leaves both entries
+alone. In MCP, get the ID with `get_history` and pass it to `set_status`.
+
+A started, unfinished season inherits the show's current hold or drop unless it has its own status.
+Clearing an inherited status clears it on the show. Clearing a season's own status leaves the show alone.
+Read the resulting state before clearing again. A second clear can remove a different status, such as a
+drop revealed when a hold ends.
 
 A new attempt goes beside the history with `POST media/{type}/{ref}/attempts`, everything recorded so far
 staying as it is, a drop included: a show begins a new viewing cycle; any other title takes the new attempt's
@@ -77,9 +92,11 @@ the newest rewatch, deleting what it recorded (a pause set during it included). 
 show's state: once that cycle is no longer the newest, a repeated or late cancel is refused (422) instead of
 canceling the one before. Without `cycle` the newest one goes, whichever it is.
 
-Progress that reaches the end of a title (`PUT media/{type}/{ref}/progress` at the last page, chapter or issue)
-finishes it once. On a title already finished, with no attempt open, it records nothing; a reread starts below
-the end.
+For `PUT media/{type}/{ref}/progress`, send exactly one amount in the title's unit. Use `add` for a positive
+increment or `set` for the new total, including zero. The other field may be absent or null. Sending both
+amounts or neither returns 422 and leaves the attempt untouched. Reaching the last page, chapter or issue
+finishes the title once. On a finished title with no attempt open, reaching the end again records nothing.
+A reread starts below the end.
 
 ## Shape of the answers
 

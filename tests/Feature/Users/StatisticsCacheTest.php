@@ -81,7 +81,7 @@ test('every change the statistics count is worked out again', function (Closure 
         app(RateItem::class)->execute($user, $film, 8);
         app(RemoveRating::class)->execute($user, $film);
     }],
-    'a status' => [fn (User $user, MediaItem $film) => app(SetMediaStatus::class)->execute($user, $film, MediaUserStatus::OnHold)],
+    'a status' => [fn (User $user, MediaItem $film) => app(SetMediaStatus::class)->execute($user, $film, MediaUserStatus::OnHold, $user->plays()->sole()->id)],
     'the library wiped' => [fn (User $user) => app(ClearUserData::class)->execute($user)],
     'a history written quietly, then projected' => [function (User $user): void {
         Play::factory()->for($user)->for(MediaItem::factory()->movie()->create(['runtime' => 5]), 'mediaItem')->create(['watched_at' => '2026-03-02 20:00:00']);

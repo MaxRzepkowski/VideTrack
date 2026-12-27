@@ -60,6 +60,14 @@ test('a write token sees every tool', function () {
         ->toEqualCanonicalizing([...MCP_READING_TOOLS, ...MCP_WRITING_TOOLS]);
 });
 
+test('set_status does not advertise clearing successive statuses as safe to retry', function () {
+    apiUser();
+    $tools = mcpRequest('tools/list')->assertOk()->json('result.tools');
+    $status = collect($tools)->sole('name', 'set_status');
+
+    expect($status['annotations']['idempotentHint'] ?? false)->toBeFalse();
+});
+
 test('a read token cannot write by naming a write tool', function () {
     $user = User::factory()->create();
     $token = $user->createToken('assistant', ['read'])->plainTextToken;

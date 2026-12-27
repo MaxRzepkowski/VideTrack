@@ -25,31 +25,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 
 /*
  * Each tool over HTTP, the way an assistant calls it: through the token's
  * middleware, into API v1, answering compact.
  */
-
-/** The tool's result: `structuredContent` on success, `isError` and the sentence in `content` on a refusal. */
-function mcpTool(string $name, array $arguments = []): TestResponse
-{
-    return test()->postJson(route('api.mcp'), [
-        'jsonrpc' => '2.0',
-        'id' => 1,
-        'method' => 'tools/call',
-        'params' => ['name' => $name, 'arguments' => $arguments],
-    ])->assertOk();
-}
-
-function mcpRefusal(TestResponse $response): string
-{
-    $response->assertJsonPath('result.isError', true);
-
-    return (string) $response->json('result.content.0.text');
-}
 
 // Reading
 

@@ -1,74 +1,126 @@
 import { isLostAnswer, reportFailure } from '@/lib/failures';
 import { jsonFetch, readData } from '@/lib/http';
-import type { WatchCycleSummary } from '@/types/generated';
+import { isPlayable } from '@/lib/mediaTypes';
+import { changesCompletion, visibleCompletion, windowKind, type WindowStep } from '@/lib/statusWindow';
+import type { UserMediaState, WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary, PlayEntry } from '@/types/media';
-import { ref } from 'vue';
+import { trans } from 'laravel-vue-i18n';
+import { computed, ref, watch } from 'vue';
 
 /**
- * What the watched modal lists under a title: its plays (completions and
- * drops) and, on a show that was started over, its viewing cycles. Read
- * through API v1 for whichever title the modal holds when the read starts;
- * an answer that lands after the modal moved on to another title is dropped.
+ * A playable title lists its entries. A show started over lists its cycles.
+ * Every new read supersedes the last one, even if the same title reopened.
  */
-export function usePlayHistory(media: () => MediaSummary | null) {
+export function usePlayHistory(media: () => MediaSummary | null, state: () => UserMediaState | null) {
     const plays = ref<PlayEntry[]>([]);
     const cycles = ref<WatchCycleSummary[]>([]);
+    const loading = ref(false);
+    const failed = ref(false);
+    let request = 0;
 
-    // An empty list here would read as "no history", so a failed read says so.
-    function failed(): null {
-        reportFailure();
-
-        return null;
-    }
-
-    async function read<T>(name: string): Promise<T[] | null> {
+    async function read<T>(name: string, entries: { value: T[] }): Promise<boolean> {
         const current = media();
 
         if (!current) {
-            return null;
+            return false;
         }
 
-        let response: Response;
+        const id = ++request;
+        loading.value = true;
 
         try {
-            response = await jsonFetch(route(name, { type: current.type, ref: current.ref }));
+            const response = await jsonFetch(route(name, { type: current.type, ref: current.ref }));
+            const data = response.ok ? await readData<T[]>(response) : null;
+
+            if (id === request && Array.isArray(data)) {
+                entries.value = data;
+                failed.value = false;
+
+                return true;
+            }
         } catch (error) {
             if (!isLostAnswer(error)) {
                 throw error;
             }
-
-            return failed();
+        } finally {
+            if (id === request) {
+                loading.value = false;
+            }
         }
 
-        if (!response.ok) {
-            return failed();
+        if (id === request) {
+            failed.value = true;
+            reportFailure();
         }
 
-        const data = await readData<T[]>(response);
-
-        return media() === current ? data : null;
+        return false;
     }
 
-    async function loadPlays(): Promise<void> {
-        const loaded = await read<PlayEntry>('ui.media.plays.index');
+    const loadPlays = () => read('ui.media.plays.index', plays);
 
-        if (loaded) {
-            plays.value = loaded;
+    // Refresh on a status change too: the entries can change with it.
+    watch(
+        [media, () => state()?.status],
+        ([opened], [previous]) => {
+            if (opened !== previous) {
+                ++request;
+                plays.value = [];
+                cycles.value = [];
+                failed.value = false;
+                loading.value = false;
+            }
+
+            if (opened && isPlayable(opened)) {
+                void loadPlays();
+            } else if (opened && opened !== previous && windowKind(opened) === 'series' && (state()?.cycle ?? 1) > 1) {
+                void read('ui.media.cycles.index', cycles);
+            }
+        },
+        { immediate: true },
+    );
+
+    const changingCompletion = computed(() => {
+        const current = media();
+        const shown = state();
+
+        return current !== null && shown !== null && changesCompletion(current, shown);
+    });
+
+    const waitingForCompletion = computed(() => changingCompletion.value && loading.value);
+
+    /** Pin the completion as the status list opens, before a confirmation or a dated step. */
+    async function changeStep(): Promise<WindowStep | null> {
+        const shown = state();
+
+        if (!changingCompletion.value || !shown) {
+            return { name: 'change' };
         }
-    }
 
-    async function loadCycles(): Promise<void> {
-        const loaded = await read<WatchCycleSummary>('ui.media.cycles.index');
-
-        if (loaded) {
-            cycles.value = loaded;
+        if (loading.value || (failed.value && !(await loadPlays()))) {
+            return null;
         }
+
+        const completion = visibleCompletion(shown, plays.value);
+
+        if (!completion || shown !== state()) {
+            reportFailure(trans('media.history_changed_reload'));
+
+            return null;
+        }
+
+        return { name: 'change', completion };
     }
 
-    function clear(): void {
-        plays.value = [];
-        cycles.value = [];
+    /** A status list opened on an ongoing attempt cannot later act on a completion without an id. */
+    function canChange(completion?: PlayEntry): boolean {
+        if (changingCompletion.value === Boolean(completion)) {
+            return true;
+        }
+
+        reportFailure(trans('media.history_changed_reload'));
+
+        return false;
     }
 
-    return { plays, cycles, loadPlays, loadCycles, clear };
+    return { plays, cycles, loadPlays, waitingForCompletion, changeStep, canChange };
 }

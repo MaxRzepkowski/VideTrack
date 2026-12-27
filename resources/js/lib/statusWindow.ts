@@ -1,8 +1,8 @@
 import { hasUserStatus, isPlayable } from '@/lib/mediaTypes';
-import { hasProgress, isPositionCounter, progressInputMax } from '@/lib/progress';
+import { hasProgress, isPositionCounter, progressFromInput, progressInputMax, progressToInput } from '@/lib/progress';
 import { shownStatus } from '@/lib/status';
 import type { AttemptStatus, PositionStatus, UserMediaState } from '@/types/generated';
-import type { MediaSummary } from '@/types/media';
+import type { MediaSummary, PlayEntry } from '@/types/media';
 
 /*
  * The status window's decisions, apart from its screen and its words: what it
@@ -48,9 +48,9 @@ export type WindowRow =
 /** A view of the window: the one it opens on, a list to choose from, or a step with one action. */
 export type WindowStep =
     | { name: 'main' }
-    | { name: 'change' }
+    | { name: 'change'; completion?: PlayEntry }
     | { name: 'add' }
-    | { name: 'complete' | 'drop'; newAttempt: boolean; note: string }
+    | { name: 'complete' | 'drop'; newAttempt: boolean; note: string; completion?: PlayEntry }
     | { name: 'correct' }
     | { name: 'cycles' };
 
@@ -223,9 +223,38 @@ export function statusChoices(media: MediaSummary, state: UserMediaState): { cho
     return CHOICES[kind].filter((choice) => choice === current || reachable(choice)).map((choice) => ({ choice, current: choice === current }));
 }
 
+/** Only a finished title with its own status changes an entry in place. */
+export function changesCompletion(media: MediaSummary, state: UserMediaState): boolean {
+    const kind = windowKind(media);
+
+    return (kind === 'film' || kind === 'counter') && standing(media, state) === 'done';
+}
+
+/**
+ * The server lists entries newest first, breaking ties by id. The card and
+ * history arrive separately. A different count, date or total means the
+ * entry on screen may no longer be the one this history would select.
+ */
+export function visibleCompletion(state: UserMediaState, plays: PlayEntry[]): PlayEntry | null {
+    const latest = plays.find((play) => play.cycle === state.cycle);
+
+    if (!latest || latest.outcome !== 'completed' || !Number.isSafeInteger(latest.id) || latest.id <= 0) {
+        return null;
+    }
+
+    if (!state.watchedAt || Date.parse(latest.watchedAt) !== Date.parse(state.watchedAt)) {
+        return null;
+    }
+
+    const count = plays.filter((play) => play.outcome === 'completed').length;
+    const total = plays.reduce((sum, play) => sum + (play.amount ?? 0), 0);
+
+    return count === state.plays && total === (state.playedAmount ?? 0) ? latest : null;
+}
+
 /** A status that takes the completion out of the history, which asks first. */
 export function removesCompletion(media: MediaSummary, state: UserMediaState, choice: StatusChoice): boolean {
-    return isPlayable(media) && standing(media, state) === 'done' && (choice === 'progress' || choice === 'hold');
+    return changesCompletion(media, state) && (choice === 'progress' || choice === 'hold');
 }
 
 /** The step finishing and dropping open first, for a date and a count; anything else writes at once. */
@@ -293,7 +322,7 @@ export function recordedMoment(step: WindowStep, media: MediaSummary, state: Use
     const at = standing(media, state);
 
     if (step.name === 'drop') {
-        return at === 'done' ? state.watchedAt : null;
+        return step.completion?.watchedAt ?? null;
     }
 
     return at === 'dropped' ? state.droppedAt : null;
@@ -324,10 +353,19 @@ export function fieldAmount(step: WindowStep, media: MediaSummary, state: UserMe
             return counter ? (total ?? counted) : counted;
         }
         case 'drop':
-            return step.newAttempt ? null : standing(media, state) === 'done' ? state.playedAmount : progress;
+            return step.newAttempt ? null : step.completion ? step.completion.amount : progress;
         case 'correct':
             return progress;
         default:
             return counter ? progress : null;
     }
+}
+
+/** Leave an unchanged completion's exact count on the server, even if its hours were rounded for display. */
+export function dropAmount(media: MediaSummary, input: string | number, completion?: PlayEntry): number | null {
+    if (!hasProgress(media) || (completion && String(input) === progressToInput(media, completion.amount))) {
+        return null;
+    }
+
+    return progressFromInput(media, input);
 }

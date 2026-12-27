@@ -539,8 +539,9 @@ test('dropping a completed game turns the completion into the drop, with its hou
     $at = ['type' => 'game', 'ref' => $game->provider_ref];
 
     $this->actingAs($user)->postJson(route('ui.media.plays.store', $at), ['watched_at' => '2026-01-01T20:00', 'amount' => 600])->assertSuccessful();
+    $playId = $this->getJson(route('ui.media.plays.index', $at))->assertOk()->json('data.0.id');
 
-    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'dropped', 'dropped_at' => '2026-02-01T20:00'])
+    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'dropped', 'play_id' => $playId, 'dropped_at' => '2026-02-01T20:00'])
         ->assertSuccessful()
         ->assertJsonPath('data.state.status', 'dropped')
         ->assertJsonPath('data.state.droppedAmount', 600)
@@ -559,8 +560,9 @@ test('dropping a film watched twice turns its latest viewing into the drop', fun
 
     $this->actingAs($user)->postJson(route('ui.media.plays.store', $at), ['watched_at' => '2026-01-01T20:00'])->assertSuccessful();
     $this->actingAs($user)->postJson(route('ui.media.plays.store', $at), ['watched_at' => '2026-02-01T20:00'])->assertSuccessful();
+    $playId = $this->getJson(route('ui.media.plays.index', $at))->assertOk()->json('data.0.id');
 
-    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'dropped'])
+    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'dropped', 'play_id' => $playId])
         ->assertSuccessful()
         ->assertJsonPath('data.state.status', 'dropped')
         ->assertJsonPath('data.state.plays', 1);
@@ -574,8 +576,9 @@ test('putting a completed game on hold takes the completion out and opens the at
     $at = ['type' => 'game', 'ref' => $game->provider_ref];
 
     $this->actingAs($user)->postJson(route('ui.media.plays.store', $at), ['watched_at' => 'now', 'amount' => 600])->assertSuccessful();
+    $playId = $this->getJson(route('ui.media.plays.index', $at))->assertOk()->json('data.0.id');
 
-    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'on_hold'])
+    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'on_hold', 'play_id' => $playId])
         ->assertSuccessful()
         ->assertJsonPath('data.state.status', 'on_hold')
         ->assertJsonPath('data.state.progress', 600)
@@ -590,8 +593,9 @@ test('a completed book set in progress again reopens at the page it was finished
     $at = ['type' => 'book', 'ref' => $book->provider_ref];
 
     $this->actingAs($user)->postJson(route('ui.media.plays.store', $at), ['watched_at' => 'now'])->assertSuccessful();
+    $playId = $this->getJson(route('ui.media.plays.index', $at))->assertOk()->json('data.0.id');
 
-    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'in_progress'])
+    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'in_progress', 'play_id' => $playId])
         ->assertSuccessful()
         ->assertJsonPath('data.state.status', 'in_progress')
         ->assertJsonPath('data.state.progress', app(ProgressTotals::class)->of($book));
@@ -606,8 +610,9 @@ test('putting a film watched twice on hold takes its latest viewing out', functi
 
     $this->actingAs($user)->postJson(route('ui.media.plays.store', $at), ['watched_at' => '2026-01-01T20:00'])->assertSuccessful();
     $this->actingAs($user)->postJson(route('ui.media.plays.store', $at), ['watched_at' => '2026-02-01T20:00'])->assertSuccessful();
+    $playId = $this->getJson(route('ui.media.plays.index', $at))->assertOk()->json('data.0.id');
 
-    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'on_hold'])
+    $this->actingAs($user)->putJson(route('ui.media.status.update', $at), ['status' => 'on_hold', 'play_id' => $playId])
         ->assertSuccessful()
         ->assertJsonPath('data.state.status', 'on_hold')
         ->assertJsonPath('data.state.plays', 1);

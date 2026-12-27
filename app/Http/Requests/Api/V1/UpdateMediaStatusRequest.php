@@ -31,6 +31,8 @@ class UpdateMediaStatusRequest extends MediaRequest
     {
         return [
             'status' => ['nullable', Rule::in([PositionStatus::Dropped->value, PositionStatus::OnHold->value, PositionStatus::InProgress->value])],
+            // Required when changing a completion. Use the latest entry's id from GET …/plays.
+            'play_id' => ['sometimes', 'integer', 'min:1', Rule::prohibitedIf(! $this->filled('status'))],
             // Hours sunk into the dropped attempt (progress types) — the
             // drop freezes them into the play entry.
             'amount' => $this->amountRule(),
@@ -41,6 +43,11 @@ class UpdateMediaStatusRequest extends MediaRequest
             // to throw it away instead, logged sessions included.
             'discard_progress' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function playId(): ?int
+    {
+        return $this->filled('play_id') ? $this->integer('play_id') : null;
     }
 
     /** Only meaningful together with a null status. */
