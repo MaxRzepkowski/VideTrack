@@ -23,7 +23,6 @@ return [
     'out_today' => '今天推出',
     'out_today_title' => '今天推出：:title',
     'season_number_announced' => '第 :number 季已公布',
-    'season_premiere' => '季首播',
     'season_premiere_of_title' => '《:title》季首播',
     'status_change' => '状态变化',
     'title_changed_status' => '《:title》状态有变',

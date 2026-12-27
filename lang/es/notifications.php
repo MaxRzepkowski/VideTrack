@@ -23,7 +23,6 @@ return [
     'out_today' => 'Sale hoy',
     'out_today_title' => 'Sale hoy: :title',
     'season_number_announced' => 'Anunciada la temporada :number',
-    'season_premiere' => 'Estreno de temporada',
     'season_premiere_of_title' => 'Estreno de temporada de :title',
     'status_change' => 'Cambio de estado',
     'title_changed_status' => ':title cambió de estado',

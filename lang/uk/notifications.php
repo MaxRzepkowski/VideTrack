@@ -23,7 +23,6 @@ return [
     'out_today' => 'Сьогодні прем’єра',
     'out_today_title' => 'Сьогодні прем’єра: :title',
     'season_number_announced' => 'Анонсовано сезон :number',
-    'season_premiere' => 'Прем’єра сезону',
     'season_premiere_of_title' => 'Прем’єра сезону: :title',
     'status_change' => 'Зміна статусу',
     'title_changed_status' => 'Змінено статус: :title',

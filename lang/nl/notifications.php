@@ -23,7 +23,6 @@ return [
     'out_today' => 'Vandaag uit',
     'out_today_title' => 'Vandaag uit: :title',
     'season_number_announced' => 'Seizoen :number aangekondigd',
-    'season_premiere' => 'Seizoenspremière',
     'season_premiere_of_title' => 'Seizoenspremière van :title',
     'status_change' => 'Statuswijziging',
     'title_changed_status' => 'Status van :title gewijzigd',

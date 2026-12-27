@@ -23,7 +23,6 @@ return [
     'out_today' => 'Vychází dnes',
     'out_today_title' => 'Vychází dnes: :title',
     'season_number_announced' => 'Ohlášena řada :number',
-    'season_premiere' => 'Premiéra řady',
     'season_premiere_of_title' => 'Premiéra řady: :title',
     'status_change' => 'Změna stavu',
     'title_changed_status' => 'Změna stavu: :title',

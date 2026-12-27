@@ -23,7 +23,6 @@ return [
     'out_today' => 'Sai hoje',
     'out_today_title' => 'Sai hoje: :title',
     'season_number_announced' => 'Temporada :number anunciada',
-    'season_premiere' => 'Estreia da temporada',
     'season_premiere_of_title' => 'Estreia da temporada de :title',
     'status_change' => 'Mudança de status',
     'title_changed_status' => ':title mudou de status',
