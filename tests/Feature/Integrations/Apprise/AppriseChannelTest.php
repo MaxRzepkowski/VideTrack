@@ -140,6 +140,17 @@ test('a notification is one stateless notify call: the saved URL, the headline, 
         ]);
 });
 
+test('a title that reads as a mention calls nobody, and a link keeps its address', function () {
+    enableApprise();
+    $user = User::factory()->create();
+    appriseChannel($user, ChannelMode::Instant);
+
+    app(SendMediaNotification::class)->execute($user, premiereEvent('@everyone <@&123> M@rk @ 5', 'tmdb:@1'));
+
+    Http::assertSent(fn (Request $request): bool => $request['title'] === "Out today: @\u{200B}everyone <@\u{200B}&123> M@\u{200B}rk @ 5"
+        && $request['body'] === route('movie.details', ['ref' => 'tmdb:@1']));
+});
+
 test('the digest is one plain text message, a link under each line', function () {
     enableApprise();
     $this->travelTo('2026-07-23 07:00:00');
