@@ -23,7 +23,6 @@ return [
     'out_today' => '오늘 공개',
     'out_today_title' => '오늘 공개: :title',
     'season_number_announced' => '시즌 :number 발표',
-    'season_premiere' => '시즌 첫 방송',
     'season_premiere_of_title' => ':title 시즌 첫 방송',
     'status_change' => '상태 변경',
     'title_changed_status' => ':title 상태 변경',

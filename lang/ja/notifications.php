@@ -23,7 +23,6 @@ return [
     'out_today' => '本日リリース',
     'out_today_title' => '本日リリース：:title',
     'season_number_announced' => 'シーズン:numberが発表されました',
-    'season_premiere' => 'シーズン初回',
     'season_premiere_of_title' => '「:title」のシーズン初回',
     'status_change' => 'ステータスの変更',
     'title_changed_status' => '「:title」のステータスが変わりました',

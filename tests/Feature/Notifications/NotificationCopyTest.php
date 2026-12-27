@@ -33,6 +33,7 @@ function rendered(array $data, string $locale): array
 }
 
 $episode = notifiedMedia(['type' => 'episode', 'ref' => '10:2:5', 'title' => 'The Return', 'number' => 5, 'extra' => ['seasonNumber' => 2]]);
+$marked = fn (string $badge): array => [...$episode, 'extra' => ['seasonNumber' => 2, 'episodeBadge' => $badge]];
 
 test('every event in both languages', function (array $data, array $en, array $pl) {
     expect(rendered($data, 'en'))->toBe($en)
@@ -52,6 +53,31 @@ test('every event in both languages', function (array $data, array $en, array $p
         ['event' => 'season_premiere', 'media' => $episode],
         ['Season premiere of The Return', ['S02E05', 'The Return']],
         ['Premiera sezonu The Return', ['S02E05', 'The Return']],
+    ],
+    "the first season's opener premieres the series" => [
+        ['event' => 'season_premiere', 'media' => $marked('series_premiere'), 'showTitle' => 'Severance'],
+        ['Series premiere of Severance', ['S02E05', 'The Return']],
+        ['Premiera serialu Severance', ['S02E05', 'The Return']],
+    ],
+    'a whole first season out at once premieres the series' => [
+        ['event' => 'season_premiere', 'media' => $marked('series_premiere'), 'showTitle' => 'Severance', 'items' => [$marked('series_premiere'), $marked('season_finale')]],
+        ['Series premiere of Severance', ['2 episodes']],
+        ['Premiera serialu Severance', ['2 odcinki']],
+    ],
+    'an episode closing its season is the finale' => [
+        ['event' => 'episode_aired', 'media' => $marked('season_finale'), 'showTitle' => 'Severance'],
+        ['Season finale of Severance', ['S02E05', 'The Return']],
+        ['Finał sezonu Severance', ['S02E05', 'The Return']],
+    ],
+    'an episode closing the show is the series finale' => [
+        ['event' => 'episode_aired', 'media' => $marked('series_finale'), 'showTitle' => 'Severance'],
+        ['Series finale of Severance', ['S02E05', 'The Return']],
+        ['Finał serialu Severance', ['S02E05', 'The Return']],
+    ],
+    'a break half-way through a season is a new episode that says so' => [
+        ['event' => 'episode_aired', 'media' => $marked('mid_season_finale'), 'showTitle' => 'Severance'],
+        ['New episode of Severance', ['S02E05', 'The Return', 'Mid-season finale']],
+        ['Nowy odcinek Severance', ['S02E05', 'The Return', 'Finał połowy sezonu']],
     ],
     "a show's episodes out together are counted in the headline alone" => [
         ['event' => 'episode_aired', 'media' => $episode, 'showTitle' => 'Severance', 'items' => [$episode, [...$episode, 'number' => 6], [...$episode, 'number' => 7]]],

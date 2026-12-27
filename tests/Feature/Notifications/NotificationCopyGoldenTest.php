@@ -46,6 +46,8 @@ test('every kind of event says the same, wherever it is shown', function () {
     $events = [
         'unknown kind' => ['event' => 'from_a_newer_server', 'media' => $card()],
         'an episode' => ['event' => 'episode_aired', 'media' => $episode(5), 'showTitle' => 'Severance', 'season' => 2, 'date' => '2026-10-10'],
+        'an episode closing its season' => ['event' => 'episode_aired', 'media' => $episode(9, ['episodeBadge' => 'season_finale']), 'showTitle' => 'Severance', 'season' => 2, 'date' => '2026-10-10'],
+        'an episode opening the series' => ['event' => 'season_premiere', 'media' => $episode(1, ['episodeBadge' => 'series_premiere']), 'showTitle' => 'Severance', 'season' => 2, 'date' => '2026-10-10'],
         'episodes, the finale among them' => ['event' => 'episode_aired', 'media' => $episode(8), 'showTitle' => 'Severance', 'items' => [$episode(8), $episode(9, ['episodeBadge' => 'season_finale'])]],
         'a season opening with several' => ['event' => 'season_premiere', 'media' => $episode(1), 'showTitle' => 'Severance', 'items' => [$episode(1), $episode(2), $episode(3)]],
         'a premiere' => ['event' => 'premiere', 'media' => $card(), 'date' => '2026-10-10'],

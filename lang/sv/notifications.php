@@ -23,7 +23,6 @@ return [
     'out_today' => 'Ute i dag',
     'out_today_title' => 'Ute i dag: :title',
     'season_number_announced' => 'Säsong :number aviserad',
-    'season_premiere' => 'Säsongspremiär',
     'season_premiere_of_title' => 'Säsongspremiär för :title',
     'status_change' => 'Statusändring',
     'title_changed_status' => ':title har ändrat status',

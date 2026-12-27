@@ -61,19 +61,21 @@ final readonly class EpisodesReleased implements EventKind
     {
         $show = ['title' => $event->showTitle ?? $event->title()];
 
-        if ($event->type === MediaEventType::SeasonPremiere) {
-            return __('notifications.season_premiere_of_title', $show, $locale);
-        }
-
-        return $event->listsSeveral()
-            ? trans_choice('notifications.count_new_episodes_of_title', count($event->titles()), $show, $locale)
-            : __('notifications.new_episode_of_title', $show, $locale);
+        return match ($this->headline($event)) {
+            EpisodeBadge::SeriesPremiere => __('notifications.series_premiere_of_title', $show, $locale),
+            EpisodeBadge::SeasonPremiere => __('notifications.season_premiere_of_title', $show, $locale),
+            EpisodeBadge::SeasonFinale => __('notifications.season_finale_of_title', $show, $locale),
+            EpisodeBadge::SeriesFinale => __('notifications.series_finale_of_title', $show, $locale),
+            default => $event->listsSeveral()
+                ? trans_choice('notifications.count_new_episodes_of_title', count($event->titles()), $show, $locale)
+                : __('notifications.new_episode_of_title', $show, $locale),
+        };
     }
 
     /**
-     * An episode's code and title. A show's episodes out together say only
-     * what the headline does not: how many a season opened with, else the
-     * finale among them.
+     * An episode's code and title, and the season's first half it closes. A
+     * show's episodes out together say only what the headline does not: how
+     * many a season opened with, else the finale among them.
      */
     public function detail(MediaEventPayload $event, string $locale): array
     {
@@ -82,28 +84,55 @@ final readonly class EpisodesReleased implements EventKind
                 return [trans_choice('common.count_episode', count($event->titles()), [], $locale)];
             }
 
-            $badges = array_map(fn (array $episode): ?EpisodeBadge => Payload::enum(Payload::map($episode['extra'] ?? null), 'episodeBadge', EpisodeBadge::class), $event->items ?? []);
+            $badges = array_map($this->badge(...), $event->items ?? []);
             $finale = array_find($badges, fn (?EpisodeBadge $badge): bool => $badge?->isFinale() === true);
 
             return $finale === null ? [] : [$finale->label($locale)];
         }
 
-        $code = $this->format->episodeCode($event->media, $event->season);
+        $break = $this->badge($event->media) === EpisodeBadge::MidSeasonFinale ? EpisodeBadge::MidSeasonFinale->label($locale) : '';
 
-        return $event->title() !== '' ? [$code, $event->title()] : [$code];
+        return array_values(array_filter(
+            [$this->format->episodeCode($event->media, $event->season), $event->title(), $break],
+            fn (string $fact): bool => $fact !== '',
+        ));
     }
 
     public function line(MediaEventPayload $event, string $locale): EventLine
     {
         return new EventLine(
             subject: $event->showTitle ?? $event->title(),
-            label: match (true) {
-                $event->type === MediaEventType::SeasonPremiere => __('notifications.season_premiere', [], $locale),
-                $event->listsSeveral() => trans_choice('notifications.count_new_episodes', count($event->titles()), [], $locale),
-                default => __('notifications.new_episode', [], $locale),
-            },
+            label: $this->headline($event)?->label($locale) ?? ($event->listsSeveral()
+                ? trans_choice('notifications.count_new_episodes', count($event->titles()), [], $locale)
+                : __('notifications.new_episode', [], $locale)),
             facts: $this->detail($event, $locale),
             atAirTime: true,
         );
+    }
+
+    /**
+     * What the news leads with besides an episode being out: the premiere it
+     * opens with, or the finale a single episode is. A break half-way through
+     * a season closes nothing, and several episodes lead with their number:
+     * both are named in the details. An event stored without its episode's
+     * badge premieres the season its kind says.
+     */
+    private function headline(MediaEventPayload $event): ?EpisodeBadge
+    {
+        $badge = $this->badge($event->media);
+
+        if ($event->type === MediaEventType::SeasonPremiere) {
+            return $badge === EpisodeBadge::SeriesPremiere ? $badge : EpisodeBadge::SeasonPremiere;
+        }
+
+        return ! $event->listsSeveral() && $badge?->isFinale() === true && $badge !== EpisodeBadge::MidSeasonFinale ? $badge : null;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $episode  its card, as stored
+     */
+    private function badge(array $episode): ?EpisodeBadge
+    {
+        return Payload::enum(Payload::map($episode['extra'] ?? null), 'episodeBadge', EpisodeBadge::class);
     }
 }
