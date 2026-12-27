@@ -8,8 +8,8 @@ export default defineConfigWithVueTs(
     vueTsConfigs.recommended,
     {
         // docs holds documentation and the API spec, not app code; coverage is the report
-        // Vitest writes, and deletes, while the gate lints beside it.
-        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'resources/js/components/ui/*', 'docs', 'coverage'],
+        // Vitest writes and storage the files Pest does, both deleted while the gate lints beside them.
+        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'resources/js/components/ui/*', 'docs', 'coverage', 'storage'],
     },
     {
         rules: {
