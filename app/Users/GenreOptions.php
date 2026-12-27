@@ -11,6 +11,8 @@ use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
 use App\Support\Numbers;
+use App\Support\TitleOrder;
+use Illuminate\Support\Facades\App;
 
 /**
  * Options of the genre filter: the distinct genre names across the ROOTS of
@@ -41,8 +43,6 @@ final readonly class GenreOptions
 
         $genres = StoredGenres::ofTitles(Numbers::ints($played->merge($this->hierarchy->rootIds(Numbers::ints($marked)))->unique()));
 
-        sort($genres, SORT_NATURAL | SORT_FLAG_CASE);
-
-        return $genres;
+        return TitleOrder::sorted($genres, App::getLocale());
     }
 }

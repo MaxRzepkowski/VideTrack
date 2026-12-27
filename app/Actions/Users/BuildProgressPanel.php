@@ -21,9 +21,11 @@ use App\Library\WatchedShows;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\User;
+use App\Support\TitleOrder;
 use App\Users\Data\ProgressFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
 
 /**
  * The "in progress" panel of a user view: two shelves, what they are in the
@@ -189,8 +191,10 @@ final readonly class BuildProgressPanel
      */
     private function sort(array &$entries, ProgressFilters $filters): void
     {
+        $locale = App::getLocale();
+
         usort($entries, fn (array $a, array $b): int => match ($filters->sort) {
-            ProgressSort::Title => strnatcasecmp($a['media']->title, $b['media']->title),
+            ProgressSort::Title => TitleOrder::key($a['media']->title, $locale) <=> TitleOrder::key($b['media']->title, $locale),
             ProgressSort::Remaining => $this->compareShares($this->remainingShare($a), $this->remainingShare($b)),
             // Newest first, the ones never touched last.
             ProgressSort::Activity => [$b['at'] !== null, $this->moment($b['at'])] <=> [$a['at'] !== null, $this->moment($a['at'])],

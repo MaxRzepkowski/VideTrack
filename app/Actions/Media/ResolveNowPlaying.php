@@ -10,6 +10,7 @@ use App\Library\Data\PlayingEntry;
 use App\Library\Data\UpNextOrderKeys;
 use App\Models\MediaUserState;
 use App\Models\User;
+use App\Support\TitleOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\App;
 
@@ -65,7 +66,7 @@ final readonly class ResolveNowPlaying
                     'order' => new UpNextOrderKeys(
                         remaining: $share === null ? null : [$share],
                         released: $item->release_date?->format('Y-m-d'),
-                        title: $item->titleIn(App::getLocale()),
+                        titleKey: TitleOrder::key($item->titleIn(App::getLocale()), App::getLocale()),
                         activity: $state->updated_at?->toIso8601String(),
                     ),
                 ];
