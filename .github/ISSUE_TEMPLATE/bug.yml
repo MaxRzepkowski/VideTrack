@@ -31,5 +31,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: The relevant part of `docker compose logs`. Remove keys, addresses and e-mails first.
+      description: The relevant part of `docker compose logs`. Remove keys, addresses and emails first.
       render: text

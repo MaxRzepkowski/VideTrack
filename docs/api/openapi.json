@@ -6477,7 +6477,7 @@
                     },
                     "at": {
                         "type": "string",
-                        "description": "ISO 8601 in the user's timezone."
+                        "description": "ISO 8601 in the user's time zone."
                     }
                 },
                 "required": [
@@ -8262,7 +8262,7 @@
             },
             "PeriodKind": {
                 "type": "string",
-                "description": "What stretch of the history the statistics page reads.\n| |\n|---|\n| `year` <br/> One calendar year in the user's timezone. |\n| `all` <br/> The whole history, from what was first finished to today. |\n| `range` <br/> Two days the user picked, both included. |",
+                "description": "What stretch of the history the statistics page reads.\n| |\n|---|\n| `year` <br/> One calendar year in the user's time zone. |\n| `all` <br/> The whole history, from what was first finished to today. |\n| `range` <br/> Two days the user picked, both included. |",
                 "enum": [
                     "year",
                     "all",

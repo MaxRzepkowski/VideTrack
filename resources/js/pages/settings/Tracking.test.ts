@@ -344,14 +344,14 @@ describe('Tracking', () => {
         expect((premiere('Calendar').element as HTMLInputElement).checked).toBe(false);
         expect(premiere('Calendar').attributes('aria-describedby')).toBe('tracking-views-movie-options-premiere-note');
         expect(premiere('Countdowns').attributes('disabled')).toBeUndefined();
-        expect(body(wrapper, 'views', 'movie').text()).toContain('Greyed out where this type takes no titles.');
+        expect(body(wrapper, 'views', 'movie').text()).toContain('Grayed out where this type takes no titles.');
 
         // The calendar takes the backlog again: its dates are back as they were chosen.
         await box(wrapper, 'Movies – Calendar – Backlog').trigger('change');
 
         expect(premiere('Calendar').attributes('disabled')).toBeUndefined();
         expect((premiere('Calendar').element as HTMLInputElement).checked).toBe(true);
-        expect(body(wrapper, 'views', 'movie').text()).not.toContain('Greyed out');
+        expect(body(wrapper, 'views', 'movie').text()).not.toContain('Grayed out');
     });
 
     it('discards every kind of change back to what was saved', async () => {

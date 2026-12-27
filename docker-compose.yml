@@ -10,7 +10,7 @@ x-app: &app
     - .:/app
   environment:
     HOME: /tmp
-    # The apprise service below, for notification channels to Telegram, ntfy, e-mail…
+    # The apprise service below, for notification channels to Telegram, ntfy, email…
     APPRISE_API_URL: http://apprise:8000
   restart: unless-stopped
 

@@ -14,7 +14,7 @@ class UserResetPasswordCommand extends Command
     use ResolvesUsers;
 
     protected $signature = 'vide:user:reset-password
-        {user : Username or e-mail}
+        {user : Username or email}
         {--password= : New password; omitted = a random one is generated and printed}';
 
     protected $description = 'Reset a user\'s password, ending their sessions, revoking their API tokens and disconnecting identity providers';

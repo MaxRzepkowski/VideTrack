@@ -19,7 +19,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
  * GET /api/v1/discover/{type}.
  */
 #[Name('get_trending')]
-#[Description('What is trending, popular and coming up in one media type right now, as the catalogue lists it, each title with the user\'s `state` (so what they have seen shows). Asks the catalogue, so call it once per type rather than per question.')]
+#[Description('What is trending, popular and coming up in one media type right now, as the catalog lists it, each title with the user\'s `state` (so what they have seen shows). Asks the catalog, so call it once per type rather than per question.')]
 #[IsReadOnly]
 final class GetTrending extends LibraryTool
 {

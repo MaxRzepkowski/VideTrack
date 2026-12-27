@@ -78,14 +78,14 @@ describe('AddChannelForm', () => {
             channelKind({
                 driver: 'mail',
                 code: 'mail',
-                label: 'E-mail',
+                label: 'Email',
                 fields: [],
-                note: "Sent by this instance to your account's e-mail address.",
+                note: "Sent by this instance to your account's email address.",
             }),
         );
         await form.vm.$nextTick();
 
-        expect(form.find('form').text()).toContain("Sent by this instance to your account's e-mail address.");
+        expect(form.find('form').text()).toContain("Sent by this instance to your account's email address.");
     });
 
     it('adds the channel with its driver, kind, mode and fields', async () => {

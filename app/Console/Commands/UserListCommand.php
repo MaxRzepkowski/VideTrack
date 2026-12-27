@@ -25,7 +25,7 @@ class UserListCommand extends Command
                 $user->created_at?->toDateString(),
             ]);
 
-        $this->table(['ID', 'Username', 'E-mail', 'Role', 'Blocked', 'Created'], $rows->all());
+        $this->table(['ID', 'Username', 'Email', 'Role', 'Blocked', 'Created'], $rows->all());
 
         return self::SUCCESS;
     }

@@ -163,13 +163,13 @@ test('signing in lists the profiles and ends the session it made to look', funct
         && $request->hasHeader('Authorization', 'Bearer access-of-alex-one'));
 });
 
-test('a wrong e-mail or password is asked about once', function () {
+test('a wrong email or password is asked about once', function () {
     Http::fake(['api.nuvio.tv/*' => Http::response(['code' => 400, 'error_code' => 'invalid_credentials', 'msg' => 'Invalid login credentials'], 400)]);
 
     $this->actingAs(User::factory()->create())
         ->postJson(route('settings.connections.verify', NuvioService::CODE), ['values' => ['email' => 'alex@example.com', 'password' => 'wrong']])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['connection' => 'Nuvio did not accept this e-mail and password.']);
+        ->assertJsonValidationErrors(['connection' => 'Nuvio did not accept this email and password.']);
 
     expect(requestsTo('/auth/v1/token'))->toBe(1);
 });

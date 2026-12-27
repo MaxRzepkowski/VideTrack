@@ -14,7 +14,7 @@ class UserBlockCommand extends Command
     use ResolvesUsers;
 
     protected $signature = 'vide:user:block
-        {user : Username or e-mail}
+        {user : Username or email}
         {--unblock : Lift the block instead}
         {--force : Block the only administrator who can sign in too}';
 

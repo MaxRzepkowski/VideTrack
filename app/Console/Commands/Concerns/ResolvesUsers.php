@@ -7,7 +7,7 @@ use App\Models\User;
 
 /**
  * Shared `{user}` argument resolution for the vide:user:* commands: the
- * identifier may be a username or an e-mail address.
+ * identifier may be a username or an email address.
  */
 trait ResolvesUsers
 {
@@ -16,7 +16,7 @@ trait ResolvesUsers
         $user = User::query()->where(Username::lookup($identifier))->first();
 
         if ($user === null) {
-            $this->error("No user with username or e-mail \"{$identifier}\".");
+            $this->error("No user with username or email \"{$identifier}\".");
         }
 
         return $user;

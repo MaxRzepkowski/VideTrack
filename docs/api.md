@@ -12,7 +12,7 @@ Create a token in **Settings → API**. It is shown once, always carries `read`,
 curl -H "Authorization: Bearer <token>" https://your-host/api/v1/me
 ```
 
-Tokens start with `vt_`, so secret scanners recognise one committed by mistake.
+Tokens start with `vt_`, so secret scanners recognize one committed by mistake.
 
 ## Examples
 
@@ -28,9 +28,9 @@ curl -X PUT -H "Authorization: Bearer <token>" -H "Content-Type: application/jso
 
 ## What it covers
 
-Reading: your profile, search (in one catalogue by `scope`, or for one `type` with the catalogue serving it
+Reading: your profile, search (in one catalog by `scope`, or for one `type` with the catalog serving it
 found for you; `limit` keeps the first results, as search is not paged, and `meta.total` counts them all), many titles by name at once with
-your state for each (`lookup`) or by their ids in other catalogues (`lookup/ids`: IMDb, TheTVDB, Wikidata, Goodreads, ISBN, Steam, or a catalogue's own), one
+your state for each (`lookup`) or by their ids in other catalogs (`lookup/ids`: IMDb, TheTVDB, Wikidata, Goodreads, ISBN, Steam, or a catalog's own), one
 title's details and history (`plays`: the entries on that title, season or episode alone, the ones you
 edit; `history`: those and every entry under it, a show's episodes with it, a page at a time), your library (`history`, `ratings`, `favorites`, `progress`, each also
 only what you rated at least so high; `history` of shows or seasons lists the shows and seasons you
@@ -69,7 +69,7 @@ records a completion beside a drop as well.
 A show is watched again from the start with `POST media/{type}/{ref}/cycles`; `DELETE` on the same path cancels
 the newest rewatch, deleting what it recorded (a pause set during it included). Send the `cycle` you saw in the
 show's state: once that cycle is no longer the newest, a repeated or late cancel is refused (422) instead of
-cancelling the one before. Without `cycle` the newest one goes, whichever it is.
+canceling the one before. Without `cycle` the newest one goes, whichever it is.
 
 Progress that reaches the end of a title (`PUT media/{type}/{ref}/progress` at the last page, chapter or issue)
 finishes it once. On a title already finished, with no attempt open, it records nothing; a reread starts below
@@ -82,11 +82,11 @@ the end.
 - A title carries what you have done with it as its `state`.
 - A title's cast and crew: `include=credits` on `GET media/{type}/{ref}` adds the head of it (the first
   12 of the cast in billing order, and its direction and writing), `GET media/{type}/{ref}/credits` the whole
-  of it; while the catalogue is down (`meta.fromLibrary`), what your library keeps of it. Each person carries
+  of it; while the catalog is down (`meta.fromLibrary`), what your library keeps of it. Each person carries
   the `provider` and `ref` their own titles are read at.
-- A title's details (`GET media/{type}/{ref}`) carry `ids`, the title in every catalogue known for it: its
-  own catalogue's id (`tmdb`, `igdb`, `hardcover`…; a season or an episode is numbered inside its show and
-  has none) and the others its catalogue gave (`imdb`, `tvdb`, `goodreads`, `isbn`, `wikidata`).
+- A title's details (`GET media/{type}/{ref}`) carry `ids`, the title in every catalog known for it: its
+  own catalog's id (`tmdb`, `igdb`, `hardcover`…; a season or an episode is numbered inside its show and
+  has none) and the others its catalog gave (`imdb`, `tvdb`, `goodreads`, `isbn`, `wikidata`).
 - A movie's or a show's details name its spoken languages twice under `extra`: `spokenLanguages` in English,
   `spokenLanguageCodes` as language tags (`en`, `yue`), the form `originalLanguage` has too.
 - A write that changes a title also returns `states`: every state the write touched, keyed
@@ -95,7 +95,7 @@ the end.
 - A field that takes a time (`watched_at` of a play, `dropped_at` of a status) accepts `now`,
   `release` (the title's release date), a time with its offset (`2026-11-29T20:30:00Z`,
   `2026-11-29T21:30+01:00`), or a time or a day without one (`2026-11-29T21:30`, `2026-11-29`), read
-  on your own clock: the timezone in Settings → Preferences, else the one your browser last reported,
+  on your own clock: the time zone in Settings → Preferences, else the one your browser last reported,
   else the instance's. Seconds are optional, a day means its start, times are kept to the minute and
   may not lie in the future.
 - A play carries `source`, where it came in from: `ui`, `api`, `import:<service>` or
@@ -105,26 +105,26 @@ the end.
   needed ability gets a 403. A media type this instance does not serve (its keys are not
   configured) gets a 404. Taking a rating, plays, a status or a list off a title the instance has
   never stored is a 422 on `ref`: such a title carries none of them, and it is not fetched to find out.
-- The rate limit is 240 requests per minute per user, all of their tokens together. The reads a catalogue
+- The rate limit is 240 requests per minute per user, all of their tokens together. The reads a catalog
   answers (`search`, `discover/{type}`, `GET media/{type}/{ref}` and its `credits`, `collections/{provider}/{ref}`,
   the credits of a person, a company or a network) also share a limit of 120 a minute. `lookup`,
   `lookup/ids` and adding titles to a list (`POST lists/{list}/items`) are also charged per title, since
-  each title may be fetched from its catalogue: 120 titles a minute each, counted apart, so looking titles
+  each title may be fetched from its catalog: 120 titles a minute each, counted apart, so looking titles
   up and then adding them is not charged twice.
 - `lookup/ids` takes up to 25 ids, each with its `source` and the `type` it names (an IMDb id names a
   film or a show alike), and answers each in the order given: `media` and `ids` when it was found (every
-  id the title goes by, the one asked for too where its catalogue keeps none of that source),
-  `unavailable` when its catalogue could not be asked. An id once looked up is remembered, so asking
-  again costs the catalogues nothing.
-- A creator's titles (`GET people|companies|networks/{provider}/{ref}/credits`) come in the catalogue's
+  id the title goes by, the one asked for too where its catalog keeps none of that source),
+  `unavailable` when its catalog could not be asked. An id once looked up is remembered, so asking
+  again costs the catalogs nothing.
+- A creator's titles (`GET people|companies|networks/{provider}/{ref}/credits`) come in the catalog's
   order (for films and books, the most popular first), a page at a time: ask for the next `page` while
   `meta.hasMore` is true. A person's pages hold 100 titles; filter them by `type` and `department`, and
-  `sort=release` lists them oldest first instead. A company's or a network's pages are the catalogue's
+  `sort=release` lists them oldest first instead. A company's or a network's pages are the catalog's
   chunks, filtered by `type` and `role` one chunk at a time, so a filtered page may be empty while more
   follow. A filter that does not belong to the creator gets a 422.
 - Adding titles to a list answers each title once, in the order first given, with its `outcome`: `added`,
-  `present` (on the list already; it keeps its place), `not_found` (its catalogue does not know the
-  ref) or `unavailable` (its catalogue could not be asked; when it was down or busy, asking again later
+  `present` (on the list already; it keeps its place), `not_found` (its catalog does not know the
+  ref) or `unavailable` (its catalog could not be asked; when it was down or busy, asking again later
   may do). `meta` counts each outcome and gives the list's `itemsCount`; `states` holds the titles from
   the call that are on the list.
 
@@ -146,8 +146,8 @@ without `write` sees only the reading tools.
 |---|---|
 | `search` | titles, people, companies or collections by name |
 | `check_titles` | up to 25 titles by name and year at once, each with your state |
-| `find_by_ids` | up to 25 titles by their ids in other catalogues (IMDb, TheTVDB, Wikidata…), each with your state and all its ids |
-| `get_title`, `get_history` | one title in full, with its ids in other catalogues and, on request, the head of its cast and crew; every time you watched it, on a show or season every episode too |
+| `find_by_ids` | up to 25 titles by their ids in other catalogs (IMDb, TheTVDB, Wikidata…), each with your state and all its ids |
+| `get_title`, `get_history` | one title in full, with its ids in other catalogs and, on request, the head of its cast and crew; every time you watched it, on a show or season every episode too |
 | `get_cast` | the whole cast and crew of a title |
 | `get_credits` | the titles of a person, a company or a network, each with your state |
 | `get_collection` | the parts of a film saga or a game or book series, in order, each with your state |
@@ -172,7 +172,7 @@ without `write` sees only the reading tools.
 | `mark_notifications_read` | one notification, or all |
 
 A tool counts against the API's rate limit as the calls it makes (most make one; `update_list` makes
-two). `search`, `get_title`, `get_cast`, `get_credits`, `get_collection` and `get_trending` also count against the 120 catalogue lookups a minute your
+two). `search`, `get_title`, `get_cast`, `get_credits`, `get_collection` and `get_trending` also count against the 120 catalog lookups a minute your
 account has; `check_titles`, `find_by_ids` and `add_to_list` each have 120 titles a minute of their own.
 
 Claude Code:

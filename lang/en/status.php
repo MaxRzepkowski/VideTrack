@@ -9,7 +9,7 @@ return [
     'pilot' => 'Pilot',
     'alpha' => 'Alpha',
     'beta' => 'Beta',
-    'early_access' => 'Early Access',
+    'early_access' => 'Early access',
     'not_yet_published' => 'Not yet published',
     'released' => 'Released',
     'returning_series' => 'Returning series',

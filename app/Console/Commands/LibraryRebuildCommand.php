@@ -18,7 +18,7 @@ class LibraryRebuildCommand extends Command
     use ResolvesUsers;
 
     protected $signature = 'vide:library:rebuild
-        {user? : Username or e-mail; every account when left out}';
+        {user? : Username or email; every account when left out}';
 
     protected $description = 'Work the library state out again from the play history';
 

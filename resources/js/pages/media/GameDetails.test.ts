@@ -111,7 +111,7 @@ describe('the header', () => {
     it("chips the kind of release, the viewer's age rating and a status other than released", () => {
         const chips = header(game({ status: 'early_access', certification: 'PEGI 18', extra: { gameType: 'remaster' } })).props('chips');
 
-        expect(chipLabels(chips)).toEqual(['Remaster', 'PEGI 18', 'Early Access']);
+        expect(chipLabels(chips)).toEqual(['Remaster', 'PEGI 18', 'Early access']);
     });
 
     it("opens the age rating onto every board's, with the viewer's board's mark on the chip", () => {

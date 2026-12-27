@@ -17,11 +17,11 @@ test('vide:user:list prints all accounts', function () {
 
 test('commands fail cleanly for an unknown user', function () {
     $this->artisan('vide:user:promote', ['user' => 'nobody'])
-        ->expectsOutputToContain('No user with username or e-mail "nobody".')
+        ->expectsOutputToContain('No user with username or email "nobody".')
         ->assertFailed();
 });
 
-test('commands find a user by username in any case, or by e-mail', function () {
+test('commands find a user by username in any case, or by email', function () {
     $user = User::factory()->create(['username' => 'alex']);
     User::factory()->admin()->create();
 
