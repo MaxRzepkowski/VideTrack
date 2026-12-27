@@ -117,9 +117,12 @@ test('only an http address, a secret of the standard and known events make a web
 
 test('an account keeps a limited number of webhooks', function () {
     $user = User::factory()->create();
-    OutgoingWebhook::factory()->for($user)->count(OutgoingWebhook::PER_USER)->create();
+    OutgoingWebhook::factory()->for($user)->count(OutgoingWebhook::PER_USER - 1)->create();
 
-    $this->actingAs($user)->post(route('settings.webhooks.store'), webhookForm())->assertSessionHasErrors('url');
+    $this->actingAs($user)->post(route('settings.webhooks.store'), webhookForm())->assertSessionHasNoErrors();
+
+    $this->actingAs($user)->post(route('settings.webhooks.store'), webhookForm())
+        ->assertSessionHasErrors(['url' => 'You can keep at most '.OutgoingWebhook::PER_USER.' webhooks.']);
 
     expect($user->outgoingWebhooks()->count())->toBe(OutgoingWebhook::PER_USER);
 });

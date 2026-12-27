@@ -14,7 +14,6 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 /**
  * A webhook added, or one the user changed, where whatever was not sent stays
@@ -46,20 +45,6 @@ class OutgoingWebhookRequest extends FormRequest
             'events.*' => ['distinct', Rule::enum(WebhookEventGroup::class)],
             'enabled' => ['sometimes', 'boolean'],
         ];
-    }
-
-    /**
-     * @return list<callable(Validator): void>
-     */
-    public function after(): array
-    {
-        return [function (Validator $validator): void {
-            $owner = $this->user();
-
-            if ($this->webhook() === null && $owner instanceof User && $owner->outgoingWebhooks()->count() >= OutgoingWebhook::PER_USER) {
-                $validator->errors()->add('url', trans_choice('settings.you_can_keep_at_most_webhooks', OutgoingWebhook::PER_USER, ['count' => OutgoingWebhook::PER_USER]));
-            }
-        }];
     }
 
     /** What the user sent; whatever was not sent is null. */
