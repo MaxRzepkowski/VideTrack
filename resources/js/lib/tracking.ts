@@ -56,7 +56,8 @@ type SourcePreference = `${'calendar' | 'countdown' | 'notifications'}_${'active
 export function trackingSources(): {
     key: TrackingSource;
     label: string;
-    description: string;
+    /** Left out where the label says it all. */
+    description?: string;
     preferences: Record<Surface, SourcePreference>;
 }[] {
     return [
@@ -78,13 +79,11 @@ export function trackingSources(): {
         {
             key: 'on_hold',
             label: trans('settings.on_hold_titles'),
-            description: trans('settings.titles_you_put_on_hold'),
             preferences: { calendar: 'calendar_on_hold', countdowns: 'countdown_on_hold', notifications: 'notifications_on_hold' },
         },
         {
             key: 'dropped',
             label: trans('settings.dropped_titles'),
-            description: trans('settings.titles_you_gave_up_on'),
             preferences: { calendar: 'calendar_dropped', countdowns: 'countdown_dropped', notifications: 'notifications_dropped' },
         },
         {
