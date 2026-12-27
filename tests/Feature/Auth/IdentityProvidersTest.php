@@ -142,14 +142,20 @@ test('the way back from an OpenID Connect server signs the person in from its us
         && $request->hasHeader('Authorization', 'Bearer testing-access'));
 });
 
-test('a server that sends email_verified as a string is believed', function () {
+test('an address counts as verified only when the server says so, in either spelling', function (mixed $said, bool $signedUp) {
     configureOidc();
-    fakeOidcServer(userinfo: ['email_verified' => 'true']);
+    fakeOidcServer(userinfo: ['email_verified' => $said]);
 
     comeBackFrom(OidcIdentity::CODE, tripTo(OidcIdentity::CODE)['query']['state']);
 
-    expect(User::query()->where('email', 'alex@example.com')->exists())->toBeTrue();
-});
+    expect(User::query()->where('email', 'alex@example.com')->exists())->toBe($signedUp);
+})->with([
+    'true' => [true, true],
+    'the text true' => ['true', true],
+    'false' => [false, false],
+    'the text false' => ['false', false],
+    'nothing' => [null, false],
+]);
 
 test('a way back the session never sent is refused', function () {
     configureOidc();

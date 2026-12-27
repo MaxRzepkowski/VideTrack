@@ -92,9 +92,9 @@ final readonly class Sponsorships
 
         return DB::transaction(function () use ($kind, $creatorId, $user, $itemIds, $pivot, $column): int {
             $backed = Follow::query()
-                ->when($user !== null, fn ($query) => $query->where('user_id', $user?->id))
-                ->when($itemIds !== null, fn ($query) => $query->whereIn('media_item_id', $itemIds ?? []))
-                ->whereHas(Follow::sponsorRelation($kind), fn ($query) => $query->where("{$pivot}.{$column}", $creatorId))
+                ->when($user !== null, fn (Builder $query) => $query->where('user_id', $user?->id))
+                ->when($itemIds !== null, fn (Builder $query) => $query->whereIn('media_item_id', $itemIds ?? []))
+                ->whereHas(Follow::sponsorRelation($kind), fn (Builder $query) => $query->where("{$pivot}.{$column}", $creatorId))
                 ->pluck('id');
 
             if ($backed->isEmpty()) {

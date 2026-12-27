@@ -21,7 +21,7 @@ test('the preferences page renders', function () {
 });
 
 test('spoiler protection is off until asked for', function () {
-    expect(User::factory()->create()->preferences->spoilerProtection())->toBeFalse();
+    expect(User::factory()->create()->preferences->resolved()['spoiler_protection'])->toBeFalse();
 });
 
 test('updating spoiler protection persists and keeps unknown keys', function () {
@@ -36,7 +36,7 @@ test('updating spoiler protection persists and keeps unknown keys', function () 
 
     $user->refresh();
 
-    expect($user->preferences->spoilerProtection())->toBeTrue()
+    expect($user->preferences->resolved()['spoiler_protection'])->toBeTrue()
         ->and($user->preferences->toStored()['future_setting'])->toBe('kept');
 });
 

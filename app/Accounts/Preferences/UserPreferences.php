@@ -126,11 +126,6 @@ final readonly class UserPreferences
         return $value === ($default instanceof BackedEnum ? (string) $default->value : $default);
     }
 
-    public function spoilerProtection(): bool
-    {
-        return $this->flag('spoiler_protection');
-    }
-
     /**
      * The timezone this user's clock is read in: their explicit choice, else
      * the zone their browser last reported, else the instance's. "Automatic"

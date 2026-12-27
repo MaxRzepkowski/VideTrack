@@ -26,6 +26,7 @@ use App\Tracking\Data\CreatorSyncResult;
 use App\Tracking\Data\CreatorTitle;
 use App\Tracking\Data\CreatorTitles;
 use App\Tracking\UpcomingTitleWindow;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -248,7 +249,7 @@ final readonly class SyncCreatorTitles
         $backed = Follow::query()
             ->whereIn('user_id', $followers->keys())
             ->whereNotNull('media_item_id')
-            ->whereHas(Follow::sponsorRelation($kind), fn ($query) => $query->where("{$pivot}.{$column}", $creator->id))
+            ->whereHas(Follow::sponsorRelation($kind), fn (Builder $query) => $query->where("{$pivot}.{$column}", $creator->id))
             ->with('mediaItem')
             ->get()
             ->groupBy('user_id');

@@ -53,6 +53,26 @@ test('an air time tvmaze gives in UTC is kept on the instance\'s clock', functio
     expect(DB::table('media_items')->where('id', $episode->id)->value('release_time'))->toBe('2026-07-20 03:00:00');
 });
 
+test('a special takes the time of its own season, and a part outside every season none', function () {
+    $show = MediaItem::factory()->show()->create(['metadata' => ['tvdbId' => 12345]]);
+    $special = MediaItem::factory()->episode(MediaItem::factory()->season($show, 0)->create(), 1, '2026-07-20')->create();
+    $first = MediaItem::factory()->episode(MediaItem::factory()->season($show, 1)->create(), 1, '2026-07-20')->create();
+    $loose = MediaItem::factory()->episode($show, 1, '2026-07-20')->create();
+
+    Http::fake([
+        'api.tvmaze.com/lookup/shows*' => Http::response(['id' => 999, 'name' => 'Test']),
+        'api.tvmaze.com/shows/999/episodes' => Http::response([
+            ['season' => 0, 'number' => 1, 'airtime' => '21:00', 'airstamp' => '2026-07-20T01:00:00+00:00'],
+        ]),
+    ]);
+
+    app(SyncAirSchedule::class)->execute($show);
+
+    expect($special->refresh()->release_time)->not->toBeNull()
+        ->and($first->refresh()->release_time)->toBeNull()
+        ->and($loose->refresh()->release_time)->toBeNull();
+});
+
 test('resolves the tvmaze show by name search matched on premiere year', function () {
     $show = MediaItem::factory()->show()->create(['title' => 'Lucky', 'year' => 2026, 'metadata' => []]);
     $season = MediaItem::factory()->season($show, 1)->create();

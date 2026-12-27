@@ -3,6 +3,7 @@
 namespace App\Actions\Media;
 
 use App\Catalog\AirSchedule;
+use App\Catalog\Hierarchy;
 use App\Catalog\MediaKind;
 use App\Models\MediaItem;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class SyncAirSchedule
 {
-    public function __construct(private AirSchedule $schedule) {}
+    public function __construct(private AirSchedule $schedule, private Hierarchy $hierarchy) {}
 
     public function execute(MediaItem $show): void
     {
@@ -37,16 +38,16 @@ final readonly class SyncAirSchedule
      */
     private function applyTimes(MediaItem $show, array $times): void
     {
-        $seasons = MediaItem::query()->where('parent_id', $show->id)->get();
-        $seasonNumbers = $seasons->mapWithKeys(fn (MediaItem $season): array => [$season->id => $season->number]);
-
         $episodes = MediaItem::query()
-            ->whereIn('parent_id', $seasons->pluck('id'))
+            ->whereIn('id', $this->hierarchy->treeIdsQuery([$show->id]))
+            ->where('type', MediaKind::Episode->value)
+            ->with('parent')
             ->get();
 
-        DB::transaction(function () use ($episodes, $seasonNumbers, $times) {
+        DB::transaction(function () use ($episodes, $times) {
             foreach ($episodes as $episode) {
-                $key = $seasonNumbers[$episode->parent_id].':'.$episode->number;
+                $season = $episode->parent === null ? null : Hierarchy::seasonNumber($episode->parent);
+                $key = "{$season}:{$episode->number}";
 
                 if (! array_key_exists($key, $times)) {
                     continue;

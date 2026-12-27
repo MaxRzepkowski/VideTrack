@@ -10,6 +10,7 @@ use App\Library\Data\PlayingEntry;
 use App\Library\Data\UpNextOrderKeys;
 use App\Models\MediaUserState;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\App;
 
 /**
@@ -46,19 +47,18 @@ final readonly class ResolveNowPlaying
         $rows = array_values(MediaUserState::query()
             ->where('user_id', $user->id)
             ->where('status', MediaUserStatus::InProgress)
-            ->whereHas('mediaItem', fn ($query) => $query->whereIn('type', $codes))
+            ->whereHas('mediaItem', fn (Builder $query) => $query->whereIn('type', $codes))
             ->with('mediaItem')
             ->orderByDesc('updated_at')
             ->get()
             ->map(function (MediaUserState $state): array {
                 $item = $state->mediaItem;
-                $progress = $state->progress === null ? null : (int) $state->progress;
-                $share = $this->totals->remainingShare($item, $progress);
+                $share = $this->totals->remainingShare($item, $state->progress);
 
                 return [
                     'entry' => new PlayingEntry(
                         media: $this->cards->withProgress($item),
-                        progress: $progress,
+                        progress: $state->progress,
                         remainingShare: $share,
                         at: $state->updated_at?->toISOString(),
                     ),

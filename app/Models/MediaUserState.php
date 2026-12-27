@@ -36,6 +36,7 @@ class MediaUserState extends Model
     {
         return [
             'status' => MediaUserStatus::class,
+            'progress' => 'integer',
         ];
     }
 

@@ -17,6 +17,7 @@ use App\Suggestions\Data\PersonStanding;
 use App\Suggestions\Data\PersonWork;
 use App\Support\Numbers;
 use App\Support\QueryRow;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
@@ -48,8 +49,8 @@ final readonly class PeopleWork
             ->whereIn('media_items.id', LibraryEntry::query()->finishedTitlesOf($user)->select('media_item_id'))
             ->where('media_items.type', MediaKind::Movie->value)
             ->where('credits.department', $craft->department->value)
-            ->when($craft->roles !== null, fn ($query) => $query->whereIn('credits.role', $craft->roles ?? []))
-            ->when($craft->maxBilling !== null, fn ($query) => $query->where('credits.order', '<', $craft->maxBilling))
+            ->when($craft->roles !== null, fn (Builder $query) => $query->whereIn('credits.role', $craft->roles ?? []))
+            ->when($craft->maxBilling !== null, fn (Builder $query) => $query->where('credits.order', '<', $craft->maxBilling))
             ->select('credits.person_id', 'media_items.id as media_item_id')
             ->distinct();
 
