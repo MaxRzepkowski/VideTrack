@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => env('APP_TIMEZONE', 'UTC'),
+    'timezone' => env('APP_TIMEZONE') ?: 'UTC',
 
     /*
     |--------------------------------------------------------------------------
@@ -79,9 +79,9 @@ return [
     */
 
     // One variable for the instance's language: `tracker.default_locale` reads it too.
-    'locale' => env('DEFAULT_LOCALE', 'en'),
+    'locale' => env('DEFAULT_LOCALE') ?: 'en',
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    'fallback_locale' => env('APP_FALLBACK_LOCALE') ?: 'en',
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 

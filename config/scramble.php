@@ -38,7 +38,7 @@ return [
          * The release the document describes — the instance's own version,
          * the same one About shows (the path's `v1` is the contract's).
          */
-        'version' => env('APP_VERSION', 'dev'),
+        'version' => env('APP_VERSION') ?: 'dev',
 
         /*
          * Description at the top of the exported spec (`docs/api/openapi.json`).
