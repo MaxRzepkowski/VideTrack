@@ -75,7 +75,7 @@ describe('ListsModal', () => {
 
         expect(writes()).toEqual([
             { url: '/ui.lists.store', method: 'POST', body: { title: 'Rainy days' } },
-            { url: '/ui.media.lists.update/movie/949', method: 'PUT', body: { list_ids: [7, 12] } },
+            { url: '/ui.media.lists.attach/movie/949/12', method: 'PUT', body: undefined },
         ]);
     });
 

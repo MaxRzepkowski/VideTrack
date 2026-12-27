@@ -1,5 +1,5 @@
 import { jsonFetch, type JsonFetchOptions } from '@/lib/http';
-import { backlogOf, createList } from '@/lib/lists';
+import { backlogOf, createListWithEntry } from '@/lib/lists';
 import { isPlayable, mediaTypeDefinition } from '@/lib/mediaTypes';
 import { shownStatus } from '@/lib/status';
 import { episodeLeft } from '@/lib/statusWindow';
@@ -223,17 +223,7 @@ export function useMediaActions() {
      * the page reloads once the title is on it.
      */
     const createListWithItem = (media: MediaSummary, title: string): void => {
-        void writeState(media, async () => {
-            const { response, id } = await createList(title);
-
-            if (id === null) {
-                return response;
-            }
-
-            const listIds = [...settledState(stateKey(media)).listIds, id];
-
-            return jsonFetch(route('ui.media.lists.update', target(media)), { method: 'PUT', body: { list_ids: listIds } });
-        }, ['userLists']);
+        void writeState(media, () => createListWithEntry(title, (list) => route('ui.media.lists.attach', { ...target(media), list })), ['userLists']);
     };
 
     /**

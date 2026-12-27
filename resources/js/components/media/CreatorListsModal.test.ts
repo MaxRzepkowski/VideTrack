@@ -26,7 +26,7 @@ vi.mock('@/lib/http', async (actual) => ({
         }
 
         // A list write answers with the creator's lists, as the server does.
-        const listIds = (body as { list_ids?: number[] } | undefined)?.list_ids;
+        const listIds = url.includes('lists.attach') ? [4, 9] : (body as { list_ids?: number[] } | undefined)?.list_ids;
         const answer = listIds ? { creatorStates: { [KEANU]: { followed: false, listIds } } } : { data: { id: 9 } };
 
         return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
@@ -82,7 +82,10 @@ describe('CreatorListsModal', () => {
         await screen().find('form').trigger('submit');
         await flushPromises();
 
-        expect(writes().at(-1)).toMatchObject({ method: 'PUT', body: { list_ids: [4, 9] } });
+        expect(writes()).toEqual([
+            { url: '/ui.lists.store', method: 'POST', body: { title: 'Favourites' } },
+            { url: '/ui.people.lists.attach/tmdb/6384/9', method: 'PUT', body: undefined },
+        ]);
     });
 
     it('toggles one list and keeps the person on the others', async () => {

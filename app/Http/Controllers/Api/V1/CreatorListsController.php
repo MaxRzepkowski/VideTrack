@@ -2,16 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Library\AddToList;
 use App\Actions\Library\SyncCreatorLists;
+use App\Actions\Media\PersistCreator;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\UpdateCreatorListsRequest;
 use App\Library\CreatorStateQuery;
+use App\Library\Data\ListTarget;
+use App\Models\MediaList;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Which of the user's lists a person, a studio or a network sits on — the
@@ -35,6 +40,26 @@ class CreatorListsController extends Controller
     ): JsonResponse {
         $creator = new CreatorRef(CreatorKind::from($kind), $provider, $ref);
         $sync->execute($viewer, $creator, $request->listIds(), App::getLocale());
+
+        return $this->membership($viewer, $states, $creator);
+    }
+
+    /** Add the creator to one custom list and keep all other memberships. */
+    public function add(
+        #[CurrentUser] User $viewer,
+        PersistCreator $persist,
+        AddToList $add,
+        CreatorStateQuery $states,
+        string $provider,
+        string $ref,
+        MediaList $list,
+        string $kind,
+    ): JsonResponse {
+        Gate::authorize('addCreator', $list);
+
+        $creator = new CreatorRef(CreatorKind::from($kind), $provider, $ref);
+        $row = $persist->execute($creator, App::getLocale());
+        $add->execute($viewer, $list, ListTarget::creator($creator->kind, $row->id));
 
         return $this->membership($viewer, $states, $creator);
     }

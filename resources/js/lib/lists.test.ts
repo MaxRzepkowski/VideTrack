@@ -1,4 +1,4 @@
-import { backlogOf, createList, duplicateList, listBrowseParams, onListsText } from '@/lib/lists';
+import { backlogOf, createList, createListWithEntry, duplicateList, listBrowseParams, onListsText } from '@/lib/lists';
 import { answerWith, refusal, sent } from '@/test/http';
 import type { ListBrowse } from '@/types/generated';
 import { describe, expect, it, vi } from 'vitest';
@@ -28,6 +28,17 @@ describe('making a list', () => {
 
         expect(id).toBeNull();
         expect(response.status).toBe(422);
+    });
+
+    it('returns the refusal to add the entry so the caller can show the reason', async () => {
+        const denied = refusal('This item is unavailable.');
+        answerWith((url) => (url === '/ui.lists.store' ? new Response(JSON.stringify({ data: { id: 9 } }), { status: 201 }) : denied));
+
+        const response = await createListWithEntry('Weekend', (list) => `/attach/${list}`);
+
+        expect(sent[1]).toEqual({ url: '/attach/9', method: 'PUT', body: undefined });
+        expect(response).toBe(denied);
+        expect(response.bodyUsed).toBe(false);
     });
 });
 
