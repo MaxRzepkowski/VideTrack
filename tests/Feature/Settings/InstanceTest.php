@@ -24,7 +24,7 @@ beforeEach(fn () => config(['filesystems.links' => [storage_path() => storage_pa
 function tmdbRefusesTheKey(): void
 {
     try {
-        app(ProviderHealth::class)->watch('tmdb', fn () => throw new ProviderKeyRejected('TMDB request failed with status 401.'));
+        app(ProviderHealth::class)->watch('tmdb', fn () => throw new ProviderKeyRejected('tasks.provider_refuses_the_key', ['provider' => 'TMDB']));
     } catch (ProviderKeyRejected) {
         // The state is what the test needs.
     }

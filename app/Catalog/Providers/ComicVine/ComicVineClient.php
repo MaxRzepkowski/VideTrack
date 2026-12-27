@@ -126,7 +126,7 @@ class ComicVineClient
             ]));
 
         if ($response->failed()) {
-            throw $this->failure($response, "ComicVine request [{$path}]");
+            throw $this->failure($response, 'ComicVine', $path);
         }
 
         // ComicVine transports errors in a 200 body: status_code 1 = OK. The
@@ -135,29 +135,31 @@ class ComicVineClient
         // are refusals; the rate limit is waited out for its hour; anything
         // else may pass on its own.
         $answer = Payload::map($response->json());
-        $status = Payload::int($answer, 'status_code') ?? 0;
+        $status = Payload::int($answer, 'status_code') ?? throw ProviderException::unusableAnswer('ComicVine', $path);
 
         if ($status === self::NOT_FOUND) {
             return null;
         }
 
         if ($status === self::RATE_LIMITED) {
-            throw new ProviderBusy("ComicVine request [{$path}] hit the rate limit.", self::BUDGET_WINDOW_SECONDS);
+            throw new ProviderBusy('import.service_asked_to_wait', self::BUDGET_WINDOW_SECONDS, ['service' => 'ComicVine', 'path' => $path]);
         }
 
         if ($status === self::KEY_REFUSED) {
-            throw new ProviderKeyRejected("ComicVine refused the API key on request [{$path}].", [
+            throw new ProviderKeyRejected('tasks.provider_refuses_the_key', [
+                'provider' => 'ComicVine',
+                'path' => $path,
                 'status' => $status,
                 ...(($error = Payload::string($answer, 'error')) === null ? [] : ['reason' => $error]),
             ]);
         }
 
         if (in_array($status, self::REFUSALS, true)) {
-            throw new ProviderRejected("ComicVine refused request [{$path}] with status_code {$status}.");
+            throw new ProviderRejected('import.service_answered_to', ['service' => 'ComicVine', 'status' => $status, 'path' => $path]);
         }
 
         if ($status !== 1) {
-            throw new ProviderException("ComicVine request [{$path}] failed with status_code {$status}.");
+            throw new ProviderException('import.service_answered_try_later', ['service' => 'ComicVine', 'status' => $status, 'path' => $path]);
         }
 
         return Payload::map($answer['results'] ?? null);
@@ -172,9 +174,9 @@ class ComicVineClient
     {
         // The hourly budget fails fast: waiting out an exhausted hour inside
         // a web request is never acceptable, and search degrades gracefully.
-        $this->throttle(self::HOURLY_BUDGET, self::RATE_LIMIT_PER_HOUR, self::BUDGET_WINDOW_SECONDS, maxWaitSeconds: 0.0);
+        $this->throttle('ComicVine', self::HOURLY_BUDGET, self::RATE_LIMIT_PER_HOUR, self::BUDGET_WINDOW_SECONDS, maxWaitSeconds: 0.0);
 
         // Velocity pacing spreads bursts across seconds.
-        $this->throttle('comicvine-api', self::RATE_LIMIT_PER_SECOND, 1);
+        $this->throttle('ComicVine', 'comicvine-api', self::RATE_LIMIT_PER_SECOND, 1);
     }
 }

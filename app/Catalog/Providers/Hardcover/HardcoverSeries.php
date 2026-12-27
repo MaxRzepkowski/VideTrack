@@ -60,7 +60,7 @@ final readonly class HardcoverSeries
     public function collection(string $ref): CollectionDetails
     {
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("Hardcover has no series [{$ref}].");
+            throw ItemNotFoundException::at('Hardcover', $ref);
         }
 
         $series = Payload::map($this->client->query(
@@ -76,14 +76,14 @@ final readonly class HardcoverSeries
         )['series_by_pk'] ?? null);
 
         if ($series === []) {
-            throw new ItemNotFoundException("Hardcover returned no series for [{$ref}].");
+            throw ItemNotFoundException::at('Hardcover', $ref);
         }
 
         $parts = array_slice($this->volumes(Payload::list($series['book_series'] ?? null)), 0, self::PARTS_LIMIT);
 
         // A series of companions alone is a loose set, nothing to read in order.
         if ($parts === []) {
-            throw new ItemNotFoundException("Hardcover series [{$ref}] has no numbered volumes.");
+            throw ItemNotFoundException::at('Hardcover', $ref);
         }
 
         return new CollectionDetails(

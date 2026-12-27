@@ -148,6 +148,7 @@ return [
     'video' => 'Video',
     'label_with_count' => ':label (:count)',
     'two_sentences' => ':first :second',
+    'count_separator' => ', ',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Benachrichtigungen, :count ungelesen',
     'session_expired_reload' => 'Deine Sitzung ist abgelaufen. Lade die Seite neu und versuche es erneut.',

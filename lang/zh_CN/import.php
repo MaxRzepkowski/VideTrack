@@ -243,7 +243,6 @@ return [
     'run_duplicates' => '与时间相近的已有记录重复，已跳过：:counts。',
     'run_kept' => '与你现有的不同，保持原样：:counts。',
     'kind_count' => ':kind :count',
-    'count_separator' => '，',
     'kind_plays' => '记录',
     'kind_ratings' => '评分',
     'kind_favorites' => '收藏',

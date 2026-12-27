@@ -304,3 +304,21 @@ test('every entry the file counts is either placed or said to be passed over', f
     expect($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 2')
         ->and($taskRun->errors)->toContain('A Show Event: only movies and episodes are viewings in the history.', 'Badly Rated: no rating value.');
 });
+
+test('a list and an entry the file gives no name are called so in the user\'s language', function (string $locale, string $list, string $entry) {
+    $user = User::factory()->create(['locale' => $locale]);
+    MediaItem::factory()->movie()->create(['provider_ref' => '603']);
+    $show = makeShowTree([1 => ['2020-01-01']]);
+
+    $files = traktFixture($show->provider_ref);
+    unset($files['lists-lists.json'][0]['name']);
+    $files['ratings-movies-1.json'][] = ['rated_at' => '2025-05-01T00:00:00.000Z', 'rating' => 'ten', 'type' => 'movie', 'movie' => ['ids' => ['tmdb' => 603]]];
+
+    $taskRun = runTraktImport($user, $files, ['categories' => ['ratings', 'lists'], 'list_ids' => [555]]);
+
+    expect($user->lists()->where('title', $list)->exists())->toBeTrue()
+        ->and(implode("\n", $taskRun->errors))->toContain($entry);
+})->with([
+    'English' => ['en', 'List 555', 'An entry without a title'],
+    'Polish' => ['pl', 'Lista 555', 'Pozycja bez tytułu'],
+]);

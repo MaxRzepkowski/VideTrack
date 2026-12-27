@@ -34,7 +34,7 @@ test('the sweep rewrites company rows whose provider data moved on', function ()
     expect($company->fresh()->logo_path)->toBe('/fresh.png')
         ->and($run->name)->toBe('refresh-entities')
         ->and($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Refreshed 1 of 1')
+        ->and($run->summary)->toContain('People and companies refreshed: 1 of 1')
         ->and($run->errors)->toBeNull();
 });
 
@@ -85,7 +85,7 @@ test('an entity the provider no longer serves is noted as kept, never deleted, a
 
     expect($company->fresh())->not->toBeNull()
         ->and($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Refreshed 0 of 1', '1 kept as they were.')
+        ->and($run->summary)->toContain('People and companies refreshed: 0 of 1', 'Kept as they were: 1.')
         ->and($run->errors)->toBeEmpty()
         ->and($run->details)->toHaveCount(1)
         ->and($run->details[0])->toContain('company:174', 'no longer at the provider');
@@ -107,7 +107,7 @@ test('a creator whose provider is not configured here is noted, and the sweep go
 
     expect($tmdb->fresh()->logo_path)->toBe('/fresh.png')
         ->and($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Refreshed 1 of 2')
+        ->and($run->summary)->toContain('People and companies refreshed: 1 of 2')
         ->and($run->errors)->toBeEmpty()
         ->and($run->details)->toHaveCount(1)
         ->and($run->details[0])->toContain('company:51', 'not configured here');
@@ -121,7 +121,7 @@ test('a person on a list is covered like one with a bell', function () {
     RefreshEntityMetadata::queueTask();
 
     expect($listed->fresh()->profile_path)->toBe('/keanu.jpg')
-        ->and(TaskRun::query()->sole()->summary)->toBe('Refreshed 1 of 1 people and companies.');
+        ->and(TaskRun::query()->sole()->summary)->toBe('People and companies refreshed: 1 of 1.');
 });
 
 test('a creator the provider fails to answer about is noted, and the sweep goes on', function () {
@@ -138,7 +138,7 @@ test('a creator the provider fails to answer about is noted, and the sweep goes 
     $run = TaskRun::query()->sole();
 
     expect($company->fresh()->logo_path)->toBe('/fresh.png')
-        ->and($run->summary)->toBe('Refreshed 1 of 2 people and companies.')
+        ->and($run->summary)->toBe('People and companies refreshed: 1 of 2.')
         ->and($run->errors)->toHaveCount(1)
         ->and($run->errors[0])->toStartWith('company:9 (Unlucky Studio): ');
 });

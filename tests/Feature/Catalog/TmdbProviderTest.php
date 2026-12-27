@@ -825,13 +825,21 @@ test('a search row without an id names no title and is left out, and titles come
         ->and($results[0]->title)->toBe('Dune');
 });
 
+test('a video TMDB names nothing for has no name, not an empty one', function () {
+    $data = jsonFixture('tmdb/movie');
+    $data['videos'] = ['results' => [['key' => 'abc123', 'site' => 'YouTube', 'type' => 'Trailer', 'name' => '']]];
+    Http::fake(['*/movie/603*' => Http::response($data), ...providerDictionaryFakes()]);
+
+    expect(tmdbProvider()->details('movie', '603', 'en')->videos[0]->name)->toBeNull();
+});
+
 test('a title answered without its id is not an answer', function () {
     $data = jsonFixture('tmdb/movie');
     unset($data['id']);
     Http::fake(['*/movie/603*' => Http::response($data), ...providerDictionaryFakes()]);
 
     tmdbProvider()->details('movie', '603', 'en');
-})->throws(ProviderException::class, 'TMDB answered an entry without an id.');
+})->throws(ProviderException::class, 'catalog.entry_without_id');
 
 test('every viewer-facing listing asks TMDB for adult titles only at the adult level', function (Closure $list, string $path) {
     Http::fake(['api.themoviedb.org/*' => Http::response(['results' => [], 'page' => 1, 'total_pages' => 1, 'total_results' => 0])]);

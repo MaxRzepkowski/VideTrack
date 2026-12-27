@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Actions\Media\SyncCreatorTitles;
 use App\Catalog\Creators\CreatorTable;
 use App\Catalog\ProviderHealth;
+use App\Catalog\ProviderRegistry;
 use App\Catalog\ProviderTurns;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,7 +46,7 @@ class SyncFollowedCreator implements ShouldBeUnique, ShouldQueue
         return "{$this->table->value}:{$this->creatorId}";
     }
 
-    public function handle(SyncCreatorTitles $sync, ProviderHealth $health): void
+    public function handle(SyncCreatorTitles $sync, ProviderHealth $health, ProviderRegistry $providers): void
     {
         $creator = $this->table->model()::query()->find($this->creatorId);
 
@@ -54,7 +55,7 @@ class SyncFollowedCreator implements ShouldBeUnique, ShouldQueue
         }
 
         $turns = new ProviderTurns($health, self::PATIENCE_SECONDS);
-        $errors = [...$sync->execute($creator, $turns)->errors, ...$turns->lines()];
+        $errors = [...$sync->execute($creator, $turns)->errors, ...$turns->lines($providers)];
 
         if ($errors !== []) {
             Log::warning('Followed-creator sync had errors.', ['creator' => $creator->name, 'errors' => $errors]);

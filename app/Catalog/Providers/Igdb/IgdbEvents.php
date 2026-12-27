@@ -44,7 +44,7 @@ final readonly class IgdbEvents
     public function event(string $ref): EventData
     {
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("IGDB has no event [{$ref}].");
+            throw ItemNotFoundException::at('IGDB', $ref);
         }
 
         $rows = $this->client->query(
@@ -54,7 +54,7 @@ final readonly class IgdbEvents
             requireResults: true,
         );
 
-        return $this->events($rows)[0] ?? throw new ItemNotFoundException("IGDB returned no event for [{$ref}].");
+        return $this->events($rows)[0] ?? throw ItemNotFoundException::at('IGDB', $ref);
     }
 
     /**

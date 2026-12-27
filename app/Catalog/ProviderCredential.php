@@ -17,7 +17,7 @@ final class ProviderCredential
         $value = config($configKey);
 
         if (! is_string($value) || $value === '') {
-            throw new ProviderException("{$envName} is not configured.");
+            throw new ProviderException('catalog.variable_is_not_configured', ['variable' => $envName]);
         }
 
         return $value;

@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Пропущено як дублікати записів, зроблених приблизно тоді ж – :counts.',
     'run_kept' => 'Не так, як у тебе, залишено без змін – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'записи історії',
     'kind_ratings' => 'оцінки',
     'kind_favorites' => 'улюблене',

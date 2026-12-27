@@ -48,7 +48,9 @@ test('the window rolls instead of starting afresh, so the limit holds across its
         $client->ask('test-limiter', 2, 60, 1.0);
         $this->fail('A third request within one minute went through.');
     } catch (ProviderBusy $busy) {
-        expect($busy->retryAfterSeconds)->toBe(58);
+        expect($busy->retryAfterSeconds)->toBe(58)
+            ->and($busy->wording('en'))->toBe('A Service is busy; try again later.')
+            ->and($busy->wording('pl'))->toBe('A Service jest teraz zajęty; spróbuj później.');
     }
 });
 

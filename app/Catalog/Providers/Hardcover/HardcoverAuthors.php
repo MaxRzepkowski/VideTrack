@@ -45,7 +45,7 @@ final readonly class HardcoverAuthors
     public function person(string $ref, string $locale): PersonDetails
     {
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("Hardcover does not serve an author for [{$ref}].");
+            throw ItemNotFoundException::at('Hardcover', $ref);
         }
 
         // The books come from the `books` root, not from the author's nested
@@ -82,7 +82,7 @@ final readonly class HardcoverAuthors
         $data = $payload['authors_by_pk'] ?? null;
 
         if (! is_array($data)) {
-            throw new ItemNotFoundException("Hardcover returned no author for [{$ref}].");
+            throw ItemNotFoundException::at('Hardcover', $ref);
         }
 
         $slug = Payload::string($data, 'slug');

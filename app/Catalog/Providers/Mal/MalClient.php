@@ -87,7 +87,7 @@ class MalClient
      */
     private function fetch(string $path, array $query): array
     {
-        $this->throttle(self::RATE_LIMITER, self::RATE_LIMIT_PER_MINUTE, 60);
+        $this->throttle('MyAnimeList', self::RATE_LIMITER, self::RATE_LIMIT_PER_MINUTE, 60);
 
         return $this->health->watch(MalProvider::CODE, fn (): array => $this->send($path, $query));
     }
@@ -110,7 +110,7 @@ class MalClient
         }
 
         if ($response->failed()) {
-            throw $this->failure($response, "MyAnimeList request [{$path}]");
+            throw $this->failure($response, 'MyAnimeList', $path);
         }
 
         return Payload::map($response->json());

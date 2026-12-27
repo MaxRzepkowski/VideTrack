@@ -64,7 +64,7 @@ class TvmazeClient
     private function fetch(string $path, array $params): ?array
     {
         // The window is ten seconds, so the wait may need all of it and then some.
-        $this->throttle('tvmaze-api', self::RATE_LIMIT_PER_10S, 10, maxWaitSeconds: 15.0);
+        $this->throttle('TVmaze', 'tvmaze-api', self::RATE_LIMIT_PER_10S, 10, maxWaitSeconds: 15.0);
 
         $response = $this->guardConnection('TVmaze', fn () => $this->httpClient(config()->string('tracker.tvmaze.base_url'))
             ->get($path, $params));
@@ -74,12 +74,12 @@ class TvmazeClient
         }
 
         if ($response->failed()) {
-            throw $this->failure($response, "TVmaze request [{$path}]");
+            throw $this->failure($response, 'TVmaze', $path);
         }
 
         $answer = $response->json();
 
         // A page in place of the answer is a failure to try again, not a show TVmaze does not know.
-        return is_array($answer) ? $answer : throw new ProviderException("TVmaze request [{$path}] was answered with no JSON.");
+        return is_array($answer) ? $answer : throw ProviderException::unusableAnswer('TVmaze', $path);
     }
 }

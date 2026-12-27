@@ -104,7 +104,7 @@ test('the second item of a provider that asked for a long wait is not asked abou
 
     expect($task->status)->toBe(TaskRunStatus::Success)
         ->and($task->summary)->toStartWith($summary)
-        ->and($task->errors)->toBe(['tmdb: it asked to be waited out, the rest is left for the next run.'])
+        ->and($task->errors)->toBe(['TMDB: it asked to be waited out, the rest is left for the next run.'])
         ->and(Http::recorded())->toHaveCount(1);
 })->with([
     'collections' => [
@@ -113,12 +113,12 @@ test('the second item of a provider that asked for a long wait is not asked abou
             ['system_key' => MediaList::collectionKey('tmdb', '42')],
         )->create(['user_id' => null]),
         fn () => RefreshCollections::queueTask(),
-        'Refreshed 0 of 2 collections',
+        'Collections refreshed: 0 of 2',
     ],
-    'records of people' => [fn () => twoFollowedPeople(), fn () => RefreshEntityMetadata::queueTask(), 'Refreshed 0 of 2 people and companies.'],
-    'records of companies' => [fn () => twoFollowedStudios(), fn () => RefreshEntityMetadata::queueTask(), 'Refreshed 0 of 2 people and companies.'],
-    'followed people' => [fn () => twoFollowedPeople(), fn () => RefreshFollowedCreators::queueTask(CreatorTable::People), 'Checked 0 followed people;'],
-    'followed companies' => [fn () => twoFollowedStudios(), fn () => RefreshFollowedCreators::queueTask(CreatorTable::Companies), 'Checked 0 followed companies;'],
+    'records of people' => [fn () => twoFollowedPeople(), fn () => RefreshEntityMetadata::queueTask(), 'People and companies refreshed: 0 of 2.'],
+    'records of companies' => [fn () => twoFollowedStudios(), fn () => RefreshEntityMetadata::queueTask(), 'People and companies refreshed: 0 of 2.'],
+    'followed people' => [fn () => twoFollowedPeople(), fn () => RefreshFollowedCreators::queueTask(CreatorTable::People), 'Followed people checked: 0.'],
+    'followed companies' => [fn () => twoFollowedStudios(), fn () => RefreshFollowedCreators::queueTask(CreatorTable::Companies), 'Followed companies checked: 0.'],
     'trending, a language each' => [fn () => User::factory()->create(['locale' => 'pl']), fn () => PrefetchTrending::queueTask(), 'Trending titles prefetched: 0,'],
 ]);
 
@@ -140,7 +140,7 @@ test('a wait the run can afford is slept through and the item asked again', func
 
     $task = TaskRun::query()->sole();
 
-    expect($task->summary)->toBe('Refreshed 2 of 2 people and companies.')
+    expect($task->summary)->toBe('People and companies refreshed: 2 of 2.')
         ->and($task->errors)->toBeNull();
 
     Sleep::assertSlept(fn (DateInterval $wait): bool => $wait->s === 30);
@@ -156,7 +156,7 @@ test('a creator whose titles are half served keeps and announces that half, and 
     RefreshFollowedCreators::queueTask(CreatorTable::People);
 
     expect($announced())->toBe(['701'])
-        ->and(TaskRun::query()->sole()->errors)->toBe(['tmdb: it asked to be waited out, the rest is left for the next run.'])
+        ->and(TaskRun::query()->sole()->errors)->toBe(['TMDB: it asked to be waited out, the rest is left for the next run.'])
         ->and(askedOfTmdb())->not->toContain('/3/movie/703');
 
     $busy = [];
@@ -187,7 +187,7 @@ test('a saga whose new part is not served yet keeps its stored parts and gains t
     runRefresh();
 
     expect($list->items()->with('mediaItem')->orderBy('position')->get()->pluck('mediaItem.provider_ref')->all())->toBe(['701', '604'])
-        ->and(TaskRun::query()->sole()->errors)->toBe(['tmdb: it asked to be waited out, the rest is left for the next run.'])
+        ->and(TaskRun::query()->sole()->errors)->toBe(['TMDB: it asked to be waited out, the rest is left for the next run.'])
         ->and(askedOfTmdb())->toContain('/3/movie/702')
         ->and(askedOfTmdb())->not->toContain('/3/movie/703');
 });
@@ -202,6 +202,6 @@ test('a creator just followed is left to the daily sweep when the provider asks 
 
     Log::shouldHaveReceived('warning')->once()->with('Followed-creator sync had errors.', [
         'creator' => Person::query()->firstOrFail()->name,
-        'errors' => ['tmdb: it asked to be waited out, the rest is left for the next run.'],
+        'errors' => ['TMDB: it asked to be waited out, the rest is left for the next run.'],
     ]);
 });

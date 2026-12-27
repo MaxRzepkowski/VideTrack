@@ -79,16 +79,16 @@ final class ProviderTurns
      *
      * @return list<string>
      */
-    public function lines(): array
+    public function lines(ProviderRegistry $providers): array
     {
         $lines = [];
 
         foreach ($this->refused as $provider => $count) {
-            $lines[] = __('tasks.left_unasked_key_refused', ['provider' => $provider, 'count' => $count]);
+            $lines[] = __('tasks.left_unasked_key_refused', ['provider' => $providers->serviceName($provider), 'count' => $count]);
         }
 
         foreach (array_keys($this->busyUntil) as $provider) {
-            $lines[] = __('tasks.provider_busy_rest_next_run', ['provider' => $provider]);
+            $lines[] = __('tasks.provider_busy_rest_next_run', ['provider' => $providers->serviceName($provider)]);
         }
 
         return $lines;

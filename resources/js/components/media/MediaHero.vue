@@ -71,11 +71,11 @@ const playing = ref(false);
 
             <Dialog v-model:open="playing">
                 <DialogContent class="bg-scrim max-w-4xl border-none p-0">
-                    <DialogTitle class="sr-only">{{ trailer?.name }}</DialogTitle>
+                    <DialogTitle class="sr-only">{{ trailer?.name ?? trans('media.trailer') }}</DialogTitle>
                     <iframe
                         v-if="playing && trailer"
                         :src="videoEmbedUrl(trailer)"
-                        :title="trailer.name || trans('media.trailer')"
+                        :title="trailer.name ?? trans('media.trailer')"
                         class="aspect-video w-full"
                         allow="autoplay; encrypted-media; fullscreen"
                         allowfullscreen

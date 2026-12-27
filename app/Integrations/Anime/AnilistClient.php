@@ -25,7 +25,7 @@ final class AnilistClient
      */
     public function query(string $query, string $username): array
     {
-        $response = $this->requests->send('AniList', fn () => $this->throttle('anilist-api', self::RATE_LIMIT_PER_MINUTE, 60), fn () => $this->requests->to()
+        $response = $this->requests->send('AniList', fn () => $this->throttle('AniList', 'anilist-api', self::RATE_LIMIT_PER_MINUTE, 60), fn () => $this->requests->to()
             ->post(config()->string('tracker.imports.anilist_url'), [
                 'query' => $query,
                 'variables' => ['userName' => $username],

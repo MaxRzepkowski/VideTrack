@@ -148,6 +148,7 @@ return [
     'video' => 'ビデオ',
     'label_with_count' => ':label（:count）',
     'two_sentences' => ':first:second',
+    'count_separator' => '、',
     'badge_count_over' => ':count+',
     'notifications_unread' => '通知（未読:count件）',
     'session_expired_reload' => 'セッションの有効期限が切れました。ページを再読み込みしてもう一度お試しください。',

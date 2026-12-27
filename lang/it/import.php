@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Saltati perché doppioni di voci registrate più o meno alla stessa ora – :counts.',
     'run_kept' => 'Diversi dai tuoi, lasciati come li hai tu – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'voci di cronologia',
     'kind_ratings' => 'voti',
     'kind_favorites' => 'preferiti',

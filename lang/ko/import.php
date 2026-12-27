@@ -243,7 +243,6 @@ return [
     'run_duplicates' => '비슷한 시각에 기록된 항목과 중복되어 건너뜀 – :counts.',
     'run_kept' => '내 데이터와 달라서 그대로 둠 – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => '기록',
     'kind_ratings' => '평점',
     'kind_favorites' => '즐겨찾기',

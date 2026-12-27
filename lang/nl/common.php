@@ -148,6 +148,7 @@ return [
     'video' => 'Video',
     'label_with_count' => ':label (:count)',
     'two_sentences' => ':first :second',
+    'count_separator' => ', ',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Meldingen, :count ongelezen',
     'session_expired_reload' => 'Je sessie is verlopen. Herlaad de pagina en probeer het opnieuw.',

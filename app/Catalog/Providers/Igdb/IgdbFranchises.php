@@ -51,11 +51,11 @@ final readonly class IgdbFranchises
     public function franchise(string $ref): FranchiseDetails
     {
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("IGDB has no franchise [{$ref}].");
+            throw ItemNotFoundException::at('IGDB', $ref);
         }
 
         $franchise = $this->client->query('franchises', "fields name, games; where id = {$ref};", $this->payload->ttl('details'), requireResults: true)[0]
-            ?? throw new ItemNotFoundException("IGDB has no franchise [{$ref}].");
+            ?? throw ItemNotFoundException::at('IGDB', $ref);
         $ids = $this->payload->numericIds(Payload::idList($franchise['games'] ?? null));
 
         $games = $ids === [] ? [] : Payload::rows($this->client->query(

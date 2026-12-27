@@ -46,7 +46,7 @@ final readonly class IgdbPlatforms
     public function platform(string $ref): PlatformDetails
     {
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("IGDB has no platform [{$ref}].");
+            throw ItemNotFoundException::at('IGDB', $ref);
         }
 
         $platform = $this->client->query(
@@ -55,7 +55,7 @@ final readonly class IgdbPlatforms
             ."where id = {$ref};",
             $this->payload->ttl('details'),
             requireResults: true,
-        )[0] ?? throw new ItemNotFoundException("IGDB has no platform [{$ref}].");
+        )[0] ?? throw ItemNotFoundException::at('IGDB', $ref);
 
         $games = fn (string $where, string $sort): array => array_map(
             fn (array $game) => $this->payload->summary($game),

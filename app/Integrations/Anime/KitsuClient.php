@@ -61,7 +61,7 @@ final class KitsuClient
      */
     private function send(string $url, ?array $query): Response
     {
-        return $this->requests->send('Kitsu', fn () => $this->throttle('kitsu-api', self::RATE_LIMIT_PER_SECOND, 1), fn () => $this->requests->to(config()->string('tracker.imports.kitsu_url'))
+        return $this->requests->send('Kitsu', fn () => $this->throttle('Kitsu', 'kitsu-api', self::RATE_LIMIT_PER_SECOND, 1), fn () => $this->requests->to(config()->string('tracker.imports.kitsu_url'))
             ->get($url, $query));
     }
 }

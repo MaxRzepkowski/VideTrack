@@ -107,7 +107,7 @@ test('the daily refresh asks about played shows under one task run', function ()
     expect($run->name)->toBe(TaskName::RefreshCatalog->value)
         ->and($run->status)->toBe(TaskRunStatus::Success)
         ->and($run->user_id)->toBeNull()
-        ->and($run->summary)->toContain('Refreshed 1 of 1 titles (1 of 1 active)')
+        ->and($run->summary)->toContain('Titles refreshed: 1 of 1 (in someone\'s library: 1 of 1)')
         ->and($run->errors)->toBeNull()
         ->and($show->fresh()->title)->toBe('Game of Thrones')
         ->and($show->fresh()->refreshed_at->isAfter(now()->subMinute()))->toBeTrue()
@@ -123,7 +123,7 @@ test('the cycle asks about a root nobody tracks', function () {
 
     RefreshCatalog::queueTask();
 
-    expect(TaskRun::query()->sole()->summary)->toContain('1 of 1 cycle')
+    expect(TaskRun::query()->sole()->summary)->toContain('their regular turn: 1 of 1')
         ->and($movie->fresh()->title)->not->toBe('Stale Title')
         ->and($movie->fresh()->refreshed_at->isAfter(now()->subMinute()))->toBeTrue();
 });
@@ -160,7 +160,7 @@ test('a provider failure is collected without failing the run, and the root wait
     $run = TaskRun::query()->sole();
 
     expect($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Refreshed 0 of 1')
+        ->and($run->summary)->toContain('Titles refreshed: 0 of 1')
         ->and($run->errors)->toHaveCount(1)
         ->and($run->errors[0])->toContain("show:{$show->provider_ref}")
         ->and(TitleRefresh::query()->findOrFail($show->id)->due_at?->equalTo(now()->startOfSecond()->addHours(RefreshDueTitles::HOURS_AFTER_FAILURE)))->toBeTrue();
@@ -184,7 +184,7 @@ test('an item gone from the provider is kept, not errored', function () {
     $run = TaskRun::query()->sole();
 
     expect($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Refreshed 0 of 1', 'kept (still referenced)')
+        ->and($run->summary)->toContain('Titles refreshed: 0 of 1', 'though gone from the provider: 1.')
         // The kept item is listed (not just counted) so an operator sees which.
         // Noted, not an error: nothing went wrong.
         ->and($run->errors)->toBeNull()
@@ -207,7 +207,7 @@ test('an orphan gone from the provider is pruned', function () {
     $run = TaskRun::query()->sole();
 
     expect($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Removed 1 gone from the provider')
+        ->and($run->summary)->toContain('Removed, no longer at the provider: 1.')
         // No user data referenced it, so the 404 prunes it.
         ->and(MediaItem::query()->whereKey($movie->id)->exists())->toBeFalse();
 });
@@ -241,8 +241,8 @@ test('a title gone from the provider that only a followed creator rang a bell on
 
     $run = TaskRun::query()->sole();
 
-    expect($run->summary)->toContain('Removed 1 gone from the provider')
-        ->and($run->summary)->not->toContain('notifications')
+    expect($run->summary)->toContain('Removed, no longer at the provider: 1.')
+        ->and($run->summary)->not->toContain('Notifications')
         ->and(MediaItem::query()->whereKey($show->id)->exists())->toBeFalse()
         ->and(Follow::query()->whereKey($follow->id)->exists())->toBeFalse();
 });
@@ -279,7 +279,7 @@ test('a provider failing several roots in a row is not asked again this run, whi
 
     expect($run->status)->toBe(TaskRunStatus::Success)
         ->and($run->errors)->toHaveCount(RefreshDueTitles::FAILURES_BEFORE_STOP)
-        ->and($run->summary)->toContain('Stopped asking tmdb')
+        ->and($run->summary)->toContain('Not asked again in this run: TMDB.')
         // The film after the stop was never asked: it still waits, now.
         ->and(waitsNow($last))->toBeTrue()
         // The other provider's root went ahead.
@@ -311,7 +311,7 @@ test('a provider asking to be waited out is left alone until then, and the next 
         ->and($next)->toBeInstanceOf(RefreshCatalogBatch::class)
         ->and($next?->delay)->toBe(120)
         ->and($run->fresh()?->status)->toBe(TaskRunStatus::Started)
-        ->and($run->fresh()?->summary)->toContain('Waiting about 2 min until tmdb may be asked again');
+        ->and($run->fresh()?->summary)->toContain('Waiting about 2 min until TMDB may be asked again');
 
     $busy = false;
     $this->travel(121)->seconds();
@@ -320,7 +320,7 @@ test('a provider asking to be waited out is left alone until then, and the next 
     expect(waitsNow($film))->toBeFalse()
         ->and($next?->handOver())->toBeNull()
         ->and($run->fresh()?->status)->toBe(TaskRunStatus::Success)
-        ->and($run->fresh()?->summary)->toContain('Refreshed 2 of 2');
+        ->and($run->fresh()?->summary)->toContain('Titles refreshed: 2 of 2');
 });
 
 test('titles that break their refresh wait a day, and the rest of the queue goes on', function () {
@@ -342,7 +342,7 @@ test('titles that break their refresh wait a day, and the rest of the queue goes
 
     // Our own code breaking is not the provider failing: it is still asked about the rest.
     expect($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Refreshed 1 of 4')
+        ->and($run->summary)->toContain('Titles refreshed: 1 of 4')
         ->and($run->errors)->toHaveCount(3)
         ->and($run->errors[0])->toContain('movie:')
         ->and(waitsNow($fine))->toBeFalse()
@@ -400,7 +400,7 @@ test('a run goes on over as many batches as it takes, under one task run', funct
 
     expect($batches)->toBe(2)
         ->and(TaskRun::query()->sole()->status)->toBe(TaskRunStatus::Success)
-        ->and(TaskRun::query()->sole()->summary)->toContain('Refreshed 4 of 4');
+        ->and(TaskRun::query()->sole()->summary)->toContain('Titles refreshed: 4 of 4');
 });
 
 test('the run names the title it is asking about, and says it waits in the queue between batches', function () {
@@ -472,7 +472,7 @@ test('a show whose schedule changed without the list of changes naming it is not
 
     $run = TaskRun::query()->sole();
 
-    expect($run->summary)->toContain('The list of changes named 0 of 1 show titles that changed.')
+    expect($run->summary)->toContain('The list of changes named 0 of 1 titles that changed (Shows).')
         ->and($run->details)->toContain('show:1399 (Game of Thrones): changed, and the list of changes did not name it.');
 });
 
@@ -483,14 +483,14 @@ test('a show the list named counts as caught, and a show that did not change cou
 
     RefreshCatalog::queueTask();
 
-    expect(TaskRun::query()->sole()->summary)->toContain('The list of changes named 1 of 1 show titles that changed.')
+    expect(TaskRun::query()->sole()->summary)->toContain('The list of changes named 1 of 1 titles that changed (Shows).')
         ->and(collect(TaskRun::query()->sole()->details)->filter(fn (string $line): bool => str_contains($line, 'did not name it')))->toBeEmpty();
 
     // The next morning nothing moved: nothing to count.
     $this->travel(1)->day();
     RefreshCatalog::queueTask();
 
-    expect(TaskRun::query()->latest('id')->firstOrFail()->summary)->toContain('named 0 of 0 show titles');
+    expect(TaskRun::query()->latest('id')->firstOrFail()->summary)->toContain('named 0 of 0 titles that changed (Shows)');
 });
 
 test('a new issue counts as a change, though a comic has no dates to move', function () {
@@ -511,7 +511,7 @@ test('a new issue counts as a change, though a comic has no dates to move', func
 
     $run = TaskRun::query()->sole();
 
-    expect($run->summary)->toContain('The list of changes named 0 of 1 comic titles that changed.')
+    expect($run->summary)->toContain('The list of changes named 0 of 1 titles that changed (Comics).')
         ->and($run->details)->toContain('comic:4207 (The Sandman): changed, and the list of changes did not name it.');
 });
 
@@ -525,5 +525,19 @@ test('a tree that disagrees with its show on the next episode is noted', functio
 
     RefreshCatalog::queueTask();
 
-    expect(TaskRun::query()->sole()->details)->toContain('show:1399 (Game of Thrones): 1399:2:3 airs 2026-10-20 by the title, missing in the tree.');
+    expect(TaskRun::query()->sole()->details)->toContain('show:1399 (Game of Thrones): the schedule differs (1399:2:3: 2026-10-20 by the title, missing in the seasons).');
+});
+
+test('the summary and the notes of a run are in the language of the instance', function () {
+    app()->setLocale('pl');
+    $show = watchedShowWithListReadYesterday();
+    fakeShowChanges([]);
+    episodeOf($show, 1, 2)->update(['release_date' => '2011-05-01']);
+
+    RefreshCatalog::queueTask();
+
+    $run = TaskRun::query()->sole();
+
+    expect($run->summary)->toBe('Odświeżone tytuły: 1 z 1 (z bibliotek: 1 z 1). Lista zmian wskazała 0 z 1 zmienionych tytułów (Seriale).')
+        ->and($run->details)->toContain('show:1399 (Game of Thrones): zmiana, której lista zmian nie wskazała.');
 });

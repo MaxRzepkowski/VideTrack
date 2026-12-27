@@ -529,10 +529,10 @@ test('a query Hardcover will not run is a refusal, any other error in its answer
     Http::fake(['api.hardcover.app/*' => Http::response(['errors' => [$error]])]);
 
     expect(fn () => hardcoverProvider()->search('hobbit', 'en', MatureContent::Suggestive))
-        ->toThrow(fn (ExternalServiceException $e) => expect($e)->toBeInstanceOf($thrown)->and($e->key())->toBe($message));
+        ->toThrow(fn (ExternalServiceException $e) => expect($e)->toBeInstanceOf($thrown)->and($e->wording())->toBe($message));
 })->with([
     'a field it does not have' => [['message' => 'field "x" not found', 'extensions' => ['code' => 'validation-failed']], ProviderRejected::class, 'Hardcover refused the query: field "x" not found'],
-    'a key it does not take' => [['message' => 'Could not verify JWT', 'extensions' => ['code' => 'invalid-jwt']], ProviderKeyRejected::class, 'Hardcover refused the key: Could not verify JWT'],
-    'its database' => [['message' => 'connection error', 'extensions' => ['code' => 'postgres-error']], ProviderException::class, 'Hardcover request failed: connection error'],
-    'an error without a code, cut short' => [['message' => str_repeat('a', HardcoverClient::REASON_LENGTH + 1)], ProviderException::class, 'Hardcover request failed: '.str_repeat('a', HardcoverClient::REASON_LENGTH).'...'],
+    'a key it does not take' => [['message' => 'Could not verify JWT', 'extensions' => ['code' => 'invalid-jwt']], ProviderKeyRejected::class, "Hardcover refuses this instance's key."],
+    'its database' => [['message' => 'connection error', 'extensions' => ['code' => 'postgres-error']], ProviderException::class, 'Hardcover answered with an error: connection error'],
+    'an error without a code, cut short' => [['message' => str_repeat('a', HardcoverClient::REASON_LENGTH + 1)], ProviderException::class, 'Hardcover answered with an error: '.str_repeat('a', HardcoverClient::REASON_LENGTH).'...'],
 ]);

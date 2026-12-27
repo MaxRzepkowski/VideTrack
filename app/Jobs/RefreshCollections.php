@@ -6,6 +6,7 @@ use App\Actions\Media\RefreshAllCollections;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
+use App\Support\Sentences;
 use App\Tasks\ProgressReporter;
 use App\Tasks\TaskName;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -40,20 +41,20 @@ class RefreshCollections implements CarriesTaskRun, ShouldQueue
 
         $result = $refresh->execute(config()->string('tracker.default_locale'), new ProgressReporter($this->taskRun));
 
-        $summary = "Refreshed {$result->refreshed} of {$result->total} collections.";
+        $sentences = [__('tasks.summary_collections_refreshed', ['refreshed' => $result->refreshed, 'total' => $result->total])];
 
         if ($result->notified > 0) {
-            $summary .= " Sent {$result->notified} new-part notifications.";
+            $sentences[] = __('tasks.summary_new_part_notifications', ['count' => $result->notified]);
         }
 
         if ($result->removed !== []) {
-            $summary .= ' Removed '.count($result->removed).' no longer at the provider.';
+            $sentences[] = __('tasks.summary_removed_gone', ['count' => count($result->removed)]);
         }
 
         if ($result->skipped !== []) {
-            $summary .= ' Skipped '.count($result->skipped).' from a disabled provider.';
+            $sentences[] = __('tasks.summary_skipped_disabled_provider', ['count' => count($result->skipped)]);
         }
 
-        $this->taskRun->markSuccess($summary, $result->errors, [...$result->removed, ...$result->skipped]);
+        $this->taskRun->markSuccess(Sentences::joined($sentences), $result->errors, [...$result->removed, ...$result->skipped]);
     }
 }

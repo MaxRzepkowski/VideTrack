@@ -24,7 +24,7 @@ function rateLimitedClient(): object
 
         public function ask(string $limiter, int $perWindow, int $windowSeconds, float $maxWaitSeconds = self::RATE_WINDOW_MAX_WAIT_SECONDS): void
         {
-            $this->throttle($limiter, $perWindow, $windowSeconds, $maxWaitSeconds);
+            $this->throttle('A Service', $limiter, $perWindow, $windowSeconds, $maxWaitSeconds);
         }
     };
 }

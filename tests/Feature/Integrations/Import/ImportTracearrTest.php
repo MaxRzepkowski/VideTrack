@@ -365,3 +365,19 @@ test('a run whose address resolves to nothing this time is tried again, not give
     expect(fn () => runConnectionImport($connection, 'tracearr'))->toThrow(OwnServerUnavailable::class);
     expect($connection->refresh()->status)->toBe(ConnectionStatus::Active);
 });
+
+test('a viewing Tracearr sends without its title is still told apart in the report', function (array $viewing, string $label) {
+    Http::fake([
+        ...tracearrHistoryFakes(),
+        'tracearr.lan:3000/api/v2/public/history*' => Http::response(['data' => [[
+            'id' => 'c0000000-0000-4000-8000-000000000009', 'stopped_at' => '2026-09-23T18:30:00.000Z', 'watched' => true, ...$viewing,
+        ]], 'meta' => ['nextCursor' => null, 'pageSize' => 100]]),
+    ]);
+
+    $taskRun = runConnectionImport(tracearrConnection(User::factory()->create(['locale' => 'pl'])), 'tracearr');
+
+    expect(implode("\n", $taskRun->errors))->toContain($label);
+})->with([
+    'a film' => [['media_type' => 'movie', 'year' => 2019], 'Pozycja bez tytułu (2019)'],
+    'an episode' => [['media_type' => 'episode', 'season_number' => 1, 'episode_number' => 2], 'Pozycja bez tytułu S01E02'],
+]);

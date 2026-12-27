@@ -127,7 +127,7 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
 
         // A ref from an import or a webhook may be anything; a bad one names nothing.
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("MyAnimeList has no manga [{$ref}].");
+            throw ItemNotFoundException::at('MyAnimeList', $ref);
         }
 
         $data = $this->client->get(
@@ -137,7 +137,7 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
             requireKey: 'id',
         );
 
-        $id = Payload::int($data, 'id') ?? throw new ItemNotFoundException("MyAnimeList returned no manga for [{$ref}].");
+        $id = Payload::int($data, 'id') ?? throw ItemNotFoundException::at('MyAnimeList', $ref);
 
         $genres = Payload::names($data['genres'] ?? null);
 

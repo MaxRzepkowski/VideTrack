@@ -40,6 +40,9 @@ const tiles = computed(() =>
 );
 
 const playing = ref<VideoData | null>(null);
+
+/** A video the provider names nothing for goes by its kind. */
+const videoTitle = (video: VideoData): string => video.name ?? KINDS.find(({ kind }) => kind === video.type)?.label() ?? '';
 </script>
 
 <template>
@@ -77,18 +80,18 @@ const playing = ref<VideoData | null>(null);
                 <!-- Over an image the caption needs its own contrast; over the
                      bare surface it is ordinary text and takes the theme's. -->
                 <div class="absolute right-0 bottom-0 left-0 p-2 text-left" :class="still ? 'from-scrim/80 bg-gradient-to-t to-transparent' : ''">
-                    <div class="truncate text-sm font-semibold" :class="still ? 'text-on-photo' : 'text-ink'">{{ video.name }}</div>
+                    <div class="truncate text-sm font-semibold" :class="still ? 'text-on-photo' : 'text-ink'">{{ videoTitle(video) }}</div>
                 </div>
             </button>
         </div>
 
         <Dialog :open="playing !== null" @update:open="(open: boolean) => !open && (playing = null)">
             <DialogContent class="bg-scrim max-w-4xl border-none p-0">
-                <DialogTitle class="sr-only">{{ playing?.name }}</DialogTitle>
+                <DialogTitle class="sr-only">{{ playing ? videoTitle(playing) : '' }}</DialogTitle>
                 <iframe
                     v-if="playing"
                     :src="videoEmbedUrl(playing)"
-                    :title="playing.name"
+                    :title="videoTitle(playing)"
                     class="aspect-video w-full"
                     allow="autoplay; encrypted-media; fullscreen"
                     allowfullscreen

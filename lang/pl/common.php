@@ -151,6 +151,7 @@ return [
     'video' => 'Wideo',
     'label_with_count' => ':label (:count)',
     'two_sentences' => ':first :second',
+    'count_separator' => ', ',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Powiadomienia, nieprzeczytane: :count',
     'session_expired_reload' => 'Sesja wygasła. Odśwież stronę i spróbuj ponownie.',

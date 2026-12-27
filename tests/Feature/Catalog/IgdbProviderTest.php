@@ -593,7 +593,7 @@ test('an answer missing one of the asked results is a failure, and is not kept',
             ->push(igdbGamePage(jsonFixture('igdb/game'))),
     ]);
 
-    expect(fn () => igdbProvider()->details('game', '7346', 'en'))->toThrow(ProviderException::class, 'IGDB multiquery answered without ['.IgdbGames::BUNDLE_CONTENTS.'].')
+    expect(fn () => igdbProvider()->details('game', '7346', 'en'))->toThrow(ProviderException::class, 'catalog.answer_without_data')
         ->and(igdbProvider()->details('game', '7346', 'en')->summary->title)->toBe('The Legend of Zelda: Breath of the Wild');
 });
 
@@ -796,6 +796,18 @@ test('a game with none of it says nothing', function () {
     $extra = igdbProvider()->details('game', '7346', 'en')->extra;
 
     expect([$extra['languages'], $extra['multiplayer'], $extra['perspectives'], $extra['criticsRating'], $extra['playersRating'], $extra['stores']])->toBe([null, null, null, null, null, null]);
+});
+
+test('a video IGDB names nothing for is a trailer without a name', function () {
+    enableGamesModule();
+    $game = jsonFixture('igdb/game');
+    $game[0]['videos'] = [['id' => 1, 'video_id' => 'abc123']];
+    Http::fake(['*/multiquery' => Http::response(igdbGamePage($game))]);
+
+    $video = igdbProvider()->details('game', '7346', 'en')->videos[0];
+
+    expect($video->name)->toBeNull()
+        ->and($video->type)->toBe(VideoKind::Trailer);
 });
 
 test('game videos, images and related titles survive mapping', function () {

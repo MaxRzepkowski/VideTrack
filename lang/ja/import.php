@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'ほぼ同じ時刻に記録された項目と重複するためスキップ：:counts。',
     'run_kept' => 'ライブラリの内容と異なるため、そのままにしたもの：:counts。',
     'kind_count' => ':kind:count件',
-    'count_separator' => '、',
     'kind_plays' => '記録',
     'kind_ratings' => '評価',
     'kind_favorites' => 'お気に入り',

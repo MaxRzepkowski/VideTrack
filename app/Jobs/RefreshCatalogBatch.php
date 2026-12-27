@@ -4,11 +4,14 @@ namespace App\Jobs;
 
 use App\Actions\Media\AnnounceArchivedTitles;
 use App\Actions\Media\RefreshDueTitles;
+use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProviderRegistry;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\HandsOverWork;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\MediaItem;
 use App\Models\TaskRun;
+use App\Support\Sentences;
 use App\Tasks\CatalogRefresh\RefreshQueue;
 use App\Tasks\CatalogRefresh\RefreshReason;
 use App\Tasks\CatalogRefresh\RefreshTally;
@@ -43,7 +46,7 @@ class RefreshCatalogBatch implements CarriesTaskRun, HandsOverWork, ShouldQueue
         private readonly RefreshTally $tally,
     ) {}
 
-    public function handle(RefreshDueTitles $refresh, RefreshQueue $queue, AnnounceArchivedTitles $announceArchived): void
+    public function handle(RefreshDueTitles $refresh, RefreshQueue $queue, AnnounceArchivedTitles $announceArchived, MediaTypeRegistry $types, ProviderRegistry $providers): void
     {
         $progress = new ProgressReporter($this->taskRun);
         $tally = $refresh->execute($this->tally, now()->addSeconds(self::WORK_SECONDS), $progress);
@@ -66,7 +69,7 @@ class RefreshCatalogBatch implements CarriesTaskRun, HandsOverWork, ShouldQueue
                 'done' => $tally->processed,
                 'total' => $tally->total(),
                 'minutes' => (int) ceil(($wake - $now) / 60),
-                'providers' => implode(', ', array_diff($tally->skippedAt($now), $tally->stopped)),
+                'providers' => self::named(array_diff($tally->skippedAt($now), $tally->stopped), $providers),
             ]));
 
             return;
@@ -77,7 +80,7 @@ class RefreshCatalogBatch implements CarriesTaskRun, HandsOverWork, ShouldQueue
         // Gone titles are listed too, so an operator sees exactly which
         // vanished upstream, not just how many; so are the titles that took
         // the most memory. None of it went wrong.
-        $this->taskRun->markSuccess($this->summary($tally), $tally->errors, [...$tally->removed, ...$tally->kept, ...$tally->heavy, ...$tally->observations]);
+        $this->taskRun->markSuccess($this->summary($tally, $types, $providers), $tally->errors, [...$tally->removed, ...$tally->kept, ...$tally->heavy, ...$tally->observations]);
     }
 
     public function handOver(): ?object
@@ -100,41 +103,71 @@ class RefreshCatalogBatch implements CarriesTaskRun, HandsOverWork, ShouldQueue
         return $archived;
     }
 
-    private function summary(RefreshTally $tally): string
+    private function summary(RefreshTally $tally, MediaTypeRegistry $types, ProviderRegistry $providers): string
+    {
+        $refreshed = ['refreshed' => $tally->refreshedCount(), 'total' => $tally->total()];
+        $reasons = $this->reasons($tally);
+        $sentences = [$reasons === []
+            ? __('tasks.summary_titles_refreshed', $refreshed)
+            : __('tasks.summary_titles_refreshed_by_reason', [...$refreshed, 'reasons' => implode(__('common.count_separator'), $reasons)])];
+
+        if ($tally->notified > 0) {
+            $sentences[] = __('tasks.summary_notifications_sent', ['count' => $tally->notified]);
+        }
+
+        if ($tally->removed !== []) {
+            $sentences[] = __('tasks.summary_removed_gone', ['count' => count($tally->removed)]);
+        }
+
+        if ($tally->kept !== []) {
+            $sentences[] = __('tasks.summary_kept_with_user_data', ['count' => count($tally->kept)]);
+        }
+
+        foreach ($tally->measuredTypes as $type) {
+            $sentences[] = __('tasks.summary_change_list_named', [
+                'type' => $types->get($type)->groupName(),
+                'named' => $tally->changedNamed[$type] ?? 0,
+                'changed' => $tally->changed[$type] ?? 0,
+            ]);
+        }
+
+        if ($tally->stopped !== []) {
+            $sentences[] = __('tasks.summary_stopped_asking', ['providers' => self::named($tally->stopped, $providers)]);
+        }
+
+        return Sentences::joined($sentences);
+    }
+
+    /** @param  array<int, string>  $codes */
+    private static function named(array $codes, ProviderRegistry $providers): string
+    {
+        return implode(__('common.count_separator'), array_map($providers->serviceName(...), $codes));
+    }
+
+    /**
+     * How many titles each reason brought in and how many of them were refreshed.
+     *
+     * @return list<string>
+     */
+    private function reasons(RefreshTally $tally): array
     {
         $reasons = [];
 
         foreach (RefreshReason::cases() as $reason) {
             $planned = $tally->planned[$reason->value] ?? 0;
 
-            if ($planned > 0) {
-                $reasons[] = ($tally->refreshed[$reason->value] ?? 0)." of {$planned} {$reason->value}";
+            if ($planned === 0) {
+                continue;
             }
+
+            $counts = ['refreshed' => $tally->refreshed[$reason->value] ?? 0, 'planned' => $planned];
+            $reasons[] = match ($reason) {
+                RefreshReason::Active => __('tasks.summary_reason_active', $counts),
+                RefreshReason::Changed => __('tasks.summary_reason_changed', $counts),
+                RefreshReason::Cycle => __('tasks.summary_reason_cycle', $counts),
+            };
         }
 
-        $summary = "Refreshed {$tally->refreshedCount()} of {$tally->total()} titles".($reasons === [] ? '.' : ' ('.implode(', ', $reasons).').');
-
-        if ($tally->notified > 0) {
-            $summary .= " Sent {$tally->notified} notifications.";
-        }
-
-        if ($tally->removed !== []) {
-            $summary .= ' Removed '.count($tally->removed).' gone from the provider.';
-        }
-
-        if ($tally->kept !== []) {
-            $summary .= ' '.count($tally->kept).' kept (still referenced).';
-        }
-
-        foreach ($tally->measuredTypes as $type) {
-            $changed = $tally->changed[$type] ?? 0;
-            $summary .= ' The list of changes named '.($tally->changedNamed[$type] ?? 0)." of {$changed} {$type} titles that changed.";
-        }
-
-        if ($tally->stopped !== []) {
-            $summary .= ' Stopped asking '.implode(', ', $tally->stopped).' for this run.';
-        }
-
-        return $summary;
+        return $reasons;
     }
 }

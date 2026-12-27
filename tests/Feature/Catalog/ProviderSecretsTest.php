@@ -21,7 +21,7 @@ test('an unreachable provider is reported without the key from the request URI',
         app(TmdbClient::class)->get('movie/550', [], 60);
         $this->fail('Expected a ProviderException.');
     } catch (ProviderException $e) {
-        expect($e->getMessage())->toBe('TMDB is unreachable: Operation timed out after 15002 milliseconds with 0 bytes received')
+        expect($e->wording())->toBe('TMDB is unreachable: Operation timed out after 15002 milliseconds with 0 bytes received')
             ->and($e->getPrevious())->toBeNull()
             ->and((string) $e)->not->toContain('v3-secret-key');
     }

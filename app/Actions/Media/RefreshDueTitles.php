@@ -145,9 +145,11 @@ final readonly class RefreshDueTitles
     {
         $megabytes = (int) ceil(memory_get_peak_usage() / 1_048_576);
 
-        return $megabytes > config()->integer('tracker.heavy_title_megabytes')
-            ? "{$name}: the worker's memory peaked at {$megabytes} MB while refreshing it."
-            : null;
+        if ($megabytes <= config()->integer('tracker.heavy_title_megabytes')) {
+            return null;
+        }
+
+        return __('tasks.note_memory_peaked', ['title' => $name, 'megabytes' => $megabytes]);
     }
 
     private function retire(MediaItem $item, string $name, RefreshTally $tally): RefreshTally
@@ -155,7 +157,7 @@ final readonly class RefreshDueTitles
         $fate = $this->retire->execute($item);
 
         if ($fate === GoneTitleFate::Deleted) {
-            return $tally->withRemoved("{$name}: removed (gone from the provider, no user data).");
+            return $tally->withRemoved(__('tasks.note_title_removed', ['title' => $name]));
         }
 
         // The provider did answer, if only to say it is gone.
@@ -165,6 +167,6 @@ final readonly class RefreshDueTitles
             ? array_values($this->holders->userIds($this->hierarchy->subtreeIds($item))->all())
             : [];
 
-        return $tally->withKept("{$name}: no longer at the provider (kept as an archive entry because it has user data).", $item->id, $archivedFor);
+        return $tally->withKept(__('tasks.note_title_archived', ['title' => $name]), $item->id, $archivedFor);
     }
 }

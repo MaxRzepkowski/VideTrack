@@ -69,22 +69,21 @@ trait SendsHttpRequests
      * (404) is each client's own case, read before this. The status and the
      * service's own word for it ride along, for the admin's view of its health.
      */
-    protected function failure(Response $response, string $what): ProviderException|ProviderRejected
+    protected function failure(Response $response, string $service, string $path): ProviderException|ProviderRejected
     {
-        $message = "{$what} failed with status {$response->status()}.";
-        $answer = self::answerOf($response);
+        $said = ['service' => $service, 'path' => $path, ...self::answerOf($response)];
 
         if ($response->status() === 429) {
-            return new ProviderBusy($message, HttpRetry::retryAfter($response, ProviderBusy::DEFAULT_RETRY_AFTER_SECONDS), $answer);
+            return new ProviderBusy('import.service_asked_to_wait', HttpRetry::retryAfter($response, ProviderBusy::DEFAULT_RETRY_AFTER_SECONDS), $said);
         }
 
         if (HttpRetry::isOutage($response) || ! $response->clientError()) {
-            return new ProviderException($message, $answer);
+            return new ProviderException('import.service_answered_try_later', $said);
         }
 
         return $response->status() === 401
-            ? new ProviderKeyRejected($message, $answer)
-            : new ProviderRejected($message, $answer);
+            ? new ProviderKeyRejected('tasks.provider_refuses_the_key', ['provider' => $service, ...$said])
+            : new ProviderRejected('import.service_answered_to', $said);
     }
 
     /**
@@ -105,18 +104,22 @@ trait SendsHttpRequests
 
     /**
      * Run $call and translate a dropped connection (all retries exhausted) into
-     * a "<label> is unreachable" ProviderException. The cURL exception is not
+     * a ProviderException naming the service. The cURL exception is not
      * chained: its message carries the request URI with any key in the query,
      * and a chained cause ends up in failed_jobs and in report() output.
      *
      * @param  Closure(): Response  $call
      */
-    protected function guardConnection(string $label, Closure $call): Response
+    protected function guardConnection(string $service, Closure $call): Response
     {
         try {
             return $call();
         } catch (ConnectionException $e) {
-            throw new ProviderException("{$label} is unreachable: ".ConnectionFailure::reason($e));
+            $reason = ConnectionFailure::reason($e);
+
+            throw $reason === null
+                ? new ProviderException('tasks.provider_is_not_answering', ['provider' => $service])
+                : new ProviderException('import.service_unreachable', ['service' => $service, 'reason' => $reason]);
         }
     }
 }

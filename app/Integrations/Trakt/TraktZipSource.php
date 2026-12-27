@@ -326,6 +326,6 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
             }
         }
 
-        return Payload::string($entry, 'type') ?? 'entry';
+        return __('import.untitled_entry');
     }
 }

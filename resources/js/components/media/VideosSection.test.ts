@@ -33,6 +33,12 @@ describe('VideosSection', () => {
         expect(titles(wrapper)).toEqual(['New', 'Old', 'Undated']);
     });
 
+    it('calls a video without a name by its kind', () => {
+        const wrapper = mount(VideosSection, { props: { videos: [video({ key: 'nameless', name: null })] } });
+
+        expect(titles(wrapper)).toEqual(['Trailer']);
+    });
+
     it('switches to another kind from the select', async () => {
         const wrapper = mount(VideosSection, {
             props: { videos: [video({ key: 't', name: 'The trailer' }), video({ key: 'c', name: 'A clip', type: 'Clip' })] },

@@ -1281,7 +1281,7 @@ export type VideoData = {
     readonly key: string;
     readonly site: VideoSite;
     readonly type: VideoKind;
-    readonly name: string;
+    readonly name: string | null;
     readonly official: boolean;
     readonly publishedAt: string | null;
 };

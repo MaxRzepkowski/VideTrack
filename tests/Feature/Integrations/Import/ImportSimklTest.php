@@ -531,3 +531,18 @@ test('an anime episode Simkl gives no TVDB numbering for is placed by the map\'s
     expect($episodes)->toHaveCount(1)
         ->and($episodes->sole()->mediaItem->provider_ref)->toBe('1429:1:2');
 });
+
+test('a title Simkl sends without its name is still told apart in the report', function () {
+    Http::fake([
+        ...simklLibraryFakes(),
+        'api.simkl.com/sync/all-items/movies*' => Http::response(['movies' => [
+            ['status' => 'completed', 'last_watched_at' => '2025-01-01T20:00:00Z', 'movie' => ['year' => 1999, 'ids' => ['simkl' => 1, 'tmdb' => '999999']]],
+        ]]),
+        ...simklTmdbFakes(),
+    ]);
+    simklCatalog();
+
+    $taskRun = runConnectionImport(simklConnection(User::factory()->create(['locale' => 'pl'])), 'simkl');
+
+    expect(implode("\n", $taskRun->errors))->toContain('Pozycja bez tytułu (1999)');
+});
