@@ -2,6 +2,7 @@
 
 namespace App\Actions\Library;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Data\SubtreeNode;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
@@ -135,7 +136,7 @@ final readonly class DropAttempt
             return $latest === null || $latest->outcome === PlayOutcome::Dropped;
         }
 
-        $leaves = $this->hierarchy->playableNodes($item);
+        $leaves = $this->hierarchy->playableNodes($item, UserCalendar::of($user)->today());
         $aired = $leaves->filter(fn (SubtreeNode $leaf): bool => $leaf->aired);
 
         // A container that still grows is an open attempt even when caught

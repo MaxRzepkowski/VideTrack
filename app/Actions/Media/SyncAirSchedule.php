@@ -5,8 +5,10 @@ namespace App\Actions\Media;
 use App\Catalog\AirSchedule;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaKind;
+use App\Events\Media\EpisodesRetimed;
 use App\Models\MediaItem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Backfills episode broadcast times from the air schedule onto the persisted
@@ -44,7 +46,9 @@ final readonly class SyncAirSchedule
             ->with('parent')
             ->get();
 
-        DB::transaction(function () use ($episodes, $times) {
+        $retimed = DB::transaction(function () use ($episodes, $times): bool {
+            $retimed = false;
+
             foreach ($episodes as $episode) {
                 $season = $episode->parent === null ? null : Hierarchy::seasonNumber($episode->parent);
                 $key = "{$season}:{$episode->number}";
@@ -61,7 +65,14 @@ final readonly class SyncAirSchedule
                 }
 
                 $episode->update(['release_time' => $instant]);
+                $retimed = true;
             }
+
+            return $retimed;
         });
+
+        if ($retimed) {
+            Event::dispatch(new EpisodesRetimed($show->id));
+        }
     }
 }

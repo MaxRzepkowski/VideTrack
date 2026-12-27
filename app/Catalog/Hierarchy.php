@@ -7,6 +7,7 @@ use App\Catalog\Data\SubtreeNode;
 use App\Models\MediaItem;
 use App\Support\Numbers;
 use App\Support\QueryRow;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -213,7 +214,7 @@ final readonly class Hierarchy
      */
     public function subtreeIds(MediaItem $item): Collection
     {
-        return $this->subtree($item)->map(fn (SubtreeNode $node): int => $node->id)->values();
+        return $this->subtree($item, today())->map(fn (SubtreeNode $node): int => $node->id)->values();
     }
 
     /**
@@ -224,7 +225,7 @@ final readonly class Hierarchy
      */
     public function cascadeIds(MediaItem $item): Collection
     {
-        return $this->subtree($item)->filter(fn (SubtreeNode $node): bool => $node->inCascade)->map(fn (SubtreeNode $node): int => $node->id)->values();
+        return $this->subtree($item, today())->filter(fn (SubtreeNode $node): bool => $node->inCascade)->map(fn (SubtreeNode $node): int => $node->id)->values();
     }
 
     /**
@@ -241,7 +242,7 @@ final readonly class Hierarchy
             return collect([$item]);
         }
 
-        $ids = $this->subtree($item)
+        $ids = $this->subtree($item, today())
             ->filter(fn (SubtreeNode $node): bool => $node->inCascade && $this->types->get($node->type)->playable)
             ->pluck('id');
 
@@ -255,9 +256,9 @@ final readonly class Hierarchy
      *
      * @return Collection<int, SubtreeNode>
      */
-    public function playableNodes(MediaItem $item): Collection
+    public function playableNodes(MediaItem $item, CarbonInterface $today): Collection
     {
-        return $this->subtree($item)
+        return $this->subtree($item, $today)
             ->filter(fn (SubtreeNode $node): bool => $node->inCascade && $this->types->get($node->type)->playable)
             ->values();
     }
@@ -266,15 +267,14 @@ final readonly class Hierarchy
      * The playable leaves a cascade from each container reaches, for many
      * containers at once and in hierarchy order: one query per level, and a
      * parent met twice (a show and its own season both asked for) is read
-     * once. Specials children are left out as in every cascade.
+     * once. Specials children are left out as in every cascade. `$today` is
+     * the day of whoever asks what is out ({@see MediaItem::hasAired()}).
      *
      * @param  Collection<int, MediaItem>  $containers
      * @return array<int, list<CascadeLeaf>> container id => its leaves; a container without any is absent
      */
-    public function cascadeLeaves(Collection $containers): array
+    public function cascadeLeaves(Collection $containers, CarbonInterface $today): array
     {
-        $today = today();
-
         $level = $containers->map(fn (MediaItem $item): array => [
             'node' => CascadeLeaf::fromItem($item, $item->hasAired($today), []),
             'container' => $item->id,
@@ -350,12 +350,12 @@ final readonly class Hierarchy
 
     /**
      * The subtree as lightweight rows, level by level, the item first.
+     * `$today` is the day of whoever asks what is out ({@see MediaItem::hasAired()}).
      *
      * @return Collection<int, SubtreeNode>
      */
-    public function subtree(MediaItem $item): Collection
+    public function subtree(MediaItem $item, CarbonInterface $today): Collection
     {
-        $today = today();
         $root = new SubtreeNode(
             id: $item->id,
             parentId: $item->parent_id,

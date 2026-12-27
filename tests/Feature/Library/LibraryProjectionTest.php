@@ -4,6 +4,7 @@ use App\Actions\Library\ClearUserData;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\StartRewatch;
 use App\Actions\Library\UnmarkWatched;
+use App\Actions\Media\SyncAirSchedule;
 use App\Enums\TaskRunStatus;
 use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\MediaSubject;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Tasks\TaskName;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\Http;
 
 /** @return array<int, LibraryEntry> the user's entries by position id */
 function entriesOf(User $user): array
@@ -135,6 +137,64 @@ test('the daily task catches up on the days it slept through, as far back as its
     refreshTitle($beyond);
 
     expect(entriesOf($user)[$beyond->id]->aired_episodes)->toBe(2);
+});
+
+test("an episode with a broadcast slot is out on the viewer's day of it, as the calendar has it", function () {
+    // Monday 21:00 in New York: Tuesday 3:00 in Warsaw.
+    $show = makeShowTree([1 => ['2020-01-01', '2026-10-12']]);
+    episodeOf($show, 1, 2)->update(['release_time' => CarbonImmutable::parse('2026-10-13T01:00:00Z')]);
+    [$warsaw, $newYork] = collect(['Europe/Warsaw', 'America/New_York'])
+        ->map(fn (string $zone): User => User::factory()->create(['preferences' => ['timezone' => $zone]]))->all();
+
+    foreach ([$warsaw, $newYork] as $user) {
+        app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+    }
+
+    $next = fn (User $user): ?int => entriesOf($user)[$show->id]->next_episode_id;
+
+    // Monday noon in both.
+    $this->travelTo(CarbonImmutable::parse('2026-10-12T16:00:00Z'));
+    runScheduledTask(TaskName::ProjectAiredEpisodes->value);
+
+    expect($next($warsaw))->toBeNull()
+        ->and($next($newYork))->toBe(episodeOf($show, 1, 2)->id);
+
+    // Tuesday has begun in Warsaw; New York's day has not turned, so its account is not worked out again.
+    $this->travelTo(CarbonImmutable::parse('2026-10-12T22:05:00Z'));
+    $run = runScheduledTask(TaskName::ProjectAiredEpisodes->value);
+
+    expect($next($warsaw))->toBe(episodeOf($show, 1, 2)->id)
+        ->and($run->summary)->toBe(__('tasks.summary_aired_episodes', ['titles' => 1, 'accounts' => 1]));
+});
+
+test('an episode dated the day after the day it falls on for the viewer is not missed', function () {
+    // Tuesday 1:00 in Tokyo: Monday 18:00 in Warsaw.
+    $show = makeShowTree([1 => ['2020-01-01', '2026-10-13']]);
+    episodeOf($show, 1, 2)->update(['release_time' => CarbonImmutable::parse('2026-10-12T16:00:00Z')]);
+    $user = User::factory()->create(['preferences' => ['timezone' => 'Europe/Warsaw']]);
+    app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+
+    // Monday has begun in Warsaw, and the instance's clock still says Sunday.
+    $this->travelTo(CarbonImmutable::parse('2026-10-11T22:05:00Z'));
+    runScheduledTask(TaskName::ProjectAiredEpisodes->value);
+
+    expect(entriesOf($user)[$show->id]->next_episode_id)->toBe(episodeOf($show, 1, 2)->id);
+});
+
+test('a slot the schedule brings later moves the episode to its day at once', function () {
+    $user = User::factory()->create(['preferences' => ['timezone' => 'Europe/Warsaw']]);
+    $show = makeShowTree([1 => ['2020-01-01', '2026-10-10']]);
+    app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+
+    expect(entriesOf($user)[$show->id]->next_episode_id)->toBe(episodeOf($show, 1, 2)->id);
+
+    $show->update(['metadata' => ['modules' => ['tvmazeId' => 42]]]);
+    Http::fake(['api.tvmaze.com/shows/42/episodes' => Http::response([
+        ['season' => 1, 'number' => 2, 'airtime' => '21:00', 'airstamp' => '2026-10-11T01:00:00+00:00'],
+    ])]);
+    app(SyncAirSchedule::class)->execute($show);
+
+    expect(entriesOf($user)[$show->id]->next_episode_id)->toBeNull();
 });
 
 test('writes in a batch are projected once, when the batch ends', function () {

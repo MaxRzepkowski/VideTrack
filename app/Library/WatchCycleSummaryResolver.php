@@ -2,6 +2,7 @@
 
 namespace App\Library;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
@@ -40,7 +41,7 @@ final readonly class WatchCycleSummaryResolver
             ->get();
 
         $activeCycleId = $cycles->last()?->id;
-        [$subtreeIds, $airedParents] = $this->progression($root);
+        [$subtreeIds, $airedParents] = $this->progression($user, $root);
 
         $stats = Play::query()
             ->where('user_id', $user->id)
@@ -142,12 +143,12 @@ final readonly class WatchCycleSummaryResolver
      *
      * @return array{list<int>, array<int, int|null>}
      */
-    private function progression(MediaItem $root): array
+    private function progression(User $user, MediaItem $root): array
     {
         $ids = [];
         $airedParents = [];
 
-        foreach ($this->hierarchy->subtree($root) as $node) {
+        foreach ($this->hierarchy->subtree($root, UserCalendar::of($user)->today()) as $node) {
             $ids[] = $node->id;
 
             if ($node->inCascade && $node->aired && $this->types->get($node->type)->playable) {

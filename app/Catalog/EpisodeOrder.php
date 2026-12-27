@@ -23,7 +23,7 @@ final readonly class EpisodeOrder
     public function around(MediaItem $part): array
     {
         $root = $this->hierarchy->rootOf($part);
-        $ids = array_map(fn (CascadeLeaf $leaf): int => $leaf->id, $this->hierarchy->cascadeLeaves(collect([$root]))[$root->id] ?? []);
+        $ids = array_map(fn (CascadeLeaf $leaf): int => $leaf->id, $this->hierarchy->cascadeLeaves(collect([$root]), today())[$root->id] ?? []);
         $at = array_search($part->id, $ids, true);
 
         if ($at === false) {

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Media;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\Data\TypeCount;
 use App\Catalog\MediaTypeDefinition;
@@ -17,6 +18,7 @@ use App\Models\ListItem;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 /**
  * The fixed overview of a list, independent of its current filters/page.
@@ -46,14 +48,18 @@ final readonly class BuildListStatistics
             ->values();
 
         // People and companies sit outside the media type registry — no state.
-        return $this->count($summaries, $this->states->resolve($viewer, $summaries->filter(fn (MediaSummary $media): bool => $this->types->has($media->type))));
+        return $this->count(
+            $summaries,
+            $this->states->resolve($viewer, $summaries->filter(fn (MediaSummary $media): bool => $this->types->has($media->type))),
+            UserCalendar::of($viewer)->today(),
+        );
     }
 
     /**
      * @param  iterable<MediaSummary>  $summaries
      * @param  array<string, UserMediaState>  $userStates
      */
-    private function count(iterable $summaries, array $userStates): ListStatisticsData
+    private function count(iterable $summaries, array $userStates, CarbonImmutable $today): ListStatisticsData
     {
         $itemCount = 0;
         $typeCounts = [];
@@ -87,7 +93,7 @@ final readonly class BuildListStatistics
 
             if ($completed) {
                 $completedCount++;
-            } elseif (! MediaItem::airedBy($summary->releaseDate, today())) {
+            } elseif (! MediaItem::airedBy($summary->releaseDate, $summary->releaseTime === null ? null : CarbonImmutable::parse($summary->releaseTime), $today)) {
                 // Nobody can have finished what is not out: it stays off the
                 // progress until it is, so a saga with a sequel announced is
                 // not "unfinished" for it.

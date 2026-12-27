@@ -60,7 +60,7 @@ final readonly class EpisodeMoves
 
         $today = today();
         $episodes = MediaItem::query()
-            ->whereIn('id', $this->hierarchy->playableNodes($root)->map(fn (SubtreeNode $node): int => $node->id)->all())
+            ->whereIn('id', $this->hierarchy->playableNodes($root, $today)->map(fn (SubtreeNode $node): int => $node->id)->all())
             ->datedWithin('release_date', $today->toDateString(), $today->copy()->addDays(self::WINDOW_DAYS)->toDateString())
             ->where('release_date_precision', DatePrecision::Day->value)
             ->orderBy('release_date')

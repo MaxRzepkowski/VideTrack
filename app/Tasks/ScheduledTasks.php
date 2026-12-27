@@ -102,12 +102,13 @@ class ScheduledTasks
                 frequency: 'tasks.every_15_minutes',
                 queue: fn () => QueueAutoImports::queueTask(),
             ),
-            // Just past midnight, when yesterday's "airs today" becomes aired:
-            // Up Next and the progress counters move on without a write.
+            // Just past every hour, since each account's midnight comes on its
+            // own clock: an episode out on the new day joins Up Next and the
+            // progress counters without a write.
             new ScheduledTask(
                 name: TaskName::ProjectAiredEpisodes,
-                cron: '5 0 * * *',
-                frequency: 'common.daily',
+                cron: '5 * * * *',
+                frequency: 'common.hourly',
                 queue: fn () => ProjectAiredEpisodes::queueTask(),
             ),
             // After the morning's refreshes and pings, out of their way: the

@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Events\Media\EpisodesRetimed;
 use App\Events\Media\TitlePersisted;
 use App\Events\Media\TitleRefreshed;
 use App\Library\Events\MediaStatusChanged;
@@ -26,9 +27,9 @@ final readonly class ProjectLibraryWrites
     public function __construct(private LibraryProjector $projector) {}
 
     public function handle(
-        PlayRecorded|PlayRemoved|PlayAmountChanged|RewatchStarted|RewatchCancelled|ProgressLogged|MediaStatusChanged|TitlePersisted|TitleRefreshed $event,
+        PlayRecorded|PlayRemoved|PlayAmountChanged|RewatchStarted|RewatchCancelled|ProgressLogged|MediaStatusChanged|TitlePersisted|TitleRefreshed|EpisodesRetimed $event,
     ): void {
-        if ($event instanceof TitlePersisted || $event instanceof TitleRefreshed) {
+        if ($event instanceof TitlePersisted || $event instanceof TitleRefreshed || $event instanceof EpisodesRetimed) {
             $this->projectTitle($event->itemId);
 
             return;
