@@ -29,9 +29,9 @@ trait ThrottlesRequests
     /** Booking is a few cache reads; a lock held longer than this belongs to a process that died. */
     private const RATE_WINDOW_LOCK_SECONDS = 5;
 
-    protected function throttle(string $limiter, int $perWindow, int $windowSeconds = 1, float $maxWaitSeconds = self::RATE_WINDOW_MAX_WAIT_SECONDS): void
+    protected function throttle(string $service, string $limiter, int $perWindow, int $windowSeconds = 1, float $maxWaitSeconds = self::RATE_WINDOW_MAX_WAIT_SECONDS): void
     {
-        $waitMs = $this->bookRequest($limiter, $perWindow, $windowSeconds * 1000, (int) round($maxWaitSeconds * 1000));
+        $waitMs = $this->bookRequest($service, $limiter, $perWindow, $windowSeconds * 1000, (int) round($maxWaitSeconds * 1000));
 
         if ($waitMs > 0) {
             Sleep::usleep($waitMs * 1000);
@@ -43,15 +43,15 @@ trait ThrottlesRequests
      *
      * @throws ProviderBusy the wait would outlast $maxWaitMs, or other processes held the count that long
      */
-    private function bookRequest(string $limiter, int $perWindow, int $windowMs, int $maxWaitMs): int
+    private function bookRequest(string $service, string $limiter, int $perWindow, int $windowMs, int $maxWaitMs): int
     {
-        $busy = "Rate limit wait exceeded for [{$limiter}].";
+        $said = ['service' => $service, 'limiter' => $limiter];
         $lock = Cache::lock("rate-window-lock:{$limiter}", self::RATE_WINDOW_LOCK_SECONDS);
 
         try {
             $lock->block(max(1, (int) ceil($maxWaitMs / 1000)));
         } catch (LockTimeoutException) {
-            throw new ProviderBusy($busy, 1);
+            throw new ProviderBusy('import.service_busy_try_later', 1, $said);
         }
 
         try {
@@ -64,7 +64,7 @@ trait ThrottlesRequests
             $at = count($booked) < $perWindow ? $now : $booked[count($booked) - $perWindow] + $windowMs;
 
             if ($at - $now > $maxWaitMs) {
-                throw new ProviderBusy($busy, max(1, (int) ceil(($at - $now) / 1000)));
+                throw new ProviderBusy('import.service_busy_try_later', max(1, (int) ceil(($at - $now) / 1000)), $said);
             }
 
             $booked[] = $at;

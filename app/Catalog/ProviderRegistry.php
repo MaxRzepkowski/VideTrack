@@ -3,6 +3,7 @@
 namespace App\Catalog;
 
 use App\Catalog\Contracts\MetadataProvider;
+use App\Catalog\Contracts\SupportsHealthProbe;
 use App\Support\ServiceRegistry;
 
 /**
@@ -20,6 +21,14 @@ final class ProviderRegistry extends ServiceRegistry
     public function forType(MediaTypeDefinition $definition): MetadataProvider
     {
         return $this->get($definition->provider);
+    }
+
+    /** What people call the service behind a provider's code; a provider that names none goes by its code. */
+    public function serviceName(string $code): string
+    {
+        $provider = $this->find($code);
+
+        return $provider instanceof SupportsHealthProbe ? $provider->serviceName() : $code;
     }
 
     /**

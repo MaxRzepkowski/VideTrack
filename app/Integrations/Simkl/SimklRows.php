@@ -306,6 +306,6 @@ final readonly class SimklRows
      */
     private function label(array $object): string
     {
-        return TitleLabel::of(Payload::string($object, 'title') ?? 'Simkl item', Payload::int($object, 'year'));
+        return TitleLabel::of(Payload::string($object, 'title') ?? __('import.untitled_entry'), Payload::int($object, 'year'));
     }
 }

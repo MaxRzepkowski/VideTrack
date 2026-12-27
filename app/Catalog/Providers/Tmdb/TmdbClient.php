@@ -56,7 +56,7 @@ class TmdbClient
             $key,
             $ttl,
             // An object answer is never empty: `{}` is a degraded response, not a title.
-            fn (): array => $this->fetch($path, $params) ?: throw new ProviderException("TMDB request [{$path}] answered an empty object."),
+            fn (): array => $this->fetch($path, $params) ?: throw ProviderException::unusableAnswer('TMDB', $path),
             $requireKey === null ? null : fn (mixed $data): bool => ! is_array($data) || empty($data[$requireKey]),
         ));
     }
@@ -110,11 +110,11 @@ class TmdbClient
         // ../account", "1399?x") would ask another endpoint with this
         // instance's key. Such a ref names no title.
         if (preg_match(self::PATH, $path) !== 1) {
-            throw new ItemNotFoundException("Malformed TMDB path [{$path}].");
+            throw ItemNotFoundException::at('TMDB', $path);
         }
 
         // Spread bursts (e.g. a cold locale-fallback cascade) across seconds.
-        $this->throttle(self::RATE_LIMITER, self::RATE_LIMIT_PER_SECOND);
+        $this->throttle('TMDB', self::RATE_LIMITER, self::RATE_LIMIT_PER_SECOND);
 
         return $this->health->watch(TmdbProvider::CODE, fn (): array => $this->send($path, $params));
     }
@@ -128,11 +128,11 @@ class TmdbClient
         $response = $this->guardConnection('TMDB', fn () => $this->request()->get($path, $params));
 
         if ($response->status() === 404) {
-            throw new ItemNotFoundException("TMDB returned 404 for [{$path}].");
+            throw ItemNotFoundException::at('TMDB', $path);
         }
 
         if ($response->failed()) {
-            throw $this->failure($response, "TMDB request [{$path}]");
+            throw $this->failure($response, 'TMDB', $path);
         }
 
         $data = $response->json();
@@ -140,7 +140,7 @@ class TmdbClient
         // A 200 without JSON (a cut-off body, a proxy's page) is not an
         // answer: cached, it would stand in for the title for a day.
         if (! is_array($data)) {
-            throw new ProviderException("TMDB request [{$path}] answered without a body.");
+            throw ProviderException::unusableAnswer('TMDB', $path);
         }
 
         return $data;

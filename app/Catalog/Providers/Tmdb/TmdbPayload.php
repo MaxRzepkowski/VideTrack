@@ -377,7 +377,7 @@ final readonly class TmdbPayload
         $parts = explode(':', $ref);
 
         if (count($parts) !== 2 || ! ctype_digit($parts[0]) || ! ctype_digit($parts[1])) {
-            throw new ItemNotFoundException("Malformed TMDB season ref [{$ref}].");
+            throw ItemNotFoundException::at('TMDB', $ref);
         }
 
         return [$parts[0], (int) $parts[1]];
@@ -391,7 +391,7 @@ final readonly class TmdbPayload
         $parts = explode(':', $ref);
 
         if (count($parts) !== 3 || ! ctype_digit($parts[0]) || ! ctype_digit($parts[1]) || ! ctype_digit($parts[2])) {
-            throw new ItemNotFoundException("Malformed TMDB episode ref [{$ref}].");
+            throw ItemNotFoundException::at('TMDB', $ref);
         }
 
         return [$parts[0], (int) $parts[1], (int) $parts[2]];

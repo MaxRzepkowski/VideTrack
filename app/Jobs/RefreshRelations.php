@@ -48,7 +48,7 @@ class RefreshRelations implements CarriesTaskRun, ShouldQueue
         );
 
         $this->taskRun->markSuccess(
-            "Asked about {$result->asked} of {$result->due} titles due. Kept {$result->ties} ties and {$result->listed} titles of their franchises.",
+            __('tasks.summary_relations', ['asked' => $result->asked, 'due' => $result->due, 'ties' => $result->ties, 'listed' => $result->listed]),
             $result->errors,
         );
     }

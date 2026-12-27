@@ -6,6 +6,7 @@ use App\Actions\Suggestions\FetchWantedSets;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
+use App\Support\Sentences;
 use App\Tasks\ProgressReporter;
 use App\Tasks\TaskName;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,16 +42,16 @@ class RefreshSuggestionSets implements CarriesTaskRun, ShouldQueue
 
         $result = $fetch->execute(now()->addSeconds(self::WORK_SECONDS), new ProgressReporter($this->taskRun));
 
-        $summary = "Fetched {$result->fetched} of {$result->due} sets due.";
+        $sentences = [__('tasks.summary_sets_fetched', ['fetched' => $result->fetched, 'due' => $result->due])];
 
         if ($result->gone > 0) {
-            $summary .= " Removed {$result->gone} no longer at the provider.";
+            $sentences[] = __('tasks.summary_removed_gone', ['count' => $result->gone]);
         }
 
         if ($result->forgotten > 0) {
-            $summary .= " Forgot {$result->forgotten} nobody needs any more.";
+            $sentences[] = __('tasks.summary_sets_forgotten', ['count' => $result->forgotten]);
         }
 
-        $this->taskRun->markSuccess($summary, $result->errors);
+        $this->taskRun->markSuccess(Sentences::joined($sentences), $result->errors);
     }
 }

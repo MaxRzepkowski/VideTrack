@@ -56,7 +56,7 @@ final readonly class TitleStore
 
         $item = $definition === $rootDefinition && $root !== null ? $root : $this->find($definition, $ref);
 
-        return $item ?? throw new ItemNotFoundException("Item [{$type}:{$ref}] not found at the provider.");
+        return $item ?? throw ItemNotFoundException::at($this->providers->serviceName($definition->provider), "{$type}:{$ref}");
     }
 
     /**

@@ -79,7 +79,7 @@ class PrefetchTrending implements CarriesTaskRun, ShouldQueue
 
         $this->taskRun->markSuccess(
             __('tasks.summary_trending', ['titles' => $fetched, 'locales' => count($locales)]),
-            [...$errors, ...$turns->lines()],
+            [...$errors, ...$turns->lines($providers)],
         );
     }
 }

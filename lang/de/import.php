@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Als Duplikate von Einträgen aus etwa derselben Zeit übersprungen – :counts.',
     'run_kept' => 'Anders als bei dir, unverändert gelassen – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'Verlaufseinträge',
     'kind_ratings' => 'Bewertungen',
     'kind_favorites' => 'Favoriten',

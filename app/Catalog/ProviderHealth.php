@@ -89,8 +89,10 @@ final class ProviderHealth
     private function failureOf(ProviderException|ProviderRejected $e): ProviderFailure
     {
         $context = $e->context();
+        $status = Payload::int($context, 'status');
 
-        return new ProviderFailure(Payload::int($context, 'status'), Payload::string($context, 'reason'), now()->toImmutable());
+        // The reason is the service's own word beside its status; without an answer it is ours.
+        return new ProviderFailure($status, $status === null ? null : Payload::string($context, 'reason'), now()->toImmutable());
     }
 
     private function note(string $provider, ProviderState $state, ?ProviderFailure $failure = null): void

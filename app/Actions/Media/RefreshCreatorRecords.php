@@ -10,6 +10,7 @@ use App\Catalog\Creators\PersonRecords;
 use App\Catalog\Creators\UnknownCreator;
 use App\Catalog\ProviderBusy;
 use App\Catalog\ProviderHealth;
+use App\Catalog\ProviderRegistry;
 use App\Catalog\ProviderTurns;
 use App\Models\Company;
 use App\Models\Follow;
@@ -46,6 +47,7 @@ final readonly class RefreshCreatorRecords
         private CompanyRecords $companies,
         private Creators $creators,
         private ProviderHealth $health,
+        private ProviderRegistry $providers,
     ) {}
 
     public function execute(string $locale, ProgressReporter $progress): CreatorRefreshResult
@@ -70,9 +72,9 @@ final readonly class RefreshCreatorRecords
             } catch (ProviderBusy) {
                 // Said by the turns, once for the provider.
             } catch (UnknownCreator) {
-                $kept[] = "{$label}: its provider is not configured here (kept as it was).";
+                $kept[] = __('tasks.note_provider_not_configured', ['title' => $label]);
             } catch (NotFoundAtService) {
-                $kept[] = "{$label}: no longer at the provider (kept: someone follows it or has it on a list).";
+                $kept[] = __('tasks.note_creator_kept', ['title' => $label]);
             } catch (ExternalServiceException $e) {
                 $errors[] = "{$label}: {$e->wording()}";
             }
@@ -80,7 +82,7 @@ final readonly class RefreshCreatorRecords
             $progress->report(fn (): string => __('tasks.progress_refreshing_creator', ['current' => $index + 1, 'total' => $total]));
         }
 
-        return new CreatorRefreshResult($total, $refreshed, $kept, [...$errors, ...$turns->lines()]);
+        return new CreatorRefreshResult($total, $refreshed, $kept, [...$errors, ...$turns->lines($this->providers)]);
     }
 
     private function refresh(Person|Company $creator, string $locale): void

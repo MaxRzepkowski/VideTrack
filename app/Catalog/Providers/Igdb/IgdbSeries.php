@@ -70,7 +70,7 @@ final readonly class IgdbSeries
     public function collection(string $ref): CollectionDetails
     {
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("IGDB has no series [{$ref}].");
+            throw ItemNotFoundException::at('IGDB', $ref);
         }
 
         $series = Payload::map($this->client->query(
@@ -79,7 +79,7 @@ final readonly class IgdbSeries
             ."where id = {$ref};",
             $this->payload->ttl('details'),
             requireResults: true,
-        )[0] ?? throw new ItemNotFoundException("IGDB returned no series for [{$ref}]."));
+        )[0] ?? throw ItemNotFoundException::at('IGDB', $ref));
 
         $gameFields = IgdbPayload::summaryFieldsOf('game', 'version_parent, game_status.status');
         $memberships = $this->client->query(

@@ -74,7 +74,7 @@ final readonly class IgdbGames
         }
 
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("IGDB has no game [{$ref}].");
+            throw ItemNotFoundException::at('IGDB', $ref);
         }
 
         // One request for the page: the game, how long it takes, its editions
@@ -110,7 +110,7 @@ final readonly class IgdbGames
             self::BUNDLE_CONTENTS => ['games', 'fields '.IgdbPayload::SUMMARY_FIELDS."; where bundles = ({$ref}); limit ".self::BUNDLE_CONTENTS_LIMIT.';'],
         ], $this->payload->ttl('details'), required: self::GAME);
 
-        $data = $answer[self::GAME][0] ?? throw new ItemNotFoundException("IGDB returned no game for [{$ref}].");
+        $data = $answer[self::GAME][0] ?? throw ItemNotFoundException::at('IGDB', $ref);
 
         $screenshots = $this->payload->imageUrls($data, 'screenshots', '1080p');
         $artworks = $this->payload->imageUrls($data, 'artworks', '1080p');
@@ -320,13 +320,13 @@ final readonly class IgdbGames
                 continue;
             }
 
-            $name = Payload::string($video, 'name') ?? 'Trailer';
+            $name = Payload::string($video, 'name');
 
             $videos[] = new VideoData(
                 key: $key,
                 site: VideoSite::YouTube,
-                // IGDB has no video taxonomy beyond the name.
-                type: stripos($name, 'trailer') === false ? VideoKind::Clip : VideoKind::Trailer,
+                // IGDB has no video taxonomy beyond the name; most without one are trailers.
+                type: $name === null || stripos($name, 'trailer') !== false ? VideoKind::Trailer : VideoKind::Clip,
                 name: $name,
                 official: false,
             );

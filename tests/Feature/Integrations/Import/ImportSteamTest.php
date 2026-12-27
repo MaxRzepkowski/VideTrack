@@ -258,3 +258,15 @@ test('the key is not kept with the run', function () {
 
     expect(json_encode($taskRun->toArray()))->not->toContain('steam-key-of-alex');
 });
+
+test('a game Steam sends without its name is still told apart in the report', function () {
+    enableSteam();
+    Http::fake([
+        'api.steampowered.com/IPlayerService/GetOwnedGames/*' => Http::response(['response' => ['game_count' => 1, 'games' => [['appid' => 999999, 'playtime_forever' => 60]]]]),
+        ...steamIgdbFakes(),
+    ]);
+
+    $taskRun = runSteamImport(User::factory()->create(['locale' => 'pl']), '76561197960287930');
+
+    expect(implode("\n", $taskRun->errors))->toContain('Gra bez tytułu (Steam 999999)');
+});

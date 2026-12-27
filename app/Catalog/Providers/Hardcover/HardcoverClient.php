@@ -79,7 +79,7 @@ class HardcoverClient
      */
     private function fetch(string $graphql, array $variables): array
     {
-        $this->throttle('hardcover-api', self::RATE_LIMIT_PER_MINUTE, 60);
+        $this->throttle('Hardcover', 'hardcover-api', self::RATE_LIMIT_PER_MINUTE, 60);
 
         return $this->health->watch(HardcoverProvider::CODE, fn (): array => $this->send($graphql, $variables));
     }
@@ -98,7 +98,7 @@ class HardcoverClient
             ]));
 
         if ($response->failed()) {
-            throw $this->failure($response, 'Hardcover request');
+            throw $this->failure($response, 'Hardcover', 'graphql');
         }
 
         // GraphQL transports errors in a 200 body.
@@ -109,9 +109,9 @@ class HardcoverClient
             $code = Payload::string(Payload::map($error['extensions'] ?? null), 'code');
 
             throw match (true) {
-                in_array($code, self::KEY_REFUSALS, true) => new ProviderKeyRejected("Hardcover refused the key: {$reason}", ['status' => $response->status(), 'reason' => $reason]),
-                in_array($code, self::QUERY_REFUSALS, true) => new ProviderRejected("Hardcover refused the query: {$reason}"),
-                default => new ProviderException("Hardcover request failed: {$reason}"),
+                in_array($code, self::KEY_REFUSALS, true) => new ProviderKeyRejected('tasks.provider_refuses_the_key', ['provider' => 'Hardcover', 'status' => $response->status(), 'reason' => $reason]),
+                in_array($code, self::QUERY_REFUSALS, true) => new ProviderRejected('catalog.service_refused_the_query', ['service' => 'Hardcover', 'status' => $response->status(), 'reason' => $reason]),
+                default => new ProviderException('catalog.service_answered_with_an_error', ['service' => 'Hardcover', 'status' => $response->status(), 'reason' => $reason]),
             };
         }
 

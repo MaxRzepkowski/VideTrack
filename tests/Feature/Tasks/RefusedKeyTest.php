@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 function tmdbRefusedTheKey(): void
 {
     try {
-        app(ProviderHealth::class)->watch('tmdb', fn () => throw new ProviderKeyRejected('TMDB request failed with status 401.'));
+        app(ProviderHealth::class)->watch('tmdb', fn () => throw new ProviderKeyRejected('tasks.provider_refuses_the_key', ['provider' => 'TMDB']));
     } catch (ProviderKeyRejected) {
         // The state is what the test needs.
     }
@@ -28,7 +28,7 @@ test('the trending prefetch leaves a provider that refuses the key unasked, and 
 
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'themoviedb'));
     expect(TaskRun::query()->where('name', TaskName::PrefetchTrending->value)->sole()->errors)
-        ->toContain("tmdb: 1 left unasked, it refuses the instance's key.");
+        ->toContain("TMDB: 1 left unasked, it refuses the instance's key.");
 });
 
 test('the people and companies refresh leaves a provider that refuses the key unasked', function () {
@@ -40,5 +40,5 @@ test('the people and companies refresh leaves a provider that refuses the key un
 
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'themoviedb'));
     expect(TaskRun::query()->where('name', TaskName::RefreshEntities->value)->sole()->errors)
-        ->toBe(["tmdb: 3 left unasked, it refuses the instance's key."]);
+        ->toBe(["TMDB: 3 left unasked, it refuses the instance's key."]);
 });

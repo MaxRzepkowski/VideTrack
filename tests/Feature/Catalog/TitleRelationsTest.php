@@ -159,11 +159,11 @@ test('the run asks about what was never asked, notes an empty answer and comes b
 
     $run = runScheduledTask(TaskName::RefreshRelations->value);
 
-    expect($run->summary)->toBe('Asked about 3 of 3 titles due. Kept 1 ties and 0 titles of their franchises.')
+    expect($run->summary)->toBe('Titles asked about: 3 of 3. Ties kept: 1, titles of their franchises: 0.')
         // What the source no longer says is gone.
         ->and(RelatedTitle::query()->pluck('ref')->all())->toBe(['60059'])
         ->and(app(RelationStore::class)->of($alone))->toBe([])
-        ->and(runScheduledTask(TaskName::RefreshRelations->value)->summary)->toBe('Asked about 0 of 0 titles due. Kept 0 ties and 0 titles of their franchises.');
+        ->and(runScheduledTask(TaskName::RefreshRelations->value)->summary)->toBe('Titles asked about: 0 of 0. Ties kept: 0, titles of their franchises: 0.');
 
     $this->travel(RelationStore::FRESH_DAYS + 1)->days();
 
@@ -179,7 +179,7 @@ test('a source failing title after title ends the run; each title it failed on w
 
     $stop = RefreshDueRelations::FAILURES_BEFORE_STOP;
 
-    expect($run->summary)->toBe('Asked about '.$stop.' of '.($stop + 1).' titles due. Kept 0 ties and 0 titles of their franchises.')
+    expect($run->summary)->toBe('Titles asked about: '.$stop.' of '.($stop + 1).'. Ties kept: 0, titles of their franchises: 0.')
         ->and($run->errors)->toHaveCount($stop)
         ->and($run->errors[0])->toStartWith("{$titles[0]->title}: ")
         ->and($due())->toBe(1);
@@ -201,7 +201,7 @@ test('a service\'s limit is waited out and the batch asked again', function () {
 
     $run = runScheduledTask(TaskName::RefreshRelations->value);
 
-    expect($run->summary)->toBe('Asked about 1 of 1 titles due. Kept 0 ties and 0 titles of their franchises.')
+    expect($run->summary)->toBe('Titles asked about: 1 of 1. Ties kept: 0, titles of their franchises: 0.')
         ->and($run->errors)->toBeNull();
     Sleep::assertSequence([Sleep::for(5)->seconds()]);
 });
@@ -213,7 +213,7 @@ test('a limit that outlasts the run ends it, and the batch stays due', function 
 
     $run = runScheduledTask(TaskName::RefreshRelations->value);
 
-    expect($run->summary)->toBe('Asked about 0 of 1 titles due. Kept 0 ties and 0 titles of their franchises.')
+    expect($run->summary)->toBe('Titles asked about: 0 of 1. Ties kept: 0, titles of their franchises: 0.')
         ->and($run->errors)->toHaveCount(1)
         ->and(app(RelationStore::class)->countDue(now(), app(TitleItems::class)->findableTypes()))->toBe(1);
     Sleep::assertNeverSlept();
@@ -230,7 +230,7 @@ test('a batch too heavy to answer is asked in halves, and only the title behind 
 
     $run = runScheduledTask(TaskName::RefreshRelations->value);
 
-    expect($run->summary)->toBe('Asked about 4 of 4 titles due. Kept 0 ties and 0 titles of their franchises.')
+    expect($run->summary)->toBe('Titles asked about: 4 of 4. Ties kept: 0, titles of their franchises: 0.')
         ->and($run->errors)->toHaveCount(1)
         ->and($run->errors[0])->toStartWith('The Heavy One: ')
         ->and(app(RelationStore::class)->countDue(now(), app(TitleItems::class)->findableTypes()))->toBe(0);
@@ -344,7 +344,7 @@ test('the run lists each franchise once and keeps its films and shows as cards',
 
     $run = runScheduledTask(TaskName::RefreshRelations->value);
 
-    expect($run->summary)->toBe('Asked about 1 of 1 titles due. Kept 0 ties and 2 titles of their franchises.')
+    expect($run->summary)->toBe('Titles asked about: 1 of 1. Ties kept: 0, titles of their franchises: 2.')
         ->and(FranchiseMember::query()->orderBy('ref')->get()->map(fn ($member) => [$member->franchise, $member->ref, $member->title, $member->votes])->all())
         // The stored film carries no count: it is the user's own.
         ->toBe([['Q462', '11', 'Star Wars', null], ['Q462', '330459', 'The Matrix', 15000]])

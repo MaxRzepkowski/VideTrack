@@ -102,7 +102,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
 
         // A ref from an import or a webhook may be anything; a bad one names nothing.
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("ComicVine has no comic [{$ref}].");
+            throw ItemNotFoundException::at('ComicVine', $ref);
         }
 
         $data = $this->client->get('/volume/'.self::VOLUME_PREFIX."-{$ref}/", [
@@ -110,7 +110,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         ], $this->ttl('details'), requireResults: true);
 
         if (! isset($data['id'])) {
-            throw new ItemNotFoundException("ComicVine returned no volume for [{$ref}].");
+            throw ItemNotFoundException::at('ComicVine', $ref);
         }
 
         $site = Payload::string($data, 'site_detail_url');

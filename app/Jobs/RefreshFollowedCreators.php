@@ -6,6 +6,7 @@ use App\Actions\Media\SyncCreatorTitles;
 use App\Catalog\Creators\Creators;
 use App\Catalog\Creators\CreatorTable;
 use App\Catalog\ProviderHealth;
+use App\Catalog\ProviderRegistry;
 use App\Catalog\ProviderTurns;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
@@ -40,7 +41,7 @@ class RefreshFollowedCreators implements CarriesTaskRun, ShouldQueue
         self::dispatch(TaskRun::queueTask($table->sweepTask()->value), $table);
     }
 
-    public function handle(Creators $creators, SyncCreatorTitles $sync, ProviderHealth $health): void
+    public function handle(Creators $creators, SyncCreatorTitles $sync, ProviderHealth $health, ProviderRegistry $providers): void
     {
         $this->taskRun->markStarted();
 
@@ -62,9 +63,13 @@ class RefreshFollowedCreators implements CarriesTaskRun, ShouldQueue
             $checked += $result->read ? 1 : 0;
         }
 
+        $counts = ['checked' => $checked, 'created' => $created, 'removed' => $removed];
         $this->taskRun->markSuccess(
-            "Checked {$checked} followed {$this->table->value}; auto-followed {$created} upcoming titles, withdrew {$removed} with vanished credits.",
-            [...$errors, ...$turns->lines()],
+            match ($this->table) {
+                CreatorTable::People => __('tasks.summary_followed_people', $counts),
+                CreatorTable::Companies => __('tasks.summary_followed_companies', $counts),
+            },
+            [...$errors, ...$turns->lines($providers)],
         );
     }
 }

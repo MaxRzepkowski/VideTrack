@@ -151,6 +151,7 @@ return [
     'video' => 'Video',
     'label_with_count' => ':label (:count)',
     'two_sentences' => ':first :second',
+    'count_separator' => ', ',
     'badge_count_over' => ':count+',
     'notifications_unread' => 'Notifications, :count unread',
     'session_expired_reload' => 'Your session has expired. Reload the page and try again.',

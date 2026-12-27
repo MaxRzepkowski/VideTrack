@@ -254,7 +254,7 @@ test('a list that fails keeps its place, and the films stay on the daily set', f
     expect(plannedReason($film))->toBe(RefreshReason::Active)
         ->and(app(RefreshQueue::class)->checkedUntil('tmdb', 'movie')?->equalTo($yesterday))->toBeTrue()
         ->and($tally->errors)->toHaveCount(1)
-        ->and($tally->errors[0])->toContain('changed movie titles at tmdb');
+        ->and($tally->errors[0])->toContain('The list of changes (Movies) at TMDB could not be read');
 });
 
 test('the marks and the new place in the list are written together', function () {

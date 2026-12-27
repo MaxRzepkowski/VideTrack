@@ -53,7 +53,7 @@ final readonly class ChangeFeeds
                 try {
                     $report = $since === null ? null : $provider->changedAmong($type, array_map('strval', array_keys($roots)), $since);
                 } catch (ExternalServiceException $e) {
-                    $errors[] = "The list of changed {$type} titles at {$code} could not be read: {$e->wording()}";
+                    $errors[] = __('tasks.change_list_unread', ['type' => $this->types->get($type)->groupName(), 'provider' => $this->providers->serviceName($code), 'reason' => $e->wording()]);
 
                     continue;
                 }

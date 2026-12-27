@@ -23,5 +23,5 @@ test('a message without the "see" link is trimmed at the URI as well', function 
 test('a message in an unknown shape is never repeated', function () {
     $e = new ConnectionException('Connection refused for https://example.test/?token=SECRET');
 
-    expect(ConnectionFailure::reason($e))->toBe('connection failed');
+    expect(ConnectionFailure::reason($e))->toBeNull();
 });

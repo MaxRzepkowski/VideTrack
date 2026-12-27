@@ -14,7 +14,8 @@ final readonly class VideoData implements JsonSerializable
         public string $key,
         public VideoSite $site,
         public VideoKind $type,
-        public string $name,
+        /** Null where the provider names none: the reader sees its kind. */
+        public ?string $name,
         public bool $official = false,
         public ?string $publishedAt = null,
     ) {}
@@ -24,7 +25,7 @@ final readonly class VideoData implements JsonSerializable
      *     key: string,
      *     site: value-of<VideoSite>,
      *     type: value-of<VideoKind>,
-     *     name: string,
+     *     name: string|null,
      *     official: bool,
      *     publishedAt: string|null
      * }

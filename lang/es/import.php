@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Omitidos por duplicar entradas registradas casi a la misma hora – :counts.',
     'run_kept' => 'Distintos de los tuyos, se quedan como los tienes – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'registros del historial',
     'kind_ratings' => 'puntuaciones',
     'kind_favorites' => 'favoritos',

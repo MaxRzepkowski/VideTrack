@@ -56,7 +56,7 @@ final readonly class TmdbTitleParts
                 key: $key,
                 site: $site,
                 type: $kind,
-                name: Payload::text($video, 'name'),
+                name: Payload::string($video, 'name'),
                 official: Payload::bool($video, 'official') ?? false,
                 publishedAt: Payload::string($video, 'published_at'),
             );

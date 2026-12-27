@@ -10,13 +10,11 @@ use Illuminate\Http\Client\ConnectionException;
  * cURL appends the full request URI to its message, query string included, so
  * a key sent as ?api_key= (TMDB v3, ComicVine) would travel with the message
  * into logs and the database. Only the cURL explanation is kept; a message in
- * any other shape is not repeated at all.
+ * any other shape is not repeated at all: there is no reason to name.
  */
 final class ConnectionFailure
 {
-    private const FALLBACK = 'connection failed';
-
-    public static function reason(ConnectionException $exception): string
+    public static function reason(ConnectionException $exception): ?string
     {
         $matched = preg_match(
             '/^cURL error \d+: (.+?)(?: \(see https?:\/\/[^)]*\))?(?: for https?:\/\/\S*)?$/s',
@@ -24,6 +22,6 @@ final class ConnectionFailure
             $parts,
         );
 
-        return $matched === 1 ? trim($parts[1]) : self::FALLBACK;
+        return $matched === 1 ? trim($parts[1]) : null;
     }
 }

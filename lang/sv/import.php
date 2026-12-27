@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Överhoppade som dubbletter av poster som registrerats ungefär samtidigt – :counts.',
     'run_kept' => 'Skiljer sig från dina, lämnade som du har dem – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'visningar',
     'kind_ratings' => 'betyg',
     'kind_favorites' => 'favoriter',

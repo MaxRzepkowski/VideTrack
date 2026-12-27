@@ -53,7 +53,7 @@ final readonly class RefreshAllCollections
             $provider = $this->providers->find($source['provider']);
 
             if ($provider === null) {
-                $skipped[] = "{$list->title}: skipped (its provider is disabled on this instance).";
+                $skipped[] = __('tasks.note_provider_disabled', ['title' => $list->title]);
 
                 continue;
             }
@@ -70,7 +70,7 @@ final readonly class RefreshAllCollections
                 // Said by the turns, once for the provider.
             } catch (ItemNotFoundException) {
                 $this->remove->execute($list);
-                $removed[] = "{$list->title}: removed (no longer at the provider).";
+                $removed[] = __('tasks.note_removed_gone', ['title' => $list->title]);
             } catch (ExternalServiceException $e) {
                 $errors[] = "{$list->title}: {$e->wording()}";
             }
@@ -78,6 +78,6 @@ final readonly class RefreshAllCollections
             $progress->report(fn (): string => __('tasks.progress_syncing_collection', ['current' => $index + 1, 'total' => $total]));
         }
 
-        return new CollectionRefreshResult($total, $refreshed, $notified, $removed, $skipped, [...$errors, ...$turns->lines()]);
+        return new CollectionRefreshResult($total, $refreshed, $notified, $removed, $skipped, [...$errors, ...$turns->lines($this->providers)]);
     }
 }

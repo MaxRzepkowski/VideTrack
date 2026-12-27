@@ -22,7 +22,7 @@ final readonly class RefreshEvents
         private EventStore $store,
     ) {}
 
-    /** @return array{events: int, failed: list<string>} how many events were kept, and the providers that did not answer */
+    /** @return array{events: int, failed: list<string>} how many events were kept, and the names of the services that did not answer */
     public function execute(): array
     {
         $kept = 0;
@@ -32,7 +32,7 @@ final readonly class RefreshEvents
             try {
                 $events = $provider->events(today()->subDays(self::RECENT_DAYS)->toImmutable());
             } catch (ProviderException|ProviderRejected) {
-                $failed[] = $code;
+                $failed[] = $this->providers->serviceName($code);
 
                 continue;
             }

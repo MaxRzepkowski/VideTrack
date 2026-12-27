@@ -13,6 +13,7 @@ use App\Models\MediaList;
 use App\Models\User;
 use App\Support\ExternalServiceException;
 use App\Support\NotFoundAtService;
+use App\Support\Sentences;
 use Closure;
 use Illuminate\Support\Number;
 
@@ -326,11 +327,7 @@ final class ImportRun
             $sentences[] = $this->counted('import.run_hidden_events_restored', $this->hiddenEventsRestored);
         }
 
-        return array_reduce(
-            array_slice($sentences, 1),
-            fn (string $first, string $second): string => __('common.two_sentences', ['first' => $first, 'second' => $second], $this->locale),
-            $sentences[0],
-        );
+        return Sentences::joined($sentences, $this->locale);
     }
 
     public function progress(int $processed, int $total): string
@@ -370,7 +367,7 @@ final class ImportRun
             }
         }
 
-        return implode(__('import.count_separator', [], $this->locale), $parts);
+        return implode(__('common.count_separator', [], $this->locale), $parts);
     }
 
     private function note(string $error): void

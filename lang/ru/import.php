@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Пропущено как дубликаты записей примерно того же времени – :counts.',
     'run_kept' => 'Отличается от твоих данных, оставлено как есть – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'записи',
     'kind_ratings' => 'оценки',
     'kind_favorites' => 'избранное',

@@ -91,7 +91,7 @@ final readonly class IgdbCompanies
     public function company(string $ref, string $locale): CompanyDetails
     {
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("IGDB does not serve a company for [{$ref}].");
+            throw ItemNotFoundException::at('IGDB', $ref);
         }
 
         $id = (int) $ref;
@@ -108,7 +108,7 @@ final readonly class IgdbCompanies
             ...$this->firstChunkQueries($id),
         ], $this->payload->ttl('listing'), required: self::COMPANY);
 
-        $data = $answer[self::COMPANY][0] ?? throw new ItemNotFoundException("IGDB returned no company for [{$ref}].");
+        $data = $answer[self::COMPANY][0] ?? throw ItemNotFoundException::at('IGDB', $ref);
         $parent = Payload::map($data['parent'] ?? null);
         $founded = Payload::int($data, 'start_date');
         $first = $this->creditPage($answer[self::UPCOMING], $answer[self::RATED], $id);

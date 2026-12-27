@@ -50,9 +50,6 @@ class TracearrSource extends ConnectionSource
     /** Hourly: the user's own server, and the next best thing to a webhook. */
     private const AUTO_IMPORT_MINUTES = 60;
 
-    /** What the report calls a viewing Tracearr names no title for. */
-    private const UNNAMED = 'Tracearr item';
-
     /** @var array<string, array<string, string>> show media id => the show's ids, per run */
     private array $shows = [];
 
@@ -153,7 +150,7 @@ class TracearrSource extends ConnectionSource
     private function movie(array $viewing, array $play): MediaRow|SkipRow
     {
         $ids = $this->ids($viewing);
-        $label = TitleLabel::of(Payload::string($viewing, 'media_title') ?? self::UNNAMED, Payload::int($viewing, 'year'));
+        $label = TitleLabel::of(Payload::string($viewing, 'media_title') ?? __('import.untitled_entry'), Payload::int($viewing, 'year'));
 
         if (isset($ids['tmdb'])) {
             return new MediaRow(MediaSubject::direct(MediaKind::Movie->value, TmdbProvider::CODE, $ids['tmdb'], $label), plays: $play);
@@ -174,7 +171,7 @@ class TracearrSource extends ConnectionSource
     {
         $season = Payload::int($viewing, 'season_number');
         $number = Payload::int($viewing, 'episode_number');
-        $label = EpisodeLabel::of(Payload::string($viewing, 'show_title') ?? self::UNNAMED, $season, $number);
+        $label = EpisodeLabel::of(Payload::string($viewing, 'show_title') ?? __('import.untitled_entry'), $season, $number);
 
         // TMDB cannot look an episode up by its own TMDB id; imdb and tvdb it can.
         $own = ExternalIdSource::only($this->ids($viewing), ExternalIdSource::Imdb, ExternalIdSource::Tvdb);

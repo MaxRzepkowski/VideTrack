@@ -3,6 +3,7 @@
 use App\Catalog\ProviderBusy;
 use App\Catalog\ProviderHealth;
 use App\Catalog\ProviderKeyRejected;
+use App\Catalog\ProviderRegistry;
 use App\Catalog\ProviderTurns;
 use Illuminate\Support\Sleep;
 use Tests\TestCase;
@@ -35,7 +36,7 @@ test('a provider that answers is never left unasked', function () {
     $turns = turnsPatientFor(20);
 
     expect($turns->skips('tmdb'))->toBeFalse()
-        ->and($turns->lines())->toBe([]);
+        ->and($turns->lines(app(ProviderRegistry::class)))->toBe([]);
 });
 
 test('a refused provider is left unasked and said once, however many items it had', function () {
@@ -45,7 +46,7 @@ test('a refused provider is left unasked and said once, however many items it ha
     expect($turns->skips('tmdb'))->toBeTrue()
         ->and($turns->skips('tmdb'))->toBeTrue()
         ->and($turns->skips('igdb'))->toBeFalse()
-        ->and($turns->lines())->toBe(["tmdb: 2 left unasked, it refuses the instance's key."]);
+        ->and($turns->lines(app(ProviderRegistry::class)))->toBe(["TMDB: 2 left unasked, it refuses the instance's key."]);
 });
 
 test('a key refused mid-run stops the asking from then on', function () {
@@ -64,7 +65,7 @@ test('a short wait is slept through and the item asked again', function () {
 
     expect($turns->ask('tmdb', busyFor(2, 10)))->toBe('done')
         ->and($turns->skips('tmdb'))->toBeFalse()
-        ->and($turns->lines())->toBe([]);
+        ->and($turns->lines(app(ProviderRegistry::class)))->toBe([]);
 
     Sleep::assertSequence([Sleep::for(10)->seconds(), Sleep::for(10)->seconds()]);
 });
@@ -76,7 +77,7 @@ test('a provider asking for a longer wait is left alone until then, others carry
     expect(fn () => $turns->ask('tmdb', busyFor(1, 21)))->toThrow(ProviderBusy::class)
         ->and($turns->skips('tmdb'))->toBeTrue()
         ->and($turns->skips('igdb'))->toBeFalse()
-        ->and($turns->lines())->toBe(['tmdb: it asked to be waited out, the rest is left for the next run.']);
+        ->and($turns->lines(app(ProviderRegistry::class)))->toBe(['TMDB: it asked to be waited out, the rest is left for the next run.']);
 
     Sleep::assertNeverSlept();
     $this->travel(21)->seconds();

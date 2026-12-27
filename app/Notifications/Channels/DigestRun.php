@@ -17,9 +17,13 @@ final class DigestRun
 
     public function summary(): string
     {
-        $hour = sprintf('%02d:00', DailyDigests::HOUR);
-
-        return "Sent {$this->sent} digests, {$this->failed} failed, {$this->empty} had nothing new, "
-            ."{$this->done} already covered today, {$this->waiting} waiting for their local {$hour}.";
+        return __('tasks.summary_digests', [
+            'sent' => $this->sent,
+            'failed' => $this->failed,
+            'empty' => $this->empty,
+            'done' => $this->done,
+            'waiting' => $this->waiting,
+            'hour' => sprintf('%02d:00', DailyDigests::HOUR),
+        ]);
     }
 }

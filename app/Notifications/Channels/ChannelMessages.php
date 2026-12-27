@@ -127,7 +127,7 @@ final readonly class ChannelMessages
 
         foreach ($this->types->all() as $definition) {
             if ($definition->parentType === null && $definition->pluralLabel !== null) {
-                $headings[$definition->code] = [__($definition->pluralLabel, [], $locale), $definition->emoji];
+                $headings[$definition->code] = [$definition->groupName($locale), $definition->emoji];
             }
         }
 

@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Overgeslagen als dubbel van vermeldingen die rond hetzelfde moment zijn vastgelegd – :counts.',
     'run_kept' => 'Anders dan bij jou, gelaten zoals je ze hebt – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'vermeldingen in de geschiedenis',
     'kind_ratings' => 'beoordelingen',
     'kind_favorites' => 'favorieten',

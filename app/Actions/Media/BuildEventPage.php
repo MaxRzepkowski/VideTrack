@@ -42,7 +42,7 @@ final readonly class BuildEventPage
         $source = $this->providers->find($provider);
 
         if (! $source instanceof SupportsEvents) {
-            throw new ItemNotFoundException("No provider [{$provider}] lists events.");
+            throw ItemNotFoundException::at($provider, $ref);
         }
 
         $data = $source->event($ref);

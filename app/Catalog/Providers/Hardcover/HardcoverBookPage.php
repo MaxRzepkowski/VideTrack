@@ -152,7 +152,7 @@ final readonly class HardcoverBookPage
 
         // A ref from an import or a webhook may be anything; a bad one names nothing.
         if (! ctype_digit($ref)) {
-            throw new ItemNotFoundException("Hardcover has no book [{$ref}].");
+            throw ItemNotFoundException::at('Hardcover', $ref);
         }
 
         $data = $this->client->query(
@@ -174,7 +174,7 @@ final readonly class HardcoverBookPage
         )['books_by_pk'] ?? null;
 
         if (! is_array($data)) {
-            throw new ItemNotFoundException("Hardcover returned no book for [{$ref}].");
+            throw ItemNotFoundException::at('Hardcover', $ref);
         }
 
         return $data;

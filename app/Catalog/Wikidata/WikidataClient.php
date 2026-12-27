@@ -85,7 +85,7 @@ class WikidataClient
             ->get('/sparql', ['query' => $sparql, 'format' => 'json']));
 
         if ($response->failed()) {
-            throw $this->failure($response, 'Wikidata query');
+            throw $this->failure($response, 'Wikidata', 'sparql');
         }
 
         $bindings = data_get($response->json(), 'results.bindings');

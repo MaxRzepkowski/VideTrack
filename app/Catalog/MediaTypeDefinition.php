@@ -54,6 +54,12 @@ final readonly class MediaTypeDefinition
         public ?string $color = null,
     ) {}
 
+    /** What a group of titles of this type is called; a type that names none goes by its code. */
+    public function groupName(?string $locale = null): string
+    {
+        return $this->pluralLabel === null ? $this->code : __($this->pluralLabel, [], $locale);
+    }
+
     public function isRoot(): bool
     {
         return $this->parentType === null;

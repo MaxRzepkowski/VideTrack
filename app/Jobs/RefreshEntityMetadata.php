@@ -6,6 +6,7 @@ use App\Actions\Media\RefreshCreatorRecords;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
+use App\Support\Sentences;
 use App\Tasks\ProgressReporter;
 use App\Tasks\TaskName;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -49,12 +50,12 @@ class RefreshEntityMetadata implements CarriesTaskRun, ShouldQueue
 
         $result = $refresh->execute(config()->string('tracker.default_locale'), new ProgressReporter($this->taskRun));
 
-        $summary = "Refreshed {$result->refreshed} of {$result->total} people and companies.";
+        $sentences = [__('tasks.summary_creators_refreshed', ['refreshed' => $result->refreshed, 'total' => $result->total])];
 
         if ($result->kept !== []) {
-            $summary .= ' '.count($result->kept).' kept as they were.';
+            $sentences[] = __('tasks.summary_creators_kept', ['count' => count($result->kept)]);
         }
 
-        $this->taskRun->markSuccess($summary, $result->errors, $result->kept);
+        $this->taskRun->markSuccess(Sentences::joined($sentences), $result->errors, $result->kept);
     }
 }

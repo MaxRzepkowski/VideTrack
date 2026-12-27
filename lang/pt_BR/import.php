@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Ignorados como duplicatas de entradas registradas por volta do mesmo horário – :counts.',
     'run_kept' => 'Diferentes do que você tem, deixados como estão – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'histórico',
     'kind_ratings' => 'avaliações',
     'kind_favorites' => 'favoritos',

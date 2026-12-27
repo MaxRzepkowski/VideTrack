@@ -65,7 +65,11 @@ final readonly class ServiceHttpClient
         try {
             return $send();
         } catch (ConnectionException $e) {
-            throw new $unavailable('import.service_unreachable', ['service' => $service, 'reason' => ConnectionFailure::reason($e)]);
+            $reason = ConnectionFailure::reason($e);
+
+            throw $reason === null
+                ? new $unavailable('tasks.provider_is_not_answering', ['provider' => $service])
+                : new $unavailable('import.service_unreachable', ['service' => $service, 'reason' => $reason]);
         }
     }
 

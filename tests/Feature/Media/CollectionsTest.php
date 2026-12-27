@@ -289,7 +289,7 @@ test('a collection gone from the provider is removed', function () {
     $run = TaskRun::query()->where('name', 'refresh-collections')->firstOrFail();
 
     expect($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Removed 1 no longer at the provider')
+        ->and($run->summary)->toContain('Removed, no longer at the provider: 1.')
         // The removed collection is listed too, as a note rather than an error.
         ->and($run->errors)->toBeNull()
         ->and($run->details)->toHaveCount(1)
@@ -319,7 +319,7 @@ test('a collection from a provider this instance has disabled is skipped and kep
     $run = TaskRun::query()->where('name', 'refresh-collections')->sole();
 
     expect($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('Refreshed 1 of 2 collections')
+        ->and($run->summary)->toContain('Collections refreshed: 1 of 2')
         ->and($run->errors)->toBeNull()
         ->and($run->details)->toHaveCount(1)
         ->and($run->details[0])->toContain('Orphaned Saga', 'disabled')
@@ -339,7 +339,7 @@ test('a collection its provider fails to answer about is noted, and the rest ref
     $run = TaskRun::query()->where('name', 'refresh-collections')->sole();
 
     expect($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toBe('Refreshed 1 of 2 collections.')
+        ->and($run->summary)->toBe('Collections refreshed: 1 of 2.')
         ->and($run->errors)->toHaveCount(1)
         ->and($run->errors[0])->toStartWith('Unlucky Saga: ')
         ->and(MediaList::query()->collections()->pluck('title')->all())->toEqualCanonicalizing(['Unlucky Saga', 'The Matrix Collection']);

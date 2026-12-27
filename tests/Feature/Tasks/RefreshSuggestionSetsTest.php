@@ -37,7 +37,7 @@ test('the run copies the collections users have begun, in each user\'s language'
 
     $set = CatalogSet::query()->sole();
 
-    expect($run->summary)->toBe('Fetched 1 of 1 sets due.')
+    expect($run->summary)->toBe('Sets fetched: 1 of 1.')
         ->and($set->name)->toBe('Saga')
         ->and($set->locale)->toBe('pl')
         ->and($set->poster_path)->toBe('/collection.jpg')
@@ -80,12 +80,12 @@ test('a fresh copy is not asked for again and an aged one is replaced', function
     collectionSet('10', ['1' => '2001-01-01', '9' => '2002-01-01']);
     Http::fake(['*/collection/10*' => Http::response(tmdbCollectionAnswer(10, 'Saga', [['id' => 1, 'title' => 'First', 'release_date' => '2001-05-15', 'poster_path' => '/first.jpg']]))]);
 
-    expect(runScheduledTask(TaskName::RefreshSuggestionSets->value)->summary)->toBe('Fetched 0 of 0 sets due.');
+    expect(runScheduledTask(TaskName::RefreshSuggestionSets->value)->summary)->toBe('Sets fetched: 0 of 0.');
     Http::assertNothingSent();
 
     $this->travel(SetKind::Collection->freshDays() + 1)->days();
 
-    expect(runScheduledTask(TaskName::RefreshSuggestionSets->value)->summary)->toBe('Fetched 1 of 1 sets due.')
+    expect(runScheduledTask(TaskName::RefreshSuggestionSets->value)->summary)->toBe('Sets fetched: 1 of 1.')
         ->and(CatalogSet::query()->sole()->titles->pluck('ref')->all())->toBe(['1']);
 });
 
@@ -96,7 +96,7 @@ test('a collection gone from the provider is forgotten, not an error', function 
 
     $run = runScheduledTask(TaskName::RefreshSuggestionSets->value);
 
-    expect($run->summary)->toBe('Fetched 0 of 1 sets due. Removed 1 no longer at the provider.')
+    expect($run->summary)->toBe('Sets fetched: 0 of 1. Removed, no longer at the provider: 1.')
         ->and($run->errors)->toBeEmpty()
         ->and(CatalogSet::query()->count())->toBe(0);
 });
@@ -109,7 +109,7 @@ test('a provider that stops answering is left alone for the rest of the run', fu
 
     $run = runScheduledTask(TaskName::RefreshSuggestionSets->value);
 
-    expect($run->summary)->toBe('Fetched 0 of 2 sets due.')
+    expect($run->summary)->toBe('Sets fetched: 0 of 2.')
         ->and($run->errors)->toHaveCount(1)
         // Both still wait for the next run.
         ->and(CatalogSet::query()->whereNull('fetched_at')->count())->toBe(2);
@@ -122,6 +122,6 @@ test('a set nobody has needed for a long while is dropped', function () {
 
     $this->travel(SetStore::KEEP_UNWANTED_DAYS + 1)->days();
 
-    expect(runScheduledTask(TaskName::RefreshSuggestionSets->value)->summary)->toBe('Fetched 0 of 0 sets due. Forgot 1 nobody needs any more.')
+    expect(runScheduledTask(TaskName::RefreshSuggestionSets->value)->summary)->toBe('Sets fetched: 0 of 0. Dropped, no longer needed: 1.')
         ->and(CatalogSet::query()->count())->toBe(0);
 });

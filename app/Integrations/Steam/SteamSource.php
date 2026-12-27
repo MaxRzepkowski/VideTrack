@@ -119,7 +119,7 @@ class SteamSource implements ExplainsSetup, ReadsCredentials
                 continue;
             }
 
-            $name = Payload::string($game, 'name') ?? "Steam app {$appId}";
+            $name = Payload::string($game, 'name') ?? __('import.unnamed_game');
             $subject = MediaSubject::external(MediaKind::Game, [ExternalIdSource::Steam->value => $appId], "{$name} (Steam {$appId})");
             $minutes = $this->minutes($game);
 

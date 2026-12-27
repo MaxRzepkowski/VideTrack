@@ -37,6 +37,9 @@ class IgdbClient
 
     private const TOKEN_CACHE_KEY = 'igdb:token';
 
+    /** What a failed sign-in at Twitch names as the thing asked for. */
+    private const TOKEN_REQUEST = 'oauth2/token';
+
     private const MULTIQUERY = 'multiquery';
 
     /** The most queries IGDB runs in one multiquery. */
@@ -131,7 +134,7 @@ class IgdbClient
         $key = $this->cacheKey(IgdbProvider::CODE, $endpoint.'/count|'.$where);
 
         $count = $this->cached($key, $ttl, function () use ($endpoint, $where): int {
-            $this->throttle('igdb-api', self::RATE_LIMIT_PER_SECOND);
+            $this->throttle('IGDB', 'igdb-api', self::RATE_LIMIT_PER_SECOND);
 
             return Payload::int($this->send("{$endpoint}/count", $where), 'count') ?? 0;
         });
@@ -160,7 +163,7 @@ class IgdbClient
 
         foreach ($names as $name) {
             if (! array_key_exists($name, $byName)) {
-                throw new ProviderException("IGDB multiquery answered without [{$name}].");
+                throw ProviderException::unusableAnswer('IGDB', $name);
             }
         }
 
@@ -172,7 +175,7 @@ class IgdbClient
      */
     private function fetch(string $endpoint, string $body): array
     {
-        $this->throttle('igdb-api', self::RATE_LIMIT_PER_SECOND);
+        $this->throttle('IGDB', 'igdb-api', self::RATE_LIMIT_PER_SECOND);
 
         return Payload::list($this->send($endpoint, $body));
     }
@@ -201,11 +204,11 @@ class IgdbClient
         if ($response->status() === 401) {
             Cache::forget(self::TOKEN_CACHE_KEY);
 
-            throw new ProviderException("IGDB request [{$endpoint}] failed with status 401.");
+            throw new ProviderException('import.service_answered_try_later', ['service' => 'IGDB', 'path' => $endpoint, 'status' => $response->status()]);
         }
 
         if ($response->failed()) {
-            throw $this->failure($response, "IGDB request [{$endpoint}]");
+            throw $this->failure($response, 'IGDB', $endpoint);
         }
 
         return Payload::map($response->json());
@@ -219,7 +222,7 @@ class IgdbClient
             return $cached;
         }
 
-        $response = $this->guardConnection('Twitch OAuth', fn () => $this->httpClient()->asForm()
+        $response = $this->guardConnection('Twitch', fn () => $this->httpClient()->asForm()
             ->post(config()->string('tracker.igdb.oauth_url'), [
                 'client_id' => $this->clientId(),
                 'client_secret' => $this->clientSecret(),
@@ -231,17 +234,17 @@ class IgdbClient
 
         // Twitch refusing the client id or secret is a wrong key: asking again will not help.
         if ($response->clientError() && $response->status() !== 429) {
-            throw new ProviderKeyRejected("IGDB authentication failed with status {$response->status()}. Check ".self::CLIENT_ID_VARIABLE.' / '.self::CLIENT_SECRET_VARIABLE.'.', self::answerOf($response));
+            throw new ProviderKeyRejected('tasks.provider_refuses_the_key', ['provider' => 'IGDB', 'path' => self::TOKEN_REQUEST, ...self::answerOf($response)]);
         }
 
         // Twitch asking to be waited out, or failing on its side, is busy or
         // unavailable, as any other answer of the service.
         if ($response->failed()) {
-            throw $this->failure($response, 'IGDB authentication');
+            throw $this->failure($response, 'Twitch', self::TOKEN_REQUEST);
         }
 
         if ($token === '') {
-            throw new ProviderException('IGDB authentication answered without a token. Check '.self::CLIENT_ID_VARIABLE.' / '.self::CLIENT_SECRET_VARIABLE.'.');
+            throw ProviderException::unusableAnswer('Twitch', self::TOKEN_REQUEST);
         }
 
         $ttl = max(self::TOKEN_KEPT_SECONDS_LEAST, (Payload::int($answer, 'expires_in') ?? 0) - self::TOKEN_RENEWED_EARLY_SECONDS);

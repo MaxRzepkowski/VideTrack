@@ -35,8 +35,8 @@ class RefreshEvents implements CarriesTaskRun, ShouldQueue
         $result = $refresh->execute();
 
         $this->taskRun->markSuccess(
-            "Kept {$result['events']} events.",
-            array_map(fn (string $provider): string => "{$provider} did not answer.", $result['failed']),
+            __('tasks.summary_events_kept', ['count' => $result['events']]),
+            array_map(fn (string $provider): string => __('tasks.provider_is_not_answering', ['provider' => $provider]), $result['failed']),
         );
     }
 }

@@ -152,7 +152,7 @@ final readonly class RefreshTally
         return $this->with(
             changed: [...$this->changed, $type => ($this->changed[$type] ?? 0) + 1],
             changedNamed: $named ? [...$this->changedNamed, $type => ($this->changedNamed[$type] ?? 0) + 1] : $this->changedNamed,
-            observations: $named ? $this->observations : [...$this->observations, "{$name}: changed, and the list of changes did not name it."],
+            observations: $named ? $this->observations : [...$this->observations, __('tasks.note_change_not_named', ['title' => $name])],
         );
     }
 

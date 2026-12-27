@@ -84,7 +84,12 @@ test('a dropped connection marks the provider degraded', function () {
         // The state is what the test reads.
     }
 
-    expect(app(ProviderHealth::class)->of('tmdb')->state)->toBe(ProviderState::Degraded);
+    $status = app(ProviderHealth::class)->of('tmdb');
+
+    // No answer, so no word of the service's own to show.
+    expect($status->state)->toBe(ProviderState::Degraded)
+        ->and($status->failure->status)->toBeNull()
+        ->and($status->failure->reason)->toBeNull();
 });
 
 test('an answer ends a refused key, an outage does not', function () {
@@ -130,6 +135,14 @@ test('ComicVine names a refused key in its answer', function () {
 
     expect(fn () => app(ComicVineProvider::class)->probe())->toThrow(ProviderKeyRejected::class)
         ->and(app(ProviderHealth::class)->of('comicvine')->state)->toBe(ProviderState::KeyRejected);
+});
+
+test('a ComicVine answer without its status code is one that came without data', function () {
+    enableComicsModule();
+    Http::fake(['comicvine.gamespot.com/*' => Http::response(['results' => []])]);
+
+    expect(fn () => app(ComicVineProvider::class)->probe())->toThrow(ProviderException::class, 'catalog.answer_without_data')
+        ->and(app(ProviderHealth::class)->of('comicvine')->failure->status)->toBeNull();
 });
 
 test('Twitch turning away the IGDB credentials is a refused key', function () {

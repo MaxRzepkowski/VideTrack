@@ -243,7 +243,6 @@ return [
     'run_duplicates' => 'Přeskočeno jako duplikáty záznamů zapsaných zhruba ve stejnou dobu – :counts.',
     'run_kept' => 'Jiné než tvoje, ponecháno beze změny – :counts.',
     'kind_count' => ':kind: :count',
-    'count_separator' => ', ',
     'kind_plays' => 'záznamy',
     'kind_ratings' => 'hodnocení',
     'kind_favorites' => 'oblíbené',

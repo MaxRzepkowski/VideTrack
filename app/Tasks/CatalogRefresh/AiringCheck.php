@@ -52,10 +52,22 @@ final readonly class AiringCheck
             $date = $stored->get($part->ref)?->release_date?->toDateString();
 
             if (! $stored->has($part->ref) || $date !== $part->releaseDate) {
-                $disagreements[] = "{$part->ref} airs ".($part->releaseDate ?? 'undated').' by the title, '.($stored->has($part->ref) ? ($date ?? 'undated') : 'missing').' in the tree';
+                $undated = __('tasks.airing_undated');
+                $disagreements[] = __('tasks.airing_differs', [
+                    'part' => $part->ref,
+                    'title_date' => $part->releaseDate ?? $undated,
+                    'stored_date' => $stored->has($part->ref) ? ($date ?? $undated) : __('tasks.airing_missing'),
+                ]);
             }
         }
 
-        return $disagreements === [] ? null : "{$root->type}:{$root->provider_ref} ({$root->title}): ".implode('; ', $disagreements).'.';
+        if ($disagreements === []) {
+            return null;
+        }
+
+        return __('tasks.note_airing_disagrees', [
+            'title' => "{$root->type}:{$root->provider_ref} ({$root->title})",
+            'parts' => implode('; ', $disagreements),
+        ]);
     }
 }
