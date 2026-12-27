@@ -1,7 +1,7 @@
 import type { Creator, CreatorStatesMap } from '@/lib/creators';
 import { isLostAnswer, reportFailure } from '@/lib/failures';
 import { jsonFetch } from '@/lib/http';
-import { createList } from '@/lib/lists';
+import { createListWithEntry } from '@/lib/lists';
 import { absorbCreatorStates, creatorState, writeCreator, writeLibrary } from '@/stores/library';
 import type { FollowMode } from '@/types/generated';
 
@@ -72,15 +72,11 @@ export function useCreatorActions() {
 
     /** Quick-create from the lists modal: the list, then the creator on it. */
     const createListWith = (creator: Creator, title: string): Promise<boolean> =>
-        writeCreator(creator, async () => {
-            const { response, id } = await createList(title);
-
-            if (id === null) {
-                return response;
-            }
-
-            return listsRequest(creator, [...creatorState(creator).listIds, id]);
-        }, ['userLists']);
+        writeCreator(
+            creator,
+            () => createListWithEntry(title, (list) => route(`ui.${RESOURCE[creator.kind]}.lists.attach`, { ...path(creator), list })),
+            ['userLists'],
+        );
 
     return { follow, toggleFollow, followCollection, loadLists, toggleList, createListWith };
 }

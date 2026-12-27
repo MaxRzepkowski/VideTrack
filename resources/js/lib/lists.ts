@@ -30,6 +30,13 @@ async function made(request: Promise<Response>): Promise<MadeList> {
 
 export const createList = (title: string): Promise<MadeList> => made(jsonFetch(route('ui.lists.store'), { method: 'POST', body: { title } }));
 
+/** A page can lose its membership data while the list is being made. Only add to the new list. */
+export async function createListWithEntry(title: string, attachUrl: (list: number) => string): Promise<Response> {
+    const { response, id } = await createList(title);
+
+    return id === null ? response : jsonFetch(attachUrl(id), { method: 'PUT' });
+}
+
 export const duplicateList = (list: number): Promise<MadeList> => made(jsonFetch(route('ui.lists.duplicate', { list }), { method: 'POST' }));
 
 /** A query parameter of a list's address; `undefined` leaves it out. */

@@ -32,11 +32,22 @@ class MediaListPolicy
         return $this->owner($user, $list);
     }
 
+    /** The watchlist holds titles only. */
+    public function addCreator(User $user, MediaList $list): Response
+    {
+        return $this->ownCustomList($user, $list);
+    }
+
     /**
      * The system watchlist cannot be deleted — its owner is told so, anyone
      * else is told nothing.
      */
     public function delete(User $user, MediaList $list): Response
+    {
+        return $this->ownCustomList($user, $list);
+    }
+
+    private function ownCustomList(User $user, MediaList $list): Response
     {
         $owned = $this->owner($user, $list);
 

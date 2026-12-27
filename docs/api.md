@@ -49,8 +49,14 @@ that setting, as an import does.
 
 With `write`: plays, ratings, status, progress, favorites, list membership (all of a title's lists
 at once, one list at a time, or up to 25 titles onto one list in one call, in the order given), rewatch cycles, the
-release bell (titles, people, companies, networks, collections), people and companies on lists,
+release bell (titles, people, companies, networks, collections), people, companies and networks on lists,
 and list management (`PATCH lists/{list}` changes only the fields it sends).
+
+To add a person to one of your custom lists, send `PUT people/{provider}/{ref}/lists/{list}` with no body.
+Other lists stay unchanged, and repeating the request keeps the person's place. To replace all memberships,
+send `PUT people/{provider}/{ref}/lists` with `list_ids`. Both return the resulting IDs in `data.listIds`
+and the creator's state in `creatorStates`. For a company or network, use `companies` or `networks`
+in place of `people`. The Backlog takes titles only.
 
 A status (`PUT media/{type}/{ref}/status`: `dropped`, `on_hold`, `in_progress` for a title that counts its progress, or null)
 changes the current attempt wherever it stands. On a dropped title it resumes the dropped attempt where it was

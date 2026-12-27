@@ -3,7 +3,7 @@ import { useCreatorState } from '@/composables/useCreatorState';
 import type { JsonFetchOptions } from '@/lib/http';
 import { reloadAtOnce } from '@/test/http';
 import { nth } from '@/test/lists';
-import { reloadProps, setPageProps } from '@/test/page';
+import { reloadProps, setPageProps, visitPage } from '@/test/page';
 import { router } from '@inertiajs/vue3';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'vue-sonner';
@@ -76,17 +76,49 @@ describe('useCreatorActions', () => {
         expect(useCreatorState(company).value).toEqual({ followed: true, listIds: [4, 7] });
     });
 
-    it('creates a list with the creator already on it, and reloads the lists too', async () => {
+    it('adds only the new list after leaving the page while it is being created', async () => {
         setPageProps({ creatorStates: { 'company:tmdb:3': { followed: false, listIds: [4] } } });
-        answers = [{ status: 201, body: { data: { id: 9 } } }];
+        answers = [
+            { status: 201, body: { data: { id: 9 } } },
+            { status: 200, body: { creatorStates: { 'company:tmdb:3': { followed: false, listIds: [4, 7, 9] } } } },
+        ];
 
-        expect(await useCreatorActions().createListWith(company, 'Studios')).toBe(true);
+        const created = useCreatorActions().createListWith(company, 'Studios');
+        visitPage();
 
-        expect(calls.map((call) => [call.url, call.options.body])).toEqual([
-            ['/ui.lists.store', { title: 'Studios' }],
-            ['/ui.companies.lists.update/tmdb/3', { list_ids: [4, 9] }],
+        expect(await created).toBe(true);
+        expect(calls).toEqual([
+            { url: '/ui.lists.store', options: { method: 'POST', body: { title: 'Studios' } } },
+            { url: '/ui.companies.lists.attach/tmdb/3/9', options: { method: 'PUT' } },
         ]);
-        expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ only: expect.arrayContaining(['userLists']) }));
+        expect(useCreatorState(company).value.listIds).toEqual([4, 7, 9]);
+    });
+
+    it('reloads the counts after adding a network to the new list', async () => {
+        const network: Creator = { kind: 'network', provider: 'tmdb', ref: '8' };
+        answers = [
+            { status: 201, body: { data: { id: 9 } } },
+            { status: 200, body: { creatorStates: { 'network:tmdb:8': { followed: true, listIds: [9] } } } },
+        ];
+
+        expect(await useCreatorActions().createListWith(network, 'Networks')).toBe(true);
+        expect(calls[1]).toEqual({ url: '/ui.networks.lists.attach/tmdb/8/9', options: { method: 'PUT' } });
+        expect(useCreatorState(network).value).toEqual({ followed: true, listIds: [9] });
+        expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ only: ['userLists'] }));
+    });
+
+    it('reloads a newly created list even when the creator could not join it', async () => {
+        const error = vi.spyOn(toast, 'error').mockImplementation(() => 1);
+        setPageProps({ creatorStates: { 'company:tmdb:3': { followed: false, listIds: [4] } } });
+        answers = [
+            { status: 201, body: { data: { id: 9 } } },
+            { status: 500, body: {} },
+        ];
+
+        expect(await useCreatorActions().createListWith(company, 'Studios')).toBe(false);
+        expect(error).toHaveBeenCalledWith('Something went wrong. Please try again.');
+        expect(useCreatorState(company).value.listIds).toEqual([4]);
+        expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ only: ['userLists'] }));
     });
 
     it('stops at a list that could not be created', async () => {

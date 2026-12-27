@@ -1,6 +1,7 @@
 <?php
 
 use App\Accounts\TokenAbility;
+use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\MediaRef;
 use App\Http\Controllers\Api\V1\AttemptController;
@@ -155,6 +156,13 @@ Route::middleware('abilities:'.TokenAbility::Write->value)->group(function () {
             ->defaults('kind', 'company')->name('companies.lists.update');
         Route::put('networks/{provider}/{ref}/lists', [CreatorListsController::class, 'update'])
             ->defaults('kind', 'network')->name('networks.lists.update');
+
+        Route::put('people/{provider}/{ref}/lists/{list}', [CreatorListsController::class, 'add'])
+            ->defaults('kind', CreatorKind::Person->value)->name('people.lists.attach');
+        Route::put('companies/{provider}/{ref}/lists/{list}', [CreatorListsController::class, 'add'])
+            ->defaults('kind', CreatorKind::Company->value)->name('companies.lists.attach');
+        Route::put('networks/{provider}/{ref}/lists/{list}', [CreatorListsController::class, 'add'])
+            ->defaults('kind', CreatorKind::Network->value)->name('networks.lists.attach');
     });
 
     Route::put('collections/{provider}/{ref}/follow', [CreatorFollowController::class, 'collection'])

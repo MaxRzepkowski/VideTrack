@@ -29,6 +29,7 @@ function routeTemplates(): array
         '${kind}.refresh' => $creators,
         'ui.${RESOURCE[creator.kind]}.follow.update' => $resources,
         'ui.${RESOURCE[creator.kind]}.lists.update' => $resources,
+        'ui.${RESOURCE[creator.kind]}.lists.attach' => $resources,
         'ui.${RESOURCE[creator.kind]}.lists.show' => $resources,
         // Only a type the server says has a page of its own is spelled this way.
         '${media.type}.details' => array_values(array_filter(app(MediaTypeRegistry::class)->rootCodes(), TitlePages::hasOwnPage(...))),

@@ -203,20 +203,22 @@ describe('a write', () => {
     });
 
     it('lets a write outlive its page: the answer is taken in, its loader and its own props stay behind', async () => {
+        setPageProps({ userStates: { 'movie:m1': userState({ listIds: [3] }) } });
         const actions = useMediaActions();
 
         actions.createListWithItem(movie(), 'Weekend');
-        await nth(calls, 0).answer(201, { data: { id: 9 } });
-
         visitPage();
+        await nth(calls, 0).answer(201, { data: { id: 9 } });
+        expect(calls[1]).toMatchObject({ method: 'PUT', url: '/ui.media.lists.attach/movie/m1/9', body: undefined });
+
         const page = pageReloading(['upNext']);
         const busy = useCardBusy(movie());
 
         await nextTick();
         expect(busy.value).toBe(false);
 
-        await nth(calls, 1).answer(200, { data: {}, states: { 'movie:m1': userState({ listIds: [9] }) } });
-        expect(actions.stateOf(movie()).value.listIds).toEqual([9]);
+        await nth(calls, 1).answer(200, { data: {}, states: { 'movie:m1': userState({ listIds: [3, 5, 9] }) } });
+        expect(actions.stateOf(movie()).value.listIds).toEqual([3, 5, 9]);
         expect(reloads.map((reload) => reload.only)).toEqual([['upNext']]);
 
         page.unmount();
@@ -519,20 +521,24 @@ describe('the requests', () => {
         expect(calls[0]).toMatchObject({ method: 'POST', url: '/ui.lists.store', body: { title: 'Weekend' } });
 
         await nth(calls, 0).answer(201, { data: { id: 9 } });
-        expect(calls[1]).toMatchObject({ method: 'PUT', url: '/ui.media.lists.update/movie/m1', body: { list_ids: [3, 9] } });
+        expect(calls[1]).toMatchObject({ method: 'PUT', url: '/ui.media.lists.attach/movie/m1/9', body: undefined });
 
         await nth(calls, 1).answer(200, { states: { 'movie:m1': userState({ listIds: [3, 9] }) } });
         expect(reloads.map((reload) => reload.only)).toEqual([['userLists']]);
     });
 
     it('reads the lists again when the list was made but the title could not join it', async () => {
-        vi.spyOn(toast, 'error').mockImplementation(() => 1);
+        const error = vi.spyOn(toast, 'error').mockImplementation(() => 1);
+        setPageProps({ userStates: { 'movie:m1': userState({ listIds: [3] }) } });
 
         useMediaActions().createListWithItem(movie(), 'Weekend');
         await nth(calls, 0).answer(201, { data: { id: 9 } });
         await nth(calls, 1).answer(500);
 
+        expect(error).toHaveBeenCalledWith('Something went wrong. Please try again.');
         expect(reloads.map((reload) => reload.only)).toEqual([['userLists']]);
+        await listsReloaded();
+        expect(useMediaActions().stateOf(movie()).value.listIds).toEqual([3]);
     });
 
     it('stops at a refused list, putting the title nowhere', async () => {
