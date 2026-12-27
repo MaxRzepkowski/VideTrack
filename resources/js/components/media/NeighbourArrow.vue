@@ -22,7 +22,7 @@ const props = withDefaults(
 );
 
 const isNext = computed(() => props.direction === 'next');
-const caption = computed(() => [isNext.value ? trans('common.next') : trans('common.previous'), props.code]);
+const caption = computed(() => [isNext.value ? trans('media.next_neighbour') : trans('media.previous_neighbour'), props.code]);
 const hint = computed(() => (props.code ? `${props.code} – ${props.title}` : props.title));
 </script>
 

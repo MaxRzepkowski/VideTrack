@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => 'Перейдеш до наступного сезону',
     'the_episode_becomes_unwatched' => 'Епізод стане непереглянутим',
     'count_episodes_become_unwatched' => ':count епізод стане непереглянутим|:count епізоди стануть непереглянутими|:count епізодів стануть непереглянутими',
+    'next_neighbour' => 'Наступний',
+    'previous_neighbour' => 'Попередній',
+    'next_photo' => 'Наступне фото',
+    'previous_photo' => 'Попереднє фото',
 ];

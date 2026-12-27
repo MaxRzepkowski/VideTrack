@@ -25,7 +25,7 @@ const { canScrollLeft, canScrollRight, dragging, snapOff, readScroll, scrollByTi
     <div class="flex items-center gap-3">
         <button
             type="button"
-            :aria-label="trans('common.previous')"
+            :aria-label="trans('common.scroll_back')"
             :disabled="!canScrollLeft"
             class="border-line-subtle bg-surface text-ink-muted enabled:hover:border-brand enabled:hover:text-ink focus-visible:ring-brand focus-visible:ring-offset-surface-base hidden size-9 shrink-0 place-items-center rounded-full border transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:opacity-35 sm:grid"
             @click="scrollByTile(-1)"
@@ -52,7 +52,7 @@ const { canScrollLeft, canScrollRight, dragging, snapOff, readScroll, scrollByTi
              `md`, where the row bleeds to the screen edges. -->
         <button
             type="button"
-            :aria-label="trans('common.next')"
+            :aria-label="trans('common.scroll_forward')"
             :disabled="!canScrollRight"
             class="border-line-subtle bg-surface text-ink-muted enabled:hover:border-brand enabled:hover:text-ink focus-visible:ring-brand focus-visible:ring-offset-surface-base hidden size-9 shrink-0 place-items-center rounded-full border transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:opacity-35 sm:grid"
             @click="scrollByTile(1)"

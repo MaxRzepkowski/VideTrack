@@ -13,7 +13,7 @@ import type { PlayLink } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
 import { Play } from '@lucide/vue';
-import { trans } from 'laravel-vue-i18n';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
 // THE status card — the single "watched / status" surface of a media page
@@ -257,7 +257,7 @@ function markWatchedNow(): void {
                 </div>
                 <div class="text-ink-muted text-sm font-semibold">
                     {{
-                        trans('common.current_of_total_episodes_watched', {
+                        transChoice('common.current_of_total_episodes_watched', state.airedEpisodes ?? 0, {
                             current: formatNumber(state.watchedEpisodes ?? 0),
                             total: formatNumber(state.airedEpisodes ?? 0),
                         })

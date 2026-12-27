@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => '다음 시즌으로 넘어가요',
     'the_episode_becomes_unwatched' => '에피소드가 미시청 상태가 돼요',
     'count_episodes_become_unwatched' => '에피소드 :count개가 미시청 상태가 돼요',
+    'next_neighbour' => '다음',
+    'previous_neighbour' => '이전',
+    'next_photo' => '다음 사진',
+    'previous_photo' => '이전 사진',
 ];

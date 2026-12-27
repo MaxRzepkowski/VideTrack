@@ -7,7 +7,7 @@ return [
     'all_types' => 'Všechny typy',
     'all_types_together' => 'všechny typy dohromady',
     'apply' => 'Použít',
-    'average_completions' => ':value dokončení',
+    'average_completions' => 'Dokončení: :value',
     'average_movie_length' => 'Průměrná délka filmu',
     'average_per_day_label' => 'Průměr za den',
     'average_per_month_label' => 'Průměr za měsíc',

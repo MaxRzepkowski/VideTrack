@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => '次のシーズンに進みます',
     'the_episode_becomes_unwatched' => 'このエピソードが未視聴になります',
     'count_episodes_become_unwatched' => ':count話が未視聴になります',
+    'next_neighbour' => '次へ',
+    'previous_neighbour' => '前へ',
+    'next_photo' => '次の写真',
+    'previous_photo' => '前の写真',
 ];

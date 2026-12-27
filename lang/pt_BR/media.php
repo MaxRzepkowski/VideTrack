@@ -484,4 +484,8 @@ return [
     'you_move_on_to_the_next_season' => 'Você passa para a próxima temporada',
     'the_episode_becomes_unwatched' => 'O episódio deixa de contar como assistido',
     'count_episodes_become_unwatched' => ':count episódio deixa de contar como assistido|:count episódios deixam de contar como assistidos',
+    'next_neighbour' => 'Próximo',
+    'previous_neighbour' => 'Anterior',
+    'next_photo' => 'Próxima foto',
+    'previous_photo' => 'Foto anterior',
 ];

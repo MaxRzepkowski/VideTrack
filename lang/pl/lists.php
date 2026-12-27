@@ -3,7 +3,7 @@
 return [
     'a_z' => 'A–Z',
     'average_completion_time' => 'Średni czas ukończenia',
-    'behind_you' => 'Za mną',
+    'behind_you' => 'Za Tobą',
     'count_list' => ':count lista|:count listy|:count list',
     'counted_from' => 'Liczone z',
     'current_of_total_positions' => ':current z :total pozycji',
@@ -50,7 +50,7 @@ return [
     'released_and_announced' => 'wydane: :released, zapowiedziane: :announced',
     'total_budget' => 'Budżet łącznie',
     'total_revenue' => 'Przychód łącznie',
-    'amount_from_movies' => ':amount (z :counted z :total filmów)',
+    'amount_from_movies' => ':amount (na podstawie :counted z :total filmów)',
     'download_as_txt' => 'Pobierz jako .txt',
     'download_as_csv' => 'Pobierz jako .csv',
     'not_out_yet_off_progress' => 'Przed premierą, poza postępem',

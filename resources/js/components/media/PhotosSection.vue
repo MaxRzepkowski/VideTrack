@@ -220,7 +220,7 @@ function openGallery(): void {
 
                     <template v-if="lightbox.items.value.length > 1">
                         <button
-                            v-tooltip="trans('common.previous')"
+                            v-tooltip="trans('media.previous_photo')"
                             type="button"
                             class="border-line bg-surface/70 hover:bg-surface fixed top-1/2 left-3 flex size-12 -translate-y-1/2 items-center justify-center rounded-full border transition-colors duration-150"
                             @click="lightbox.step(-1)"
@@ -228,7 +228,7 @@ function openGallery(): void {
                             <ChevronLeft class="text-ink size-6" />
                         </button>
                         <button
-                            v-tooltip="trans('common.next')"
+                            v-tooltip="trans('media.next_photo')"
                             type="button"
                             class="border-line bg-surface/70 hover:bg-surface fixed top-1/2 right-3 flex size-12 -translate-y-1/2 items-center justify-center rounded-full border transition-colors duration-150"
                             @click="lightbox.step(1)"

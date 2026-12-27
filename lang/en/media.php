@@ -487,4 +487,8 @@ return [
     'you_move_on_to_the_next_season' => 'You move on to the next season',
     'the_episode_becomes_unwatched' => 'The episode becomes unwatched',
     'count_episodes_become_unwatched' => ':count episode becomes unwatched|:count episodes become unwatched',
+    'next_neighbour' => 'Next',
+    'previous_neighbour' => 'Previous',
+    'next_photo' => 'Next photo',
+    'previous_photo' => 'Previous photo',
 ];

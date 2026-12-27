@@ -243,7 +243,7 @@ export function activityProgress(entry: ProgressEntry): ProgressView | null {
         caption:
             entry.position != null
                 ? trans('common.episode_current_of_total', { current: formatNumber(entry.position), total: formatNumber(aired) })
-                : trans('common.current_of_total_episodes_watched', { current: formatNumber(watched), total: formatNumber(aired) }),
+                : transChoice('common.current_of_total_episodes_watched', aired, { current: formatNumber(watched), total: formatNumber(aired) }),
         mobileCaption: trans('common.current_of_total', { current: formatNumber(entry.position ?? watched), total: formatNumber(aired) }),
         remaining: entry.remainingEpisodes ?? null,
     };

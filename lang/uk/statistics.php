@@ -7,7 +7,7 @@ return [
     'all_types' => 'Усі типи',
     'all_types_together' => 'усі типи разом',
     'apply' => 'Застосувати',
-    'average_completions' => ':value завершено',
+    'average_completions' => 'Завершено: :value',
     'average_movie_length' => 'Середня тривалість фільму',
     'average_per_day_label' => 'У середньому за день',
     'average_per_month_label' => 'У середньому за місяць',
