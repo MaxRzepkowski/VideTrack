@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Integrations\SetAutoImport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ConnectionFormRequest;
 use App\Http\Requests\Settings\DeviceStartRequest;
@@ -124,13 +125,12 @@ class ConnectionController extends Controller
         ]);
     }
 
-    public function update(Request $request, ServiceConnection $connection): RedirectResponse
+    public function update(Request $request, ServiceConnection $connection, SetAutoImport $setAutoImport): RedirectResponse
     {
         Gate::authorize('update', $connection);
 
         $request->validate(['auto_import' => ['required', 'boolean']]);
-
-        $connection->update(['auto_import' => $request->boolean('auto_import')]);
+        $setAutoImport->execute($connection, $request->boolean('auto_import'));
 
         return back();
     }

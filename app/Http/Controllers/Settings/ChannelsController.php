@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Actions\Users\AddChannel;
 use App\Actions\Users\BuildChannelsPage;
+use App\Actions\Users\RemoveChannel;
 use App\Actions\Users\TestChannel;
 use App\Actions\Users\UpdateChannel;
 use App\Http\Controllers\Controller;
@@ -44,11 +45,11 @@ class ChannelsController extends Controller
         return back();
     }
 
-    public function destroy(NotificationChannel $channel): RedirectResponse
+    public function destroy(NotificationChannel $channel, RemoveChannel $remove): RedirectResponse
     {
         Gate::authorize('delete', $channel);
 
-        $channel->delete();
+        $remove->execute($channel);
 
         return back();
     }

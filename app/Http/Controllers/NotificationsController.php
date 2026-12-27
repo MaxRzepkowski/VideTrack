@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Actions\BuildNotificationFeed;
 use App\Actions\BuildNotificationPage;
+use App\Actions\ClearNotifications;
+use App\Actions\ReadNotification;
+use App\Actions\RemoveNotification;
 use App\Http\Resources\Api\V1\NotificationResource;
 use App\Models\User;
 use App\Notifications\NotificationCopy;
@@ -45,11 +48,11 @@ class NotificationsController extends Controller
      * A notification that lists several titles opens on its own page.
      * Opening it is reading it, as opening it from the bell would be.
      */
-    public function show(#[CurrentUser] User $viewer, string $notification, BuildNotificationPage $page, NotificationCopy $copy): Response
+    public function show(#[CurrentUser] User $viewer, string $notification, BuildNotificationPage $page, NotificationCopy $copy, ReadNotification $read): Response
     {
         $found = $viewer->notifications()->findOrFail($notification);
 
-        $found->markAsRead();
+        $read->execute($found);
 
         return Inertia::render('NotificationDetails', [
             'notification' => (new NotificationResource($copy->entry($found, App::getLocale())))->resolve(),
@@ -57,17 +60,17 @@ class NotificationsController extends Controller
         ]);
     }
 
-    public function destroyAll(#[CurrentUser] User $viewer): RedirectResponse
+    public function destroyAll(#[CurrentUser] User $viewer, ClearNotifications $clear): RedirectResponse
     {
-        $viewer->notifications()->delete();
+        $clear->execute($viewer);
 
         return back();
     }
 
-    public function destroy(#[CurrentUser] User $viewer, string $notification): RedirectResponse
+    public function destroy(#[CurrentUser] User $viewer, string $notification, RemoveNotification $remove): RedirectResponse
     {
         // Scoped to the user's own feed — a foreign id just 404s.
-        $viewer->notifications()->findOrFail($notification)->delete();
+        $remove->execute($viewer->notifications()->findOrFail($notification));
 
         return back();
     }

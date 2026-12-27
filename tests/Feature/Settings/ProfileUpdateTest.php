@@ -1,6 +1,9 @@
 <?php
 
+use App\Accounts\Data\AvatarChange;
+use App\Actions\Users\UpdateProfile;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -135,6 +138,31 @@ test('avatar is saved and removed with the profile form', function () {
 
     $this->assertNull($user->refresh()->avatar_path);
     Storage::disk('public')->assertMissing($path);
+});
+
+test('a portrait that cannot be stored leaves the profile and the old portrait as they were', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('avatars/old.webp', 'old');
+    $user = User::factory()->create(['name' => 'Alex', 'avatar_path' => 'avatars/old.webp']);
+
+    expect(fn () => app(UpdateProfile::class)->execute($user, ['name' => 'Someone'], new AvatarChange(scratchDirectory('avatar').'/missing.png')))
+        ->toThrow(ErrorException::class)
+        ->and($user->fresh()->only(['name', 'avatar_path']))->toBe(['name' => 'Alex', 'avatar_path' => 'avatars/old.webp']);
+    Storage::disk('public')->assertExists('avatars/old.webp');
+});
+
+test('a profile that cannot be saved leaves no new portrait behind and keeps the old one', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('avatars/old.webp', 'old');
+    User::factory()->create(['username' => 'taken_name']);
+    $user = User::factory()->create(['avatar_path' => 'avatars/old.webp']);
+    $upload = UploadedFile::fake()->image('me.png', 200, 200);
+
+    // Somebody took the name between the form's check and the write.
+    expect(fn () => app(UpdateProfile::class)->execute($user, ['username' => 'taken_name'], new AvatarChange((string) $upload->getRealPath())))
+        ->toThrow(UniqueConstraintViolationException::class)
+        ->and($user->fresh()->avatar_path)->toBe('avatars/old.webp')
+        ->and(Storage::disk('public')->files('avatars'))->toBe(['avatars/old.webp']);
 });
 
 test('replacing the avatar deletes the previous file', function () {

@@ -38,3 +38,16 @@ test('correct password must be provided to update password', function () {
         ->assertSessionHasErrors('current_password')
         ->assertRedirect('/settings/password');
 });
+
+test('a new password keeps the API tokens', function () {
+    $user = User::factory()->create();
+    $user->createToken('Phone');
+
+    $this->actingAs($user)->put(route('settings.password.update'), [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertSessionHasNoErrors();
+
+    expect($user->tokens()->count())->toBe(1);
+});

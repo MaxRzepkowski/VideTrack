@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\ReadAllNotifications;
+use App\Actions\ReadNotification;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\PageRequest;
 use App\Http\Resources\Api\V1\ApiCollection;
@@ -32,19 +34,19 @@ class NotificationController extends Controller
         ))->response($request);
     }
 
-    public function read(#[CurrentUser] User $viewer, string $notification): Response
+    public function read(#[CurrentUser] User $viewer, string $notification, ReadNotification $read): Response
     {
         // Scoped to the caller's own feed — a foreign id just 404s.
         $found = $viewer->notifications()->findOrFail($notification);
 
-        $found->markAsRead();
+        $read->execute($found);
 
         return response()->noContent();
     }
 
-    public function readAll(#[CurrentUser] User $viewer): Response
+    public function readAll(#[CurrentUser] User $viewer, ReadAllNotifications $readAll): Response
     {
-        $viewer->unreadNotifications()->update(['read_at' => now()]);
+        $readAll->execute($viewer);
 
         return response()->noContent();
     }
