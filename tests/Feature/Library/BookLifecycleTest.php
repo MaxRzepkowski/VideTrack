@@ -47,6 +47,17 @@ test('reaching the last page finishes the book, freezing the page count and clea
         ->and(MediaUserState::query()->count())->toBe(0);
 });
 
+test('the reader can correct the recorded length of a past reading', function () {
+    $user = User::factory()->create();
+    $play = Play::factory()->for($user)->for(MediaItem::factory()->book())->create(['amount' => 400]);
+    projectLibrary($user);
+
+    $this->actingAs($user)->patchJson(route('ui.plays.update', ['play' => $play]), ['amount' => 320])
+        ->assertOk()->assertJsonPath('data.amount', 320);
+
+    expect($play->refresh()->amount)->toBe(320);
+});
+
 test('a session bumping the page count onto the last page finishes the book too', function () {
     $user = User::factory()->create();
     $book = MediaItem::factory()->book()->create(); // 320 pages

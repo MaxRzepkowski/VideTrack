@@ -30,16 +30,23 @@ const position = computed(() => positionText(props.media));
 
 const editingId = ref<number | null>(null);
 const editAmount = ref<string | number>('');
+let initialInput = '';
 
 function startEdit(play: PlayEntry): void {
     editingId.value = play.id;
-    editAmount.value = progressToInput(props.media, play.amount);
+    initialInput = progressToInput(props.media, play.amount);
+    editAmount.value = initialInput;
 }
 
 async function saveEdit(play: PlayEntry): Promise<void> {
-    const edited = progressFromInput(props.media, editAmount.value);
-
     editingId.value = null;
+
+    // Hours are rounded for display and today's page limit can be lower than the recorded count.
+    if (String(editAmount.value) === initialInput) {
+        return;
+    }
+
+    const edited = progressFromInput(props.media, editAmount.value);
 
     if (edited !== play.amount && (await updatePlay(props.media, play.id, edited))) {
         emit('changed');
