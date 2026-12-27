@@ -23,6 +23,19 @@ final class TitleOrder
         return $collator->getSortKey($title) ?: throw new UnexpectedValueException('The collator gave no sort key.');
     }
 
+    /**
+     * The names in the reader's order.
+     *
+     * @param  list<string>  $names
+     * @return list<string>
+     */
+    public static function sorted(array $names, string $locale): array
+    {
+        usort($names, fn (string $a, string $b): int => self::key($a, $locale) <=> self::key($b, $locale));
+
+        return $names;
+    }
+
     private static function collator(string $locale): Collator
     {
         $collator = new Collator($locale);

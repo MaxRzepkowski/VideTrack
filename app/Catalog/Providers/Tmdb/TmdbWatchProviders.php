@@ -5,6 +5,7 @@ namespace App\Catalog\Providers\Tmdb;
 use App\Catalog\Data\WatchAvailability;
 use App\Catalog\Data\WatchProviderData;
 use App\Support\Payload;
+use App\Support\TitleOrder;
 
 /**
  * Where to watch a title: its services per region, the regions it streams in,
@@ -101,7 +102,7 @@ final readonly class TmdbWatchProviders
             }
         }
 
-        asort($regions, SORT_NATURAL | SORT_FLAG_CASE);
+        uasort($regions, fn (string $a, string $b): int => TitleOrder::key($a, $locale) <=> TitleOrder::key($b, $locale));
 
         return $regions;
     }

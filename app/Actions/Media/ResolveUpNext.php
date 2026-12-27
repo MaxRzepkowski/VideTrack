@@ -12,6 +12,7 @@ use App\Library\WatchedShows;
 use App\Models\LibraryEntry;
 use App\Models\MediaItem;
 use App\Models\User;
+use App\Support\TitleOrder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use LogicException;
@@ -77,7 +78,7 @@ final readonly class ResolveUpNext
                     // episode count alone.
                     remaining: [(int) $entry->remaining_minutes, (int) $entry->remaining_episodes],
                     released: $episode->release_date?->toDateTimeString(),
-                    title: $root->titleIn($locale),
+                    titleKey: TitleOrder::key($root->titleIn($locale), $locale),
                     activity: $entry->last_played_at?->toDateTimeString(),
                 ),
                 'card' => new UpNextEntry(

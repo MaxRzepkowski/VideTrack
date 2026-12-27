@@ -46,7 +46,7 @@ enum UpNextSort: string
                 default => $a->remaining <=> $b->remaining,
             },
             self::Released => strcmp((string) $b->released, (string) $a->released),
-            self::Title => strnatcasecmp($a->title, $b->title),
+            self::Title => strcmp($a->titleKey, $b->titleKey),
         };
 
         return $order !== 0 ? $order : strcmp((string) $b->activity, (string) $a->activity);

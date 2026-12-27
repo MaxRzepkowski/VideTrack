@@ -14,10 +14,12 @@ use App\Models\MediaList;
 use App\Models\User;
 use App\Support\LikePattern;
 use App\Support\Payload;
+use App\Support\TitleOrder;
 use App\Users\TitleFilters;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\LazyCollection;
 
 /**
@@ -110,9 +112,7 @@ final readonly class ListBrowsing
 
         $genres = StoredGenres::ofTitles($roots->selectRaw(AncestorSql::rootColumn('id'))->toBase());
 
-        sort($genres, SORT_NATURAL | SORT_FLAG_CASE);
-
-        return $genres;
+        return TitleOrder::sorted($genres, App::getLocale());
     }
 
     /**

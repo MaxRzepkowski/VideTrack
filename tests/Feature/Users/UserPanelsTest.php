@@ -13,6 +13,7 @@ use App\Models\Rating;
 use App\Models\User;
 use App\Users\Data\ActivityEntry;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the history panel lists individual plays with timestamps', function () {
@@ -166,6 +167,25 @@ test('the progress panel searches, filters by type and sorts', function () {
         ->get(route('users.progress', ['user' => $user->username, 'type' => 'game']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->has('entries', 2)->where('filters.type', null));
+});
+
+test('letters of the reader\'s language stand where its alphabet has them', function () {
+    $user = User::factory()->create(['locale' => 'pl']);
+
+    foreach (['Zorro' => 'Western', 'Łowca' => 'Śledztwo', 'lato' => 'Romans', 'Mumia' => 'Thriller'] as $title => $genre) {
+        $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+        $show->update(['title' => $title, 'metadata' => ['genres' => [$genre]]]);
+        app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+    }
+
+    $this->actingAs($user)
+        ->get(route('users.progress', ['user' => $user->username, 'sort' => 'title']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('entries', fn (Collection $entries): bool => $entries->pluck('media.title')->all() === ['lato', 'Łowca', 'Mumia', 'Zorro']));
+
+    $this->actingAs($user)
+        ->get(route('users.history', ['user' => $user->username]))
+        ->assertInertia(fn (Assert $page) => $page->where('genreOptions', ['Romans', 'Śledztwo', 'Thriller', 'Western']));
 });
 
 test('the history grid sorts by title with visible pagination totals', function () {
