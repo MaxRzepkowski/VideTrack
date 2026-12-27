@@ -3,7 +3,9 @@
 use App\Actions\Media\ResolveTotalRuntime;
 use App\Catalog\ProviderRegistry;
 use App\Catalog\TitleStore;
+use App\Models\MediaItem;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Inertia\Inertia;
@@ -128,4 +130,18 @@ test('a tracked show reads its total from the stored tree', function () {
 
     // …and no episodes were fetched for it.
     Http::assertNotSent(fn ($request): bool => str_contains((string) ($request->data()['append_to_response'] ?? ''), 'season/'));
+});
+
+test('a tracked show without a single runtime is not walked at the provider', function () {
+    Http::fake(providerDictionaryFakes());
+    fakeTotalRuntimeTree();
+    app(TitleStore::class)->persist('show', '1399', 'en');
+    MediaItem::query()->update(['runtime' => null, 'total_runtime' => null]);
+    $details = app(ProviderRegistry::class)->get('tmdb')->details('show', '1399', 'en');
+    // Persisting it read the seasons already: from the cache the walk would cost nothing to see.
+    Cache::flush();
+    $asked = count(Http::recorded());
+
+    expect(app(ResolveTotalRuntime::class)->execute('show', '1399', $details, 'en'))->toBeNull()
+        ->and(Http::recorded())->toHaveCount($asked);
 });
