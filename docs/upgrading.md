@@ -31,6 +31,12 @@ share one address in different case; the log names them. Go back to the version 
 [Going back](#going-back), keep one account per address (change the others' address in their Settings →
 Profile, or delete them with `vide:user:delete`), and upgrade again.
 
+If the disk fills up, free space and restart the instance. If a migration still fails because
+a table or column already exists, stop the instance and follow [Going back](#going-back) with
+the snapshot taken before this upgrade. Retry the upgrade from the restored database.
+Use a completed `pre-migrate-*.sqlite` file. An empty file left by an older build or a file
+ending in `.part` cannot be used for recovery.
+
 ## Notification delivery
 
 Before upgrading from 0.7.0, let pending instant notifications finish sending. Older queued
