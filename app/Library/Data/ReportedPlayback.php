@@ -20,6 +20,8 @@ final readonly class ReportedPlayback
         public ?CarbonImmutable $began,
         /** Set for a stop short of watched, and only for one. */
         public ?ShortStop $stop = null,
+        /** The end of the viewing, when the source can date it. */
+        public ?CarbonImmutable $finishedAt = null,
     ) {}
 
     public static function playing(CarbonImmutable $at): self
@@ -27,9 +29,9 @@ final readonly class ReportedPlayback
         return new self(PlaybackState::Playing, $at);
     }
 
-    public static function finished(?CarbonImmutable $began): self
+    public static function finished(?CarbonImmutable $began, ?CarbonImmutable $finishedAt): self
     {
-        return new self(PlaybackState::Finished, $began);
+        return new self(PlaybackState::Finished, $began, finishedAt: $finishedAt);
     }
 
     public static function stoppedShort(?CarbonImmutable $began, CarbonImmutable $stoppedAt, Playback $playback, CarbonImmutable $countsAt): self

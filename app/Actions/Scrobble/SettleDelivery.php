@@ -13,6 +13,7 @@ use App\Library\MutationSource;
 use App\Models\WebhookDelivery;
 use App\Support\NotFoundAtService;
 use App\Support\ServiceRejected;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -61,14 +62,21 @@ final readonly class SettleDelivery
 
             $item = $this->persist->persist($resolved->type, $resolved->ref, $user->preferredLocale(), $resolved->sourceId);
 
-            $outcome = $this->mutations->run(
-                MutationSource::scrobble($endpoint->source),
-                fn (): ScrobbleOutcome => $this->apply->execute($user, $item, $event),
-            );
+            // The attempt and its receipt must survive a worker restart
+            // together. The catalog reads above hold no write lock.
+            DB::transaction(function () use ($endpoint, $user, $item, $event, $delivery): void {
+                if (! WebhookDelivery::query()->pending()->whereKey($delivery->id)->exists()) {
+                    return;
+                }
 
-            $this->settle($delivery, $event, $outcome->status, $outcome->note);
+                $outcome = $this->mutations->run(
+                    MutationSource::scrobble($endpoint->source),
+                    fn (): ScrobbleOutcome => $this->apply->execute($user, $item, $event),
+                );
 
-            $endpoint->forceFill(['last_error' => null])->save();
+                $this->settle($delivery, $event, $outcome->status, $outcome->note);
+                $endpoint->forceFill(['last_error' => null])->save();
+            });
         } catch (NotFoundAtService) {
             // The provider no longer knows the title: asking again finds it no more.
             $this->settle($delivery, $event, WebhookDeliveryStatus::Unmatched, DeliveryNote::NoExternalIdMatch);
@@ -76,28 +84,34 @@ final readonly class SettleDelivery
             // Refused for good: the same request would be refused again, so
             // it is not; the log keeps why, the card only that it failed.
             report($e);
-            $this->fail($delivery, $event);
+            $this->fail($delivery, $event, retrying: false);
         } catch (Throwable $e) {
-            // Rethrown, so the worker reports it and tries again; the card
-            // says only that saving failed — the message may carry a query.
-            $this->fail($delivery, $event);
+            // A synchronous job goes straight to failed(). Until then
+            // its sender can still resume it if the process exits.
+            if ($delivery->retrying !== false) {
+                $this->fail($delivery, $event, retrying: true);
+            }
 
             throw $e;
         }
     }
 
-    private function fail(WebhookDelivery $delivery, ScrobbleEvent $event): void
+    private function fail(WebhookDelivery $delivery, ScrobbleEvent $event, bool $retrying): void
     {
-        $this->settle($delivery, $event, WebhookDeliveryStatus::Error, DeliveryNote::ProcessingFailed);
-        $delivery->webhookEndpoint->forceFill(['last_error' => self::SAVE_FAILED])->save();
+        DB::transaction(function () use ($delivery, $event, $retrying): void {
+            if ($this->settle($delivery, $event, WebhookDeliveryStatus::Error, DeliveryNote::ProcessingFailed, $retrying)) {
+                $delivery->webhookEndpoint->forceFill(['last_error' => self::SAVE_FAILED])->save();
+            }
+        });
     }
 
-    private function settle(WebhookDelivery $delivery, ScrobbleEvent $event, WebhookDeliveryStatus $status, ?DeliveryNote $note): void
+    private function settle(WebhookDelivery $delivery, ScrobbleEvent $event, WebhookDeliveryStatus $status, ?DeliveryNote $note, bool $retrying = false): bool
     {
-        $delivery->forceFill([
+        return WebhookDelivery::query()->pending()->whereKey($delivery->id)->update([
             'status' => $status,
+            'retrying' => $retrying,
             'message' => $note?->value,
             'media_label' => $delivery->media_label ?? $event->label(),
-        ])->save();
+        ]) > 0;
     }
 }

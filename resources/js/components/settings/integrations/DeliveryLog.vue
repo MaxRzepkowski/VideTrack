@@ -59,6 +59,7 @@ const MESSAGES: Record<DeliveryNote, () => string> = {
     processing_failed: () => trans('integrations.saving_it_failed'),
     rating_not_imported: () => trans('integrations.ratings_from_this_server_are_not'),
     rating_out_of_range: () => trans('integrations.the_rating_was_outside_the_scale'),
+    superseded: () => trans('integrations.newer_entry_kept'),
     test_parse_failed: () => trans('integrations.the_sample_payload_could_not_be'),
     test_passed: () => trans('integrations.the_sample_payload_was_read_and'),
     test_provider_unreachable: () => trans('integrations.the_metadata_provider_could_not_be'),

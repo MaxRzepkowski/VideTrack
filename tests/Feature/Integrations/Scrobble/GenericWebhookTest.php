@@ -186,6 +186,30 @@ test('progress on a game is minutes, and a percentage alone places a manga chapt
         ->and(MediaUserState::where('media_item_id', $manga->id)->value('progress'))->toBe(50);
 });
 
+test('reading percentages only reach the last chapter at one hundred percent', function (string $event, ?int $total, int $percent, ?int $position, ?int $finished) {
+    enableMangaModule();
+    $user = User::factory()->create();
+    MediaItem::factory()->manga()->create(['provider_ref' => '2', 'metadata' => ['chapters' => $total]]);
+
+    postGeneric(genericEndpoint($user), genericPayload($event, ['kind' => 'manga', 'ids' => ['mal' => 2]], ['progress' => $percent]))
+        ->assertAccepted();
+
+    expect($user->plays()->pluck('amount')->all())->toBe($finished === null ? [] : [$finished])
+        ->and($user->mediaStates()->pluck('progress')->all())->toBe($position === null ? [] : [$position]);
+})->with([
+    ['progress', 1, 0, 0, null],
+    ['progress', 1, 75, 0, null],
+    ['pause', 1, 99, 0, null],
+    ['progress', 1, 100, null, 1],
+    ['progress', 2, 75, 1, null],
+    ['stop', 2, 99, 1, null],
+    ['stop', 2, 100, null, 2],
+    ['progress', 10, 99, 9, null],
+    ['progress', 10, 36, 4, null],
+    ['progress', null, 99, null, null],
+    ['stop', null, 99, null, null],
+]);
+
 test('progress on a film has nowhere to go and says so', function () {
     Http::fake(providerDictionaryFakes());
 

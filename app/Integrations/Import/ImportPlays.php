@@ -44,9 +44,9 @@ final readonly class ImportPlays
             if ($held !== null) {
                 $run->record(ImportedKind::Plays, $held);
 
-                // Already a viewing here: as good as finished, and still a sign of what it followed.
-                if ($play->playback !== null) {
-                    $this->report($run, $item, ReportedPlayback::finished($play->playback->began));
+                // A duplicate can still tell us when the previous episode ended.
+                if ($play->playback?->began !== null) {
+                    $this->report($run, $item, ReportedPlayback::playing($play->playback->began));
                 }
 
                 continue;
@@ -80,8 +80,10 @@ final readonly class ImportPlays
         $measured = Playback::at($playback->position, $length, $playback->unitsPerSecond);
 
         if (PlaybackCompletion::finished($measured)) {
-            $this->writePlay($run, $item, $play);
-            $this->report($run, $item, ReportedPlayback::finished($playback->began));
+            DB::transaction(function () use ($run, $item, $play, $playback): void {
+                $this->writePlay($run, $item, $play);
+                $this->report($run, $item, ReportedPlayback::finished($playback->began, $playback->stoppedAt));
+            });
 
             return;
         }

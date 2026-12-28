@@ -16,6 +16,7 @@ return [
     'added_to_the_library' => 'Dodane do biblioteki',
     'address_for_your_server' => 'Adres dla Twojego serwera',
     'allow_writing' => 'Zezwól na zapis',
+    'newer_entry_kept' => 'Zachowano nowszy wpis w bibliotece.',
     'already_counted_as_watched' => 'Już policzone jako obejrzane.',
     'an_episode' => 'Odcinek',
     'any_one_of_these_per_title' => 'Wystarczy jedno z nich na tytuł.',
