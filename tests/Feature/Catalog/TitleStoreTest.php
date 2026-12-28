@@ -3,6 +3,7 @@
 use App\Actions\Media\RefreshTitle;
 use App\Catalog\ItemMetadata;
 use App\Catalog\ItemNotFoundException;
+use App\Catalog\MediaItemSummaries;
 use App\Catalog\TitleStore;
 use App\Events\Media\PartsVanished;
 use App\Events\Media\TitleRefreshed;
@@ -102,6 +103,60 @@ test('interacting with an episode persists the full show tree', function () {
         ->and($season->parent_id)->toBe($show->id)
         ->and($season->number)->toBe(2);
 });
+
+test('a provider id belongs to its part and stays off the public card', function () {
+    $season = jsonFixture('tmdb/season');
+    fakeShowWithSeason1($season);
+    $episode = titleStore()->persist('episode', '1399:1:1', 'en');
+
+    expect($episode->source_id)->toBe('63056')
+        ->and(MediaItemSummaries::summary($episode)->sourceId)->toBe('63056')
+        ->and(titleStore()->stored('season', '1399:1')?->source_id)->toBe('3627')
+        ->and(titleStore()->stored('show', '1399')?->source_id)->toBeNull();
+    $specials = tmdbProvider()->details('season', '1399:0', 'en');
+    expect($specials->summary->sourceId)->toBe(titleStore()->stored('season', '1399:0')?->source_id);
+    $details = tmdbProvider()->details('season', '1399:1', 'en');
+    expect($details->children[0]->jsonSerialize())->not->toHaveKey('sourceId');
+});
+
+test('a first refresh identifies unchanged parts but never gives a replacement the original play', function () {
+    $season = jsonFixture('tmdb/season');
+    fakeShowWithSeason1($season);
+    $show = titleStore()->persist('show', '1399', 'en');
+    $old = episodeOf($show, 1, 2);
+    $user = apiUser();
+    $this->postJson(route('api.v1.media.plays.store', ['type' => 'episode', 'ref' => $old->provider_ref]), ['watched_at' => 'now'])
+        ->assertCreated();
+    MediaItem::query()->update(['source_id' => null]);
+    $season['episodes'][1]['id'] = 99999;
+    $season['episodes'][1]['name'] = 'A different episode';
+
+    foreach (range(1, 2) as $refresh) {
+        Cache::flush();
+        titleStore()->refresh($show, 'en');
+    }
+
+    $watched = Play::query()->where('user_id', $user->id)->sole()->mediaItem;
+    expect(seasonOf($show, 1)->source_id)->toBe('3627')
+        ->and(episodeOf($show, 1, 1)->source_id)->toBe('63056')
+        ->and($watched->id)->toBe($old->id)
+        ->and($watched->source_id)->toBeNull()
+        ->and($watched->title)->toBe($old->title);
+});
+
+test('a missing or invalid episode id does not erase an identity or invent one', function (mixed $missing) {
+    $season = jsonFixture('tmdb/season');
+    $season['episodes'][1]['id'] = $missing;
+    fakeShowWithSeason1($season);
+    $show = titleStore()->persist('show', '1399', 'en');
+    $season['episodes'][0]['id'] = $missing;
+    Cache::flush();
+
+    titleStore()->refresh($show, 'en');
+
+    expect(episodeOf($show, 1, 1)->source_id)->toBe('63056')
+        ->and(episodeOf($show, 1, 2)->source_id)->toBeNull();
+})->with([null, 0, -1, 'invalid']);
 
 test('an already persisted item short-circuits without provider calls', function () {
     Http::fake(providerDictionaryFakes());

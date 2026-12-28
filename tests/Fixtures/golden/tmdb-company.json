@@ -41,7 +41,8 @@
                 "makes": null,
                 "votes": null,
                 "releasePrecision": "day",
-                "alternativeTitles": []
+                "alternativeTitles": [],
+                "sourceId": null
             },
             "role": "studio",
             "category": "movie"
@@ -77,7 +78,8 @@
                 "makes": null,
                 "votes": null,
                 "releasePrecision": "day",
-                "alternativeTitles": []
+                "alternativeTitles": [],
+                "sourceId": null
             },
             "role": "studio",
             "category": "movie"
@@ -113,7 +115,8 @@
                 "makes": null,
                 "votes": null,
                 "releasePrecision": "day",
-                "alternativeTitles": []
+                "alternativeTitles": [],
+                "sourceId": null
             },
             "role": "studio",
             "category": "movie"
@@ -149,7 +152,8 @@
                 "makes": null,
                 "votes": null,
                 "releasePrecision": "day",
-                "alternativeTitles": []
+                "alternativeTitles": [],
+                "sourceId": null
             },
             "role": "studio",
             "category": "movie"
@@ -185,7 +189,8 @@
                 "makes": null,
                 "votes": null,
                 "releasePrecision": "day",
-                "alternativeTitles": []
+                "alternativeTitles": [],
+                "sourceId": null
             },
             "role": "studio",
             "category": "show"
@@ -221,7 +226,8 @@
                 "makes": null,
                 "votes": null,
                 "releasePrecision": "day",
-                "alternativeTitles": []
+                "alternativeTitles": [],
+                "sourceId": null
             },
             "role": "studio",
             "category": "show"
@@ -257,7 +263,8 @@
                 "makes": null,
                 "votes": null,
                 "releasePrecision": "day",
-                "alternativeTitles": []
+                "alternativeTitles": [],
+                "sourceId": null
             },
             "role": "studio",
             "category": "show"
@@ -293,7 +300,8 @@
                 "makes": null,
                 "votes": null,
                 "releasePrecision": "day",
-                "alternativeTitles": []
+                "alternativeTitles": [],
+                "sourceId": null
             },
             "role": "studio",
             "category": "show"

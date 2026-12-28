@@ -87,7 +87,7 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
             releaseDate: $root->release_date?->toDateString(),
             releaseDatePrecision: $root->release_date_precision,
             status: $this->status($root),
-            maxSeason: $this->maxSeason($root),
+            seasons: $this->seasons($root),
             related: $this->relatedDates($root),
             episodes: $this->episodes->window($root),
         );
@@ -114,8 +114,10 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
             $events[] = DateChanged::of($root, $before->releaseDate, $before->releaseDatePrecision);
         }
 
-        $maxSeason = $this->maxSeason($root);
-        $newSeason = $maxSeason !== null && $before->maxSeason !== null && $maxSeason > $before->maxSeason;
+        $seasons = $this->seasons($root);
+        $maxSeason = $seasons[0] ?? null;
+        $newSeason = $maxSeason !== null && isset($before->seasons[0])
+            && count($seasons) > count($before->seasons) && $maxSeason > $before->seasons[0];
         $status = $this->status($root);
 
         // A renewed show comes back with its next season: the season says
@@ -232,12 +234,18 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
         return $root->status?->value;
     }
 
-    private function maxSeason(MediaItem $root): ?int
+    /** @return list<int> regular seasons, highest number first */
+    private function seasons(MediaItem $root): array
     {
-        if ($this->types->get($root->type)->childType === null) {
-            return null;
+        $type = $this->types->get($root->type);
+        if ($type->childType === null) {
+            return [];
         }
 
-        return Numbers::int(MediaItem::query()->where('parent_id', $root->id)->max('number'));
+        return Numbers::ints(MediaItem::query()->where('parent_id', $root->id)
+            ->whereNull('gone_at')
+            ->whereNotNull('number')
+            ->when($type->specialsChildNumber !== null, fn ($query) => $query->where('number', '!=', $type->specialsChildNumber))
+            ->orderByDesc('number')->pluck('number'));
     }
 }

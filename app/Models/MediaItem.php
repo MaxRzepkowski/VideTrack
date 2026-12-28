@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $type
  * @property string $provider
  * @property string $provider_ref
+ * @property string|null $source_id provider identity independent of the part's position
  * @property int|null $parent_id
  * @property int|null $number
  * @property string $title

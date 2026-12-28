@@ -28,7 +28,8 @@
         "makes": null,
         "votes": null,
         "releasePrecision": "day",
-        "alternativeTitles": []
+        "alternativeTitles": [],
+        "sourceId": null
     },
     {
         "@class": "MediaSummary",
@@ -59,6 +60,7 @@
         "makes": null,
         "votes": null,
         "releasePrecision": "day",
-        "alternativeTitles": []
+        "alternativeTitles": [],
+        "sourceId": null
     }
 ]

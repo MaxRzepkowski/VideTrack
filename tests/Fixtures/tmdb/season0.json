@@ -1,5 +1,5 @@
 {
-    "id": 3626,
+    "id": 3624,
     "name": "Specials",
     "overview": "Extras and behind the scenes.",
     "air_date": "2010-12-05",
@@ -8,7 +8,9 @@
     "vote_average": 6.9,
     "episodes": [
         {
+            "id": 910001,
             "episode_number": 1,
+            "season_number": 0,
             "name": "Inside Game of Thrones",
             "air_date": "2010-12-05",
             "runtime": 30,
@@ -17,7 +19,9 @@
             "vote_average": 6.8
         },
         {
+            "id": 910002,
             "episode_number": 2,
+            "season_number": 0,
             "name": "15-Minute Preview",
             "air_date": "2011-04-03",
             "runtime": 15,

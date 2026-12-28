@@ -48,12 +48,14 @@ final class TmdbServiceProvider extends ServiceProvider
             $types->register(new MediaTypeDefinition(
                 code: 'season',
                 provider: TmdbProvider::CODE,
+                hasSourceId: true,
                 parentType: 'show',
                 childType: 'episode',
             ));
             $types->register(new MediaTypeDefinition(
                 code: 'episode',
                 provider: TmdbProvider::CODE,
+                hasSourceId: true,
                 parentType: 'season',
                 playable: true,
             ));

@@ -272,8 +272,6 @@ test('the type of a result is checked, never declared over it', function () {
     expect($declared)->toBe([
         // An open bag whose named keys were each checked just above, which the analysis cannot follow.
         'app/Catalog/Data/MediaSummary.php',
-        // Known debt: a branch of a title's tree holds branches of its own shape, which an array type cannot say.
-        'app/Catalog/TitleStore.php',
     ]);
 });
 

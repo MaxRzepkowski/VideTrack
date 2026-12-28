@@ -52,6 +52,8 @@ final readonly class MediaTypeDefinition
          * of a hierarchy take their root's.
          */
         public ?string $color = null,
+        /** The provider can identify a part independently of its position. */
+        public bool $hasSourceId = false,
     ) {}
 
     /** What a group of titles of this type is called; a type that names none goes by its code. */

@@ -380,6 +380,7 @@ test('show details map seasons with specials first and hierarchical refs', funct
         ->and($show->children)->toHaveCount(3)
         ->and($show->children[0]->number)->toBe(0)
         ->and($show->children[1]->ref)->toBe('1399:1')
+        ->and($show->children[1]->sourceId)->toBe('3627')
         ->and($show->children[1]->extra['episodeCount'])->toBe(10)
         ->and($show->similar)->toHaveCount(1)
         ->and($show->similar[0]->type)->toBe('show')
@@ -398,10 +399,12 @@ test('season details map episodes and carry the parent show context', function (
     $season = tmdbProvider()->details('season', '1399:1', 'en');
 
     expect($season->summary->ref)->toBe('1399:1')
+        ->and($season->summary->sourceId)->toBe('3627')
         ->and($season->extra['showTitle'])->toBe('Game of Thrones')
         ->and($season->extra['showRef'])->toBe('1399')
         ->and($season->children)->toHaveCount(2)
         ->and($season->children[0]->ref)->toBe('1399:1:1')
+        ->and($season->children[0]->sourceId)->toBe('63056')
         ->and($season->children[0]->title)->toBe('Winter Is Coming')
         ->and($season->children[0]->backdropPath)->toBe('/got-s1e1.jpg')
         ->and($season->children[0]->runtime)->toBe(62)

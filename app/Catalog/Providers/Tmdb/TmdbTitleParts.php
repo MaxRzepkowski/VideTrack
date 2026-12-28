@@ -330,6 +330,14 @@ final readonly class TmdbTitleParts
         return $rows;
     }
 
+    /** @param  array<array-key, mixed>  $data */
+    public function partId(array $data): ?string
+    {
+        $id = Payload::positiveInt($data, 'id');
+
+        return $id === null ? null : (string) $id;
+    }
+
     /**
      * One episode of a season payload. The season page and the show's leaves
      * both map through here, so a stored episode holds the same fields
@@ -349,6 +357,7 @@ final readonly class TmdbTitleParts
         return new MediaSummary(
             type: 'episode',
             ref: $showRef.':'.$seasonNumber.':'.$number,
+            sourceId: $this->partId($episode),
             provider: $this->payload->code(),
             title: is_string($title) ? $title : '',
             year: $this->payload->yearOf($episode, 'air_date'),

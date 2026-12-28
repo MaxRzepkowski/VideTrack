@@ -6,11 +6,11 @@ use App\Catalog\Contracts\SupportsHierarchy;
 use App\Catalog\Creators\CreditRecords;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
+use App\Catalog\Data\PartBranch;
 use App\Events\Media\PartsVanished;
 use App\Events\Media\TitlePersisted;
 use App\Events\Media\TitleRefreshed;
 use App\Models\MediaItem;
-use App\Support\Numbers;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -28,6 +28,7 @@ final readonly class TitleStore
         private MediaTypeRegistry $types,
         private ProviderRegistry $providers,
         private CreditRecords $credits,
+        private PartIdentity $parts,
     ) {}
 
     public function persist(string $type, string $ref, string $locale): MediaItem
@@ -138,12 +139,18 @@ final readonly class TitleStore
 
             $this->credits->store($root, $details->cast, $details->crew);
 
-            $vanished = $this->writeBranches($definition, $branches, $root);
+            if ($branches === []) {
+                return;
+            }
+
+            $changes = $this->parts->prepare($root, $branches);
+            $matched = $changes->matched;
+            $this->writeBranches($definition, $branches, $root, $matched);
 
             // The library decides which parts can go before either caller
             // announces the finished tree for projection.
-            if ($vanished !== []) {
-                Event::dispatch(new PartsVanished($vanished));
+            if ($changes->vanished !== []) {
+                Event::dispatch(new PartsVanished($changes->vanished));
             }
         });
     }
@@ -154,7 +161,7 @@ final readonly class TitleStore
      * the provider's leaves — a batched answer, not a request per child. A
      * tree is root → child → leaf (show → season → episode).
      *
-     * @return list<array{summary: MediaSummary, children: list<mixed>, total: int|null}>
+     * @return list<PartBranch>
      */
     private function fetchBranches(MediaTypeDefinition $rootDefinition, MediaDetails $details, string $locale): array
     {
@@ -169,17 +176,15 @@ final readonly class TitleStore
 
         foreach ($details->children as $summary) {
             $grandchildren = array_map(
-                fn (MediaSummary $leaf): array => ['summary' => $leaf, 'children' => [], 'total' => $leaf->runtime],
+                fn (MediaSummary $leaf): PartBranch => new PartBranch($leaf, [], $leaf->runtime),
                 $leaves[$summary->ref] ?? [],
             );
 
-            $branches[] = [
-                'summary' => $summary,
-                'children' => $grandchildren,
-                // Rolled up here, where the whole subtree is in hand: a season
-                // totals its episodes, an episode counts its own runtime.
-                'total' => $this->sumTotals($grandchildren, $definition) ?? $summary->runtime,
-            ];
+            $branches[] = new PartBranch(
+                $summary,
+                $grandchildren,
+                $this->sumTotals($grandchildren, $definition) ?? $summary->runtime,
+            );
         }
 
         return $branches;
@@ -222,7 +227,7 @@ final readonly class TitleStore
      * its specials, "how long the whole thing takes" must not count them
      * either. The special child still keeps a total of its own.
      *
-     * @param  list<array{summary: MediaSummary, children: list<mixed>, total: int|null}>  $branches
+     * @param  list<PartBranch>  $branches
      * @param  MediaTypeDefinition  $parent  type whose children these are
      */
     private function sumTotals(array $branches, MediaTypeDefinition $parent): ?int
@@ -232,7 +237,7 @@ final readonly class TitleStore
         if ($specials !== null) {
             $branches = array_filter(
                 $branches,
-                fn (array $branch): bool => $branch['summary']->number !== $specials,
+                fn (PartBranch $branch): bool => $branch->summary->number !== $specials,
             );
         }
 
@@ -242,48 +247,24 @@ final readonly class TitleStore
     }
 
     /**
-     * @param  list<array{summary: MediaSummary, children: list<mixed>, total: int|null}>  $branches
-     * @return list<int> stored children the branches no longer hold, at any depth
+     * @param  list<PartBranch>  $branches
+     * @param  array<string, MediaItem>  $matched
      */
-    private function writeBranches(
-        MediaTypeDefinition $parentDefinition,
-        array $branches,
-        MediaItem $parent,
-    ): array {
+    private function writeBranches(MediaTypeDefinition $parentDefinition, array $branches, MediaItem $parent, array &$matched): void
+    {
         if ($parentDefinition->childType === null || $branches === []) {
-            return [];
+            return;
         }
 
         $definition = $this->types->get($parentDefinition->childType);
-        $kept = [];
-        $vanished = [];
-
-        // One read for the level rather than one per child: a long show's
-        // season holds hundreds of episodes, all inside the write transaction.
-        $stored = MediaItem::query()
-            ->where('provider', $definition->provider)
-            ->where('type', $definition->code)
-            ->whereIn('provider_ref', array_map(fn (array $branch): string => $branch['summary']->ref, $branches))
-            ->get()
-            ->keyBy('provider_ref');
-
         foreach ($branches as $branch) {
-            $ref = $branch['summary']->ref;
-            $item = $stored->get($ref) ?? new MediaItem($this->identity($definition, $ref));
-            $child = $this->upsertSummary($item, $branch['summary'], $parent, $branch['total']);
-            // A provider listing one child twice finds the row it just wrote.
-            $stored->put($ref, $child);
-            $kept[] = $child->id;
-
-            /** @var list<array{summary: MediaSummary, children: list<mixed>, total: int|null}> $grandchildren */
-            $grandchildren = $branch['children'];
-
-            $vanished = [...$vanished, ...$this->writeBranches($definition, $grandchildren, $child)];
+            $summary = $branch->summary;
+            $key = $summary->key();
+            $item = $matched[$key] ?? new MediaItem($this->identity($definition, $summary->ref));
+            $child = $this->upsertSummary($item, $summary, $parent, $branch->total);
+            $matched[$key] = $child;
+            $this->writeBranches($definition, $branch->children, $child, $matched);
         }
-
-        $gone = Numbers::ints(MediaItem::query()->where('parent_id', $parent->id)->whereNotIn('id', $kept)->pluck('id'));
-
-        return [...$gone, ...$vanished];
     }
 
     private function upsertDetails(MediaTypeDefinition $definition, MediaDetails $details, ?int $totalRuntime): MediaItem
@@ -329,6 +310,9 @@ final readonly class TitleStore
 
         return $this->persistItem($item, [
             'parent_id' => $parent->id,
+            'provider_ref' => $summary->ref,
+            'source_id' => $summary->sourceId ?? $item->source_id,
+            'gone_at' => null,
             'number' => $summary->number,
             'title' => $summary->title,
             'year' => $summary->year,

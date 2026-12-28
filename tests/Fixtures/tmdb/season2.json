@@ -8,7 +8,9 @@
     "vote_average": 8.4,
     "episodes": [
         {
+            "id": 920001,
             "episode_number": 1,
+            "season_number": 2,
             "name": "The North Remembers",
             "air_date": "2012-04-01",
             "runtime": 53,
@@ -17,7 +19,9 @@
             "vote_average": 8.0
         },
         {
+            "id": 920002,
             "episode_number": 2,
+            "season_number": 2,
             "name": "The Night Lands",
             "air_date": "2012-04-08",
             "runtime": 54,

@@ -158,6 +158,8 @@ final readonly class MediaSummary implements JsonSerializable
          * @var list<string>
          */
         public array $alternativeTitles = [],
+        /** The provider's identity for a part, stable across changes to its position and ref. */
+        public ?string $sourceId = null,
     ) {}
 
     /** How the user-state map addresses this position: "type:ref". */

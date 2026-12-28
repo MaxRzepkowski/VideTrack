@@ -52,7 +52,8 @@ final readonly class ProjectLibraryWrites
     private function projectTitle(int $rootId): void
     {
         $userIds = LibraryEntry::query()
-            ->where('media_item_id', $rootId)
+            ->where('root_id', $rootId)
+            ->distinct()
             ->pluck('user_id');
 
         foreach (User::query()->whereIn('id', $userIds)->get() as $user) {
