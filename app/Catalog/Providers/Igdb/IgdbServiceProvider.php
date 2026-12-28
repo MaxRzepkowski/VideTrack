@@ -17,6 +17,8 @@ use Illuminate\Support\ServiceProvider;
  */
 final class IgdbServiceProvider extends ServiceProvider
 {
+    private const TYPE = 'game';
+
     public function register(): void
     {
         // The provider and its parts hold no state: one instance per request or
@@ -28,7 +30,7 @@ final class IgdbServiceProvider extends ServiceProvider
         $this->callAfterResolving(MediaTypeRegistry::class, function (MediaTypeRegistry $types): void {
             if ($this->configured()) {
                 $types->register(new MediaTypeDefinition(
-                    code: 'game',
+                    code: self::TYPE,
                     provider: IgdbProvider::CODE,
                     playable: true,
                     searchable: true,
@@ -38,6 +40,8 @@ final class IgdbServiceProvider extends ServiceProvider
                     emoji: '🎮',
                     color: '#10b981',
                 ));
+            } else {
+                $types->rememberInactiveRoot(self::TYPE);
             }
         });
 

@@ -63,6 +63,14 @@ test('a play of the first cycle leaves the cycle out of the file, and a file wit
         ->and(BackupPlay::fromArray($play->toArray())->cycle)->toBe(1);
 });
 
+test('a backup counts the settings of each provider separately and names only its key', function () {
+    $parts = BackupSetting::parts(['key' => 'mature_content', 'value' => ['mal' => 'safe', 'tmdb' => 'adult']]);
+
+    expect($parts)->toHaveCount(2)
+        ->and(BackupSetting::fromArray($parts[1])->label())->toBe('mature_content.tmdb')
+        ->and(BackupSetting::fromArray($parts[1])->value)->toBe(['tmdb' => 'adult']);
+});
+
 test('a status reads as the open attempt it names', function () {
     expect(BackupStatus::fromArray(['type' => 'show', 'provider' => 'tmdb', 'ref' => '1396', 'status' => 'on_hold'])->status)->toBe(MediaUserStatus::OnHold);
 });

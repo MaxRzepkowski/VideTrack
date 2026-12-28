@@ -16,12 +16,14 @@ use Illuminate\Support\ServiceProvider;
  */
 final class ComicVineServiceProvider extends ServiceProvider
 {
+    private const TYPE = 'comic';
+
     public function register(): void
     {
         $this->callAfterResolving(MediaTypeRegistry::class, function (MediaTypeRegistry $types): void {
             if ($this->configured()) {
                 $types->register(new MediaTypeDefinition(
-                    code: 'comic',
+                    code: self::TYPE,
                     provider: ComicVineProvider::CODE,
                     playable: true,
                     searchable: true,
@@ -31,6 +33,8 @@ final class ComicVineServiceProvider extends ServiceProvider
                     emoji: '💥',
                     color: '#dc2626',
                 ));
+            } else {
+                $types->rememberInactiveRoot(self::TYPE);
             }
         });
 

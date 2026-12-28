@@ -13,6 +13,21 @@ use App\Support\ServiceRegistry;
  */
 final class ProviderRegistry extends ServiceRegistry
 {
+    /** @var array<string, non-empty-list<MatureContent>> */
+    private array $inactiveLevels = [];
+
+    /** @param  non-empty-list<MatureContent>  $levels */
+    public function rememberInactiveLevels(string $code, array $levels): void
+    {
+        $this->inactiveLevels[$code] = $levels;
+    }
+
+    /** @return array<string, non-empty-list<MatureContent>> */
+    public function inactiveLevels(): array
+    {
+        return $this->inactiveLevels;
+    }
+
     protected function kind(): string
     {
         return 'metadata provider';

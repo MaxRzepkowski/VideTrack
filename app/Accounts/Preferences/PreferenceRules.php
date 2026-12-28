@@ -26,6 +26,32 @@ final readonly class PreferenceRules
     ) {}
 
     /**
+     * The settings pages offer only active modules. A backup may also
+     * carry their switches and choices while they are switched off.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public function forBackup(): array
+    {
+        $rules = $this->rules();
+        // An empty list turns off a surface. A type without a surface
+        // has no choice to restore and must not claim a later one.
+        $rules[UserPreferences::TYPE_SOURCES.'.*'][] = 'min:1';
+
+        foreach (PreferenceDefaults::ALL as $key => $default) {
+            if (is_bool($default)) {
+                $rules[$key] ??= ['sometimes', 'boolean'];
+            }
+        }
+
+        return [
+            ...$rules,
+            UserPreferences::TYPE_SOURCES => ['sometimes', 'array:'.implode(',', $this->types->restorableRoots())],
+            ...$this->matureContentRules($this->mature->restorableLevels()),
+        ];
+    }
+
+    /**
      * Every setting is `sometimes`: two settings pages (Preferences,
      * Tracking) share one endpoint, each sending only its own keys.
      *
@@ -103,7 +129,7 @@ final readonly class PreferenceRules
             UserPreferences::TYPE_SOURCES => ['sometimes', 'array:'.implode(',', $this->types->rootCodes())],
             UserPreferences::TYPE_SOURCES.'.*' => ['array:'.implode(',', array_column(Surface::cases(), 'value'))],
             ...$this->surfaceRules(),
-            ...$this->matureContentRules(),
+            ...$this->matureContentRules($this->mature->levels()),
             // A row twice in one list reads once; `distinct` would compare every list with every other.
             UserPreferences::TYPE_SOURCES.'.*.*.*' => [Rule::enum(TrackingSource::class)],
         ];
@@ -140,12 +166,11 @@ final readonly class PreferenceRules
      * A level for each provider that takes one, among the levels it tells
      * apart; the page sends them together.
      *
+     * @param  array<string, non-empty-list<MatureContent>>  $levels
      * @return array<string, list<mixed>>
      */
-    private function matureContentRules(): array
+    private function matureContentRules(array $levels): array
     {
-        $levels = $this->mature->levels();
-
         if ($levels === []) {
             return [UserPreferences::MATURE_CONTENT => ['prohibited']];
         }

@@ -16,12 +16,14 @@ use Illuminate\Support\ServiceProvider;
  */
 final class MalServiceProvider extends ServiceProvider
 {
+    private const TYPE = 'manga';
+
     public function register(): void
     {
         $this->callAfterResolving(MediaTypeRegistry::class, function (MediaTypeRegistry $types): void {
             if ($this->configured()) {
                 $types->register(new MediaTypeDefinition(
-                    code: 'manga',
+                    code: self::TYPE,
                     provider: MalProvider::CODE,
                     playable: true,
                     searchable: true,
@@ -31,12 +33,16 @@ final class MalServiceProvider extends ServiceProvider
                     emoji: '📖',
                     color: '#d946ef',
                 ));
+            } else {
+                $types->rememberInactiveRoot(self::TYPE);
             }
         });
 
         $this->callAfterResolving(ProviderRegistry::class, function (ProviderRegistry $providers): void {
             if ($this->configured()) {
                 $providers->register(MalProvider::CODE, MalProvider::class);
+            } else {
+                $providers->rememberInactiveLevels(MalProvider::CODE, MalProvider::MATURE_LEVELS);
             }
         });
 

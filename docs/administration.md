@@ -50,9 +50,20 @@ four weeks, then go.
 The two serve different mishaps. A lost or damaged database, or a failed disk, needs the database
 backup and a restore of the whole instance (below). One account's mistake (a list deleted, a wrong
 import) needs only that account's backup: its owner imports it on **Settings → Import** on the
-running instance, which puts back what is missing and leaves what the account holds as it is. The
-catalog is already there, so nothing is fetched again. An administrator restoring an account for its
-owner unpacks the file first (`gunzip -k`) and imports it while signed in as that account.
+running instance. An administrator restoring an account for its owner unpacks the file first
+(`gunzip -k`) and imports it while signed in as that account.
+
+An account restore adds missing entries and keeps local choices. Repeating the same import adds no
+extra copies, even when two attempts ended at the same time. A date without a time stays on the
+same calendar day across time zones. A timed entry keeps its instant. An open attempt can coexist
+with a finished one, including a restart at zero. Older files without a last change date use the
+start date for both. Entries without a recognized source are marked as imported from VideTrack.
+
+The file includes manual follows and mutes. Collections and queued creator updates rebuild automatic
+follows from the current catalog. A provider must be available to restore its titles. Preferences
+for a disabled module can still be restored and take effect when the module is enabled. The report
+counts tracking choices by title type and content filters by provider. An invalid choice is listed
+by its key and leaves the other choices intact. The browser supplies its own detected time zone.
 
 **Settings → Instance → Maintenance** shows the last backup, the directory and its free space, and
 whether the backups lie on the same disk as the database. A copy older than two days, a skipped night
