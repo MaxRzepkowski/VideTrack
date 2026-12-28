@@ -252,7 +252,7 @@ test('a 429 still standing after the tries leaves a fresh run for as long as Har
     Http::fake(['api.hardcover.app/v1/graphql' => Http::response(['error' => 'Too Many Requests'], 429, ['Retry-After' => '90'])]);
     $user = User::factory()->create();
 
-    expect(postponedBy($user, HardcoverLibrarySource::CODE, ImportInput::connection(hardcoverConnection($user)->id)))->toBe(90);
+    expect(postponedBy($user, HardcoverLibrarySource::CODE, ImportInput::connection(hardcoverConnection($user))))->toBe(90);
 });
 
 test('a query Hardcover refuses ends the run once, without its wording', function (int $status, array $body) {

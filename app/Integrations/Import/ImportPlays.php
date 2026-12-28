@@ -146,7 +146,7 @@ final readonly class ImportPlays
         $write = fn (): BackfillOutcome => $this->play->execute(
             $run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle,
             $play->dating, $play->source, $play->precision,
-            backup: $play->record === RecordKind::Backup ? $run->batch : null,
+            batch: $run->batch, record: $play->record,
         );
 
         $outcome = $write();

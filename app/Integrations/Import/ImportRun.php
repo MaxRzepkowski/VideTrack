@@ -6,6 +6,8 @@ use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderBusy;
 use App\Catalog\TitleStore;
 use App\Catalog\WaitOutBusy;
+use App\Integrations\Import\Data\ImportInput;
+use App\Integrations\Import\Data\ImportOutcome;
 use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
 use App\Models\MediaItem;
@@ -14,16 +16,14 @@ use App\Models\User;
 use App\Support\ExternalServiceException;
 use App\Support\NotFoundAtService;
 use App\Support\Sentences;
+use App\Support\ServiceUnavailable;
 use Closure;
 use Illuminate\Support\Number;
 use LogicException;
 
 /**
- * One import into one account while it runs: whom it writes for and in which
- * language, the batch its entries make, what it already placed (a show is
- * resolved once for all its episodes), the lists it writes to, the statuses
- * waiting for the history, and the tally the task run reports. Made fresh for
- * every run, so nothing of one run reaches the next.
+ * One pass through an import. A retry rebuilds its lookups, pending steps
+ * and report from the input. The batch remembers which plays belong to the task.
  */
 final class ImportRun
 {
@@ -33,7 +33,7 @@ final class ImportRun
     /** How many such waits one question takes before the run is postponed instead. */
     public const MOST_WAITS_IN_PLACE = 5;
 
-    /** @var array<string, MediaItem|null> provider coordinates => persisted item, null when it could not be placed */
+    /** @var array<string, MediaItem> provider coordinates => persisted item */
     private array $resolved = [];
 
     /** @var array<int, MediaItem> id => a parent met in this run, its own parent loaded */
@@ -63,6 +63,8 @@ final class ImportRun
     /** Entries left out for another reason: a row without what it takes, a rule, a service that did not answer. */
     private int $skipped = 0;
 
+    private bool $temporarilyUnavailable = false;
+
     /** @var array<string, bool> unresolved coordinates => whether the title was unknown, for the next row asking */
     private array $unplaced = [];
 
@@ -86,33 +88,27 @@ final class ImportRun
         private readonly TitleStore $persist,
     ) {}
 
-    /**
-     * Provider coordinates as a persisted position. Null — and the entry
-     * counted as left out — when the type is not registered, the provider
-     * does not serve it here or could not be asked; counted as unrecognized
-     * when the provider no longer knows the reference.
-     */
+    /** Count every missing entry, but ask the provider and report the reason once per reference. */
     public function resolve(string $type, string $provider, string $ref, string $label, ?string $sourceId = null): ?MediaItem
     {
         $key = json_encode([$provider, $type, $ref, $sourceId], JSON_THROW_ON_ERROR);
+        $supported = $this->types->has($type) && $this->types->get($type)->provider === $provider;
 
-        if (array_key_exists($key, $this->resolved)) {
-            if ($this->resolved[$key] === null) {
-                if ($this->unplaced[$key]) {
-                    $this->unrecognized++;
-                } else {
-                    $this->skipped++;
-                }
-            }
+        if (isset($this->unplaced[$key])) {
+            $this->unplaced[$key] ? $this->unrecognized++ : $this->skipped++;
 
-            return $this->resolved[$key];
+            return null;
         }
 
-        if (! $this->types->has($type) || $this->types->get($type)->provider !== $provider) {
+        if (! $supported) {
             $this->skip('import.skip_no_provider', ['label' => $label, 'provider' => $provider, 'type' => $type]);
             $this->unplaced[$key] = false;
 
-            return $this->resolved[$key] = null;
+            return null;
+        }
+
+        if (isset($this->resolved[$key])) {
+            return $this->resolved[$key];
         }
 
         try {
@@ -123,7 +119,7 @@ final class ImportRun
                 $this->unrecognized('import.skip_no_match', ['label' => $label, 'ids' => $ref]);
                 $this->unplaced[$key] = true;
 
-                return $this->resolved[$key] = null;
+                return null;
             }
 
             return $this->resolved[$key] = $this->withParents($item);
@@ -131,7 +127,7 @@ final class ImportRun
             $this->notPlaced($label, $e);
             $this->unplaced[$key] = $e instanceof NotFoundAtService;
 
-            return $this->resolved[$key] = null;
+            return null;
         }
     }
 
@@ -166,6 +162,10 @@ final class ImportRun
      */
     public function notPlaced(string $label, ExternalServiceException $e): void
     {
+        if ($e instanceof ServiceUnavailable) {
+            $this->temporarilyUnavailable = true;
+        }
+
         // The service's refusal is worded by its client, without the request.
         $replace = ['label' => $label, 'reason' => $e->wording($this->locale)];
 
@@ -215,16 +215,18 @@ final class ImportRun
         $this->afterHistory[] = $step;
     }
 
-    /**
-     * The steps held back by {@see afterHistory()}, each given once.
-     *
-     * @return list<Closure(): void>
-     */
-    public function takeAfterHistory(): array
+    /** Apply pending statuses only while the profile that supplied them is still connected. */
+    public function finishHistory(ImportInput $input): void
     {
-        [$steps, $this->afterHistory] = [$this->afterHistory, []];
+        if ($this->afterHistory !== []) {
+            ImportConnections::ensureCurrent($input, $this->user->id);
+        }
 
-        return $steps;
+        $this->batch->finishExactMatches();
+        [$steps, $this->afterHistory] = [$this->afterHistory, []];
+        foreach ($steps as $step) {
+            $step();
+        }
     }
 
     /**
@@ -235,7 +237,7 @@ final class ImportRun
      */
     public function placedIds(): array
     {
-        return array_values(array_map(fn (MediaItem $item): int => $item->id, array_filter($this->resolved)));
+        return array_values(array_map(fn (MediaItem $item): int => $item->id, $this->resolved));
     }
 
     public function matchedByTitle(string $key): void
@@ -298,7 +300,7 @@ final class ImportRun
         $this->note(__($key, $replace, $this->locale));
     }
 
-    public function summary(): string
+    private function summary(): string
     {
         $counts = ['unrecognized' => $this->written($this->unrecognized), 'skipped' => $this->written($this->skipped)];
 
@@ -309,8 +311,8 @@ final class ImportRun
         return __('import.run_summary', $counts, $this->locale);
     }
 
-    /** The report of a run that went through all its rows; $total = 0 when the source did not know it upfront. */
-    public function report(int $total, int $processed): string
+    /** @param  array<array-key, mixed>|null  $position  the next position of an incremental feed */
+    public function report(int $total, int $processed, ?array $position = null): ImportOutcome
     {
         $sentences = [$this->counted('import.run_processed', $total > 0 ? $total : $processed), $this->summary()];
 
@@ -339,22 +341,23 @@ final class ImportRun
             $sentences[] = $this->counted('import.run_hidden_events_restored', $this->hiddenEventsRestored);
         }
 
-        return Sentences::joined($sentences, $this->locale);
+        if ($position !== null && $this->temporarilyUnavailable) {
+            $sentences[] = __('import.run_retry_range', [], $this->locale);
+
+            return ImportOutcome::retryRange(Sentences::joined($sentences, $this->locale), $this->errors);
+        }
+
+        return ImportOutcome::finished(Sentences::joined($sentences, $this->locale), $this->errors, $position);
     }
 
-    public function progress(int $processed, int $total): string
+    public function progress(int $processed, int $total, ImportInput $input): string
     {
+        // Check at progress intervals instead of querying the connection for every entry.
+        ImportConnections::ensureCurrent($input, $this->user->id);
+
         return $total > 0
             ? __('import.run_processing_of', ['processed' => $this->written($processed), 'total' => $this->written($total), 'summary' => $this->summary()], $this->locale)
             : __('import.run_processing', ['processed' => $this->written($processed), 'summary' => $this->summary()], $this->locale);
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function errors(): array
-    {
-        return $this->errors;
     }
 
     /** A sentence about how many, the number written as the user's language groups it. */

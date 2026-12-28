@@ -2,20 +2,28 @@
 
 use App\Actions\Users\DeleteAccount;
 use App\Enums\TaskRunStatus;
+use App\Integrations\Connections\ConnectionExpired;
 use App\Integrations\Connections\ConnectionRegistry;
 use App\Integrations\Connections\ConnectionRejected;
 use App\Integrations\Connections\ConnectionStatus;
 use App\Integrations\Connections\ConnectMethod;
+use App\Integrations\Connections\ConnectService;
 use App\Integrations\Connections\Contracts\AuthorizesByForm;
 use App\Integrations\Connections\Data\ConnectionGrant;
 use App\Integrations\Connections\DeviceAttempts;
 use App\Integrations\Connections\DevicePoll;
 use App\Integrations\Connections\RedirectAttempts;
+use App\Integrations\Connections\TokenStore;
+use App\Integrations\Import\Data\ImportDrop;
 use App\Integrations\Import\Data\ImportInput;
+use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\ImportInputKind;
 use App\Integrations\Import\ImportSourceRegistry;
+use App\Integrations\Import\Rows\MediaRow;
 use App\Jobs\RunImport;
+use App\Library\Events\PlayRecorded;
+use App\Models\MediaItem;
 use App\Models\ServiceConnection;
 use App\Models\TaskRun;
 use App\Models\User;
@@ -23,10 +31,13 @@ use App\Support\Forms\CredentialField;
 use App\Support\Forms\CredentialFieldType;
 use App\Support\PublicUrl;
 use App\Support\ServiceBusy;
+use App\Support\ServiceRejected;
 use App\Support\ServiceUnavailable;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
@@ -471,7 +482,7 @@ test('a run through a connection stores where it stopped for the next one', func
 
     $taskRun = TaskRun::queueTask(ImportSourceRegistry::taskName(FakeConnectionImportSource::CODE), $user->id);
     app()->call([
-        new RunImport($taskRun, FakeConnectionImportSource::CODE, ImportInput::connection($connection->id), ImportSelection::everything()),
+        new RunImport($taskRun, FakeConnectionImportSource::CODE, ImportInput::connection($connection), ImportSelection::everything()),
         'handle',
     ]);
 
@@ -488,7 +499,7 @@ test('a failed run through a connection leaves its reason on the connection', fu
     $user = User::factory()->create();
     $connection = connectionFor($user);
 
-    $job = new RunImport(TaskRun::queueTask(ImportSourceRegistry::taskName(FakeConnectionImportSource::CODE), $user->id), FakeConnectionImportSource::CODE, ImportInput::connection($connection->id), ImportSelection::everything());
+    $job = new RunImport(TaskRun::queueTask(ImportSourceRegistry::taskName(FakeConnectionImportSource::CODE), $user->id), FakeConnectionImportSource::CODE, ImportInput::connection($connection), ImportSelection::everything());
     $job->failed(new ServiceUnavailable('Simkl is down.'));
 
     expect($connection->refresh()->last_error)->toBe('Simkl is down.')
@@ -499,7 +510,7 @@ function busyImportJob(User $user, ServiceConnection $connection): RunImport
 {
     $taskRun = TaskRun::queueTask(ImportSourceRegistry::taskName(FakeConnectionImportSource::CODE), $user->id);
 
-    return new RunImport($taskRun, FakeConnectionImportSource::CODE, ImportInput::connection($connection->id), ImportSelection::everything());
+    return new RunImport($taskRun, FakeConnectionImportSource::CODE, ImportInput::connection($connection), ImportSelection::everything());
 }
 
 test('a service asking for a pause leaves a fresh run for that long, without spending a try', function () {
@@ -656,4 +667,234 @@ test('a source the import page does not know is no preselection', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('settings.import.index', ['source' => 'nothing-like-it']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('selected', null));
+});
+
+test('a completed import must not move the cursor of a newly connected account', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user, ['state' => ['event' => 99]]);
+    FakeConnectionImportSource::$position = ['event' => 100];
+    TaskRun::updated(function (TaskRun $run) use ($user) {
+        if ($run->status === TaskRunStatus::Success) {
+            app(ConnectService::class)->execute($user, FakeDeviceService::CODE, new ConnectionGrant([], 'new-profile'));
+        }
+    });
+    runConnectionImport($connection, FakeConnectionImportSource::CODE);
+    $current = $user->serviceConnections()->sole();
+    expect($current->account_label)->toBe('new-profile');
+    expect($current->state)->toBeNull();
+});
+
+test('a failure to store the connection cursor does not leave a successful task', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user, ['state' => ['event' => 99]]);
+    FakeConnectionImportSource::$position = ['event' => 100];
+    ServiceConnection::updating(function () {
+        throw new RuntimeException('Transient storage error');
+    });
+    expect(fn () => runConnectionImport($connection, FakeConnectionImportSource::CODE))->toThrow(RuntimeException::class, 'Transient storage error');
+    expect($connection->refresh()->state)->toBe(['event' => 99]);
+    expect(TaskRun::query()->sole()->status)->not->toBe(TaskRunStatus::Success);
+});
+
+test('a queued or postponed import never starts reading a replacement grant', function (string $stage) {
+    $user = User::factory()->create();
+    $connection = app(ConnectService::class)->execute($user, FakeDeviceService::CODE, grant());
+    $job = busyImportJob($user, $connection);
+
+    if ($stage === 'postponed') {
+        FakeConnectionImportSource::$failWith = new ServiceBusy('import.catalog_busy_try_later', 30);
+        app()->call([$job, 'handle']);
+        $job = $job->handOver();
+        FakeConnectionImportSource::$failWith = null;
+    }
+
+    FakeConnectionImportSource::$startedFrom = ['unread' => true];
+    app(ConnectService::class)->execute($user, FakeDeviceService::CODE, grant());
+    expect($connection->fresh()->grant_id)->not->toBe($connection->grant_id);
+
+    if ($stage === 'failed') {
+        $job->failed(new RuntimeException);
+    } else {
+        app()->call([unserialize(serialize($job)), 'handle']);
+    }
+
+    $run = TaskRun::query()->sole();
+    expect(FakeConnectionImportSource::$startedFrom)->toBe(['unread' => true])
+        ->and($run->status)->toBe(TaskRunStatus::Failure)
+        ->and($run->summary)->toBe(__('import.run_connection_changed', [], $user->preferredLocale()))
+        ->and($connection->refresh()->last_error)->toBeNull()
+        ->and($connection->last_imported_at)->toBeNull();
+})->with(['queued', 'postponed', 'failed']);
+
+test('a job without the original grant version cannot read the connected account', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user);
+    $input = ImportInput::connection($connection);
+    // The queued input predates the version field.
+    $payload = serialize($input);
+    $legacy = str_replace([':6:{', serialize("\0".ImportInput::class."\0connectionVersion").serialize($connection->importVersion())], [':5:{', ''], $payload);
+    $task = TaskRun::queueTask(ImportSourceRegistry::taskName(FakeConnectionImportSource::CODE), $user->id);
+    $job = new RunImport($task, FakeConnectionImportSource::CODE, unserialize($legacy), ImportSelection::everything());
+    FakeConnectionImportSource::$startedFrom = ['unread' => true];
+    app()->call([$job, 'handle']);
+
+    expect($task->refresh()->status)->toBe(TaskRunStatus::Failure)
+        ->and(FakeConnectionImportSource::$startedFrom)->toBe(['unread' => true]);
+});
+
+test('changing the account during an import keeps earlier plays and protects the replacement', function (string $ending) {
+    $user = User::factory()->create();
+    $connection = connectionFor($user, ['state' => ['event' => 99]]);
+    $film = MediaItem::factory()->movie()->create();
+    FakeConnectionImportSource::$rows = [new MediaRow(subjectOf($film), plays: [new ImportPlay(CarbonImmutable::parse('2026-01-02'))])];
+    FakeConnectionImportSource::$position = ['event' => 100];
+    FakeConnectionImportSource::$failWith = match ($ending) {
+        'expired' => new ConnectionExpired('import.connect_your_account_first'),
+        'refused' => new ServiceRejected('import.connect_your_account_first'),
+        'busy' => new ServiceBusy('import.catalog_busy_try_later', 30),
+        default => null,
+    };
+    TaskRun::updated(function (TaskRun $task) use ($user) {
+        if ($task->status === TaskRunStatus::Started && $task->wasChanged('summary')) {
+            app(ConnectService::class)->execute($user, FakeDeviceService::CODE, new ConnectionGrant([], 'another', ['profile' => 2]));
+        }
+    });
+
+    $job = busyImportJob($user, $connection);
+    app()->call([$job, 'handle']);
+    $current = $connection->refresh();
+    expect($user->plays()->sole()->media_item_id)->toBe($film->id)
+        ->and($job->handOver())->toBeNull()
+        ->and(TaskRun::query()->sole()->status)->toBe(TaskRunStatus::Failure)
+        ->and($current->status)->toBe(ConnectionStatus::Active)
+        ->and($current->account_label)->toBe('another')
+        ->and($current->state)->toBeNull()
+        ->and($current->last_imported_at)->toBeNull()
+        ->and($current->last_error)->toBeNull();
+})->with(['success', 'expired', 'refused', 'busy']);
+
+test('an older run cannot move the same grant behind a faster run', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user, ['state' => ['event' => 99]]);
+    $film = MediaItem::factory()->movie()->create();
+    FakeConnectionImportSource::$rows = [new MediaRow(subjectOf($film), plays: [new ImportPlay(CarbonImmutable::parse('2026-01-02'))])];
+    TaskRun::updated(function (TaskRun $task) use ($connection) {
+        if ($task->status !== TaskRunStatus::Started || ! $task->wasChanged('summary')) {
+            return;
+        }
+        FakeConnectionImportSource::$rows = [];
+        FakeConnectionImportSource::$position = ['event' => 101];
+        runConnectionImport($connection, FakeConnectionImportSource::CODE);
+        FakeConnectionImportSource::$position = ['event' => 100];
+    });
+    $slow = runConnectionImport($connection, FakeConnectionImportSource::CODE);
+    expect($slow->status)->toBe(TaskRunStatus::Failure)
+        ->and($connection->refresh()->state)->toBe(['event' => 101]);
+});
+
+test('token refresh cannot pick up or overwrite the credentials of a new grant', function () {
+    $user = User::factory()->create();
+    $old = connectionFor($user);
+    $current = app(ConnectService::class)->execute($user, FakeDeviceService::CODE, grant('new'));
+    $store = app(TokenStore::class);
+
+    expect(fn () => $store->storedAccessToken($old))->toThrow(ConnectionExpired::class)
+        ->and(fn () => $store->save($old, ['access_token' => 'late']))->toThrow(ConnectionExpired::class)
+        ->and($current->refresh()->credential('access_token'))->toBe('new');
+});
+
+test('a late failure callback leaves a finished task and its connection alone', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user);
+    $job = busyImportJob($user, $connection);
+    app()->call([$job, 'handle']);
+    $job->failed(new RuntimeException);
+
+    expect(TaskRun::query()->sole()->status)->toBe(TaskRunStatus::Success)
+        ->and($connection->refresh()->last_error)->toBeNull();
+});
+
+test('a change noticed at a progress update stops the remaining rows', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user);
+    $film = MediaItem::factory()->movie()->create();
+    FakeConnectionImportSource::$rows = [
+        new MediaRow(subjectOf($film), plays: [new ImportPlay(CarbonImmutable::parse('2026-01-02'))]),
+        new MediaRow(subjectOf($film), plays: [new ImportPlay(CarbonImmutable::parse('2026-02-02'))]),
+    ];
+    Event::listen(PlayRecorded::class, function () use ($user) {
+        app(ConnectService::class)->execute($user, FakeDeviceService::CODE, grant());
+    });
+
+    $run = runConnectionImport($connection, FakeConnectionImportSource::CODE);
+    expect($run->status)->toBe(TaskRunStatus::Failure)
+        ->and($user->plays()->sole()->watched_at->toDateString())->toBe('2026-01-02');
+});
+
+test('a reconnect resets the previous result even if the old import finishes just before the write', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user, ['auto_import' => true]);
+    $finished = false;
+    DB::connection()->beforeExecuting(function (string $sql) use ($connection, &$finished) {
+        if ($finished || ! preg_match('/^(update|insert into) "service_connections"/i', $sql)) {
+            return;
+        }
+
+        $finished = true;
+        $connection->update(['state' => ['event' => 100], 'last_imported_at' => now()]);
+    });
+
+    $fresh = app(ConnectService::class)->execute($user, FakeDeviceService::CODE, grant('replacement'));
+    expect($finished)->toBeTrue()
+        ->and($fresh->refresh()->state)->toBeNull()
+        ->and($fresh->last_imported_at)->toBeNull()
+        ->and($fresh->auto_import)->toBeTrue()
+        ->and($fresh->credential('access_token'))->toBe('replacement');
+});
+
+test('the cursor rolls back when writing task success fails and the same job can retry', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user, ['state' => ['event' => 99], 'last_error' => 'previous']);
+    FakeConnectionImportSource::$position = ['event' => 100];
+    $payload = serialize(busyImportJob($user, $connection));
+    $failOnce = true;
+    TaskRun::updating(function (TaskRun $run) use (&$failOnce, $connection) {
+        if ($failOnce && $run->status === TaskRunStatus::Success) {
+            $failOnce = false;
+            expect($connection->fresh()->state)->toBe(['event' => 100]);
+            throw new RuntimeException('Task storage failed');
+        }
+    });
+
+    expect(fn () => app()->call([unserialize($payload), 'handle']))->toThrow(RuntimeException::class, 'Task storage failed');
+    expect($connection->refresh()->state)->toBe(['event' => 99])
+        ->and($connection->last_imported_at)->toBeNull()
+        ->and($connection->last_error)->toBe('previous')
+        ->and(TaskRun::query()->sole()->status)->toBe(TaskRunStatus::Started);
+
+    app()->call([unserialize($payload), 'handle']);
+    expect(FakeConnectionImportSource::$startedFrom)->toBe(['event' => 99])
+        ->and(TaskRun::query()->sole()->status)->toBe(TaskRunStatus::Success)
+        ->and($connection->refresh()->state)->toBe(['event' => 100])
+        ->and($connection->last_imported_at)->not->toBeNull()
+        ->and($connection->last_error)->toBeNull();
+});
+
+test('a change at the end of the feed cancels pending status writes', function () {
+    $user = User::factory()->create();
+    $connection = connectionFor($user);
+    $show = showWithRefs('1399', [1 => ['2011-04-17']]);
+    FakeConnectionImportSource::$rows = [
+        new MediaRow(subjectOf($show), drop: new ImportDrop(CarbonImmutable::parse('2026-01-01'))),
+    ];
+    TaskRun::updated(function (TaskRun $task) use ($connection) {
+        if ($task->status === TaskRunStatus::Started && $task->wasChanged('summary')) {
+            $connection->update(['settings' => ['profile' => 2]]);
+        }
+    });
+
+    $run = runConnectionImport($connection, FakeConnectionImportSource::CODE);
+    expect($run->status)->toBe(TaskRunStatus::Failure)
+        ->and($user->plays()->exists())->toBeFalse()
+        ->and($connection->refresh()->last_error)->toBeNull();
 });

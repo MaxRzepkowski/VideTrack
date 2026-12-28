@@ -21,6 +21,7 @@ use LogicException;
  * @property int|null $user_id
  * @property string $name
  * @property TaskRunStatus $status
+ * @property int|null $import_start_play_id
  * @property string|null $summary
  * @property list<string>|null $errors
  * @property list<string>|null $details what the run noted without anything going wrong
@@ -42,6 +43,7 @@ class TaskRun extends Model
     {
         return [
             'status' => TaskRunStatus::class,
+            'import_start_play_id' => 'integer',
             'errors' => 'array',
             'details' => 'array',
             'queued_at' => 'datetime',

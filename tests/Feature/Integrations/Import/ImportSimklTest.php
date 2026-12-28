@@ -436,7 +436,7 @@ test('a 429 still standing after the tries leaves a fresh run for as long as Sim
     Http::fake(['api.simkl.com/*' => Http::response([], 429, ['Retry-After' => '30'])]);
     $user = User::factory()->create();
 
-    expect(postponedBy($user, SimklSource::CODE, ImportInput::connection(simklConnection($user)->id)))->toBe(30)
+    expect(postponedBy($user, SimklSource::CODE, ImportInput::connection(simklConnection($user))))->toBe(30)
         ->and(requestsTo('/sync/activities'))->toBe(SimklClient::TRIES);
 });
 

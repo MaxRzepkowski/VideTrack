@@ -51,7 +51,7 @@ class QueueAutoImports implements CarriesTaskRun, ShouldQueue
             }
 
             foreach ($due->of($source) as $connection) {
-                RunImport::queueTask($connection->user, $source->code(), ImportInput::connection($connection->id), ImportSelection::everything());
+                RunImport::queueTask($connection->user, $source->code(), ImportInput::connection($connection), ImportSelection::everything());
                 $queued++;
             }
         }

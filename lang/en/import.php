@@ -259,6 +259,8 @@ return [
     'run_processing_of' => 'Processing entry :processed of :total… :summary',
     'run_processing' => 'Processing entry :processed… :summary',
     'run_matched_by_name' => ':count title matched by name, not by id.|:count titles matched by name, not by id.',
+    'run_connection_changed' => 'Import stopped because the connection changed. Entries saved before the change are still in your library.',
+    'run_retry_range' => 'The catalog was temporarily unavailable. The next import will check this range again.',
     'run_file_gone' => 'The uploaded file is gone; upload it again.',
     'skip_no_provider' => ':label: no provider for [:provider::type] on this instance.',
     'skip_unavailable' => ':label: :reason',

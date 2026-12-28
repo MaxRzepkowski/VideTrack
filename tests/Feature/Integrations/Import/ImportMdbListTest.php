@@ -161,7 +161,7 @@ test('a 429 leaves a fresh run for as long as MDBList asks, and nothing is asked
     Http::fake(['api.mdblist.com/*' => Http::response(['error' => 'API rate limit exceeded!'], 429, ['Retry-After' => '120'])]);
     $connection = mdbListConnection(User::factory()->create());
 
-    expect(postponedBy($connection->user, MdbListSource::CODE, ImportInput::connection($connection->id)))->toBe(120)
+    expect(postponedBy($connection->user, MdbListSource::CODE, ImportInput::connection($connection)))->toBe(120)
         ->and(TaskRun::query()->sole()->status)->not->toBe(TaskRunStatus::Failure)
         ->and(requestsTo('/sync/watched'))->toBe(1);
 });
