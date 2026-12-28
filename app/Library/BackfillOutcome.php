@@ -10,6 +10,8 @@ namespace App\Library;
 enum BackfillOutcome
 {
     case Written;
+    /** A tied backup entry waits for exact matches to be reserved before it can be counted. */
+    case Deferred;
     /** The library holds it already, as given; a counter it lacked (pages, minutes) may have been filled in. */
     case Present;
     /** The library holds a value of its own here (another rating, status or bell), and keeps it. */

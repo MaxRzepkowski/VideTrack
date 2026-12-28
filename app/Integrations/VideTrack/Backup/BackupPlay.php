@@ -48,19 +48,23 @@ final readonly class BackupPlay implements BackupEntry
     public static function fromArray(array $entry): self
     {
         $position = BackupPosition::fromArray($entry);
-        $watchedAt = Payload::instant($entry['watched_at'] ?? null)
-            ?? throw InvalidBackupEntry::because('import.skip_no_watched_at', $entry);
+        $precision = Payload::enum($entry, 'date_precision', PlayDatePrecision::class) ?? PlayDatePrecision::Exact;
+        $date = $entry['watched_at'] ?? null;
+        $watchedAt = match ($precision) {
+            PlayDatePrecision::Day => Payload::calendarDay($date),
+            PlayDatePrecision::Exact => Payload::instant($date),
+        };
 
         return new self(
             $position,
-            $watchedAt,
+            $watchedAt ?? throw InvalidBackupEntry::because('import.skip_no_watched_at', $entry),
             Payload::enum($entry, 'outcome', PlayOutcome::class)
                 ?? throw InvalidBackupEntry::because('import.skip_backup_no_outcome', $entry),
             Payload::positiveInt($entry, 'amount'),
             Payload::positiveInt($entry, 'cycle') ?? 1,
             // One this version cannot read restores as the backup's own.
             MutationSource::tryFromValue(Payload::string($entry, 'source')),
-            Payload::enum($entry, 'date_precision', PlayDatePrecision::class) ?? PlayDatePrecision::Exact,
+            $precision,
         );
     }
 }

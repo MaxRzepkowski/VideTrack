@@ -16,6 +16,7 @@ use App\Support\NotFoundAtService;
 use App\Support\Sentences;
 use Closure;
 use Illuminate\Support\Number;
+use LogicException;
 
 /**
  * One import into one account while it runs: whom it writes for and in which
@@ -251,6 +252,7 @@ final class ImportRun
     {
         $key = $kind->value;
         match ($outcome) {
+            BackfillOutcome::Deferred => throw new LogicException('A deferred play has no final count yet.'),
             BackfillOutcome::Written => $this->imported[$key] = ($this->imported[$key] ?? 0) + 1,
             BackfillOutcome::Differs => $this->kept[$key] = ($this->kept[$key] ?? 0) + 1,
             BackfillOutcome::Duplicate => $this->duplicates[$key] = ($this->duplicates[$key] ?? 0) + 1,

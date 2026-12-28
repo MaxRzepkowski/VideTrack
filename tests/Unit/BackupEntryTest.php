@@ -41,6 +41,7 @@ test('every kind of entry reads back as it was written', function (object $entry
     'a rating without a date' => fn () => new BackupRating(backupShow(), 9, null),
     'a favorite' => fn () => new BackupFavorite(backupShow(), CarbonImmutable::parse('2026-02-04T08:30:00+00:00')),
     'an open attempt' => fn () => new BackupStatus(backupShow(), MediaUserStatus::OnHold, null, 12),
+    'a pause at zero' => fn () => new BackupStatus(backupShow(), MediaUserStatus::OnHold, CarbonImmutable::parse('2025-11-30T12:00:00Z'), 0, CarbonImmutable::parse('2026-01-03T12:00:00Z')),
     'a later cycle' => fn () => new BackupCycle(backupShow(), 2, CarbonImmutable::parse('2026-06-01T12:00:00+00:00')),
     'a setting' => fn () => new BackupSetting('calendar_dropped', false),
     'a setting made of parts' => fn () => new BackupSetting('type_sources', ['movie' => ['notifications' => ['backlog']]]),

@@ -12,6 +12,7 @@ use App\Library\BackfillRules;
 use App\Library\Events\MediaStatusChanged;
 use App\Library\Events\ProgressLogged;
 use App\Library\MutationContext;
+use App\Library\RecordKind;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\User;
@@ -40,28 +41,48 @@ final readonly class BackfillStatus
     /**
      * @param  int|null  $progress  the open attempt's counter (pages, chapters, minutes)
      */
-    public function execute(User $user, MediaItem $item, MediaUserStatus $status, BackfillBatch $batch, ?CarbonImmutable $setAt = null, ?int $progress = null): BackfillOutcome
-    {
+    public function execute(
+        User $user,
+        MediaItem $item,
+        MediaUserStatus $status,
+        BackfillBatch $batch,
+        ?CarbonImmutable $setAt = null,
+        ?int $progress = null,
+        ?CarbonImmutable $updatedAt = null,
+        RecordKind $record = RecordKind::History,
+    ): BackfillOutcome {
         if (! $this->types->get($item->type)->takesOpenStatus()) {
             return BackfillOutcome::Refused;
         }
 
-        $kept = $this->rules->amount($item, $progress);
+        $kept = $record === RecordKind::Backup
+            ? $this->rules->progress($item, $progress)
+            : $this->rules->amount($item, $progress);
         $state = MediaUserState::query()
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
             ->first();
 
         if ($state !== null) {
-            if ($state->status === $status && $state->progress === null && $kept !== null) {
+            if ($state->status !== $status || ($record === RecordKind::Backup && $state->progress !== null && $kept !== null && $state->progress !== $kept)) {
+                return BackfillOutcome::Differs;
+            }
+
+            if ($state->progress === null && $kept !== null) {
+                // Filling a missing counter from a backup must not move a
+                // local pause into the year of the restore.
+                $state->timestamps = $record !== RecordKind::Backup;
                 $state->update(['progress' => $kept]);
                 Event::dispatch(new ProgressLogged(userId: $user->id, source: $this->mutations->current(), itemId: $item->id, added: null, set: $kept, progress: $kept));
             }
 
-            return $state->status === $status ? BackfillOutcome::Present : BackfillOutcome::Differs;
+            return BackfillOutcome::Present;
         }
 
-        if ($setAt === null ? $this->attempts->current($user, $item) !== null : $this->closedAfter($user, $item, $setAt, $batch)) {
+        // The backup describes what is open alongside its history. Only a
+        // later closure already on this account can rule that attempt out.
+        $at = $updatedAt ?? $setAt;
+        if ($at === null ? $this->attempts->current($user, $item) !== null : $this->closedAfter($user, $item, $at, $batch, $record)) {
             return BackfillOutcome::Refused;
         }
 
@@ -70,7 +91,7 @@ final readonly class BackfillStatus
             'media_item_id' => $item->id,
             'status' => $status,
             'progress' => $kept,
-            ...$this->rules->timestamps($setAt),
+            ...$this->rules->timestamps($setAt ?? $updatedAt, $updatedAt),
         ]);
 
         Event::dispatch(new MediaStatusChanged(
@@ -84,11 +105,11 @@ final readonly class BackfillStatus
         return BackfillOutcome::Written;
     }
 
-    private function closedAfter(User $user, MediaItem $item, CarbonImmutable $at, BackfillBatch $batch): bool
+    private function closedAfter(User $user, MediaItem $item, CarbonImmutable $at, BackfillBatch $batch, RecordKind $record): bool
     {
         $cycleId = $this->rules->cycleAt($user, $this->hierarchy->rootOf($item), $at);
 
-        return $this->rules->completedAfter($user, $item, $cycleId, $at, $batch)
-            || $this->rules->droppedAfter($user, $item, $cycleId, $at);
+        return $this->rules->completedAfter($user, $item, $cycleId, $at, $batch, $record)
+            || $this->rules->droppedAfter($user, $item, $cycleId, $at, $record === RecordKind::Backup ? $batch : null);
     }
 }

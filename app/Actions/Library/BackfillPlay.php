@@ -6,6 +6,7 @@ use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
 use App\Library\Attempts;
+use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
 use App\Library\Events\PlayAmountChanged;
@@ -20,7 +21,6 @@ use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -28,7 +28,9 @@ use Illuminate\Support\Facades\Event;
  * A viewing (or an abandoned attempt) from the user's history elsewhere — an
  * import, a restored backup. It is added as a dated fact, never as a click:
  *
- * - the same entry again (item, moment, cycle) is not added twice, so a file
+ * - a backup lists every attempt, including ties. It restores each in
+ *   order and leaves the account's open attempts and drops alone;
+ * - for other sources the same entry again (item, moment, cycle) is not added twice, so a file
  *   imports any number of times; a counter the first import lacked fills in;
  *   an entry without a date, or dated only by the source's last activity
  *   ({@see PlayDating}), is any entry of its outcome the item holds, whichever
@@ -77,10 +79,11 @@ final readonly class BackfillPlay
         PlayDating $dating = PlayDating::Viewing,
         ?MutationSource $source = null,
         PlayDatePrecision $precision = PlayDatePrecision::Exact,
+        ?BackfillBatch $backup = null,
     ): BackfillOutcome {
         // A cycle the entry makes and the entry itself go together: a retried
         // import must not meet a cycle without the viewing that made it.
-        return DB::transaction(fn (): BackfillOutcome => $this->write($user, $item, $at, $outcome, $amount, $cycle, $dating, $source, $precision));
+        return DB::transaction(fn (): BackfillOutcome => $this->write($user, $item, $at, $outcome, $amount, $cycle, $dating, $source, $precision, $backup));
     }
 
     private function write(
@@ -93,6 +96,7 @@ final readonly class BackfillPlay
         PlayDating $dating,
         ?MutationSource $source,
         PlayDatePrecision $precision,
+        ?BackfillBatch $backup,
     ): BackfillOutcome {
         $undated = $at === null || $dating === PlayDating::Activity;
         $precision = $at === null ? PlayDatePrecision::Exact : $precision;
@@ -107,19 +111,18 @@ final readonly class BackfillPlay
         };
         $kept = $this->rules->amount($item, $amount);
 
-        $containers = array_values(array_filter($chain, fn (MediaItem $node): bool => ! $this->types->get($node->type)->playable));
+        $existing = $backup === null
+            ? $this->existingPlay($user, $item, $undated ? null : $at, $outcome, $cycle, $cycleId)
+            : $backup->matchPlay($user, $item, $cycleId, $at, $precision, $outcome, $kept, $source);
 
-        $existing = Play::query()
-            ->where('user_id', $user->id)
-            ->where('media_item_id', $item->id)
-            ->when(
-                $undated,
-                fn (Builder $plays) => $plays->where('outcome', $outcome->value),
-                fn (Builder $plays) => $plays->whereIn('watched_at', BackfillRules::stampsOf($at)),
-            )
-            // An entry without a date of its own cannot say which cycle it was in either.
-            ->when(! $undated || $cycle !== null, fn (Builder $plays) => $plays->inCycle($cycleId))
-            ->first();
+        if ($existing instanceof BackfillOutcome) {
+            return $existing;
+        }
+
+        if ($existing !== null && $backup !== null && (($kept !== null && $existing->amount !== null && $existing->amount !== $kept)
+            || ($source !== null && $existing->source !== $source->value()))) {
+            return BackfillOutcome::Differs;
+        }
 
         if ($existing !== null) {
             // Filling a missing counter is not overwriting: a re-import fills a
@@ -143,13 +146,27 @@ final readonly class BackfillPlay
             'amount' => $kept,
         ];
 
-        $play = $outcome === PlayOutcome::Completed
-            ? $this->settlingOlder($user, $item, $root, $containers, $cycleId, $at, $row)
+        $play = $backup === null && $outcome === PlayOutcome::Completed
+            ? $this->settlingOlder($user, $item, $root, $chain, $cycleId, $at, $row)
             : Play::query()->create($row);
 
         Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$play]));
 
         return BackfillOutcome::Written;
+    }
+
+    private function existingPlay(User $user, MediaItem $item, ?CarbonImmutable $at, PlayOutcome $outcome, ?int $cycle, ?int $cycleId): ?Play
+    {
+        $plays = Play::query()->where('user_id', $user->id)->where('media_item_id', $item->id);
+
+        // An entry without a date of its own cannot say which cycle it was in either.
+        if ($at !== null || $cycle !== null) {
+            $plays->inCycle($cycleId);
+        }
+
+        return $at === null
+            ? $plays->where('outcome', $outcome->value)->first()
+            : $plays->whereIn('watched_at', BackfillRules::stampsOf($at))->first();
     }
 
     /**
@@ -163,14 +180,14 @@ final readonly class BackfillPlay
      * last change, a drop by when it was written: a drop given the release
      * date as its day was still clicked after the viewings.
      *
-     * @param  list<MediaItem>  $containers  the containers above the item, up to its root
+     * @param  list<MediaItem>  $chain  the item and its ancestors
      * @param  array<string, mixed>  $row
      */
     private function settlingOlder(
         User $user,
         MediaItem $item,
         MediaItem $root,
-        array $containers,
+        array $chain,
         ?int $cycleId,
         CarbonImmutable $at,
         array $row,
@@ -183,6 +200,7 @@ final readonly class BackfillPlay
 
         $row['amount'] ??= $this->rules->amount($item, $states->firstWhere('media_item_id', $item->id)?->progress);
 
+        $containers = array_values(array_filter($chain, fn (MediaItem $node): bool => ! $this->types->get($node->type)->playable));
         $drops = $containers === [] ? collect() : Play::query()
             ->where('user_id', $user->id)
             ->whereIn('media_item_id', array_map(fn (MediaItem $node): int => $node->id, $containers))

@@ -3,6 +3,7 @@
 namespace App\Integrations\Import\Data;
 
 use App\Enums\MediaUserStatus;
+use App\Library\RecordKind;
 use Carbon\CarbonImmutable;
 
 /**
@@ -14,5 +15,7 @@ final readonly class ImportStatus
         public MediaUserStatus $status,
         public ?CarbonImmutable $at = null,
         public ?int $progress = null,
+        public ?CarbonImmutable $updatedAt = null,
+        public RecordKind $record = RecordKind::History,
     ) {}
 }

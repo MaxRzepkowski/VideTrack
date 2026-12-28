@@ -124,6 +124,7 @@ final readonly class ImportRunner
                 $progress->report(fn (): string => $run->progress($processed, $total));
             }
 
+            $run->batch->finishExactMatches();
             foreach ($run->takeAfterHistory() as $step) {
                 $step();
             }
@@ -182,7 +183,10 @@ final readonly class ImportRunner
 
         if ($row->status !== null) {
             $status = $row->status;
-            $run->afterHistory(fn () => $run->record(ImportedKind::Statuses, $this->status->execute($user, $item, $status->status, $run->batch, $status->at, $status->progress)));
+            $run->afterHistory(fn () => $run->record(ImportedKind::Statuses, $this->status->execute(
+                $user, $item, $status->status, $run->batch, $status->at, $status->progress,
+                $status->updatedAt, $status->record,
+            )));
         }
 
         if ($row->drop !== null) {

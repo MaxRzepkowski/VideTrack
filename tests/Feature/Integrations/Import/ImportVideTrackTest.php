@@ -2,11 +2,13 @@
 
 use App\Accounts\Preferences\UserPreferences;
 use App\Actions\Library\MarkWatched;
+use App\Actions\Library\ResumeAttempt;
 use App\Actions\Library\StartRewatch;
 use App\Actions\Tracking\HideEvent;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\TitleStore;
 use App\Enums\MediaUserStatus;
+use App\Enums\PlayOutcome;
 use App\Enums\TaskRunStatus;
 use App\Jobs\RunImport;
 use App\Library\Events\PlayRecorded;
@@ -28,6 +30,10 @@ use App\Models\Rating;
 use App\Models\TaskRun;
 use App\Models\User;
 use App\Models\WatchCycle;
+use App\Users\Statistics\PeriodMarks;
+use App\Users\Statistics\StatisticsPeriod;
+use App\Users\Statistics\TitleMark;
+use App\Users\Statistics\UserHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -660,4 +666,166 @@ test('a hidden event without its coordinates is skipped by its place in the file
     $run = runVideTrackImport(User::factory()->create(), videTrackExportFile(['hidden_events' => [['provider' => 'igdb']]]));
 
     expect($run->errors)->toBe(['hidden_events #1: no provider or ref of the event.']);
+});
+
+test('a backup keeps both summer evening viewings even when their local and UTC clocks overlap', function () {
+    instanceTimezone('Europe/Warsaw');
+    $owner = User::factory()->create();
+    $movie = MediaItem::factory()->movie()->create();
+    foreach (['18:00', '20:00'] as $time) {
+        Play::factory()->create(['user_id' => $owner->id, 'media_item_id' => $movie->id, 'watched_at' => "2026-07-12 $time", 'source' => 'api']);
+    }
+    projectLibrary($owner);
+
+    $file = backupOf($owner);
+    $target = User::factory()->create();
+    runVideTrackImport($target, $file);
+    expect(backupOf($target)['plays'])->toBe($file['plays']);
+});
+
+test('a backup keeps the order, outcomes and multiplicity of simultaneous attempts on repeat restores', function () {
+    enableGamesModule();
+    $owner = User::factory()->create();
+    $game = MediaItem::factory()->game()->create();
+    $entry = ['user_id' => $owner->id, 'media_item_id' => $game->id, 'watched_at' => '2026-02-01 12:00:00', 'source' => 'ui'];
+    Play::factory()->dropped()->create([...$entry, 'amount' => 30]);
+    Play::factory()->count(2)->create([...$entry, 'amount' => 300, 'source' => 'api']);
+    Play::factory()->onDay('2026-02-01')->create([...Arr::except($entry, 'watched_at'), 'amount' => 90]);
+    projectLibrary($owner);
+
+    $file = backupOf($owner);
+    $target = User::factory()->create();
+    runVideTrackImport($target, $file);
+    expect(backupOf($target)['plays'])->toBe($file['plays']);
+    expect(runVideTrackImport($target, $file)->summary)->toContain('plays: 0');
+    expect(backupOf($target)['plays'])->toBe($file['plays']);
+});
+
+test('a backup leaves a locally edited counter and an earlier open attempt intact', function () {
+    enableGamesModule();
+    $target = User::factory()->create();
+    $game = MediaItem::factory()->game()->create();
+    $entry = ['user_id' => $target->id, 'media_item_id' => $game->id];
+    Play::factory()->create([...$entry, 'watched_at' => '2026-03-01 12:00:00', 'amount' => 90, 'source' => 'api']);
+    MediaUserState::factory()->create([...$entry, 'status' => MediaUserStatus::OnHold, 'updated_at' => '2026-02-01', 'progress' => 15]);
+    projectLibrary($target);
+    $play = backupOf($target)['plays'][0];
+
+    $run = runVideTrackImport($target, videTrackExportFile(['plays' => [
+        [...$play, 'amount' => 30],
+        [...$play, 'watched_at' => '2026-04-01T12:00:00Z'],
+    ]]));
+    expect($run->summary)->toContain('Different from yours, left as you have them – plays: 1')
+        ->and($target->plays()->orderBy('id')->pluck('amount')->all())->toBe([90, 90])
+        ->and($target->mediaStates()->sole()->progress)->toBe(15);
+});
+
+test('a backup carries an independent open attempt past its own history but respects a later local closure', function (PlayOutcome $outcome) {
+    enableGamesModule();
+    $owner = User::factory()->create();
+    $game = MediaItem::factory()->game()->create();
+    $entry = ['user_id' => $owner->id, 'media_item_id' => $game->id];
+    MediaUserState::factory()->create([...$entry, 'status' => MediaUserStatus::InProgress, 'created_at' => '2026-01-01', 'updated_at' => '2026-01-01', 'progress' => 120]);
+    Play::factory()->create([...$entry, 'watched_at' => '2026-02-01', 'outcome' => $outcome, 'amount' => 300, 'source' => 'api']);
+    projectLibrary($owner);
+    $file = backupOf($owner);
+    $target = User::factory()->create();
+    runVideTrackImport($target, $file);
+    runVideTrackImport($target, $file);
+    expect(backupOf($target)['statuses'])->toBe($file['statuses'])
+        ->and(backupOf($target)['plays'])->toBe($file['plays']);
+
+    $local = User::factory()->create();
+    Play::factory()->create([...$entry, 'user_id' => $local->id, 'watched_at' => '2026-03-01', 'outcome' => $outcome]);
+    projectLibrary($local);
+    runVideTrackImport($local, $file);
+    expect($local->mediaStates()->exists())->toBeFalse();
+})->with(PlayOutcome::cases());
+
+test('a paused attempt at zero still resumes after a restore from an older file', function () {
+    enableGamesModule();
+    $game = MediaItem::factory()->game()->create();
+    $target = User::factory()->create();
+    $position = ['type' => $game->type, 'provider' => $game->provider, 'ref' => $game->provider_ref];
+    runVideTrackImport($target, videTrackExportFile([
+        'plays' => [[...$position, 'watched_at' => '2026-02-01', 'outcome' => 'completed', 'amount' => 0]],
+        'statuses' => [[...$position, 'set_at' => '2026-03-01', 'status' => 'on_hold', 'progress' => 0]],
+    ]));
+    $state = $target->mediaStates()->sole();
+    expect($state->progress)->toBe(0)
+        ->and($state->updated_at)->toEqual($state->created_at)
+        ->and($target->plays()->sole()->amount)->toBeNull();
+    app(ResumeAttempt::class)->execute($target, $game);
+    expect($target->mediaStates()->sole()->status)->toBe(MediaUserStatus::InProgress);
+});
+
+test('a backup moves an exact time between clocks and keeps a calendar day on its own date', function () {
+    instanceTimezone('Asia/Tokyo');
+    $owner = User::factory()->create();
+    $entry = ['user_id' => $owner->id, 'media_item_id' => MediaItem::factory()->movie()->create()->id];
+    Play::factory()->onDay('2026-07-12')->create($entry);
+    Play::factory()->create([...$entry, 'watched_at' => '2026-07-12 12:00:00']);
+    projectLibrary($owner);
+    $file = backupOf($owner);
+
+    instanceTimezone('America/New_York');
+    $target = User::factory()->create();
+    runVideTrackImport($target, $file);
+    $plays = $target->plays()->get()->keyBy(fn (Play $play): string => $play->date_precision->value);
+    expect($plays['day']->watched_at->toDateString())->toBe('2026-07-12')
+        ->and($plays['exact']->watched_at->toIso8601String())->toBe('2026-07-11T23:00:00-04:00');
+});
+
+test('a pause still counts in the year it happened when the attempt began the year before', function () {
+    enableGamesModule();
+    $owner = User::factory()->create();
+    $game = MediaItem::factory()->game()->create();
+    MediaUserState::factory()->create([
+        'user_id' => $owner->id, 'media_item_id' => $game->id, 'status' => MediaUserStatus::OnHold,
+        'created_at' => '2025-03-20 14:00:00', 'updated_at' => '2026-03-20 14:00:00', 'progress' => 60,
+    ]);
+    projectLibrary($owner);
+    $target = User::factory()->create();
+    $file = backupOf($owner);
+    runVideTrackImport($target, $file);
+    $scope = app(UserHistory::class)->scope($target, StatisticsPeriod::ofYear(2026), 'game');
+    expect(app(PeriodMarks::class)->of($target, $scope)[$game->id]['mark'] ?? null)->toBe(TitleMark::OnHold)
+        ->and(backupOf($target)['statuses'])->toBe($file['statuses']);
+});
+
+test('a later exact match among simultaneous attempts is reserved before reporting a conflict', function () {
+    enableGamesModule();
+    $target = User::factory()->create();
+    $game = MediaItem::factory()->game()->create();
+    Play::factory()->create(['user_id' => $target->id, 'media_item_id' => $game->id, 'watched_at' => '2026-03-01', 'amount' => 90, 'source' => 'api']);
+    projectLibrary($target);
+    $play = backupOf($target)['plays'][0];
+    $file = videTrackExportFile(['plays' => [
+        [...$play, 'amount' => 30],
+        $play,
+        [...$play, 'amount' => 120, 'outcome' => 'dropped'],
+    ]]);
+
+    $first = runVideTrackImport($target, $file);
+    $again = runVideTrackImport($target, $file);
+    expect($target->plays()->orderBy('id')->pluck('amount')->all())->toBe([90, 30, 120])
+        ->and($target->plays()->newestFirst()->firstOrFail()->outcome)->toBe(PlayOutcome::Dropped)
+        ->and($first->summary)->not->toContain('Different from yours')
+        ->and($again->summary)->not->toContain('Different from yours');
+});
+
+test('filling a paused counter from a backup keeps the year of the local pause', function () {
+    enableGamesModule();
+    $target = User::factory()->create();
+    $game = MediaItem::factory()->game()->create();
+    $state = MediaUserState::factory()->create([
+        'user_id' => $target->id, 'media_item_id' => $game->id, 'status' => MediaUserStatus::OnHold,
+        'created_at' => '2025-03-20', 'updated_at' => '2025-05-01', 'progress' => null,
+    ]);
+    projectLibrary($target);
+    $file = backupOf($target);
+    $file['statuses'][0]['progress'] = 0;
+    runVideTrackImport($target, $file);
+    expect($state->refresh()->progress)->toBe(0)
+        ->and($state->updated_at->toDateString())->toBe('2025-05-01');
 });
