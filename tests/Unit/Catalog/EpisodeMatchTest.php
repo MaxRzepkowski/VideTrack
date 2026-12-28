@@ -1,5 +1,7 @@
 <?php
 
+use App\Catalog\Data\MediaSummary;
+use App\Catalog\Data\PartBranch;
 use App\Catalog\DatePrecision;
 use App\Catalog\EpisodeMatch;
 use App\Models\MediaItem;
@@ -7,7 +9,7 @@ use App\Models\MediaItem;
 function episodeCandidate(string $title, ?int $minutes, ?string $day = '2024-01-03', DatePrecision $precision = DatePrecision::Day): MediaItem
 {
     return (new MediaItem)->setDateFormat('Y-m-d H:i:s')->setRawAttributes([
-        'title' => $title, 'runtime' => $minutes, 'release_date' => $day, 'release_date_precision' => $precision->value,
+        'type' => 'episode', 'title' => $title, 'runtime' => $minutes, 'release_date' => $day, 'release_date_precision' => $precision->value,
     ]);
 }
 
@@ -35,4 +37,17 @@ test('missing dates, approximate dates, or two matches leave the choice to the v
         ->and(EpisodeMatch::unique($month, [$new]))->toBeNull()
         ->and(EpisodeMatch::unique($unknown, [$unknown]))->toBeNull()
         ->and(EpisodeMatch::unique($old, [$new, clone $new]))->toBeNull();
+});
+
+test('only an unambiguous listing can replace a missing episode', function () {
+    $old = episodeCandidate('The Crossing', 42);
+    $new = new MediaSummary('episode', '1:0:1', 'catalog', 'The Crossing', releaseDate: '2024-01-03');
+    $incoming = [$new->key() => new PartBranch($new, [], null)];
+    $other = episodeCandidate('Another story', 42);
+
+    expect(EpisodeMatch::replacements([$old], $incoming, [$other]))->toBe([$new->key() => $old])
+        ->and(EpisodeMatch::replacements([$old, clone $old], $incoming, []))->toBeEmpty()
+        ->and(EpisodeMatch::replacements([$old], $incoming, [clone $old]))->toBeEmpty()
+        ->and(EpisodeMatch::replacements([$old], [], [clone $old]))->toBeEmpty()
+        ->and(EpisodeMatch::replacements([$other], $incoming, [clone $old]))->toBeEmpty();
 });

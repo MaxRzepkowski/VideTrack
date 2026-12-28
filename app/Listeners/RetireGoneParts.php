@@ -3,7 +3,9 @@
 namespace App\Listeners;
 
 use App\Actions\Media\RemoveOrphanTitles;
+use App\Events\Media\EpisodeCopiesFound;
 use App\Events\Media\PartsVanished;
+use App\Library\LibraryHolders;
 use App\Library\OrphanCheck;
 
 /**
@@ -15,10 +17,20 @@ use App\Library\OrphanCheck;
  */
 final readonly class RetireGoneParts
 {
-    public function __construct(private RemoveOrphanTitles $remove) {}
+    public function __construct(private RemoveOrphanTitles $remove, private LibraryHolders $holders) {}
 
-    public function handle(PartsVanished $event): void
+    public function handle(PartsVanished|EpisodeCopiesFound $event): void
     {
+        if ($event instanceof EpisodeCopiesFound) {
+            // Only make room for an original somebody still holds. Even
+            // one favorite on the replacement keeps both rows separate.
+            $empty = $this->holders->unreferencedOf(array_keys($event->copies));
+            $copies = array_diff_key($event->copies, array_flip($empty));
+            $this->remove->execute(array_values($copies));
+
+            return;
+        }
+
         $this->remove->execute($event->partIds, OrphanCheck::ProviderRemoval);
 
         // Check each level separately: keeping a season must not pin every
