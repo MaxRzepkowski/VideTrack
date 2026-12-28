@@ -87,7 +87,7 @@ final readonly class PartIdentity
 
         $this->releasePositions($stored, $destinations, array_keys($archive), $matched);
 
-        return new PartChanges($matched, $vanished, $previouslyGone);
+        return new PartChanges($matched, $vanished, $previouslyGone, array_keys($archive));
     }
 
     /**

@@ -10,6 +10,8 @@ return [
     'delete_notification' => 'Delete notification',
     'enjoy_your_media' => 'Enjoy your media!',
     'new_episode' => 'New episode',
+    'episodes_removed' => 'Episode removed at source|:count episodes removed at source',
+    'watched_episodes_removed' => 'A watched episode of :title was removed at the source|:count watched episodes of :title were removed at the source',
     'new_episode_of_title' => 'New episode of :title',
     'new_part_of_collection' => 'New part of :collection',
     'new_release_date' => 'New release date',

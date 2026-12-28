@@ -10,8 +10,10 @@ namespace App\Events\Media;
  */
 final readonly class TitlePersisted
 {
+    /** @param list<int> $withdrawn parts newly withdrawn while storing the tree */
     public function __construct(
         public int $itemId,
         public string $type,
+        public array $withdrawn = [],
     ) {}
 }

@@ -31,6 +31,7 @@ final readonly class RefreshTitle
         private EpisodeTimes $episodeTimes,
         private OwnStances $stances,
         private EpisodeMoves $episodeMoves,
+        private AnnounceArchivedEpisodes $archived,
     ) {}
 
     /**
@@ -44,11 +45,12 @@ final readonly class RefreshTitle
         $before = $this->changes->snapshot($root);
         $schedule = $this->fingerprint->of($root);
 
-        $this->titles->refresh($root, $locale);
+        $withdrawn = $this->titles->refresh($root, $locale);
 
         $events = $this->changes->diff($root->refresh(), $before);
         $this->episodeMoves->noteUndated($root, $before->episodes);
         $sent = $events === [] ? 0 : $this->notify($root, $events);
+        $sent += $this->archived->execute($withdrawn);
 
         $this->episodeTimes->afterRefresh($root, $schedule !== $this->fingerprint->of($root));
 
