@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatNumber } from '@/lib/format';
-import { parseDecimal, positionText, progressInputMax, progressInputStep } from '@/lib/progress';
+import { parseDecimal, positionText, progressInputMax, progressInputStep, readingPosition } from '@/lib/progress';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
 import { BookOpen, Percent } from '@lucide/vue';
@@ -42,7 +42,7 @@ const percentMode = computed(() => withSlider.value && lens.value === 'percent')
 const positionValue = computed(() => Math.max(0, Math.round(parseDecimal(amount.value) ?? 0)));
 
 /** How much of the rail is filled — the slider paints it as a gradient. */
-const sliderFill = computed(() => `${Math.min(100, Math.round((positionValue.value / (total.value || 1)) * 100))}%`);
+const sliderFill = computed(() => `${readingPosition(positionValue.value, total.value || 1, 100)}%`);
 
 const sliderValue = computed({
     get: () => positionValue.value,
@@ -70,7 +70,7 @@ watch(
 
         const scale = total.value ?? 0;
 
-        percent.value = scale > 0 ? Math.min(100, Math.round((positionValue.value / scale) * 100)) : '';
+        percent.value = scale > 0 ? readingPosition(positionValue.value, scale, 100) : '';
     },
     { immediate: true },
 );
@@ -84,7 +84,7 @@ function applyPercent(): void {
         return;
     }
 
-    const next = Math.round((Math.min(100, Math.max(0, typed)) / 100) * scale);
+    const next = readingPosition(typed, 100, scale);
 
     if (next !== amount.value) {
         followingPercent = true;

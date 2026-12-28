@@ -3,6 +3,7 @@
 namespace App\Library;
 
 use App\Accounts\UserCalendar;
+use App\Catalog\Hierarchy;
 use App\Enums\PlayOutcome;
 use App\Models\MediaItem;
 use App\Models\Play;
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class ScrobbleDedup
 {
-    public function __construct(private MutationContext $mutations) {}
+    public function __construct(private MutationContext $mutations, private Hierarchy $hierarchy) {}
 
     /** How far apart, either way, two reports of one viewing may land. */
     public static function windowHours(): int
@@ -43,6 +44,31 @@ final readonly class ScrobbleDedup
     public function alreadyPlayed(User $user, MediaItem $item, CarbonImmutable $at): bool
     {
         return $this->finishedAround($user, $item, $at, PlayDatePrecision::Exact)->exists();
+    }
+
+    /** A late finish must not resume a newer drop or clear an open attempt, even on the episode's show. */
+    public function superseded(User $user, MediaItem $item, CarbonImmutable $at): bool
+    {
+        $ids = array_map(fn (MediaItem $node): int => $node->id, $this->hierarchy->ancestry($item));
+
+        return $this->hasNewerState($user, $ids, $at)
+            || $user->plays()->whereIn('media_item_id', $ids)
+                ->where('watched_at', '>', $at)
+                ->where('outcome', PlayOutcome::Dropped->value)
+                ->exists();
+    }
+
+    /** A later finish also closes the counter, even outside the duplicate window. */
+    public function supersededProgress(User $user, MediaItem $item, CarbonImmutable $at): bool
+    {
+        return $this->hasNewerState($user, [$item->id], $at)
+            || Play::query()->historyOf($user, $item)->where('watched_at', '>', $at)->exists();
+    }
+
+    /** @param  list<int>  $ids */
+    private function hasNewerState(User $user, array $ids, CarbonImmutable $at): bool
+    {
+        return $user->mediaStates()->whereIn('media_item_id', $ids)->where('updated_at', '>', $at)->exists();
     }
 
     /**

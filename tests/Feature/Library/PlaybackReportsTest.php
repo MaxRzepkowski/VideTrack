@@ -5,6 +5,7 @@ use App\Library\Data\ReportedPlayback;
 use App\Library\Playback;
 use App\Library\PlaybackCompletion;
 use App\Library\PlaybackReports;
+use App\Library\ScrobbleDedup;
 use App\Models\MediaItem;
 use App\Models\PlaybackReport;
 use App\Models\User;
@@ -117,10 +118,27 @@ test('a stop short of the floor is never kept to count', function () {
 test('an episode finished after a stop on the way closes that stop', function () {
     $episode = episodeOf($this->show, 1, 1);
     $this->reports->record($this->user, $episode, stopShortAt($this->stoppedAt->subMinutes(2)));
-    $this->reports->record($this->user, $episode, ReportedPlayback::finished(null));
+    $this->reports->record($this->user, $episode, ReportedPlayback::finished(null, $this->stoppedAt));
 
     expect($this->reports->record($this->user, episodeOf($this->show, 1, 2), ReportedPlayback::playing($this->soon))->counted)->toBe([]);
 });
+
+test('a completion closes only stops within its own viewing', function (?int $duration) {
+    $episode = episodeOf($this->show, 1, 1);
+    $finished = $this->stoppedAt;
+    $began = $duration === null ? null : $finished->subMinutes($duration);
+    $earliest = $began ?? $finished->subHours(ScrobbleDedup::windowHours());
+    $record = fn (CarbonImmutable $at) => $this->reports->record($this->user, $episode, stopShortAt($at))->openStop;
+    $earlier = $record($earliest->subSecond());
+    $during = $record($earliest);
+    $later = $record($finished->addSecond());
+
+    $this->reports->record($this->user, $episode, ReportedPlayback::finished($began, $finished));
+
+    expect($this->reports->counted($earlier))->toBeFalse()
+        ->and($this->reports->counted($during))->toBeTrue()
+        ->and($this->reports->counted($later))->toBeFalse();
+})->with(['known start' => [35], 'only the finish is known' => [null]]);
 
 test('a film keeps nothing', function () {
     $film = MediaItem::factory()->movie()->create();

@@ -79,6 +79,7 @@ describe('DeliveryLog', () => {
             'processing_failed',
             'rating_not_imported',
             'rating_out_of_range',
+            'superseded',
             'test_parse_failed',
             'test_passed',
             'test_provider_unreachable',

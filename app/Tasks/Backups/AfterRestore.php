@@ -3,9 +3,12 @@
 namespace App\Tasks\Backups;
 
 use App\Enums\TaskRunStatus;
+use App\Enums\WebhookDeliveryStatus;
+use App\Integrations\Scrobble\DeliveryNote;
 use App\Models\MaintenanceCheckState;
 use App\Models\TaskRun;
 use App\Models\User;
+use App\Models\WebhookDelivery;
 use App\Support\Numbers;
 use App\Tasks\QueuedJobs;
 use Illuminate\Database\Connection;
@@ -59,7 +62,27 @@ final readonly class AfterRestore
             return 0;
         }
 
-        return $database->table($table)->delete();
+        // The discarded jobs cannot finish their deliveries. Keep receipts
+        // for completed work only, so a sender may retry the interrupted work.
+        return $database->transaction(function () use ($database, $table): int {
+            $dropped = $database->table($table)->delete();
+            $schema = $database->getSchemaBuilder();
+            if (! $schema->hasTable('webhook_deliveries')) {
+                return $dropped;
+            }
+
+            $deliveries = WebhookDelivery::on($database->getName());
+            $failure = ['status' => WebhookDeliveryStatus::Error->value, 'message' => DeliveryNote::ProcessingFailed->value];
+            if ($schema->hasColumn('webhook_deliveries', 'retrying')) {
+                $deliveries->pending();
+                $database->table('scrobble_receipts')->whereIn('webhook_delivery_id', (clone $deliveries)->select('id'))->delete();
+                $deliveries->update([...$failure, 'retrying' => false]);
+            } else {
+                $deliveries->where('status', WebhookDeliveryStatus::Received->value)->update($failure);
+            }
+
+            return $dropped;
+        });
     }
 
     private function endRunsAtWork(string $connection, Connection $database): int

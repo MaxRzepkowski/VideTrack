@@ -204,7 +204,7 @@ export function counterView(media: MediaSummary, amount: number): ProgressView {
     }
 
     return {
-        percent: position && total !== null ? Math.min(100, Math.round((amount / total) * 100)) : null,
+        percent: position && total !== null ? readingPosition(amount, total, 100) : null,
         caption,
         mobileCaption:
             position && total !== null && amount > 0
@@ -214,17 +214,17 @@ export function counterView(media: MediaSummary, amount: number): ProgressView {
     };
 }
 
-/**
- * The strip of a title on the In Progress tab. A counter type reads its
- * counter; a show reads like an Up Next card — which aired episode is next,
- * or, with nothing left between, what was watched; the remainder counts the
- * episodes neither watched nor skipped. A paused film has no strip.
- */
+/** Round a reading position in either direction without rounding an unfinished title up to its end. */
+export function readingPosition(value: number, from: number, to: number): number {
+    return value >= from ? to : Math.min(to - 1, Math.round((Math.max(0, value) * to) / from));
+}
+
 /** How much of a run is watched, in whole percent, never past the whole. */
 export function episodeShare(watched: number, aired: number): number {
     return aired > 0 ? Math.min(100, Math.round((watched / aired) * 100)) : 0;
 }
 
+/** The In Progress strip shows a counter or the next episode. A paused film has no strip. */
 export function activityProgress(entry: ProgressEntry): ProgressView | null {
     if (hasProgress(entry.media)) {
         return counterView(entry.media, entry.progress ?? 0);

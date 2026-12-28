@@ -16,6 +16,7 @@ return [
     'added_to_the_library' => 'Added to the library',
     'address_for_your_server' => 'Address for your server',
     'allow_writing' => 'Allow writing',
+    'newer_entry_kept' => 'Kept a newer entry in your library.',
     'already_counted_as_watched' => 'Already counted as watched.',
     'an_episode' => 'An episode',
     'any_one_of_these_per_title' => 'Any one of these per title.',

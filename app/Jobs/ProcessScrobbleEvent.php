@@ -10,6 +10,7 @@ use App\Models\WebhookDelivery;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -33,7 +34,7 @@ class ProcessScrobbleEvent implements ShouldQueue
 
     public function handle(SettleDelivery $settle): void
     {
-        $delivery = WebhookDelivery::query()->with('webhookEndpoint.user')->find($this->deliveryId);
+        $delivery = WebhookDelivery::query()->pending()->with('webhookEndpoint.user')->find($this->deliveryId);
 
         // The endpoint (and with it the delivery) may have been deleted while
         // this sat in the queue.
@@ -50,9 +51,21 @@ class ProcessScrobbleEvent implements ShouldQueue
      */
     public function failed(Throwable $exception): void
     {
-        WebhookDelivery::query()->whereKey($this->deliveryId)->update([
-            'status' => WebhookDeliveryStatus::Error->value,
-            'message' => DeliveryNote::ProcessingFailed->value,
-        ]);
+        DB::transaction(function (): void {
+            $delivery = WebhookDelivery::query()->pending()->find($this->deliveryId);
+            if ($delivery === null) {
+                return;
+            }
+
+            $delivery->update([
+                'status' => WebhookDeliveryStatus::Error,
+                'message' => DeliveryNote::ProcessingFailed->value,
+                'retrying' => false,
+            ]);
+            $delivery->webhookEndpoint()->update(['last_error' => SettleDelivery::SAVE_FAILED]);
+
+            // A late failure cannot free the receipt of a subsequent request.
+            DB::table('scrobble_receipts')->where('webhook_delivery_id', $this->deliveryId)->delete();
+        });
     }
 }

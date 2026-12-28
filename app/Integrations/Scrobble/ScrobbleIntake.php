@@ -7,7 +7,12 @@ use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Jobs\ProcessScrobbleEvent;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
-use Illuminate\Support\Facades\Cache;
+use App\Tasks\QueuedJobs;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use RuntimeException;
+use Throwable;
 
 /**
  * What happens to a play once a sender's payload has been read: it is
@@ -18,7 +23,7 @@ use Illuminate\Support\Facades\Cache;
 final readonly class ScrobbleIntake
 {
     /** How long a repeat of the identical body counts as the same delivery. */
-    private const DEDUP_SECONDS = 900;
+    public const DEDUP_SECONDS = 900;
 
     /**
      * Queue the event for the endpoint's user, unless it is somebody else's
@@ -36,22 +41,89 @@ final readonly class ScrobbleIntake
             return false;
         }
 
-        // Retransmissions: the same body to the same endpoint within the
-        // window is one delivery, not two.
-        if (! Cache::add('scrobble:rx:'.hash('sha256', $endpoint->id.'|'.$body), true, self::DEDUP_SECONDS)) {
-            $this->log($endpoint, WebhookDeliveryStatus::Ignored, $event, DeliveryNote::DuplicateDelivery);
+        $arrived = now()->toImmutable();
+        $databaseQueue = QueuedJobs::table() !== null;
 
+        $delivery = DB::transaction(function () use ($endpoint, $event, $body, $arrived, $databaseQueue): ?WebhookDelivery {
+            $delivery = $this->claim($endpoint, $event, $body, $arrived);
+            if ($delivery === null) {
+                $this->log($endpoint, WebhookDeliveryStatus::Ignored, $event, DeliveryNote::DuplicateDelivery);
+
+                return null;
+            }
+
+            if ($databaseQueue) {
+                Queue::push($this->jobFor($delivery, $event, $arrived)->beforeCommit());
+            }
+
+            return $delivery;
+        });
+
+        if ($delivery === null) {
             return false;
         }
 
-        // The event is read already: its payload has nothing left to explain,
-        // and kept it would only hold the household's account names and
-        // addresses for the retention period.
-        $delivery = $this->log($endpoint, WebhookDeliveryStatus::Received, $event);
+        // A synchronous worker may need the catalog. Never wait for it
+        // while holding the database write lock.
+        if (! $databaseQueue) {
+            $job = $this->jobFor($delivery, $event, $arrived);
+            try {
+                Queue::push($job);
+            } catch (Throwable $e) {
+                $job->failed($e);
 
-        ProcessScrobbleEvent::dispatch($delivery->id, $event->datedOnArrival(now()->toImmutable()));
+                throw $e;
+            }
+
+            // Another synchronous attempt may have failed while this one
+            // was resolving the title. Let the sender retry a lost claim.
+            if ($delivery->retrying === false && DB::table('scrobble_receipts')->where('webhook_delivery_id', $delivery->id)->doesntExist()) {
+                throw new RuntimeException('The synchronous delivery lost its receipt.');
+            }
+        }
 
         return true;
+    }
+
+    private function jobFor(WebhookDelivery $delivery, ScrobbleEvent $event, CarbonImmutable $arrived): ProcessScrobbleEvent
+    {
+        return new ProcessScrobbleEvent($delivery->id, $event->datedOnArrival($delivery->created_at?->toImmutable() ?? $arrived));
+    }
+
+    /** Only a fingerprint survives: the payload can name household members. */
+    private function claim(WebhookEndpoint $endpoint, ScrobbleEvent $event, string $body, CarbonImmutable $arrived): ?WebhookDelivery
+    {
+        $key = ['webhook_endpoint_id' => $endpoint->id, 'body_hash' => hash('sha256', $body)];
+        DB::table('scrobble_receipts')->where($key)->where('expires_at', '<=', $arrived)->delete();
+        $claimed = DB::table('scrobble_receipts')->insertOrIgnore([
+            ...$key,
+            'expires_at' => $arrived->addSeconds(self::DEDUP_SECONDS),
+        ]);
+
+        $hasWorker = config('queue.connections.'.config()->string('queue.default').'.driver') !== 'sync';
+        if ($claimed > 0) {
+            $delivery = $endpoint->deliveries()->create([
+                'status' => WebhookDeliveryStatus::Received,
+                'kind' => $event->kind->value,
+                'media_label' => $event->label(),
+                'retrying' => $hasWorker,
+                'created_at' => $arrived,
+            ]);
+            DB::table('scrobble_receipts')->where($key)->update(['webhook_delivery_id' => $delivery->id]);
+
+            return $delivery;
+        }
+
+        // If a synchronous process stopped during a provider request,
+        // the next copy can finish the same delivery at its original time.
+        $delivery = WebhookDelivery::query()->waitingForSender()
+            ->whereIn('id', DB::table('scrobble_receipts')->where($key)->select('webhook_delivery_id'))
+            ->first();
+        if ($delivery !== null && $hasWorker) {
+            $delivery->update(['retrying' => true]);
+        }
+
+        return $delivery;
     }
 
     /**
@@ -119,8 +191,8 @@ final readonly class ScrobbleIntake
         ?ScrobbleEvent $event = null,
         ?DeliveryNote $note = null,
         ?array $payload = null,
-    ): WebhookDelivery {
-        return $endpoint->deliveries()->create([
+    ): void {
+        $endpoint->deliveries()->create([
             'status' => $status,
             'kind' => $event?->kind->value,
             'media_label' => $event?->label(),

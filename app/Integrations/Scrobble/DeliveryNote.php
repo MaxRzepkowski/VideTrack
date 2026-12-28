@@ -27,6 +27,7 @@ enum DeliveryNote: string
     case ProcessingFailed = 'processing_failed';
     case RatingNotImported = 'rating_not_imported';
     case RatingOutOfRange = 'rating_out_of_range';
+    case Superseded = 'superseded';
     case TestParseFailed = 'test_parse_failed';
     case TestPassed = 'test_passed';
     case TestProviderUnreachable = 'test_provider_unreachable';

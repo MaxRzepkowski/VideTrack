@@ -7,10 +7,12 @@ use App\Enums\MediaUserStatus;
 use App\Library\Attempts;
 use App\Library\Events\ProgressLogged;
 use App\Library\MutationContext;
+use App\Library\ScrobbleDedup;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -41,12 +43,14 @@ final readonly class LogProgress
         private MutationContext $mutations,
         private ProgressTotals $totals,
         private Attempts $attempts,
+        private ScrobbleDedup $dedup,
     ) {}
 
     /**
-     * @return bool false when the report holds nothing new: the end of a title already finished
+     * @param  CarbonImmutable|null  $occurredAt  the device's report time, absent for a manual change
+     * @return bool false when an existing completion already covers this report
      */
-    public function execute(User $user, MediaItem $item, ?int $add, ?int $set): bool
+    public function execute(User $user, MediaItem $item, ?int $add, ?int $set, ?CarbonImmutable $occurredAt = null): bool
     {
         // Positional types (books/manga/comics) carry a real maximum
         // (pages/chapters/issues); the counter is clamped to it so a stray
@@ -57,7 +61,13 @@ final readonly class LogProgress
         // Read-modify-write is serialized in a transaction so concurrent
         // sessions don't lose an increment, and a racing first insert can't
         // trip the unique(user_id, media_item_id) constraint.
-        return DB::transaction(function () use ($user, $item, $add, $set, $cap): bool {
+        return DB::transaction(function () use ($user, $item, $add, $set, $cap, $occurredAt): bool {
+            // A second device can repeat the last page after a new attempt
+            // has already started. Do not reopen a drop for such a duplicate.
+            if ($occurredAt !== null && $cap !== null && $set !== null && $set >= $cap && $this->dedup->alreadyPlayed($user, $item, $occurredAt)) {
+                return false;
+            }
+
             // A session on a dropped title carries the dropped attempt on: it
             // resumes at the counter the drop froze, and this one adds to it.
             $this->undoDrop->execute($user, $item);
@@ -82,9 +92,8 @@ final readonly class LogProgress
                 $state->status ??= MediaUserStatus::InProgress;
             }
 
-            // Reaching the maximum finishes the title: freeze the full count
-            // into a completed play (stamped now — the reader just finished)
-            // and let MarkWatched clear this state row. Flat types have no cap.
+            // A last page and a separate completion can arrive from two
+            // readers. Both describe the same moment, even when sent offline.
             if ($cap !== null && $state->progress >= $cap) {
                 if ($this->attempts->closedByCompletion($user, $item)) {
                     return false;
@@ -92,11 +101,20 @@ final readonly class LogProgress
 
                 // Finishing is a play, not a session — MarkWatched announces
                 // it, and a second event for the same intent would be noise.
-                $this->markWatched->execute($user, $item, WatchedAt::now(), $cap);
+                $this->markWatched->execute($user, $item, $occurredAt === null ? WatchedAt::now() : WatchedAt::at($occurredAt), $cap);
 
                 return true;
             }
 
+            if ($occurredAt !== null) {
+                // A later position from the same offline session can still
+                // predate delivery. Even a drop just reopened belongs to it.
+                if ($state->created_at === null || $state->created_at->isAfter($occurredAt)) {
+                    $state->setCreatedAt($occurredAt);
+                }
+                $state->setUpdatedAt($occurredAt);
+                $state->timestamps = false;
+            }
             $state->save();
 
             Event::dispatch(new ProgressLogged(

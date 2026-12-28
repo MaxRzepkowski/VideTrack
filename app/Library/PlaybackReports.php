@@ -42,9 +42,13 @@ final readonly class PlaybackReports
         return DB::transaction(function () use ($user, $item, $report): RecordedPlayback {
             PlaybackReport::query()->where('user_id', $user->id)->where('created_at', '<', now()->subHours(self::KEEP_HOURS))->delete();
 
-            if ($report->state === PlaybackState::Finished) {
-                // A stop on the way to it ends there: the viewing is this one.
-                $this->openStops($user)->where('media_item_id', $item->id)->update(['counted' => true]);
+            if ($report->state === PlaybackState::Finished && $report->finishedAt !== null) {
+                // A late finish can arrive during a rewatch. Without a start,
+                // only stops close enough to be the same viewing belong to it.
+                $from = $report->began ?? $report->finishedAt->subHours(ScrobbleDedup::windowHours());
+                $this->openStops($user)->where('media_item_id', $item->id)
+                    ->whereBetween('stopped_at', [$from, $report->finishedAt])
+                    ->update(['counted' => true]);
             }
 
             $neighbours = null;

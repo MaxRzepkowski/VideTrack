@@ -5,8 +5,7 @@ namespace App\Actions\Scrobble;
 use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
-use App\Catalog\ItemMetadata;
-use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProgressTotals;
 use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Integrations\Scrobble\Data\ScrobbleOutcome;
 use App\Integrations\Scrobble\DeliveryNote;
@@ -35,7 +34,7 @@ use Illuminate\Support\Facades\DB;
 final readonly class ApplyScrobbleEvent
 {
     public function __construct(
-        private MediaTypeRegistry $types,
+        private ProgressTotals $totals,
         private MarkWatched $mark,
         private LogProgress $logProgress,
         private RateItem $rate,
@@ -67,18 +66,27 @@ final readonly class ApplyScrobbleEvent
             return ScrobbleOutcome::accepted();
         }
 
-        $playback = $this->playbackOf($item, $event);
+        // A reader reports a position. Stopping near the end of a chapter
+        // does not mean the reader has reached the credits of a film.
+        $playback = $this->totals->unit($item)?->isRead() ? null : $this->playbackOf($item, $event);
 
         if ($event->kind === ScrobbleEventKind::Complete || ($event->kind === ScrobbleEventKind::Stop && $playback !== null && PlaybackCompletion::finished($playback))) {
-            $this->reports->record($user, $item, ReportedPlayback::finished(null));
+            // A late duplicate must not close a newer stop. Settle the
+            // matching stop and its viewing in the same transaction.
+            return DB::transaction(function () use ($user, $item, $occurredAt): ScrobbleOutcome {
+                if ($this->dedup->alreadyPlayed($user, $item, $occurredAt)) {
+                    return ScrobbleOutcome::ignored(DeliveryNote::AlreadyPlayed);
+                }
 
-            if ($this->dedup->alreadyPlayed($user, $item, $occurredAt)) {
-                return ScrobbleOutcome::ignored(DeliveryNote::AlreadyPlayed);
-            }
+                if ($this->dedup->superseded($user, $item, $occurredAt)) {
+                    return ScrobbleOutcome::ignored(DeliveryNote::Superseded);
+                }
 
-            $this->mark->execute($user, $item, WatchedAt::at($occurredAt));
+                $this->reports->record($user, $item, ReportedPlayback::finished(null, $occurredAt));
+                $this->mark->execute($user, $item, WatchedAt::at($occurredAt));
 
-            return ScrobbleOutcome::accepted();
+                return ScrobbleOutcome::accepted();
+            });
         }
 
         $counted = $this->countFollowed($user, $item, $event, $playback, $occurredAt);
@@ -90,18 +98,24 @@ final readonly class ApplyScrobbleEvent
             $position = $this->positionFrom($item, $event);
 
             if ($position !== null) {
-                return $this->logProgress->execute($user, $item, null, $position)
-                    ? ScrobbleOutcome::accepted()
-                    : ScrobbleOutcome::ignored(DeliveryNote::AlreadyPlayed);
+                return DB::transaction(function () use ($user, $item, $position, $occurredAt): ScrobbleOutcome {
+                    if ($this->dedup->supersededProgress($user, $item, $occurredAt)) {
+                        return ScrobbleOutcome::ignored(DeliveryNote::Superseded);
+                    }
+
+                    return $this->logProgress->execute($user, $item, null, $position, $occurredAt)
+                        ? ScrobbleOutcome::accepted()
+                        : ScrobbleOutcome::ignored(DeliveryNote::AlreadyPlayed);
+                });
             }
 
             if ($counted !== null) {
-                return ScrobbleOutcome::accepted($counted);
+                return $counted;
             }
 
             // A film has no page to be on: the report was fine, the type
             // just has nowhere to keep it.
-            if ($event->kind === ScrobbleEventKind::Progress && $this->types->get($item->type)->progressUnit === null) {
+            if ($event->kind === ScrobbleEventKind::Progress && $this->totals->unit($item) === null) {
                 return ScrobbleOutcome::ignored(DeliveryNote::NoProgressUnit);
             }
 
@@ -109,7 +123,7 @@ final readonly class ApplyScrobbleEvent
         }
 
         if ($counted !== null) {
-            return ScrobbleOutcome::accepted($counted);
+            return $counted;
         }
 
         // A start, or an added title, means nothing more to the framework.
@@ -129,7 +143,7 @@ final readonly class ApplyScrobbleEvent
      * count, written as viewings at their stops. The note says which way it
      * came; null when none counted.
      */
-    private function countFollowed(User $user, MediaItem $item, ScrobbleEvent $event, ?Playback $playback, CarbonImmutable $occurredAt): ?DeliveryNote
+    private function countFollowed(User $user, MediaItem $item, ScrobbleEvent $event, ?Playback $playback, CarbonImmutable $occurredAt): ?ScrobbleOutcome
     {
         $report = match (true) {
             $event->kind === ScrobbleEventKind::Stop && $playback !== null => ReportedPlayback::stoppedShort(null, $occurredAt, $playback, $occurredAt),
@@ -142,19 +156,25 @@ final readonly class ApplyScrobbleEvent
         }
 
         // Together: a stop marked counted must not lose its viewing to a failure the retry cannot undo.
-        return DB::transaction(function () use ($user, $item, $report): ?DeliveryNote {
-            $note = null;
+        return DB::transaction(function () use ($user, $item, $report): ?ScrobbleOutcome {
+            $result = null;
 
             foreach ($this->reports->record($user, $item, $report)->counted as $stop) {
                 if ($this->dedup->alreadyPlayed($user, $stop->episode, $stop->at)) {
                     continue;
                 }
 
+                if ($this->dedup->superseded($user, $stop->episode, $stop->at)) {
+                    $result ??= ScrobbleOutcome::ignored(DeliveryNote::Superseded);
+
+                    continue;
+                }
+
                 $this->mark->execute($user, $stop->episode, WatchedAt::at($stop->at));
-                $note = $stop->episode->is($item) ? DeliveryNote::CountedAsTheNextEpisodeStarted : DeliveryNote::PreviousEpisodeCounted;
+                $result = ScrobbleOutcome::accepted($stop->episode->is($item) ? DeliveryNote::CountedAsTheNextEpisodeStarted : DeliveryNote::PreviousEpisodeCounted);
             }
 
-            return $note;
+            return $result;
         });
     }
 
@@ -165,9 +185,7 @@ final readonly class ApplyScrobbleEvent
      */
     private function positionFrom(MediaItem $item, ScrobbleEvent $event): ?int
     {
-        $unit = $this->types->get($item->type)->progressUnit;
-
-        if ($unit === null) {
+        if ($this->totals->unit($item) === null) {
             return null;
         }
 
@@ -179,8 +197,12 @@ final readonly class ApplyScrobbleEvent
             return null;
         }
 
-        $total = ItemMetadata::fromStored($item->metadata)->progressTotal($unit);
+        $total = $this->totals->of($item);
 
-        return $total === null ? null : (int) round($total * $event->progressPercent / 100);
+        if ($total === null || $event->progressPercent >= 100) {
+            return $total;
+        }
+
+        return min($total - 1, (int) round($total * $event->progressPercent / 100));
     }
 }

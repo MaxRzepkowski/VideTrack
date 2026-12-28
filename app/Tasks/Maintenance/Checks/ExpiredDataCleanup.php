@@ -2,12 +2,14 @@
 
 namespace App\Tasks\Maintenance\Checks;
 
+use App\Enums\WebhookDeliveryStatus;
 use App\Integrations\Import\ImportUploads;
+use App\Integrations\Scrobble\DeliveryNote;
+use App\Jobs\ProcessScrobbleEvent;
 use App\Library\RecentViews;
 use App\Models\NotificationMemory;
 use App\Models\TaskRun;
 use App\Models\WebhookDelivery;
-use App\Models\WebhookEndpoint;
 use App\Support\Numbers;
 use App\Tasks\Data\TaskLine;
 use App\Tasks\Maintenance\CheckReport;
@@ -16,6 +18,7 @@ use App\Tasks\Maintenance\Data\CheckLine;
 use App\Tasks\Maintenance\ExpiredKind;
 use App\Tasks\Maintenance\Health\HealthMetric;
 use App\Tasks\Maintenance\MaintenanceWindow;
+use App\Tasks\QueuedJobs;
 use ErrorException;
 use FilesystemIterator;
 use Illuminate\Support\Facades\DB;
@@ -170,28 +173,31 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
         $days = config()->integer('tracker.retention.webhook_deliveries_days');
         $rows = config()->integer('tracker.retention.webhook_deliveries_per_endpoint');
 
-        $deleted = Numbers::int(WebhookDelivery::query()
-            ->where('created_at', '<', now()->subDays($days))
-            ->delete()) ?? 0;
+        DB::table('scrobble_receipts')->where('expires_at', '<=', now())->delete();
 
-        foreach (WebhookEndpoint::query()->pluck('id') as $endpointId) {
-            $cutoff = WebhookDelivery::query()
-                ->where('webhook_endpoint_id', $endpointId)
-                ->orderByDesc('id')
-                ->skip($rows)
-                ->take(1)
-                ->value('id');
+        // A sender can resume an interrupted synchronous request only
+        // until its receipt expires. Queued work has its own lifetime.
+        WebhookDelivery::query()->waitingForSender()
+            ->whereNotIn('id', DB::table('scrobble_receipts')->whereNotNull('webhook_delivery_id')->select('webhook_delivery_id'))
+            ->update(['status' => WebhookDeliveryStatus::Error, 'message' => DeliveryNote::ProcessingFailed->value]);
 
-            if ($cutoff === null) {
-                continue;
-            }
-
-            $deleted += Numbers::int(WebhookDelivery::query()
-                ->where('webhook_endpoint_id', $endpointId)
-                ->where('id', '<=', $cutoff)
-                ->delete()) ?? 0;
+        // Errors logged without a retry marker can still have a queued
+        // attempt. Once the queue drains these errors are safe to rotate.
+        $legacy = WebhookDelivery::query()->whereNull('retrying')
+            ->where('status', WebhookDeliveryStatus::Error->value)
+            ->where('message', DeliveryNote::ProcessingFailed->value);
+        if ($legacy->exists() && QueuedJobs::query()?->where('payload->data->commandName', ProcessScrobbleEvent::class)->doesntExist()) {
+            $legacy->update(['retrying' => false]);
         }
 
-        return $deleted;
+        $finished = WebhookDelivery::query()->whereNotIn('id', WebhookDelivery::query()->pending()->select('id'));
+        $ranked = (clone $finished)->select('id', 'created_at')
+            ->selectRaw('row_number() over (partition by webhook_endpoint_id order by id desc) as position');
+
+        $expired = DB::query()->fromSub($ranked, 'ranked')->select('id')
+            ->where('created_at', '<', now()->subDays($days))
+            ->orWhere('position', '>', $rows);
+
+        return Numbers::intOrFail($finished->whereIn('id', $expired)->delete());
     }
 }
