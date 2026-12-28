@@ -6,8 +6,10 @@ use App\Catalog\Contracts\SupportsHierarchy;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\Data\PartBranch;
 use App\Catalog\Data\PartChanges;
+use App\Events\Media\EpisodeCopiesFound;
 use App\Models\MediaItem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Resolve the whole tree before changing any position. An episode can
@@ -51,17 +53,16 @@ final readonly class PartIdentity
             }
 
             if ($item->gone_at !== null) {
-                // The last holder may have moved their history since the last
-                // refresh. Recheck these without reporting another removal.
-                $previouslyGone[$item->type][] = $item->id;
+                $previouslyGone[$item->id] = $item;
             } elseif ($item->parent_id !== null && isset($listed[$item->parent_id])) {
-                $vanished[] = $item->id;
-                $archive[$item->id] = true;
+                $vanished[$item->id] = true;
+                $archive[$item->id] = $item;
             }
         }
 
         // A missing season releases its children's positions too. A moved
         // season with no listing keeps its children under its new address.
+        $unlisted = [];
         foreach ($stored as $item) {
             if ($item->parent_id === null || isset($archive[$item->id]) || isset($destinations[$item->id]) || $item->gone_at !== null) {
                 continue;
@@ -73,8 +74,13 @@ final readonly class PartIdentity
             }
 
             if (isset($archive[$parent->id])) {
-                $archive[$item->id] = true;
-            } elseif (isset($destinations[$parent->id]) && $destinations[$parent->id] !== $parent->provider_ref) {
+                $archive[$item->id] = $item;
+
+                continue;
+            }
+
+            $unlisted[] = $item;
+            if (isset($destinations[$parent->id]) && $destinations[$parent->id] !== $parent->provider_ref) {
                 $provider = $this->providers->forType($this->types->get($parent->type));
                 if ($provider instanceof SupportsHierarchy && $item->number !== null) {
                     $ref = $provider->childRef($parent->type, $destinations[$parent->id], $item->number);
@@ -85,9 +91,54 @@ final readonly class PartIdentity
             }
         }
 
+        $pairs = EpisodeMatch::replacements(array_values($archive + $previouslyGone), $incoming, $unlisted);
+        foreach ($this->available($pairs, $matched) as $key => $original) {
+            $matched[$key] = $original;
+            $destinations[$original->id] = $incoming[$key]->summary->ref;
+            unset($vanished[$original->id], $archive[$original->id], $previouslyGone[$original->id]);
+        }
+
         $this->releasePositions($stored, $destinations, array_keys($archive), $matched);
 
-        return new PartChanges($matched, $vanished, $previouslyGone, array_keys($archive));
+        // The last holder may have moved their history since the last
+        // refresh. Recheck these without reporting another removal.
+        $cleanup = [];
+        foreach ($previouslyGone as $item) {
+            $cleanup[$item->type][] = $item->id;
+        }
+
+        return new PartChanges($matched, array_keys($vanished), $cleanup, array_keys($archive));
+    }
+
+    /**
+     * The library may retire an unused copy inside this same transaction.
+     * A surviving row always keeps its own identity.
+     *
+     * @param  array<string, MediaItem>  $pairs
+     * @param  array<string, MediaItem>  $matched
+     * @return array<string, MediaItem>
+     */
+    private function available(array $pairs, array $matched): array
+    {
+        $copies = [];
+        foreach ($pairs as $key => $original) {
+            if (isset($matched[$key])) {
+                $copies[$original->id] = $matched[$key]->id;
+            }
+        }
+        if ($copies === []) {
+            return $pairs;
+        }
+
+        Event::dispatch(new EpisodeCopiesFound($copies));
+        $remaining = MediaItem::query()->whereKey(array_values($copies))->pluck('id', 'id');
+        foreach ($pairs as $key => $original) {
+            if (isset($copies[$original->id]) && $remaining->has($copies[$original->id])) {
+                unset($pairs[$key]);
+            }
+        }
+
+        return $pairs;
     }
 
     /**
