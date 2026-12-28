@@ -72,6 +72,7 @@ final readonly class TmdbEpisodes
             summary: new MediaSummary(
                 type: 'season',
                 ref: $ref,
+                sourceId: $this->parts->partId($data),
                 provider: $this->payload->code(),
                 title: Payload::text($data, 'name'),
                 year: Payload::yearOf($airDate),
@@ -153,6 +154,7 @@ final readonly class TmdbEpisodes
             summary: new MediaSummary(
                 type: 'episode',
                 ref: $ref,
+                sourceId: $this->parts->partId($data),
                 provider: $this->payload->code(),
                 title: Payload::text($data, 'name'),
                 year: Payload::yearOf($airDate),

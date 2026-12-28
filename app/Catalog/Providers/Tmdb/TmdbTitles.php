@@ -149,11 +149,8 @@ final readonly class TmdbTitles
 
         $rawSeasons = Payload::list($data['seasons'] ?? null);
 
-        // TMDB leaves air_date empty on many anime "saga" seasons (e.g. One
-        // Piece S2..S17) even though their episodes are dated. Resolve them all
-        // from their first episode in ONE batched request rather than a fetch
-        // per undated season, which would turn a long saga into a dozen+
-        // sequential round-trips on every show/season/episode render.
+        // Some seasons have no air date even though their episodes do.
+        // Batch the first episode dates to avoid one request per season.
         $undatedSeasons = [];
 
         foreach ($rawSeasons as $season) {
@@ -172,6 +169,7 @@ final readonly class TmdbTitles
             $seasons[] = new MediaSummary(
                 type: 'season',
                 ref: $ref.':'.$number,
+                sourceId: $this->parts->partId($season),
                 provider: $this->payload->code(),
                 title: Payload::text($season, 'name'),
                 year: Payload::yearOf($airDate),
@@ -312,6 +310,7 @@ final readonly class TmdbTitles
 
         return new MediaSummary(
             type: 'episode',
+            sourceId: $this->parts->partId($episode),
             ref: $ref.':'.$season.':'.$number,
             provider: $this->payload->code(),
             title: Payload::text($episode, 'name'),

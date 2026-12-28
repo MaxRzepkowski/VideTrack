@@ -19,7 +19,8 @@ final readonly class TitleSnapshot
         public ?string $releaseDate,
         public DatePrecision $releaseDatePrecision,
         public ?string $status,
-        public ?int $maxSeason,
+        /** @var list<int> regular seasons, highest number first */
+        public array $seasons,
         public ?array $related,
         public ?EpisodeWindow $episodes,
     ) {}

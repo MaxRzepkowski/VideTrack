@@ -60,6 +60,7 @@ final readonly class MediaItemSummaries
         return new MediaSummary(
             type: $item->type,
             ref: $item->provider_ref,
+            sourceId: $item->source_id,
             provider: $item->provider,
             title: $item->titleIn(self::locale()),
             year: $item->year,

@@ -10,6 +10,7 @@
         {
             "id": 63056,
             "episode_number": 1,
+            "season_number": 1,
             "name": "Winter Is Coming",
             "overview": "Jon Arryn, the Hand of the King, is dead.",
             "air_date": "2011-04-17",
@@ -20,6 +21,7 @@
         {
             "id": 63057,
             "episode_number": 2,
+            "season_number": 1,
             "name": "The Kingsroad",
             "overview": "While Bran recovers from his fall, Ned takes only his daughters to King's Landing.",
             "air_date": "2011-04-24",

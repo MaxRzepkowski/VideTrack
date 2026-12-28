@@ -264,11 +264,9 @@ final readonly class Hierarchy
     }
 
     /**
-     * The playable leaves a cascade from each container reaches, for many
-     * containers at once and in hierarchy order: one query per level, and a
-     * parent met twice (a show and its own season both asked for) is read
-     * once. Specials children are left out as in every cascade. `$today` is
-     * the day of whoever asks what is out ({@see MediaItem::hasAired()}).
+     * Playable leaves in hierarchy order, excluding specials and withdrawn
+     * branches. A shared parent is read once per level across all containers.
+     * `$today` is the viewer’s day ({@see MediaItem::hasAired()}).
      *
      * @param  Collection<int, MediaItem>  $containers
      * @return array<int, list<CascadeLeaf>> container id => its leaves; a container without any is absent
@@ -308,6 +306,7 @@ final readonly class Hierarchy
 
                 $rows = MediaItem::query()
                     ->whereIn('parent_id', $unfetched)
+                    ->whereNull('gone_at')
                     ->select('id', 'parent_id', 'type', 'provider_ref', 'title', 'number', 'runtime')
                     ->withAiredFlag($today)
                     ->toBase()
@@ -374,7 +373,7 @@ final readonly class Hierarchy
 
             $children = MediaItem::query()
                 ->whereIn('parent_id', array_keys($level))
-                ->select('id', 'parent_id', 'type', 'number')
+                ->select('id', 'parent_id', 'type', 'number', 'gone_at')
                 ->withAiredFlag($today)
                 ->toBase()
                 ->get();
@@ -392,7 +391,7 @@ final readonly class Hierarchy
                     type: QueryRow::text($child, 'type'),
                     number: $number,
                     aired: (bool) $child->aired,
-                    inCascade: $parent->inCascade && ! $this->isSpecialsChild($parent->type, $number),
+                    inCascade: $parent->inCascade && QueryRow::momentOrNull($child, 'gone_at') === null && ! $this->isSpecialsChild($parent->type, $number),
                 );
 
                 $nodes->push($node);

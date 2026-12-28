@@ -30,7 +30,8 @@
         "releasePrecision": "day",
         "alternativeTitles": [
             "ベルセルク"
-        ]
+        ],
+        "sourceId": null
     },
     {
         "@class": "MediaSummary",
@@ -67,7 +68,8 @@
             "Na Honjaman Level Up",
             "나 혼자만 레벨업",
             "Only I Level Up"
-        ]
+        ],
+        "sourceId": null
     },
     {
         "@class": "MediaSummary",
@@ -100,6 +102,7 @@
         "makes": null,
         "votes": null,
         "releasePrecision": "day",
-        "alternativeTitles": []
+        "alternativeTitles": [],
+        "sourceId": null
     }
 ]

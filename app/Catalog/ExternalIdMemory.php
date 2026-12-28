@@ -113,6 +113,48 @@ final readonly class ExternalIdMemory
         ExternalIdMapping::query()->upsert($rows, ['source', 'external_ref', 'media_kind'], ['type', 'provider', 'provider_ref']);
     }
 
+    /**
+     * Read the old positions together so a swap cannot move one link twice.
+     *
+     * @param  array<string, array<string, array<string, string|null>>>  $links  provider, type, old ref to new ref or withdrawal
+     */
+    public function relocate(array $links): void
+    {
+        $refs = [];
+        foreach ($links as $types) {
+            foreach ($types as $positions) {
+                $refs += $positions;
+            }
+        }
+
+        if ($refs === []) {
+            return;
+        }
+
+        $remove = $move = [];
+        foreach (ExternalIdMapping::query()->whereIn('provider_ref', array_keys($refs))->get() as $row) {
+            $positions = $links[$row->provider][$row->type] ?? [];
+            if (! array_key_exists($row->provider_ref, $positions)) {
+                continue;
+            }
+
+            $next = $positions[$row->provider_ref];
+            if ($next === null) {
+                $remove[] = $row->id;
+            } else {
+                $row->provider_ref = $next;
+                $move[] = $row->getAttributes();
+            }
+        }
+
+        if ($remove !== []) {
+            ExternalIdMapping::query()->whereKey($remove)->delete();
+        }
+        if ($move !== []) {
+            ExternalIdMapping::query()->upsert($move, ['id'], ['provider_ref']);
+        }
+    }
+
     public function rememberMiss(ExternalIdSource $source, string $id, MediaKind $mediaKind): void
     {
         $this->rememberMisses($source, [$id], $mediaKind);
