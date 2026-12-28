@@ -6,6 +6,7 @@ use App\Catalog\Contracts\SupportsHierarchy;
 use App\Catalog\Creators\CreditRecords;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
+use App\Events\Media\PartsVanished;
 use App\Events\Media\TitlePersisted;
 use App\Events\Media\TitleRefreshed;
 use App\Models\MediaItem;
@@ -43,15 +44,15 @@ final readonly class TitleStore
 
         try {
             $this->persistTree($rootDefinition, $rootRef, $locale);
-            $root = $this->find($rootDefinition, $rootRef);
+        } catch (UniqueConstraintViolationException $exception) {
+            // Only a concurrent save of the requested item can stand in for ours.
+            return $this->find($definition, $ref) ?? throw $exception;
+        }
 
-            if ($root !== null) {
-                Event::dispatch(new TitlePersisted($root->id, $root->type));
-            }
-        } catch (UniqueConstraintViolationException) {
-            // A concurrent request persisted the same tree; the rows exist,
-            // and that request announces them.
-            $root = null;
+        $root = $this->find($rootDefinition, $rootRef);
+
+        if ($root !== null) {
+            Event::dispatch(new TitlePersisted($root->id, $root->type));
         }
 
         $item = $definition === $rootDefinition && $root !== null ? $root : $this->find($definition, $ref);
@@ -63,23 +64,14 @@ final readonly class TitleStore
      * Re-persists an already stored root from the provider (metadata refresh
      * job) — no short-circuit, new children (fresh episodes) get rows.
      * Freshness is bounded by the provider's own response cache TTL.
-     *
-     * Answers the stored parts the provider no longer lists — the topmost of
-     * each gone branch. Only under a parent the provider listed children
-     * for: an answer that came back with none says nothing about the rows
-     * already stored. Whether they may go is the library's question.
-     *
-     * @return list<int>
      */
-    public function refresh(MediaItem $root, string $locale): array
+    public function refresh(MediaItem $root, string $locale): void
     {
         $definition = $this->types->get($root->type);
 
-        $vanished = $this->persistTree($definition, $root->provider_ref, $locale);
+        $this->persistTree($definition, $root->provider_ref, $locale);
 
         Event::dispatch(new TitleRefreshed($root->id));
-
-        return $vanished;
     }
 
     /** A title already stored, without asking any provider; null when it is not. */
@@ -128,16 +120,13 @@ final readonly class TitleStore
      * write transaction across provider calls would lock every other
      * connection (sessions, cache) out of the database for its whole duration.
      */
-    /**
-     * @return list<int> stored parts the provider no longer lists ({@see refresh()})
-     */
-    private function persistTree(MediaTypeDefinition $definition, string $ref, string $locale): array
+    private function persistTree(MediaTypeDefinition $definition, string $ref, string $locale): void
     {
         $details = $this->providers->forType($definition)->details($definition->code, $ref, $locale);
 
         $branches = $this->fetchBranches($definition, $details, $locale);
 
-        return DB::transaction(function () use ($definition, $details, $branches): array {
+        DB::transaction(function () use ($definition, $details, $branches): void {
             // The root's total is its subtree's; a childless type (movie, game)
             // falls back to its own runtime.
             $root = $this->upsertDetails($definition, $details, $this->sumTotals($branches, $definition) ?? $details->runtime);
@@ -147,11 +136,15 @@ final readonly class TitleStore
                 $root->forceFill(['gone_at' => null])->save();
             }
 
-            // Already-fetched data only — see the note above about HTTP inside
-            // the write transaction.
             $this->credits->store($root, $details->cast, $details->crew);
 
-            return $this->writeBranches($definition, $branches, $root);
+            $vanished = $this->writeBranches($definition, $branches, $root);
+
+            // The library decides which parts can go before either caller
+            // announces the finished tree for projection.
+            if ($vanished !== []) {
+                Event::dispatch(new PartsVanished($vanished));
+            }
         });
     }
 

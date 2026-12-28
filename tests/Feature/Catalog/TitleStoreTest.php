@@ -1,10 +1,17 @@
 <?php
 
+use App\Actions\Media\RefreshTitle;
 use App\Catalog\ItemMetadata;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\TitleStore;
+use App\Events\Media\PartsVanished;
+use App\Events\Media\TitleRefreshed;
 use App\Models\MediaItem;
+use App\Models\Play;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 
 function titleStore(): TitleStore
@@ -160,6 +167,66 @@ test('a flat item totals its own runtime', function () {
     $movie = titleStore()->persist('movie', '603', 'en');
 
     expect($movie->total_runtime)->toBe($movie->runtime);
+});
+
+test('refreshing an unchanged show announces it without rewriting its rows', function () {
+    Http::fake(providerDictionaryFakes());
+    fakeShowTree();
+    $show = titleStore()->persist('show', '1399', 'en');
+    $this->travel(1)->day();
+    Event::fake([TitleRefreshed::class]);
+
+    $queries = queriesRunBy(fn () => titleStore()->refresh($show, 'en'));
+
+    expect(array_filter($queries, fn (QueryExecuted $query): bool => str_starts_with($query->sql, 'update "media_items"')))->toBeEmpty();
+    Event::assertDispatchedOnce(TitleRefreshed::class);
+    Event::assertDispatched(TitleRefreshed::class, fn (TitleRefreshed $event): bool => $event->itemId === $show->id);
+});
+
+function showAwaitingEpisodeReplacement(): MediaItem
+{
+    $season = jsonFixture('tmdb/season');
+    fakeShowWithSeason1($season);
+    $show = titleStore()->persist('show', '1399', 'en');
+    $season['episodes'][1] = array_replace($season['episodes'][1], [
+        'id' => 99001,
+        'episode_number' => 3,
+        'name' => 'A different episode',
+        'air_date' => '2011-05-01',
+    ]);
+    Cache::flush();
+
+    return $show;
+}
+
+test('marking the season after a new episode counts only the episodes still listed', function (bool $refreshFirst) {
+    $show = showAwaitingEpisodeReplacement();
+
+    if ($refreshFirst) {
+        app(RefreshTitle::class)->execute($show, 'en');
+    }
+
+    $user = apiUser();
+    $this->postJson(route('api.v1.media.plays.store', ['type' => 'episode', 'ref' => '1399:1:3']), ['watched_at' => 'now'])
+        ->assertCreated()->assertJsonPath('meta.created', 1);
+    expect(titleStore()->stored('episode', '1399:1:2'))->toBeNull();
+    $this->postJson(route('api.v1.media.plays.store', ['type' => 'season', 'ref' => '1399:1']), ['watched_at' => 'now'])
+        ->assertCreated()->assertJsonPath('meta.created', 1);
+    Cache::flush();
+    app(RefreshTitle::class)->execute($show->refresh(), 'en');
+
+    $plays = Play::query()->where('user_id', $user->id)->with('mediaItem')->get();
+    expect($plays->pluck('mediaItem.provider_ref')->sort()->values()->all())->toBe(['1399:1:1', '1399:1:3']);
+})->with(['refresh first' => true, 'log first' => false]);
+
+test('a conflict while retiring a part rolls back the new episode and preserves the original error', function () {
+    $show = showAwaitingEpisodeReplacement();
+    $original = episodeOf($show, 1, 2);
+    Event::listen(PartsVanished::class, fn () => $show->replicate()->save());
+
+    expect(fn () => titleStore()->persist('episode', '1399:1:3', 'en'))->toThrow(UniqueConstraintViolationException::class);
+    expect(titleStore()->stored('episode', '1399:1:2')?->id)->toBe($original->id)
+        ->and(titleStore()->stored('episode', '1399:1:3'))->toBeNull();
 });
 
 test('a refresh reads each level of the tree once, not each of its rows', function () {

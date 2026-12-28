@@ -27,7 +27,6 @@ final readonly class RefreshTitle
         private MetadataChanges $changes,
         private TrackedAudience $audience,
         private SendMediaNotification $send,
-        private RetireGoneParts $retireParts,
         private ScheduleFingerprint $fingerprint,
         private EpisodeTimes $episodeTimes,
         private OwnStances $stances,
@@ -45,7 +44,7 @@ final readonly class RefreshTitle
         $before = $this->changes->snapshot($root);
         $schedule = $this->fingerprint->of($root);
 
-        $this->retireParts->execute($root, $this->titles->refresh($root, $locale));
+        $this->titles->refresh($root, $locale);
 
         $events = $this->changes->diff($root->refresh(), $before);
         $this->episodeMoves->noteUndated($root, $before->episodes);

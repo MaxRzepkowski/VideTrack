@@ -3,6 +3,7 @@
 namespace App\Actions\Media;
 
 use App\Library\LibraryHolders;
+use App\Library\OrphanCheck;
 use App\Models\MediaItem;
 use App\Support\Numbers;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +23,12 @@ final readonly class RemoveOrphanTitles
      * @param  list<int>  $rootIds
      * @return int how many went
      */
-    public function execute(array $rootIds): int
+    public function execute(array $rootIds, OrphanCheck $check = OrphanCheck::Maintenance): int
     {
-        return DB::transaction(fn (): int => Numbers::int(MediaItem::query()->whereIn('id', $this->holders->unreferencedOf($rootIds))->delete()) ?? 0);
+        return DB::transaction(function () use ($rootIds, $check): int {
+            $unheld = $this->holders->unreferencedOf($rootIds, $check);
+
+            return Numbers::int(MediaItem::query()->whereIn('id', $unheld)->delete()) ?? 0;
+        });
     }
 }

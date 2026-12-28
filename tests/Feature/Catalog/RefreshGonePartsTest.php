@@ -2,16 +2,19 @@
 
 use App\Actions\Library\MarkWatched;
 use App\Actions\Media\RefreshTitle;
-use App\Actions\Media\RetireGoneParts;
 use App\Actions\Media\RetireGoneTitle;
 use App\Catalog\TitleStore;
+use App\Events\Media\PartsVanished;
 use App\Library\WatchedAt;
+use App\Models\Follow;
 use App\Models\MediaItem;
+use App\Models\Person;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 function refreshShow(): MediaItem
 {
@@ -58,6 +61,31 @@ test('a season answered with no episodes keeps the ones stored', function () {
     expect(MediaItem::query()->where('provider_ref', 'like', '1399:1:%')->count())->toBe(2);
 });
 
+test('a withdrawn episode keeps a personal bell but not one inherited from a creator', function () {
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+    $personal = episodeOf($show, 1, 1);
+    $inherited = episodeOf($show, 1, 2);
+    Follow::factory()->create(['media_item_id' => $personal->id]);
+    $follow = Follow::factory()->create(['media_item_id' => $inherited->id]);
+    $follow->viaPeople()->attach(Person::factory()->create());
+
+    Event::dispatch(new PartsVanished([$personal->id, $inherited->id]));
+
+    expect($personal->fresh())->not->toBeNull()
+        ->and($inherited->fresh())->toBeNull();
+});
+
+test('checking withdrawn episodes for holdings does not query each episode', function () {
+    $show = makeShowTree([1 => ['2020-01-01'], 2 => array_fill(0, 20, '2021-01-01')]);
+    $one = [episodeOf($show, 1, 1)->id];
+    $many = seasonOf($show, 2)->children()->pluck('id')->all();
+
+    expectSameQueries(
+        queriesRunBy(fn () => Event::dispatch(new PartsVanished($one))),
+        queriesRunBy(fn () => Event::dispatch(new PartsVanished($many))),
+    );
+});
+
 /**
  * The transaction level each query ran at, the deletion of a title included:
  * the check that nobody holds the title must share the deletion's, so a hold
@@ -84,7 +112,7 @@ test('whether anyone holds a gone title or part is asked in the transaction that
 
     $ran = queriesWithTheirTransaction(fn () => $gone === 'title'
         ? app(RetireGoneTitle::class)->execute($movie)
-        : app(RetireGoneParts::class)->execute($show, [episodeOf($show, 1, 2)->id]));
+        : Event::dispatch(new PartsVanished([episodeOf($show, 1, 2)->id])));
     $deletion = array_key_last(array_filter($ran, fn (array $query): bool => str_starts_with($query[0], 'delete from "media_items"')));
     $check = array_key_last(array_filter(array_slice($ran, 0, $deletion, true), fn (array $query): bool => str_contains($query[0], 'from "list_items"')));
 
