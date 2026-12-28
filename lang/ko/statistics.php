@@ -66,8 +66,8 @@ return [
     'ratings_label' => '평점',
     'release_column' => ':year: :titles',
     'release_column_rated' => ':year: :titles, 평균 평점 :rating',
-    'releases_by_rating_subtitle' => ':period. 출시 연도 기준이에요. 점 하나가 작품 하나, 점의 색은 내 평점이고, 평점이 가장 높은 작품이 열의 가운데에 와요.',
-    'releases_by_type_subtitle' => ':period. 이 기간 작품의 출시 연도예요. 점 하나가 작품 하나, 점의 색은 유형이에요.',
+    'releases_by_rating_subtitle' => ':period. 출시 연도별로 표시해요. 점 하나는 작품 하나를, 색은 내 평점을 나타내요. 평점이 가장 높은 작품은 각 열의 가운데에 있어요.',
+    'releases_by_type_subtitle' => ':period. 이 기간의 작품을 출시 연도별로 표시해요. 점 하나는 작품 하나를, 색은 작품 유형을 나타내요.',
     'releases_title' => ':type 출시 연도',
     'same_as_others' => '다른 사용자와 같음',
     'subtitle' => '해마다 무엇을 언제 끝냈고 어떻게 평가했는지 보여 줘요.',
@@ -178,4 +178,5 @@ return [
     'period' => '기간',
     'previous_year' => '이전 연도',
     'next_year' => '다음 연도',
+    'genres_rating_none' => '평점이 충분히 쌓인 장르가 없어요.',
 ];

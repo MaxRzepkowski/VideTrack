@@ -65,4 +65,5 @@ return [
     'no_notifications' => '通知はありません',
     'no_notifications_hint' => 'フォローしている作品のリリース日やステータスの変更、公開・発売がここに表示されます。',
     'all_notifications' => 'すべての通知',
+    'main_navigation' => 'メインナビゲーション',
 ];

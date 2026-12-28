@@ -40,4 +40,6 @@ return [
     'released_in' => 'Рік виходу',
     'released_on' => 'Вийшло :date',
     'added_on' => 'Додано :date',
+    'released_in_year' => 'Вийшло у :year році',
+    'released_in_period' => 'Прем’єра: :period',
 ];

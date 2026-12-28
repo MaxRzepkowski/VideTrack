@@ -40,4 +40,6 @@ return [
     'released_in' => '推出年份',
     'released_on' => '推出：:date',
     'added_on' => '加入：:date',
+    'released_in_year' => ':year 年推出',
+    'released_in_period' => ':period 推出',
 ];

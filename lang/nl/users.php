@@ -31,4 +31,5 @@ return [
     'stats' => 'Statistieken',
     'unmute' => 'Dempen opheffen',
     'via_followed_people_or_companies' => 'Via gevolgde personen of bedrijven',
+    'profile_sections' => 'Profielonderdelen',
 ];

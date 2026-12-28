@@ -305,4 +305,10 @@ return [
     'license' => '라이선스',
     'version_checked_at' => ':time 확인',
     'contact_your_administrator' => '관리자에게 문의하세요',
+    'settings_navigation' => '설정 메뉴',
+    'connect_identity' => ':provider 계정을 연결할까요?',
+    'connect_identity_description' => '본인 확인을 마친 뒤 :provider 계정으로 로그인하세요.',
+    'mail_goes_to_the_account_address' => '이 인스턴스에서 계정에 등록된 이메일 주소로 보내요.',
+    'calendar_address_replaced' => '새 주소를 사용할 수 있어요. 이전 주소는 더 이상 작동하지 않아요.',
+    'only_administrator_cannot_delete' => '이 인스턴스의 관리자가 본인뿐이에요. 먼저 다른 계정에 관리자 권한을 부여하세요(vide:user:promote).',
 ];

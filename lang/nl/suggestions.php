@@ -40,4 +40,6 @@ return [
     'released_in' => 'Uitgekomen in',
     'released_on' => 'Uitgekomen op :date',
     'added_on' => 'Toegevoegd op :date',
+    'released_in_year' => 'Uitgekomen in :year',
+    'released_in_period' => 'Uitgekomen in :period',
 ];

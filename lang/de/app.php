@@ -65,4 +65,5 @@ return [
     'no_notifications' => 'Keine Benachrichtigungen',
     'no_notifications_hint' => 'Hier erscheinen neue Termine, Statusänderungen und Premieren der Titel, die du verfolgst.',
     'all_notifications' => 'Alle Benachrichtigungen',
+    'main_navigation' => 'Hauptnavigation',
 ];

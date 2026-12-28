@@ -31,4 +31,5 @@ return [
     'stats' => 'Статистика',
     'unmute' => 'Скасувати приглушення',
     'via_followed_people_or_companies' => 'Через відстежуваних людей чи компанії',
+    'profile_sections' => 'Розділи профілю',
 ];

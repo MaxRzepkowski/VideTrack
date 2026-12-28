@@ -65,4 +65,5 @@ return [
     'no_notifications' => '没有通知',
     'no_notifications_hint' => '你关注的作品的发布日期、状态变化和首发都会显示在这里。',
     'all_notifications' => '全部通知',
+    'main_navigation' => '主导航',
 ];

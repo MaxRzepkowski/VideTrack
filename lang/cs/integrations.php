@@ -19,7 +19,7 @@ return [
     'already_counted_as_watched' => 'Už se počítá jako zhlédnuté.',
     'an_episode' => 'Epizoda',
     'any_one_of_these_per_title' => 'Stačí jedno z nich na titul.',
-    'choose_add_webhook_paste_the_address' => 'Zvol Add Webhook, vlož adresu výše a ulož. Plex na ni posílá každou událost; něco tu změní jen ta, která znamená „zhlédnuto“.',
+    'choose_add_webhook_paste_the_address' => 'Zvol Add Webhook, vlož adresu výše a ulož. Plex na ni posílá každou událost. Tady se projeví jen ta, která znamená „zhlédnuto“.',
     'copy_it_now_this_is_the' => 'Zkopíruj si ho hned: ukazuje se jen tentokrát.',
     'could_not_copy_the_token' => 'Token se nepodařilo zkopírovat.',
     'create_token' => 'Vytvořit token',
@@ -134,4 +134,6 @@ return [
     'connected' => 'Propojené',
     'import_now' => 'Importovat teď',
     'media_servers_that_report_what_you' => 'Mediální servery, které hlásí, na co se díváš, a účty, ze kterých tato instance čte tvoji historii',
+    'newer_entry_kept' => 'V knihovně zůstal novější záznam.',
+    'revoke_token' => 'Zneplatnit: :name',
 ];

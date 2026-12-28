@@ -305,4 +305,10 @@ return [
     'license' => 'Licentie',
     'version_checked_at' => 'Gecontroleerd :time',
     'contact_your_administrator' => 'Neem contact op met je beheerder',
+    'settings_navigation' => 'Onderdelen van de instellingen',
+    'connect_identity' => ':provider koppelen?',
+    'connect_identity_description' => 'Bevestig dat jij het bent en log vervolgens in met je account bij :provider.',
+    'mail_goes_to_the_account_address' => 'Deze instantie stuurt e-mail naar het e-mailadres van je account.',
+    'calendar_address_replaced' => 'Het nieuwe adres is klaar voor gebruik. Het oude werkt niet meer.',
+    'only_administrator_cannot_delete' => 'Je bent de enige beheerder van deze instantie. Maak eerst een ander account beheerder (vide:user:promote).',
 ];

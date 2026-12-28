@@ -31,4 +31,5 @@ return [
     'stats' => 'Статистика',
     'unmute' => 'Включить звук',
     'via_followed_people_or_companies' => 'Через отслеживаемых людей и компании',
+    'profile_sections' => 'Разделы профиля',
 ];

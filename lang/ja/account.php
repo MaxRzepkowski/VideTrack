@@ -42,4 +42,6 @@ return [
     'sign_up' => '新規登録',
     'username_a_z_0_9' => 'ユーザー名（a–z、0–9、_）',
     'this_server_sends_no_mail' => 'このVideTrackの管理者にパスワードのリセットを依頼してください。',
+    'identity_not_confirmed' => '本人確認を済ませてから、もう一度アカウントの連携をお試しください。',
+    'password_reset_providers_disconnected' => 'パスワードをリセットしました。外部アカウントとの連携をすべて解除しました。ご自身のアカウントを設定から再度連携してください。',
 ];

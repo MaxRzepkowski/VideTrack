@@ -65,4 +65,5 @@ return [
     'no_notifications' => 'Geen meldingen',
     'no_notifications_hint' => 'Releasedata, statuswijzigingen en premières van titels die je volgt verschijnen hier.',
     'all_notifications' => 'Alle meldingen',
+    'main_navigation' => 'Hoofdnavigatie',
 ];

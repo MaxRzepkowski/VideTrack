@@ -42,4 +42,6 @@ return [
     'sign_up' => 'Registrati',
     'username_a_z_0_9' => 'nome utente (a-z, 0-9, _)',
     'this_server_sends_no_mail' => 'Chiedi a chi gestisce questo VideTrack di reimpostare la tua password.',
+    'identity_not_confirmed' => 'Prima di collegare un metodo di accesso, conferma la tua identità e riprova.',
+    'password_reset_providers_disconnected' => 'La password è stata reimpostata. I metodi di accesso collegati al tuo account sono stati scollegati. Ricollega i tuoi nelle Impostazioni.',
 ];

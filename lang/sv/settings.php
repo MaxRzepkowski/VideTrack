@@ -305,4 +305,10 @@ return [
     'license' => 'Licens',
     'version_checked_at' => 'Kontrollerad :time',
     'contact_your_administrator' => 'Kontakta din administratör',
+    'settings_navigation' => 'Avsnitt i inställningarna',
+    'connect_identity' => 'Anslut :provider?',
+    'connect_identity_description' => 'Bekräfta att det är du och logga sedan in med ditt :provider-konto.',
+    'mail_goes_to_the_account_address' => 'Skickas av den här instansen till e-postadressen för ditt konto.',
+    'calendar_address_replaced' => 'Den nya adressen är klar. Den gamla fungerar inte längre.',
+    'only_administrator_cannot_delete' => 'Du är den enda administratören på den här instansen. Ge först ett annat konto administratörsbehörighet (vide:user:promote).',
 ];

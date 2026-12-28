@@ -305,4 +305,10 @@ return [
     'license' => 'Лицензия',
     'version_checked_at' => 'Проверено :time',
     'contact_your_administrator' => 'Обратись к администратору',
+    'settings_navigation' => 'Разделы настроек',
+    'connect_identity' => 'Подключить :provider?',
+    'connect_identity_description' => 'Подтверди, что это ты, затем войди через аккаунт :provider.',
+    'mail_goes_to_the_account_address' => 'Этот экземпляр отправляет письма на адрес, указанный в твоём аккаунте.',
+    'calendar_address_replaced' => 'Новый адрес готов. Старый больше не работает.',
+    'only_administrator_cannot_delete' => 'Ты единственный администратор этого экземпляра. Сначала назначь администратором другой аккаунт (vide:user:promote).',
 ];

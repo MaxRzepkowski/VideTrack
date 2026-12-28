@@ -66,8 +66,8 @@ return [
     'ratings_label' => 'оцінки',
     'release_column' => ':year: :titles',
     'release_column_rated' => ':year: :titles, середня оцінка :rating',
-    'releases_by_rating_subtitle' => ':period. Рік виходу; одна крапка – один твір, її колір – твоя оцінка, найвище оцінені посередині стовпця.',
-    'releases_by_type_subtitle' => ':period. Рік виходу творів цього періоду; одна крапка – один твір, її колір – тип.',
+    'releases_by_rating_subtitle' => ':period. Рік виходу. Одна крапка – один твір, її колір – твоя оцінка. Твори з найвищими оцінками розташовані посередині стовпця.',
+    'releases_by_type_subtitle' => ':period. Рік виходу творів цього періоду. Одна крапка – один твір, її колір – тип твору.',
     'releases_title' => 'З яких років :type',
     'same_as_others' => 'так само, як інші',
     'subtitle' => 'Що завершено, коли і з якою оцінкою, рік за роком.',
@@ -178,4 +178,5 @@ return [
     'period' => 'Період',
     'previous_year' => 'Попередній рік',
     'next_year' => 'Наступний рік',
+    'genres_rating_none' => 'У жодного жанру немає достатньо оцінок.',
 ];

@@ -42,4 +42,6 @@ return [
     'sign_up' => '注册',
     'username_a_z_0_9' => '用户名（a–z、0–9、_）',
     'this_server_sends_no_mail' => '请让这个 VideTrack 的管理者帮你重置密码。',
+    'identity_not_confirmed' => '连接登录方式前，请先确认是你本人操作，然后重试。',
+    'password_reset_providers_disconnected' => '密码已重置。账号已断开所有关联的登录方式，请在设置中重新连接你自己的登录方式。',
 ];

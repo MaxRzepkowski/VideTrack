@@ -66,8 +66,8 @@ return [
     'ratings_label' => 'puntuaciones',
     'release_column' => ':year: :titles',
     'release_column_rated' => ':year: :titles, puntuación media :rating',
-    'releases_by_rating_subtitle' => ':period. El año de estreno; cada punto es un título, su color es tu puntuación, y los mejor puntuados van en el centro de cada columna.',
-    'releases_by_type_subtitle' => ':period. El año de estreno de los títulos del periodo; cada punto es un título, su color es el tipo.',
+    'releases_by_rating_subtitle' => ':period. Año de estreno. Cada punto representa un título y su color indica tu puntuación. Los títulos mejor puntuados aparecen en el centro de cada columna.',
+    'releases_by_type_subtitle' => ':period. Año de estreno de los títulos del periodo. Cada punto representa un título y su color indica el tipo.',
     'releases_title' => 'Años de estreno: :type',
     'same_as_others' => 'igual que los demás',
     'subtitle' => 'Lo que terminaste, cuándo y cómo lo puntuaste, año a año.',
@@ -178,4 +178,5 @@ return [
     'period' => 'Periodo',
     'previous_year' => 'Año anterior',
     'next_year' => 'Año siguiente',
+    'genres_rating_none' => 'Ningún género tiene suficientes puntuaciones.',
 ];

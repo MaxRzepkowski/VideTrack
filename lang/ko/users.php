@@ -31,4 +31,5 @@ return [
     'stats' => '통계',
     'unmute' => '음소거 해제',
     'via_followed_people_or_companies' => '팔로우한 인물이나 회사를 통해',
+    'profile_sections' => '프로필 메뉴',
 ];

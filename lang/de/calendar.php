@@ -30,7 +30,7 @@ return [
     'event' => 'Event',
     'event_hours' => ':start–:end',
     'event_when' => ':date, :start–:end',
-    'event_time_zone' => 'Zeitangabe des Veranstalters: :zone',
+    'event_time_zone' => 'Zeitzone des Veranstalters: :zone',
     'watch_stream' => 'Stream ansehen',
     'show_event_in_calendar' => 'In meinem Kalender anzeigen',
     'hide_event_from_calendar' => 'In meinem Kalender ausblenden',

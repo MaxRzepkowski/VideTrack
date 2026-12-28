@@ -305,4 +305,10 @@ return [
     'license' => '许可证',
     'version_checked_at' => '检查于 :time',
     'contact_your_administrator' => '请联系管理员',
+    'settings_navigation' => '设置分区',
+    'connect_identity' => '连接 :provider？',
+    'connect_identity_description' => '请先确认是你本人操作，然后用你的 :provider 账号登录。',
+    'mail_goes_to_the_account_address' => '由这个实例发送到你的账号邮箱。',
+    'calendar_address_replaced' => '新地址已可使用。旧地址已失效。',
+    'only_administrator_cannot_delete' => '你是这个实例唯一的管理员。请先将另一个账号设为管理员（vide:user:promote）。',
 ];

@@ -31,4 +31,5 @@ return [
     'stats' => '统计',
     'unmute' => '取消静音',
     'via_followed_people_or_companies' => '通过已关注的人物或公司',
+    'profile_sections' => '个人主页分区',
 ];

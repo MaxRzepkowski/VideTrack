@@ -31,4 +31,5 @@ return [
     'stats' => '統計',
     'unmute' => 'ミュート解除',
     'via_followed_people_or_companies' => 'フォロー中の人物・企業経由',
+    'profile_sections' => 'プロフィールの各セクション',
 ];

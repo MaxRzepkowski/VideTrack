@@ -66,8 +66,8 @@ return [
     'ratings_label' => '評価',
     'release_column' => ':year：:titles',
     'release_column_rated' => ':year：:titles、平均評価:rating',
-    'releases_by_rating_subtitle' => ':period。リリース年ごとに、1つの点が1作品、色は自分の評価で、評価の高いものが列の中央に来ます。',
-    'releases_by_type_subtitle' => ':period。期間内の作品のリリース年。1つの点が1作品、色は種類を表します。',
+    'releases_by_rating_subtitle' => ':period。リリース年ごとに作品を表示します。点は1つにつき1作品を表し、色は自分の評価を示します。各列の中央に最も評価の高い作品が並びます。',
+    'releases_by_type_subtitle' => ':period。期間内の作品をリリース年ごとに表示します。点は1つにつき1作品を表し、色は作品の種類を示します。',
     'releases_title' => ':typeのリリース年',
     'same_as_others' => '他の人と同じ',
     'subtitle' => '何を、いつ完了し、どう評価したかを年ごとに。',
@@ -178,4 +178,5 @@ return [
     'period' => '期間',
     'previous_year' => '前の年',
     'next_year' => '次の年',
+    'genres_rating_none' => '評価の件数が十分なジャンルはありません。',
 ];

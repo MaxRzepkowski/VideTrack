@@ -65,4 +65,5 @@ return [
     'no_notifications' => 'Žádná oznámení',
     'no_notifications_hint' => 'Objeví se tu data premiér, změny stavu a premiéry titulů, které hlídáš.',
     'all_notifications' => 'Všechna oznámení',
+    'main_navigation' => 'Hlavní navigace',
 ];

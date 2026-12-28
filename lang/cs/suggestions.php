@@ -40,4 +40,6 @@ return [
     'released_in' => 'Rok vydání',
     'released_on' => 'Vydáno :date',
     'added_on' => 'Přidáno :date',
+    'released_in_year' => 'Vydáno v roce :year',
+    'released_in_period' => 'Vydáno: :period',
 ];

@@ -305,4 +305,10 @@ return [
     'license' => 'Ліцензія',
     'version_checked_at' => 'Перевірено :time',
     'contact_your_administrator' => 'Звернися до адміністратора',
+    'settings_navigation' => 'Розділи налаштувань',
+    'connect_identity' => 'Під’єднати :provider?',
+    'connect_identity_description' => 'Підтвердь, що це ти, а потім увійди через свій акаунт :provider.',
+    'mail_goes_to_the_account_address' => 'Цей екземпляр надсилає листи на адресу електронної пошти твого акаунта.',
+    'calendar_address_replaced' => 'Нова адреса готова. Стара більше не працює.',
+    'only_administrator_cannot_delete' => 'Ти єдиний адміністратор цього екземпляра. Спершу надай права адміністратора іншому акаунту (vide:user:promote).',
 ];

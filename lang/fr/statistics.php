@@ -66,8 +66,8 @@ return [
     'ratings_label' => 'notes',
     'release_column' => ':year : :titles',
     'release_column_rated' => ':year : :titles, note moyenne :rating',
-    'releases_by_rating_subtitle' => ':period. L’année de sortie ; un point par titre, sa couleur indique ta note, les mieux notés au milieu de chaque colonne.',
-    'releases_by_type_subtitle' => ':period. L’année de sortie des titres de la période ; un point par titre, sa couleur indique le type.',
+    'releases_by_rating_subtitle' => ':period. Chaque point représente un titre, classé par année de sortie. Sa couleur indique ta note. Les titres les mieux notés sont au centre de chaque colonne.',
+    'releases_by_type_subtitle' => ':period. Chaque point représente un titre de la période, classé par année de sortie. Sa couleur indique le type de titre.',
     'releases_title' => 'De quelles années viennent les :type',
     'same_as_others' => 'comme les autres',
     'subtitle' => 'Ce que tu as terminé, quand et comment tu l’as noté, année après année.',
@@ -178,4 +178,5 @@ return [
     'period' => 'Période',
     'previous_year' => 'Année précédente',
     'next_year' => 'Année suivante',
+    'genres_rating_none' => 'Aucun genre n’a assez de notes.',
 ];

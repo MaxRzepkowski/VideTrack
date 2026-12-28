@@ -30,7 +30,7 @@ return [
     'event' => 'Evenemang',
     'event_hours' => ':start–:end',
     'event_when' => ':date, :start–:end',
-    'event_time_zone' => 'Tider enligt arrangören i :zone',
+    'event_time_zone' => 'Arrangörens tidszon: :zone',
     'watch_stream' => 'Se sändningen',
     'show_event_in_calendar' => 'Visa i min kalender',
     'hide_event_from_calendar' => 'Dölj i min kalender',

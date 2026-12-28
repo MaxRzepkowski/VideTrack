@@ -42,4 +42,6 @@ return [
     'sign_up' => 'Registrera dig',
     'username_a_z_0_9' => 'användarnamn (a-z, 0-9, _)',
     'this_server_sends_no_mail' => 'Be den som driver den här VideTrack-instansen att återställa ditt lösenord.',
+    'identity_not_confirmed' => 'Bekräfta att det är du innan du ansluter en inloggning och försök sedan igen.',
+    'password_reset_providers_disconnected' => 'Ditt lösenord har återställts. Alla anslutna inloggningar har kopplats från ditt konto. Anslut dina egna igen i Inställningar.',
 ];

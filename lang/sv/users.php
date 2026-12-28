@@ -31,4 +31,5 @@ return [
     'stats' => 'Statistik',
     'unmute' => 'Häv tystning',
     'via_followed_people_or_companies' => 'Via bevakade personer eller företag',
+    'profile_sections' => 'Avsnitt i profilen',
 ];
