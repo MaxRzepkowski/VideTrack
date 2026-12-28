@@ -37,7 +37,7 @@ function digestOf(array $notifications, string $locale = 'en'): array
 {
     $digest = app(ChannelMessages::class)->digest(collect($notifications), User::factory()->make(['locale' => $locale, 'preferences' => ['timezone' => 'UTC']]));
 
-    return $digest === null ? [] : app(DiscordDigestComposer::class)->messages($digest);
+    return $digest === null ? [] : array_column(app(DiscordDigestComposer::class)->messages($digest), 'content');
 }
 
 test('sections follow the registry, a series first, its episodes under it', function () {

@@ -41,5 +41,5 @@ return [
     'reset_password' => 'パスワードをリセット',
     'sign_up' => '新規登録',
     'username_a_z_0_9' => 'ユーザー名（a–z、0–9、_）',
-    'this_server_sends_no_mail' => 'このサーバーにはメール送信が設定されていないため、リンクはサーバーのログにしか届きません。このVideTrackの管理者にパスワードのリセットを依頼してください。',
+    'this_server_sends_no_mail' => 'このVideTrackの管理者にパスワードのリセットを依頼してください。',
 ];

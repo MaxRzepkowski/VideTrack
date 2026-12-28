@@ -37,9 +37,9 @@ final readonly class NotificationCopy
      * A stored notification as the bell, the notifications pages and the API
      * show it: what it says, where it leads and its picture.
      */
-    public function entry(DatabaseNotification $notification, string $locale): NotificationEntry
+    public function entry(DatabaseNotification $notification, string $locale, ?string $timezone = null): NotificationEntry
     {
-        $event = MediaEventPayload::fromStored($notification->data);
+        $event = MediaEventPayload::fromStored($notification->data)->forTimezone($timezone);
         $line = $this->line($event, $locale);
 
         return new NotificationEntry(
@@ -50,7 +50,7 @@ final readonly class NotificationCopy
             title: $this->title($event, $locale),
             detail: $this->detail($event, $locale),
             subject: $line->subject,
-            label: $line->label,
+            label: $line->inboxLabel ?? $line->label,
             facts: $line->facts,
             change: $line->change,
             href: $this->href($notification->id, $event),
@@ -147,7 +147,7 @@ final readonly class NotificationCopy
      */
     public function digestParts(MediaEventPayload $event, string $locale, string $timezone): array
     {
-        $line = $this->line($event, $locale);
+        $line = $this->line($event->forTimezone($timezone), $locale);
         $facts = [...$line->facts, ...$this->format->change($line->change)];
 
         return [

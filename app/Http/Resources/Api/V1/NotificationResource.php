@@ -30,12 +30,12 @@ class NotificationResource extends ApiResource
      * @param  iterable<DatabaseNotification>  $notifications
      * @return AnonymousResourceCollection<int, self>
      */
-    public static function rendered(iterable $notifications, NotificationCopy $copy, string $locale): AnonymousResourceCollection
+    public static function rendered(iterable $notifications, NotificationCopy $copy, string $locale, string $timezone): AnonymousResourceCollection
     {
         $resources = [];
 
         foreach ($notifications as $notification) {
-            $resources[] = new self($copy->entry($notification, $locale));
+            $resources[] = new self($copy->entry($notification, $locale, $timezone));
         }
 
         return self::collection($resources);

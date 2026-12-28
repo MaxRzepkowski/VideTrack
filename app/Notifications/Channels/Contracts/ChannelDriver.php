@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\Channels\Data\ChannelDigest;
 use App\Notifications\Channels\Data\ChannelKind;
 use App\Notifications\Channels\Data\ChannelMessage;
+use App\Notifications\Channels\Data\InterruptedDigest;
 use App\Notifications\Channels\UnusableChannelSettings;
 use App\Support\Delivery\DeliveryAnswer;
 
@@ -57,7 +58,7 @@ interface ChannelDriver
      * length — and stops at the first one not delivered.
      *
      * @param  NotificationChannel  $channel  its config is what configure() returned
-     * @return non-empty-list<DeliveryAnswer> one per message sent
+     * @return non-empty-list<DeliveryAnswer>|InterruptedDigest one answer per request, or the entries delivered before a settings change
      */
-    public function deliverDigest(ChannelDigest $digest, NotificationChannel $channel): array;
+    public function deliverDigest(ChannelDigest $digest, NotificationChannel $channel): array|InterruptedDigest;
 }

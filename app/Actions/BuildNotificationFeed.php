@@ -22,11 +22,13 @@ final readonly class BuildNotificationFeed
 
     public function execute(User $user, string $locale): NotificationFeed
     {
+        $timezone = $user->preferences->effectiveTimezone();
+
         return new NotificationFeed(
             unread: $user->unreadNotifications()->count(),
             // The same entry the notifications page lists.
             recent: array_values($user->notifications()->limit(self::LIMIT)->get()
-                ->map(fn (DatabaseNotification $notification) => $this->copy->entry($notification, $locale))
+                ->map(fn (DatabaseNotification $notification) => $this->copy->entry($notification, $locale, $timezone))
                 ->all()),
         );
     }

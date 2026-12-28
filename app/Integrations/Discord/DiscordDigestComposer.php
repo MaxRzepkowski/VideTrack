@@ -19,36 +19,34 @@ final readonly class DiscordDigestComposer
     private const SECTION_LIMIT = 1700;
 
     /**
-     * @return non-empty-list<string>
+     * @return non-empty-list<DiscordDigestPart>
      */
     public function messages(ChannelDigest $digest): array
     {
-        $blocks = [];
+        $messages = [];
+        $current = '📬 **'.$digest->heading.'**';
+        $ids = [];
 
         foreach ($digest->sections as $section) {
             $label = '**'.$section->heading.'**';
             $heading = $section->emoji === null ? $label : "{$section->emoji} {$label}";
 
-            foreach ($this->chunk(array_map($this->line(...), $section->lines)) as $index => $lines) {
-                // An oversized section continues in the next block without
-                // repeating its heading.
-                $blocks[] = ($index === 0 ? $heading."\n" : '').$lines;
+            foreach ($this->chunk($section->lines) as $index => $part) {
+                // An oversized section continues without repeating its heading.
+                $block = ($index === 0 ? $heading."\n" : '').$part->content;
+
+                if (strlen($current) + strlen($block) + 2 > self::CONTENT_LIMIT) {
+                    $messages[] = new DiscordDigestPart($current, $ids);
+                    $current = '';
+                    $ids = [];
+                }
+
+                $current .= ($current === '' ? '' : "\n\n").$block;
+                array_push($ids, ...$part->notificationIds);
             }
         }
 
-        $messages = [];
-        $current = '📬 **'.$digest->heading.'**';
-
-        foreach ($blocks as $block) {
-            if (strlen($current) + strlen($block) + 2 > self::CONTENT_LIMIT) {
-                $messages[] = $current;
-                $current = '';
-            }
-
-            $current .= ($current === '' ? '' : "\n\n").$block;
-        }
-
-        $messages[] = $current."\n\n".$digest->closing;
+        $messages[] = new DiscordDigestPart($current."\n\n".$digest->closing, $ids);
 
         return $messages;
     }
@@ -80,25 +78,32 @@ final readonly class DiscordDigestComposer
     }
 
     /**
-     * @param  list<string>  $lines
-     * @return list<string> line runs, each within one message's budget
+     * @param  list<DigestLine>  $lines
+     * @return list<DiscordDigestPart> line runs, each within one message's budget
      */
     private function chunk(array $lines): array
     {
         $chunks = [];
         $current = '';
+        $ids = [];
 
-        foreach ($lines as $line) {
+        foreach ($lines as $entry) {
+            $line = $this->line($entry);
+
             if ($current !== '' && strlen($current) + strlen($line) + 1 > self::SECTION_LIMIT) {
-                $chunks[] = $current;
+                $chunks[] = new DiscordDigestPart($current, $ids);
                 $current = '';
+                $ids = [];
             }
 
             $current .= ($current === '' ? '' : "\n").$line;
+            if ($entry->notificationId !== null) {
+                $ids[] = $entry->notificationId;
+            }
         }
 
         if ($current !== '') {
-            $chunks[] = $current;
+            $chunks[] = new DiscordDigestPart($current, $ids);
         }
 
         return $chunks;

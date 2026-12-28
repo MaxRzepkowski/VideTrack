@@ -168,7 +168,7 @@ Everything is optional except `TMDB_API_KEY`. A media type exists only when its 
 | `PASSWORD_LOGIN_ENABLED` | `true` | `false` leaves the providers as the only way in (ignored while none is configured) |
 | `DEFAULT_LOCALE` | `en` | language of new accounts, one of the codes under `lang/` (`en`, `de`, `pt_BR`…); each user picks their own |
 | `APP_TIMEZONE` | `UTC` | storage time zone; display uses each user's preference |
-| `MAIL_MAILER` | `log` | how the instance sends mail: password-reset links, and the email notification channel, offered only when mail really goes out. `log` only writes it to the container log. `smtp` with `MAIL_HOST`, `MAIL_PORT` (`587`), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` |
+| `MAIL_MAILER` | `log` | `log` sends no mail. The default production log level (`warning`) omits message bodies. Users should contact the administrator to regain access. To enable password resets by email and email notifications, set `smtp` and configure `MAIL_HOST`, `MAIL_PORT` (e.g. `587`), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` |
 | `MAIL_FROM_ADDRESS` | `videtrack@localhost` | sender of the mail the instance sends |
 | `TRUSTED_PROXIES` | `PRIVATE_SUBNETS` | whose `X-Forwarded-*` headers to believe (client address for throttling, HTTPS detection); list a proxy on a public address here. `*` is right only when nothing but the proxy can reach the app |
 | `SESSION_SECURE_COOKIE` | follows `APP_URL` | `true` sends the session cookie over HTTPS only; unset, it is `true` exactly when `APP_URL` starts with `https://` |

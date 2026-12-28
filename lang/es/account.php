@@ -41,5 +41,5 @@ return [
     'reset_password' => 'Restablecer contraseña',
     'sign_up' => 'Registrarse',
     'username_a_z_0_9' => 'nombre_de_usuario (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'Este servidor no tiene correo configurado, así que el enlace solo llega al registro del servidor. Pide a quien administra este VideTrack que restablezca tu contraseña.',
+    'this_server_sends_no_mail' => 'Pide a quien administra este VideTrack que restablezca tu contraseña.',
 ];

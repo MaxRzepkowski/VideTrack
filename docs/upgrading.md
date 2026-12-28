@@ -31,6 +31,15 @@ share one address in different case; the log names them. Go back to the version 
 [Going back](#going-back), keep one account per address (change the others' address in their Settings →
 Profile, or delete them with `vide:user:delete`), and upgrade again.
 
+## Notification delivery
+
+Before upgrading from 0.7.0, let pending instant notifications finish sending. Older queued
+messages lack the inbox identifier that links each delivery to its channel. VideTrack skips those
+jobs after the upgrade. Their entries stay in the inbox.
+
+Changing the address of an existing channel also redirects pending messages to that address.
+If the new destination has a different audience, check the pending messages before switching.
+
 ## Calendar and RSS subscriptions
 
 Starting with 0.8.0, VideTrack uses the stored title or episode to identify a release in iCal and

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Accounts\AccountEmail;
 use App\Http\Controllers\Controller;
+use App\Support\Delivery\OutgoingMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -13,18 +14,17 @@ use Inertia\Response;
 
 class PasswordResetLinkController extends Controller
 {
-    /** Mailers that keep the message on the server instead of sending it. */
-    private const UNSENT_MAILERS = ['log', 'array'];
-
     /**
      * Show the password reset link request page. Without a mailer that sends,
-     * the page says the link stays on the server, instead of promising mail.
+     * the page directs users to their administrator for help.
      */
     public function create(Request $request): Response
     {
+        $sendsMail = OutgoingMail::enabled();
+
         return Inertia::render('auth/ForgotPassword', [
-            'status' => $request->session()->get('status'),
-            'sendsMail' => ! in_array(config('mail.default'), self::UNSENT_MAILERS, true),
+            'status' => $sendsMail ? $request->session()->get('status') : null,
+            'sendsMail' => $sendsMail,
         ]);
     }
 
@@ -35,6 +35,10 @@ class PasswordResetLinkController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        if (! OutgoingMail::enabled()) {
+            return to_route('password.request');
+        }
+
         $request->validate([
             'email' => 'required|email',
         ]);

@@ -27,7 +27,7 @@ class NotificationsController extends Controller
         $page = $viewer->notifications()->paginate(self::PER_PAGE);
 
         return Inertia::render('Notifications', [
-            'entries' => NotificationResource::rendered($page->items(), $copy, App::getLocale())->resolve(),
+            'entries' => NotificationResource::rendered($page->items(), $copy, App::getLocale(), $viewer->preferences->effectiveTimezone())->resolve(),
             'pagination' => PageInfo::of($page),
         ]);
     }
@@ -55,7 +55,7 @@ class NotificationsController extends Controller
         $read->execute($found);
 
         return Inertia::render('NotificationDetails', [
-            'notification' => (new NotificationResource($copy->entry($found, App::getLocale())))->resolve(),
+            'notification' => (new NotificationResource($copy->entry($found, App::getLocale(), $viewer->preferences->effectiveTimezone())))->resolve(),
             ...$page->execute($viewer, $found),
         ]);
     }

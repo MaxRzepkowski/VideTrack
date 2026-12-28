@@ -20,9 +20,13 @@ final readonly class TestChannel
 
     public function execute(NotificationChannel $channel): DeliveryAnswer
     {
+        if (! $channel->currentDelivery()->exists()) {
+            return DeliveryAnswer::Gone;
+        }
+
         $answer = $this->drivers->get($channel->driver)->deliver($this->messages->test($channel->user), $channel);
 
-        $channel->update(['last_failure' => $answer->failure()]);
+        $channel->currentDelivery()->update(['last_failure' => $answer->failure()]);
 
         return $answer;
     }

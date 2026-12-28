@@ -68,17 +68,17 @@ final readonly class WebPushChannel implements ChannelDriver
             return DeliveryAnswer::Unavailable;
         }
 
+        $payload = $this->messages->payload($message);
         $answers = [];
         $owner = $channel->loadMissing('user')->user;
 
-        // Read per channel: the core knows no devices to load up front, and each browser costs a request anyway.
-        foreach (PushSubscription::query()->ofChannel($channel->id)->get() as $subscription) {
+        foreach ($this->browsers($channel) as $subscription) {
             // Subscribed with a pair the instance no longer signs with: the push service would refuse it.
             if ($subscription->isStale($vapid->publicKey)) {
                 continue;
             }
 
-            $answers[] = $answer = $this->client->send($subscription, $message, $vapid, $owner);
+            $answers[] = $answer = $this->client->send($subscription, $payload, $vapid, $owner);
 
             // No browser listens there, or none the instance may call.
             if ($answer === DeliveryAnswer::Gone || $answer === DeliveryAnswer::NotAllowed) {
@@ -91,5 +91,27 @@ final readonly class WebPushChannel implements ChannelDriver
             in_array(DeliveryAnswer::Delivered, $answers, true) => DeliveryAnswer::Delivered,
             default => array_find($answers, fn (DeliveryAnswer $answer): bool => $answer->isTemporary()) ?? $answers[0],
         };
+    }
+
+    /**
+     * A browser can move to another account while an earlier request is
+     * in flight. Read each remaining destination just before sending and
+     * never include a browser added during this delivery.
+     *
+     * @return iterable<PushSubscription>
+     */
+    private function browsers(NotificationChannel $channel): iterable
+    {
+        $targets = PushSubscription::query()->whereIn('notification_channel_id', $channel->currentDelivery()->select('id'));
+        $devices = (clone $targets)->orderBy('id')->get();
+
+        $first = $devices->shift();
+        if ($first !== null) {
+            yield $first;
+        }
+
+        if ($devices->isNotEmpty()) {
+            yield from $targets->whereKey($devices->modelKeys())->lazyById(1)->take($devices->count());
+        }
     }
 }

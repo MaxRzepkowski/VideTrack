@@ -17,6 +17,11 @@ final readonly class CollectionParts implements EventKind
 {
     public function __construct(private CopyFormat $format) {}
 
+    public static function topic(int $collectionId, int $itemId): string
+    {
+        return "collection_part:{$collectionId}:{$itemId}";
+    }
+
     /**
      * One part is a new title, keyed as a creator's is, so a re-run of the
      * weekly sync never repeats it and a director's bell that said it first
@@ -24,8 +29,9 @@ final readonly class CollectionParts implements EventKind
      * lists them, keyed by the set.
      *
      * @param  list<MediaItem>  $parts
+     * @param  array<int, string>  $returning  topics opened by a removal, keyed by part id
      */
-    public static function of(MediaList $collection, array $parts): MediaEventPayload
+    public static function of(MediaList $collection, array $parts, array $returning = []): MediaEventPayload
     {
         $first = $parts[0] ?? throw new InvalidArgumentException('A collection event names at least one part.');
         $source = $collection->collectionSource() ?? throw new InvalidArgumentException('Only a provider collection gains parts.');
@@ -34,11 +40,22 @@ final readonly class CollectionParts implements EventKind
         $ids = array_map(fn (MediaItem $item): int => $item->id, $parts);
         sort($ids);
 
+        $key = $several
+            ? "collection_items:{$collection->id}:".md5(implode(',', $ids))
+            : CreatorNewTitle::key($first);
+
+        // A return can repeat the exact same event key. Claim it on one
+        // reopened topic and settle the rest in the same transaction.
+        $topics = array_intersect_key($returning, array_flip($ids));
+        ksort($topics);
+        $topic = array_shift($topics);
+        $titles = $several || $topic !== null ? array_map(CreatorNewTitle::key(...), $parts) : [];
+
         return new MediaEventPayload(
             type: MediaEventType::CollectionNewItem,
-            key: $several
-                ? "collection_items:{$collection->id}:".md5(implode(',', $ids))
-                : CreatorNewTitle::key($first),
+            key: $key,
+            topic: $topic,
+            settles: array_combine($titles, $titles) + array_fill_keys($topics, $key),
             media: $summaries[0],
             date: $several ? null : $first->release_date?->toDateString(),
             items: $several ? $summaries : null,

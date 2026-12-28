@@ -93,14 +93,16 @@ test('a message the service could not take is tried again later, one to an addre
     $user = User::factory()->create();
     $unavailable = discordChannel($user, ChannelMode::Instant, 'https://discord.com/api/webhooks/1/a');
     $gone = discordChannel($user, ChannelMode::Instant, 'https://discord.com/api/webhooks/2/b');
-    $message = app(ChannelMessages::class)->message(premiereEvent(), $user);
+    Queue::fake([DeliverChannelMessage::class]);
+    app(SendMediaNotification::class)->execute($user, premiereEvent());
+    $notification = $user->notifications()->sole();
 
-    $retried = (new DeliverChannelMessage($unavailable, $message))->withFakeQueueInteractions();
-    $retried->handle(app(ChannelRegistry::class));
+    $retried = (new DeliverChannelMessage($unavailable, $notification->id))->withFakeQueueInteractions();
+    $retried->handle(app(ChannelRegistry::class), app(ChannelMessages::class));
     $retried->assertReleased(DeliveryRetry::UNAVAILABLE_AFTER[0]);
 
-    $dropped = (new DeliverChannelMessage($gone, $message))->withFakeQueueInteractions();
-    $dropped->handle(app(ChannelRegistry::class));
+    $dropped = (new DeliverChannelMessage($gone, $notification->id))->withFakeQueueInteractions();
+    $dropped->handle(app(ChannelRegistry::class), app(ChannelMessages::class));
     $dropped->assertNotReleased();
 
     expect($unavailable->refresh()->last_failure)->toBeNull()
@@ -111,8 +113,10 @@ test('a throttled message comes back a moment later instead of being lost', func
     Http::fake(['discord.com/*' => Http::response(['retry_after' => 1.5], 429)]);
     $channel = discordChannel(User::factory()->create(), ChannelMode::Instant);
 
-    $throttled = (new DeliverChannelMessage($channel, app(ChannelMessages::class)->message(premiereEvent(), $channel->user)))->withFakeQueueInteractions();
-    $throttled->handle(app(ChannelRegistry::class));
+    Queue::fake([DeliverChannelMessage::class]);
+    app(SendMediaNotification::class)->execute($channel->user, premiereEvent());
+    $throttled = Queue::pushed(DeliverChannelMessage::class)->sole()->withFakeQueueInteractions();
+    $throttled->handle(app(ChannelRegistry::class), app(ChannelMessages::class));
 
     $throttled->assertReleased();
     // An answered 429 is not tried again on the spot.
@@ -122,10 +126,11 @@ test('a throttled message comes back a moment later instead of being lost', func
 test('a channel switched off while its message waited is not messaged', function () {
     Http::fake();
     $channel = discordChannel(User::factory()->create(), ChannelMode::Instant);
-    $message = app(ChannelMessages::class)->message(premiereEvent(), $channel->user);
+    Queue::fake([DeliverChannelMessage::class]);
+    app(SendMediaNotification::class)->execute($channel->user, premiereEvent());
     $channel->update(['enabled' => false]);
 
-    (new DeliverChannelMessage($channel, $message))->handle(app(ChannelRegistry::class));
+    Queue::pushed(DeliverChannelMessage::class)->sole()->handle(app(ChannelRegistry::class), app(ChannelMessages::class));
 
     Http::assertNothingSent();
 });
@@ -168,7 +173,7 @@ test('the digest fires once the local clock passes the digest hour, honoring the
         && str_contains($request['content'], 'Movies')
         && str_contains($request['content'], '[Dune]')
         && str_contains($request['content'], '[Arrival]')
-        && substr_count($request['content'], 'Out today') === 2);
+        && substr_count($request['content'], 'Release date: July 22, 2026') === 2);
 
     expect($tokyoChannel->refresh()->digest_sent_at)->not->toBeNull()
         ->and($warsawChannel->refresh()->digest_sent_at)->toBeNull();

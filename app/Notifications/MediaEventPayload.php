@@ -75,7 +75,15 @@ final readonly class MediaEventPayload
          * the notification.
          */
         public bool $forgottenWithInbox = false,
+        /** The recipient's day when rendering this event. Never stored. */
+        public ?string $readerDay = null,
     ) {}
+
+    /** Compare calendar dates on the reader's clock without shifting the release date itself. */
+    public function forTimezone(?string $timezone): self
+    {
+        return $this->date === null ? $this : clone ($this, ['readerDay' => now($timezone)->toDateString()]);
+    }
 
     /**
      * A notification's `data` as stored, whatever version wrote it: a field

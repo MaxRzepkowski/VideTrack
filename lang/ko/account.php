@@ -41,5 +41,5 @@ return [
     'reset_password' => '비밀번호 재설정',
     'sign_up' => '가입하기',
     'username_a_z_0_9' => '사용자 이름 (a–z, 0–9, _)',
-    'this_server_sends_no_mail' => '이 서버에는 메일 발송이 설정되어 있지 않아서 링크가 서버 로그에만 남아요. 이 VideTrack을 운영하는 사람에게 비밀번호 재설정을 요청하세요.',
+    'this_server_sends_no_mail' => '이 VideTrack을 운영하는 사람에게 비밀번호 재설정을 요청하세요.',
 ];

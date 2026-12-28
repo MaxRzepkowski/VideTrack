@@ -41,5 +41,5 @@ return [
     'reset_password' => 'Réinitialiser le mot de passe',
     'sign_up' => 'S’inscrire',
     'username_a_z_0_9' => 'nom_utilisateur (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'Ce serveur n’a pas de messagerie configurée : le lien n’arrive que dans le journal du serveur. Demande à la personne qui gère ce VideTrack de réinitialiser ton mot de passe.',
+    'this_server_sends_no_mail' => 'Demande à la personne qui gère ce VideTrack de réinitialiser ton mot de passe.',
 ];

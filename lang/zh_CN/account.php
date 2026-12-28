@@ -41,5 +41,5 @@ return [
     'reset_password' => '重置密码',
     'sign_up' => '注册',
     'username_a_z_0_9' => '用户名（a–z、0–9、_）',
-    'this_server_sends_no_mail' => '这台服务器没有设置邮件，所以链接只会出现在服务器日志里。请让这个 VideTrack 的管理者帮你重置密码。',
+    'this_server_sends_no_mail' => '请让这个 VideTrack 的管理者帮你重置密码。',
 ];

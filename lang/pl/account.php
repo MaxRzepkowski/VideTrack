@@ -43,5 +43,5 @@ return [
     'reset_password' => 'Zresetuj hasło',
     'sign_up' => 'Zarejestruj się',
     'username_a_z_0_9' => 'nazwa_uzytkownika (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'Ten serwer nie ma skonfigurowanej poczty, więc link trafi tylko do logu serwera. Poproś osobę, która prowadzi ten VideTrack, o zresetowanie hasła.',
+    'this_server_sends_no_mail' => 'Aby odzyskać dostęp, skontaktuj się z administratorem.',
 ];
