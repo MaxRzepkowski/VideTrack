@@ -31,4 +31,5 @@ return [
     'stats' => 'Statistiques',
     'unmute' => 'Réactiver',
     'via_followed_people_or_companies' => 'Via les personnes ou sociétés suivies',
+    'profile_sections' => 'Rubriques du profil',
 ];

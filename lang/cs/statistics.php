@@ -66,8 +66,8 @@ return [
     'ratings_label' => 'hodnocení',
     'release_column' => ':year: :titles',
     'release_column_rated' => ':year: :titles, průměrné hodnocení :rating',
-    'releases_by_rating_subtitle' => ':period. Rok vydání; jedna tečka je jeden titul, její barva je tvoje hodnocení, nejlépe hodnocené jsou uprostřed sloupce.',
-    'releases_by_type_subtitle' => ':period. Rok vydání titulů z období; jedna tečka je jeden titul, její barva je typ.',
+    'releases_by_rating_subtitle' => ':period. Rok vydání. Každá tečka představuje jeden titul a její barva ukazuje tvoje hodnocení. Nejlépe hodnocené tituly jsou uprostřed sloupce.',
+    'releases_by_type_subtitle' => ':period. Rok vydání titulů z tohoto období. Každá tečka představuje jeden titul a její barva označuje jeho typ.',
     'releases_title' => 'Z kterých let jsou :type',
     'same_as_others' => 'stejně jako ostatní',
     'subtitle' => 'Dokončené tituly, kdy a s jakým hodnocením, rok po roce.',
@@ -178,4 +178,5 @@ return [
     'period' => 'Období',
     'previous_year' => 'Předchozí rok',
     'next_year' => 'Další rok',
+    'genres_rating_none' => 'Žádný žánr nemá dost hodnocení.',
 ];

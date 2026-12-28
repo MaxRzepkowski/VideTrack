@@ -66,8 +66,8 @@ return [
     'ratings_label' => 'betyg',
     'release_column' => ':year: :titles',
     'release_column_rated' => ':year: :titles, snittbetyg :rating',
-    'releases_by_rating_subtitle' => ':period. Utgivningsåret; en prick är en titel, dess färg ditt betyg, de bäst betygsatta mitt i varje stapel.',
-    'releases_by_type_subtitle' => ':period. Utgivningsåret för periodens titlar; en prick är en titel, dess färg typen.',
+    'releases_by_rating_subtitle' => ':period. Titlar efter utgivningsår. Varje prick är en titel och färgen visar ditt betyg. Titlarna med högst betyg ligger i mitten av varje stapel.',
+    'releases_by_type_subtitle' => ':period. Periodens titlar efter utgivningsår. Varje prick är en titel och färgen visar typen.',
     'releases_title' => 'Vilka år dina :type kom ut',
     'same_as_others' => 'samma som andra',
     'subtitle' => 'Vad du slutförde, när och vilket betyg du gav, år för år.',
@@ -178,4 +178,5 @@ return [
     'period' => 'Period',
     'previous_year' => 'Föregående år',
     'next_year' => 'Nästa år',
+    'genres_rating_none' => 'Ingen genre har tillräckligt många betyg.',
 ];

@@ -40,4 +40,6 @@ return [
     'released_in' => 'Släppt',
     'released_on' => 'Släppt :date',
     'added_on' => 'Tillagd :date',
+    'released_in_year' => 'Släppt :year',
+    'released_in_period' => 'Släppt :period',
 ];

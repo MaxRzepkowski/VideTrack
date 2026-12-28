@@ -19,7 +19,7 @@ return [
     'already_counted_as_watched' => 'Räknas redan som sett.',
     'an_episode' => 'Ett avsnitt',
     'any_one_of_these_per_title' => 'Vilket som helst av dessa per titel.',
-    'choose_add_webhook_paste_the_address' => 'Välj Add Webhook, klistra in adressen ovan och spara. Plex skickar varje händelse dit; bara den som betyder ”sett” ändrar något här.',
+    'choose_add_webhook_paste_the_address' => 'Välj Add Webhook, klistra in adressen ovan och spara. Plex skickar varje händelse dit. Bara den som betyder ”sett” ändrar något här.',
     'copy_it_now_this_is_the' => 'Kopiera den nu: det här är enda gången den visas.',
     'could_not_copy_the_token' => 'Det gick inte att kopiera token.',
     'create_token' => 'Skapa token',
@@ -134,4 +134,6 @@ return [
     'connected' => 'Anslutna',
     'import_now' => 'Importera nu',
     'media_servers_that_report_what_you' => 'Medieservrar som rapporterar vad du ser, och konton som den här instansen läser din historik från',
+    'newer_entry_kept' => 'En nyare post i ditt bibliotek behölls.',
+    'revoke_token' => 'Återkalla: :name',
 ];

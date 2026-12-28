@@ -42,4 +42,6 @@ return [
     'sign_up' => 'Cadastrar-se',
     'username_a_z_0_9' => 'nome_de_usuario (a-z, 0-9, _)',
     'this_server_sends_no_mail' => 'Peça a quem administra este VideTrack para redefinir sua senha.',
+    'identity_not_confirmed' => 'Antes de conectar um login, confirme que é você e tente de novo.',
+    'password_reset_providers_disconnected' => 'Sua senha foi redefinida. Os logins vinculados à sua conta foram desconectados. Reconecte os seus em Configurações.',
 ];

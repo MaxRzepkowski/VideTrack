@@ -42,4 +42,6 @@ return [
     'sign_up' => 'Registreren',
     'username_a_z_0_9' => 'gebruikersnaam (a-z, 0-9, _)',
     'this_server_sends_no_mail' => 'Vraag degene die deze VideTrack beheert om je wachtwoord te resetten.',
+    'identity_not_confirmed' => 'Bevestig eerst dat jij het bent en probeer de login dan opnieuw te koppelen.',
+    'password_reset_providers_disconnected' => 'Je wachtwoord is opnieuw ingesteld. Alle gekoppelde logins zijn losgekoppeld. Koppel je eigen logins opnieuw via Instellingen.',
 ];

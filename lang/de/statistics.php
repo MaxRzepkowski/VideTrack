@@ -66,8 +66,8 @@ return [
     'ratings_label' => 'Bewertungen',
     'release_column' => ':year: :titles',
     'release_column_rated' => ':year: :titles, Durchschnittsbewertung :rating',
-    'releases_by_rating_subtitle' => ':period. Das Erscheinungsjahr; ein Punkt ist ein Titel, seine Farbe deine Bewertung, die am besten bewerteten in der Mitte einer Spalte.',
-    'releases_by_type_subtitle' => ':period. Das Erscheinungsjahr der Titel des Zeitraums; ein Punkt ist ein Titel, seine Farbe der Typ.',
+    'releases_by_rating_subtitle' => ':period. Jeder Punkt steht für einen Titel in der Spalte seines Erscheinungsjahres. Die Farbe zeigt deine Bewertung. Die am besten bewerteten Titel stehen in der Mitte der Spalte.',
+    'releases_by_type_subtitle' => ':period. Jeder Punkt steht für einen Titel aus diesem Zeitraum in der Spalte seines Erscheinungsjahres. Die Farbe zeigt den Typ.',
     'releases_title' => 'Aus welchen Jahren die :type stammen',
     'same_as_others' => 'genauso wie andere',
     'subtitle' => 'Was du abgeschlossen hast, wann und wie du es bewertet hast, Jahr für Jahr.',
@@ -178,4 +178,5 @@ return [
     'period' => 'Zeitraum',
     'previous_year' => 'Vorheriges Jahr',
     'next_year' => 'Nächstes Jahr',
+    'genres_rating_none' => 'Kein Genre hat genügend Bewertungen.',
 ];

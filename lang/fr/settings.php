@@ -305,4 +305,10 @@ return [
     'license' => 'Licence',
     'version_checked_at' => 'Vérifié : :time',
     'contact_your_administrator' => 'Contacte ton administrateur',
+    'settings_navigation' => 'Rubriques des paramètres',
+    'connect_identity' => 'Associer :provider ?',
+    'connect_identity_description' => 'Confirme ton identité, puis connecte-toi avec ton compte :provider.',
+    'mail_goes_to_the_account_address' => 'Envoyé par cette instance à l’adresse e-mail de ton compte.',
+    'calendar_address_replaced' => 'La nouvelle adresse est prête. L’ancienne ne fonctionne plus.',
+    'only_administrator_cannot_delete' => 'Tu es le seul administrateur de cette instance. Accorde d’abord les droits d’administration à un autre compte (vide:user:promote).',
 ];

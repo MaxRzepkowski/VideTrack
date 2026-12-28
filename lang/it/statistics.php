@@ -66,8 +66,8 @@ return [
     'ratings_label' => 'voti',
     'release_column' => ':year: :titles',
     'release_column_rated' => ':year: :titles, voto medio :rating',
-    'releases_by_rating_subtitle' => ':period. L’anno di uscita; un punto è un titolo, il suo colore è il tuo voto, i meglio votati al centro di una colonna.',
-    'releases_by_type_subtitle' => ':period. L’anno di uscita dei titoli del periodo; un punto è un titolo, il suo colore è il tipo.',
+    'releases_by_rating_subtitle' => ':period. Titoli per anno di uscita. Ogni punto rappresenta un titolo e il colore indica il tuo voto. I titoli con i voti più alti sono al centro della colonna.',
+    'releases_by_type_subtitle' => ':period. Titoli del periodo per anno di uscita. Ogni punto rappresenta un titolo e il colore ne indica il tipo.',
     'releases_title' => 'Anni di uscita: :type',
     'same_as_others' => 'come gli altri',
     'subtitle' => 'Cosa hai finito, quando e come l’hai votato, anno per anno.',
@@ -178,4 +178,5 @@ return [
     'period' => 'Periodo',
     'previous_year' => 'Anno precedente',
     'next_year' => 'Anno successivo',
+    'genres_rating_none' => 'Nessun genere ha ricevuto abbastanza voti.',
 ];

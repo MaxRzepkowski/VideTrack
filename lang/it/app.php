@@ -65,4 +65,5 @@ return [
     'no_notifications' => 'Nessuna notifica',
     'no_notifications_hint' => 'Qui compaiono date di uscita, cambi di stato e debutti dei titoli che segui.',
     'all_notifications' => 'Tutte le notifiche',
+    'main_navigation' => 'Navigazione principale',
 ];

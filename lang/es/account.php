@@ -42,4 +42,6 @@ return [
     'sign_up' => 'Registrarse',
     'username_a_z_0_9' => 'nombre_de_usuario (a-z, 0-9, _)',
     'this_server_sends_no_mail' => 'Pide a quien administra este VideTrack que restablezca tu contraseña.',
+    'identity_not_confirmed' => 'Confirma tu identidad antes de conectar un inicio de sesión y vuelve a intentarlo.',
+    'password_reset_providers_disconnected' => 'Se ha restablecido tu contraseña. Se han desconectado los inicios de sesión vinculados a tu cuenta. Vuelve a conectarlos en Ajustes.',
 ];

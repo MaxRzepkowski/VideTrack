@@ -305,4 +305,10 @@ return [
     'license' => 'Lizenz',
     'version_checked_at' => 'Geprüft: :time',
     'contact_your_administrator' => 'Wende dich an deinen Administrator',
+    'settings_navigation' => 'Einstellungsbereiche',
+    'connect_identity' => ':provider verbinden?',
+    'connect_identity_description' => 'Bestätige deine Identität und melde dich dann mit deinem Konto bei :provider an.',
+    'mail_goes_to_the_account_address' => 'Diese Instanz sendet die Nachrichten an die E-Mail-Adresse deines Kontos.',
+    'calendar_address_replaced' => 'Die neue Adresse ist einsatzbereit. Die alte funktioniert nicht mehr.',
+    'only_administrator_cannot_delete' => 'Du bist der einzige Administrator dieser Instanz. Gib zuerst einem anderen Konto Administratorrechte (vide:user:promote).',
 ];

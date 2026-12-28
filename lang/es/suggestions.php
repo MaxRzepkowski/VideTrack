@@ -40,4 +40,6 @@ return [
     'released_in' => 'Década de estreno',
     'released_on' => 'Estreno: :date',
     'added_on' => 'Añadido el :date',
+    'released_in_year' => 'Estreno en :year',
+    'released_in_period' => 'Estreno: :period',
 ];

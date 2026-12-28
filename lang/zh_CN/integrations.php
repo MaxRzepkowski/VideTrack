@@ -19,7 +19,7 @@ return [
     'already_counted_as_watched' => '已经算作看过。',
     'an_episode' => '一集',
     'any_one_of_these_per_title' => '每部作品提供其中任意一个即可。',
-    'choose_add_webhook_paste_the_address' => '选择 Add Webhook，粘贴上方的地址并保存。Plex 会把所有事件都发到这里，只有表示“看过”的那个事件会在这里产生变化。',
+    'choose_add_webhook_paste_the_address' => '选择 Add Webhook，粘贴上方的地址并保存。Plex 会把所有事件都发到这个地址，只有表示“看过”的事件会更新这里的记录。',
     'copy_it_now_this_is_the' => '请现在复制：它只会显示这一次。',
     'could_not_copy_the_token' => '无法复制令牌。',
     'create_token' => '创建令牌',
@@ -134,4 +134,6 @@ return [
     'connected' => '已连接',
     'import_now' => '立即导入',
     'media_servers_that_report_what_you' => '上报你观看内容的媒体服务器，以及这个实例从中读取你历史记录的账号',
+    'newer_entry_kept' => '已保留你媒体库中较新的条目。',
+    'revoke_token' => '撤销：:name',
 ];

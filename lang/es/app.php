@@ -65,4 +65,5 @@ return [
     'no_notifications' => 'Sin notificaciones',
     'no_notifications_hint' => 'Aquí aparecen las fechas de estreno, los cambios de estado y los estrenos de los títulos que sigues.',
     'all_notifications' => 'Todas las notificaciones',
+    'main_navigation' => 'Navegación principal',
 ];

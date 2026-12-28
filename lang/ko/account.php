@@ -42,4 +42,6 @@ return [
     'sign_up' => '가입하기',
     'username_a_z_0_9' => '사용자 이름 (a–z, 0–9, _)',
     'this_server_sends_no_mail' => '이 VideTrack을 운영하는 사람에게 비밀번호 재설정을 요청하세요.',
+    'identity_not_confirmed' => '로그인을 연결하려면 먼저 본인 확인을 마친 뒤 다시 시도하세요.',
+    'password_reset_providers_disconnected' => '비밀번호가 재설정됐어요. 계정에 연결된 로그인 수단이 모두 해제됐어요. 설정에서 본인이 쓰는 로그인 수단을 다시 연결하세요.',
 ];

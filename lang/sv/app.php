@@ -65,4 +65,5 @@ return [
     'no_notifications' => 'Inga notiser',
     'no_notifications_hint' => 'Premiärdatum, statusändringar och premiärer för titlar du bevakar dyker upp här.',
     'all_notifications' => 'Alla notiser',
+    'main_navigation' => 'Huvudnavigering',
 ];

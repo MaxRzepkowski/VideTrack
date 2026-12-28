@@ -40,4 +40,6 @@ return [
     'released_in' => 'Anno di uscita',
     'released_on' => 'Uscito il :date',
     'added_on' => 'Aggiunto il :date',
+    'released_in_year' => 'Uscito nel :year',
+    'released_in_period' => 'Uscita: :period',
 ];

@@ -305,4 +305,10 @@ return [
     'license' => 'Licencia',
     'version_checked_at' => 'Comprobado: :time',
     'contact_your_administrator' => 'Contacta con tu administrador',
+    'settings_navigation' => 'Secciones de ajustes',
+    'connect_identity' => '¿Conectar :provider?',
+    'connect_identity_description' => 'Confirma tu identidad e inicia sesión con tu cuenta de :provider.',
+    'mail_goes_to_the_account_address' => 'Esta instancia envía los mensajes a la dirección de correo de tu cuenta.',
+    'calendar_address_replaced' => 'La nueva dirección está lista. La anterior ya no funciona.',
+    'only_administrator_cannot_delete' => 'Eres el único administrador de esta instancia. Primero concede permisos de administrador a otra cuenta (vide:user:promote).',
 ];

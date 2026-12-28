@@ -19,7 +19,7 @@ return [
     'already_counted_as_watched' => 'Bereits als gesehen gezählt.',
     'an_episode' => 'Eine Folge',
     'any_one_of_these_per_title' => 'Eine davon pro Titel genügt.',
-    'choose_add_webhook_paste_the_address' => 'Wähle Add Webhook, füge die Adresse von oben ein und speichere. Plex schickt jedes Ereignis dorthin; nur das, was „gesehen“ bedeutet, ändert hier etwas.',
+    'choose_add_webhook_paste_the_address' => 'Wähle Add Webhook, füge die Adresse von oben ein und speichere. Plex schickt jedes Ereignis dorthin. Nur das Ereignis für „gesehen“ ändert hier etwas.',
     'copy_it_now_this_is_the' => 'Kopiere ihn jetzt: Er wird nur dieses eine Mal angezeigt.',
     'could_not_copy_the_token' => 'Der Token konnte nicht kopiert werden.',
     'create_token' => 'Token erstellen',
@@ -134,4 +134,6 @@ return [
     'connected' => 'Verbunden',
     'import_now' => 'Jetzt importieren',
     'media_servers_that_report_what_you' => 'Medienserver, die melden, was du ansiehst, und Konten, aus denen diese Instanz deinen Verlauf liest',
+    'newer_entry_kept' => 'Der neuere Eintrag in deiner Bibliothek wurde beibehalten.',
+    'revoke_token' => 'Widerrufen: :name',
 ];

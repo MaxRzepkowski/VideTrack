@@ -42,4 +42,6 @@ return [
     'sign_up' => 'Registrieren',
     'username_a_z_0_9' => 'Benutzername (a–z, 0–9, _)',
     'this_server_sends_no_mail' => 'Bitte die Person, die diese VideTrack-Instanz betreibt, dein Passwort zurückzusetzen.',
+    'identity_not_confirmed' => 'Bestätige zuerst deine Identität und versuche dann erneut, die Anmeldung mit deinem Konto zu verbinden.',
+    'password_reset_providers_disconnected' => 'Dein Passwort wurde zurückgesetzt. Alle mit deinem Konto verbundenen Anmeldungen wurden getrennt. Verbinde deine Anmeldungen in den Einstellungen erneut.',
 ];

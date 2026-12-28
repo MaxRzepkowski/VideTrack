@@ -31,4 +31,5 @@ return [
     'stats' => 'Statistik',
     'unmute' => 'Stummschaltung aufheben',
     'via_followed_people_or_companies' => 'Über verfolgte Personen oder Firmen',
+    'profile_sections' => 'Profilbereiche',
 ];

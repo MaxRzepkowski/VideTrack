@@ -40,4 +40,6 @@ return [
     'released_in' => 'Erscheinungsjahr',
     'released_on' => 'Erschienen: :date',
     'added_on' => 'Hinzugefügt: :date',
+    'released_in_year' => 'Erschienen im Jahr :year',
+    'released_in_period' => 'Erschienen: :period',
 ];

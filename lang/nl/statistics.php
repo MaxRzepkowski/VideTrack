@@ -66,8 +66,8 @@ return [
     'ratings_label' => 'beoordelingen',
     'release_column' => ':year: :titles',
     'release_column_rated' => ':year: :titles, gemiddelde beoordeling :rating',
-    'releases_by_rating_subtitle' => ':period. Het jaar van uitkomen; één stip is één titel, de kleur is je beoordeling, de best beoordeelde staan in het midden van een kolom.',
-    'releases_by_type_subtitle' => ':period. Het jaar waarin de titels van de periode uitkwamen; één stip is één titel, de kleur is de soort.',
+    'releases_by_rating_subtitle' => ':period. Elke stip staat voor één titel, ingedeeld op releasejaar. De kleur geeft je beoordeling aan. De best beoordeelde titels staan in het midden van elke kolom.',
+    'releases_by_type_subtitle' => ':period. Elke stip staat voor één titel uit deze periode, ingedeeld op releasejaar. De kleur geeft de soort aan.',
     'releases_title' => 'In welke jaren de :type uitkwamen',
     'same_as_others' => 'gelijk aan anderen',
     'subtitle' => 'Wat je hebt afgemaakt, wanneer, en hoe je het beoordeelde, jaar na jaar.',
@@ -178,4 +178,5 @@ return [
     'period' => 'Periode',
     'previous_year' => 'Vorig jaar',
     'next_year' => 'Volgend jaar',
+    'genres_rating_none' => 'Geen enkel genre heeft genoeg beoordelingen.',
 ];

@@ -65,4 +65,5 @@ return [
     'no_notifications' => '알림 없음',
     'no_notifications_hint' => '팔로우하는 작품의 출시일, 상태 변경, 첫 공개 소식이 여기에 표시돼요.',
     'all_notifications' => '모든 알림',
+    'main_navigation' => '기본 메뉴',
 ];

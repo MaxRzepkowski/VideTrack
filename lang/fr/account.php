@@ -42,4 +42,6 @@ return [
     'sign_up' => 'S’inscrire',
     'username_a_z_0_9' => 'nom_utilisateur (a-z, 0-9, _)',
     'this_server_sends_no_mail' => 'Demande à la personne qui gère ce VideTrack de réinitialiser ton mot de passe.',
+    'identity_not_confirmed' => 'Confirme ton identité avant d’associer un moyen de connexion, puis réessaie.',
+    'password_reset_providers_disconnected' => 'Ton mot de passe a été réinitialisé. Les moyens de connexion liés à ton compte ont été dissociés. Associe de nouveau les tiens dans les paramètres.',
 ];

@@ -31,4 +31,5 @@ return [
     'stats' => 'Statistiky',
     'unmute' => 'Zrušit ztlumení',
     'via_followed_people_or_companies' => 'Přes hlídané osoby nebo společnosti',
+    'profile_sections' => 'Sekce profilu',
 ];

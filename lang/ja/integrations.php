@@ -134,4 +134,6 @@ return [
     'connected' => '連携済み',
     'import_now' => '今すぐインポート',
     'media_servers_that_report_what_you' => '視聴したものを報告するメディアサーバーと、このインスタンスが履歴を読み取るアカウント',
+    'newer_entry_kept' => 'ライブラリにある新しい方の記録を残しました。',
+    'revoke_token' => '無効化：:name',
 ];

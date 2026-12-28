@@ -40,4 +40,6 @@ return [
     'released_in' => 'Lançados em',
     'released_on' => 'Lançado em :date',
     'added_on' => 'Adicionado em :date',
+    'released_in_year' => 'Lançado em :year',
+    'released_in_period' => 'Lançado em :period',
 ];

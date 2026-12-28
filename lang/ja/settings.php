@@ -305,4 +305,10 @@ return [
     'license' => 'ライセンス',
     'version_checked_at' => ':timeに確認',
     'contact_your_administrator' => '管理者に連絡してください',
+    'settings_navigation' => '設定の各セクション',
+    'connect_identity' => ':providerと連携しますか？',
+    'connect_identity_description' => '本人確認を済ませてから、:providerのアカウントでログインしてください。',
+    'mail_goes_to_the_account_address' => 'このインスタンスからアカウントに登録したメールアドレスに送信されます。',
+    'calendar_address_replaced' => '新しいアドレスを使えるようになりました。古いアドレスはもう使えません。',
+    'only_administrator_cannot_delete' => 'このインスタンスの管理者はあなただけです。先に別のアカウントを管理者にしてください（vide:user:promote）。',
 ];

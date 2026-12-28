@@ -40,4 +40,6 @@ return [
     'released_in' => '공개 연도',
     'released_on' => ':date 공개',
     'added_on' => ':date 추가',
+    'released_in_year' => ':year년 출시',
+    'released_in_period' => ':period 출시',
 ];

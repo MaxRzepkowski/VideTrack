@@ -65,4 +65,5 @@ return [
     'no_notifications' => 'Aucune notification',
     'no_notifications_hint' => 'Les dates de sortie, changements de statut et premières des titres que tu suis apparaissent ici.',
     'all_notifications' => 'Toutes les notifications',
+    'main_navigation' => 'Navigation principale',
 ];

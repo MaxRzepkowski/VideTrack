@@ -305,4 +305,10 @@ return [
     'license' => 'Licenza',
     'version_checked_at' => 'Ultimo controllo: :time',
     'contact_your_administrator' => 'Contatta l’amministratore',
+    'settings_navigation' => 'Sezioni delle impostazioni',
+    'connect_identity' => 'Collegare :provider?',
+    'connect_identity_description' => 'Conferma la tua identità, poi accedi con il tuo account :provider.',
+    'mail_goes_to_the_account_address' => 'Inviata da questa istanza all’indirizzo email del tuo account.',
+    'calendar_address_replaced' => 'Il nuovo indirizzo è pronto. Quello precedente non funziona più.',
+    'only_administrator_cannot_delete' => 'Sei l’unico amministratore di questa istanza. Prima assegna il ruolo di amministratore a un altro account (vide:user:promote).',
 ];

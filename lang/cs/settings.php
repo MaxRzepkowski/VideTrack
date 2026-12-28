@@ -305,4 +305,10 @@ return [
     'license' => 'Licence',
     'version_checked_at' => 'Zkontrolováno :time',
     'contact_your_administrator' => 'Obrať se na správce',
+    'settings_navigation' => 'Sekce nastavení',
+    'connect_identity' => 'Propojit :provider?',
+    'connect_identity_description' => 'Potvrď, že jsi to ty, a pak se přihlas účtem u poskytovatele :provider.',
+    'mail_goes_to_the_account_address' => 'Tato instance posílá zprávy na e-mailovou adresu tvého účtu.',
+    'calendar_address_replaced' => 'Nová adresa je připravená. Stará už nefunguje.',
+    'only_administrator_cannot_delete' => 'Jsi jediným správcem této instance. Nejdřív přiděl roli správce jinému účtu (vide:user:promote).',
 ];

@@ -66,8 +66,8 @@ return [
     'ratings_label' => '评分',
     'release_column' => ':year：:titles',
     'release_column_rated' => ':year：:titles，平均评分 :rating',
-    'releases_by_rating_subtitle' => ':period。按发布年份排列；一个点代表一部作品，颜色是你的评分，评分最高的位于每列中间。',
-    'releases_by_type_subtitle' => ':period。该时段作品的发布年份；一个点代表一部作品，颜色代表类别。',
+    'releases_by_rating_subtitle' => ':period。按发布年份排列。每个点代表一部作品，颜色代表你的评分。评分最高的作品位于每列中间。',
+    'releases_by_type_subtitle' => ':period。该时段内的作品按发布年份排列。每个点代表一部作品，颜色代表作品类别。',
     'releases_title' => ':type都出自哪些年份',
     'same_as_others' => '与其他人相同',
     'subtitle' => '逐年回顾你完成了什么、何时完成以及评分如何。',
@@ -178,4 +178,5 @@ return [
     'period' => '时段',
     'previous_year' => '上一年',
     'next_year' => '下一年',
+    'genres_rating_none' => '没有哪个类型的评分数量达到要求。',
 ];

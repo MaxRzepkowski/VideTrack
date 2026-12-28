@@ -134,4 +134,6 @@ return [
     'connected' => '연결됨',
     'import_now' => '지금 가져오기',
     'media_servers_that_report_what_you' => '보는 것을 알려 주는 미디어 서버, 그리고 이 인스턴스가 기록을 읽어 오는 계정',
+    'newer_entry_kept' => '라이브러리에 있는 더 최근 항목을 유지했어요.',
+    'revoke_token' => '폐기: :name',
 ];

@@ -65,4 +65,5 @@ return [
     'no_notifications' => 'Nenhuma notificação',
     'no_notifications_hint' => 'Datas de lançamento, mudanças de status e estreias dos títulos que você acompanha aparecem aqui.',
     'all_notifications' => 'Todas as notificações',
+    'main_navigation' => 'Navegação principal',
 ];
