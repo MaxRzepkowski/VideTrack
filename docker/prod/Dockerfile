@@ -1,6 +1,6 @@
 # Base images pinned by digest, so a rebuild starts from the base that was
 # tested; bump the tag and the digest together.
-FROM dunglas/frankenphp:1-php8.5@sha256:5dfb1f8d72fb9bc7eda424708b2cd75ea5fe8bece3db4da855c1250afd16c08c AS base
+FROM dunglas/frankenphp:1-php8.5@sha256:844173728f930a0d5ce86a2b75255b32966b57842f2a302c63fa2c13db687ffb AS base
 
 COPY --from=mlocati/php-extension-installer@sha256:4fd45396c16685266d32bf147a24ecd5e81029d3820295895bf4a90131190ac9 /usr/bin/install-php-extensions /usr/local/bin/
 
@@ -68,7 +68,7 @@ RUN set -eu; \
 
 # The same Debian release as FrankenPHP's image: the library packages listed
 # above carry that release's names, so a mismatch stops the build at apt.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS app
 
 # supervisor runs the three processes, sqlite3 takes the operator's online
 # backups, curl answers the health check, media-types gives Caddy the
