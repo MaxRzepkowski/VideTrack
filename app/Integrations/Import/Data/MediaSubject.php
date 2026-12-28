@@ -8,9 +8,9 @@ use App\Catalog\MediaKind;
  * Which title a row is about, in one of two forms.
  *
  * Direct: the source already speaks our coordinates (a VideTrack backup, a
- * Yamtrack row keyed by tmdb/igdb/mal). Nothing is looked up. A season or an
- * episode the source knows by its show's ref and its numbers comes "below"
- * that root, and the provider composes the ref — the source never builds one.
+ * Yamtrack row keyed by tmdb/igdb/mal). A backup can also identify the part
+ * independently of its position. If the source knows the show and the
+ * numbers of a season or episode, the provider builds the ref below that root.
  *
  * External: the source knows the title by foreign ids, which go through the
  * ExternalIdResolver. An episode's own ids and its show's ids travel apart —
@@ -40,11 +40,12 @@ final readonly class MediaSubject
         /** @var list<int> numbers from the root down (season, episode); empty when `ref` is the item's own */
         public array $path = [],
         public ?string $episodeTitle = null,
+        public ?string $sourceId = null,
     ) {}
 
-    public static function direct(string $type, string $provider, string $ref, string $label): self
+    public static function direct(string $type, string $provider, string $ref, string $label, ?string $sourceId = null): self
     {
-        return new self($label, type: $type, provider: $provider, ref: $ref);
+        return new self($label, type: $type, provider: $provider, ref: $ref, sourceId: $sourceId);
     }
 
     /**

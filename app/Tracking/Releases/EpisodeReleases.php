@@ -47,7 +47,8 @@ final readonly class EpisodeReleases implements ReleaseSource
     public function releases(array $rootIds, ReleaseWindow $window): Collection
     {
         $episodes = MediaItem::query()
-            ->whereIn('parent_id', MediaItem::query()->select('id')->whereIn('parent_id', $rootIds))
+            ->whereNull('gone_at')
+            ->whereIn('parent_id', MediaItem::query()->select('id')->whereIn('parent_id', $rootIds)->whereNull('gone_at'))
             ->whereNotIn('parent_id', Play::query()
                 ->select('plays.media_item_id')
                 ->join('media_items as skipped_seasons', 'skipped_seasons.id', '=', 'plays.media_item_id')
@@ -96,6 +97,7 @@ final readonly class EpisodeReleases implements ReleaseSource
                     rootId: $show->id,
                     rootType: $show->type,
                     showTitle: $showTitle,
+                    itemId: $episode->id,
                 );
             })
             ->filter(fn (ReleaseEntry $entry): bool => ($day = $entry->dayFor($calendar)) !== null && $window->contains($day))

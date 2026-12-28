@@ -3,6 +3,7 @@
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
+use App\Actions\Library\SetFavorite;
 use App\Actions\Tracking\HideEvent;
 use App\Enums\MediaUserStatus;
 use App\Library\WatchedAt;
@@ -129,6 +130,21 @@ test('the CSV exports render each section', function () {
     expect($lists->streamedContent())
         ->toContain('list,visibility,position,type,provider,ref,title')
         ->toContain('Cyberpunk,public,1,movie,tmdb,603');
+});
+
+test('a provider id in the backup leaves the spreadsheet columns in place', function () {
+    $user = User::factory()->create();
+    $episode = episodeOf(makeShowTree([1 => ['2025-01-02']]), 1, 1);
+    $episode->update(['source_id' => '930003', 'title' => 'Opening']);
+    app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2025-02-01 12:00:00')));
+    Rating::factory()->for($user)->for($episode, 'mediaItem')->create(['rating' => 8]);
+    app(SetFavorite::class)->execute($user, $episode, true);
+
+    foreach (['history' => ['2025-02-01T12:00:00+00:00'], 'ratings' => ['8'], 'favorites' => []] as $sheet => $tail) {
+        $csv = $this->actingAs($user)->get(route('settings.export.download', $sheet))->assertOk()->streamedContent();
+        $lines = explode("\n", trim($csv));
+        expect(str_getcsv(trim($lines[1]), escape: ''))->toBe(['episode', 'tmdb', $episode->provider_ref, 'Opening', ...$tail]);
+    }
 });
 
 test('the Letterboxd export carries films with their rating and last watch date', function () {

@@ -54,9 +54,11 @@ final readonly class MalSeasonEntries
         }
 
         $seasons = MediaItem::query()->whereIn('parent_id', array_keys($parts))->where('type', MediaKind::Season->value)
+            ->whereNull('gone_at')
             ->orderBy('number')->get(['id', 'parent_id', 'number', 'title']);
         $seasonIds = $seasons->modelKeys();
         $episodeRows = MediaItem::query()->whereIn('parent_id', $seasonIds)->whereNotNull('number')
+            ->whereNull('gone_at')
             ->select(['id', 'parent_id', 'number'])->withAiredFlag(UserCalendar::of($user)->today())->get();
         $episodes = $episodeRows->groupBy('parent_id');
 

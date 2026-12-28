@@ -114,13 +114,19 @@ final readonly class FeedItems
     {
         $media = $entry->media;
 
-        // The status only where there is one: every UID already handed out
-        // stays what it was, or calendars would show each release twice.
+        // A renumbered episode keeps its row. A related release with no
+        // row has its own provider ref, distinct from its parent game.
+        $identity = $entry->itemId === null ? $media->ref : 'item'.$entry->itemId;
+        $platforms = $entry->platforms;
+        sort($platforms, SORT_STRING);
+        $variant = $platforms === [] && $media->releaseStatus === null
+            ? ''
+            : md5(json_encode([$platforms, $media->releaseStatus], JSON_THROW_ON_ERROR));
+
         return implode('-', [
             $media->type,
-            $media->ref,
-            $media->platform,
-            ...($media->releaseStatus === null ? [] : [$media->releaseStatus]),
+            $identity,
+            $variant,
             $media->releaseDate,
         ]).'@videtrack';
     }

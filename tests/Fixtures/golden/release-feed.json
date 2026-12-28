@@ -40,7 +40,9 @@
             },
             "rootId": 10,
             "rootType": "show",
-            "showTitle": "show 201"
+            "showTitle": "show 201",
+            "itemId": 12,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -82,7 +84,9 @@
             },
             "rootId": 19,
             "rootType": "show",
-            "showTitle": "show 202"
+            "showTitle": "show 202",
+            "itemId": 21,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -124,7 +128,9 @@
             },
             "rootId": 10,
             "rootType": "show",
-            "showTitle": "show 201"
+            "showTitle": "show 201",
+            "itemId": 15,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -166,7 +172,9 @@
             },
             "rootId": 10,
             "rootType": "show",
-            "showTitle": "show 201"
+            "showTitle": "show 201",
+            "itemId": 16,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -204,7 +212,9 @@
             },
             "rootId": 1,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 1,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -244,7 +254,9 @@
             },
             "rootId": 2,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 2,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -282,7 +294,9 @@
             },
             "rootId": 3,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 3,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -320,7 +334,9 @@
             },
             "rootId": 4,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 4,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -358,7 +374,9 @@
             },
             "rootId": 7,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 7,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -400,7 +418,9 @@
             },
             "rootId": 8,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 8,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -438,7 +458,12 @@
             },
             "rootId": 22,
             "rootType": "game",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 22,
+            "platforms": [
+                "PS5",
+                "Switch"
+            ]
         },
         {
             "@class": "ReleaseEntry",
@@ -478,7 +503,9 @@
             },
             "rootId": 23,
             "rootType": "game",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 23,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -518,7 +545,9 @@
             },
             "rootId": 24,
             "rootType": "book",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 24,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -559,7 +588,11 @@
             },
             "rootId": 22,
             "rootType": "game",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": null,
+            "platforms": [
+                "PC"
+            ]
         }
     ],
     "countdowns": [
@@ -603,7 +636,9 @@
             },
             "rootId": 10,
             "rootType": "show",
-            "showTitle": "show 201"
+            "showTitle": "show 201",
+            "itemId": 12,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -645,7 +680,9 @@
             },
             "rootId": 19,
             "rootType": "show",
-            "showTitle": "show 202"
+            "showTitle": "show 202",
+            "itemId": 21,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -687,7 +724,9 @@
             },
             "rootId": 10,
             "rootType": "show",
-            "showTitle": "show 201"
+            "showTitle": "show 201",
+            "itemId": 15,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -729,7 +768,9 @@
             },
             "rootId": 10,
             "rootType": "show",
-            "showTitle": "show 201"
+            "showTitle": "show 201",
+            "itemId": 16,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -767,7 +808,9 @@
             },
             "rootId": 1,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 1,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -807,7 +850,9 @@
             },
             "rootId": 2,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 2,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -845,7 +890,9 @@
             },
             "rootId": 3,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 3,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -883,7 +930,9 @@
             },
             "rootId": 4,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 4,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -921,7 +970,9 @@
             },
             "rootId": 5,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 5,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -959,7 +1010,9 @@
             },
             "rootId": 7,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 7,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -1001,7 +1054,9 @@
             },
             "rootId": 8,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 8,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -1041,7 +1096,9 @@
             },
             "rootId": 22,
             "rootType": "game",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 22,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -1081,7 +1138,9 @@
             },
             "rootId": 23,
             "rootType": "game",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 23,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -1121,7 +1180,9 @@
             },
             "rootId": 24,
             "rootType": "book",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 24,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -1162,7 +1223,9 @@
             },
             "rootId": 22,
             "rootType": "game",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": null,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -1203,7 +1266,9 @@
             },
             "rootId": 22,
             "rootType": "game",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": null,
+            "platforms": []
         }
     ],
     "notifications on a busy day": [
@@ -1243,7 +1308,9 @@
             },
             "rootId": 3,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 3,
+            "platforms": []
         }
     ],
     "notifications on a game's day": [
@@ -1285,7 +1352,9 @@
             },
             "rootId": 2,
             "rootType": "movie",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 2,
+            "platforms": []
         },
         {
             "@class": "ReleaseEntry",
@@ -1325,7 +1394,9 @@
             },
             "rootId": 22,
             "rootType": "game",
-            "showTitle": null
+            "showTitle": null,
+            "itemId": 22,
+            "platforms": []
         }
     ],
     "notifications on a quiet day": []

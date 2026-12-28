@@ -29,13 +29,15 @@ final readonly class TitleStore
         private ProviderRegistry $providers,
         private CreditRecords $credits,
         private PartIdentity $parts,
+        private StoredPositions $positions,
     ) {}
 
-    public function persist(string $type, string $ref, string $locale): MediaItem
+    public function persist(string $type, string $ref, string $locale, ?string $sourceId = null): MediaItem
     {
         $definition = $this->types->get($type);
 
-        $existing = $this->find($definition, $ref);
+        $sourceId = $definition->hasSourceId ? $sourceId : null;
+        $existing = $this->find($definition, $ref, $sourceId);
 
         if ($existing !== null) {
             return $existing;
@@ -44,10 +46,10 @@ final readonly class TitleStore
         [$rootDefinition, $rootRef] = $this->rootOf($definition, $ref);
 
         try {
-            $withdrawn = $this->persistTree($rootDefinition, $rootRef, $locale);
+            [$withdrawn, $listed] = $this->persistTree($rootDefinition, $rootRef, $locale);
         } catch (UniqueConstraintViolationException $exception) {
             // Only a concurrent save of the requested item can stand in for ours.
-            return $this->find($definition, $ref) ?? throw $exception;
+            return $this->find($definition, $ref, $sourceId) ?? throw $exception;
         }
 
         $root = $this->find($rootDefinition, $rootRef);
@@ -56,7 +58,16 @@ final readonly class TitleStore
             Event::dispatch(new TitlePersisted($root->id, $root->type, $withdrawn));
         }
 
-        $item = $definition === $rootDefinition && $root !== null ? $root : $this->find($definition, $ref);
+        $item = $definition === $rootDefinition && $root !== null ? $root : $this->find($definition, $ref, $sourceId);
+
+        // Only fall back to a position actually listed without an id.
+        // An empty season leaves old rows in place without confirming them.
+        if ($item === null && $sourceId !== null) {
+            $atPosition = $listed[MediaSummary::keyOf($type, $ref)] ?? null;
+            if ($atPosition !== null && $atPosition->source_id === null) {
+                $item = $atPosition;
+            }
+        }
 
         return $item ?? throw ItemNotFoundException::at($this->providers->serviceName($definition->provider), "{$type}:{$ref}");
     }
@@ -72,7 +83,7 @@ final readonly class TitleStore
     {
         $definition = $this->types->get($root->type);
 
-        $withdrawn = $this->persistTree($definition, $root->provider_ref, $locale);
+        [$withdrawn] = $this->persistTree($definition, $root->provider_ref, $locale);
 
         Event::dispatch(new TitleRefreshed($root->id));
 
@@ -85,8 +96,12 @@ final readonly class TitleStore
         return $this->find($this->types->get($type), $ref);
     }
 
-    private function find(MediaTypeDefinition $definition, string $ref): ?MediaItem
+    private function find(MediaTypeDefinition $definition, string $ref, ?string $sourceId = null): ?MediaItem
     {
+        if ($sourceId !== null) {
+            return $this->positions->bySourceId($definition, $sourceId);
+        }
+
         return MediaItem::query()->where([
             'provider' => $definition->provider,
             'type' => $definition->code,
@@ -125,7 +140,7 @@ final readonly class TitleStore
      * write transaction across provider calls would lock every other
      * connection (sessions, cache) out of the database for its whole duration.
      *
-     * @return list<int> parts newly withdrawn by the provider
+     * @return array{list<int>, array<string, MediaItem>} newly withdrawn ids and parts in this listing
      */
     private function persistTree(MediaTypeDefinition $definition, string $ref, string $locale): array
     {
@@ -146,7 +161,7 @@ final readonly class TitleStore
             $this->credits->store($root, $details->cast, $details->crew);
 
             if ($branches === []) {
-                return [];
+                return [[], []];
             }
 
             $changes = $this->parts->prepare($root, $branches);
@@ -159,7 +174,7 @@ final readonly class TitleStore
                 Event::dispatch(new PartsVanished($changes->vanished, $changes->previouslyGone));
             }
 
-            return $changes->withdrawn;
+            return [$changes->withdrawn, $matched];
         });
     }
 

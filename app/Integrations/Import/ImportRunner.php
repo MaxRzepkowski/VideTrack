@@ -278,7 +278,7 @@ final readonly class ImportRunner
         }
 
         if ($subject->isDirect()) {
-            return $run->resolve((string) $subject->type, (string) $subject->provider, (string) $subject->ref, $subject->label);
+            return $run->resolve((string) $subject->type, (string) $subject->provider, (string) $subject->ref, $subject->label, $subject->sourceId);
         }
 
         // Not direct, so external: a kind always travels with foreign ids.
@@ -324,7 +324,7 @@ final readonly class ImportRunner
             return null;
         }
 
-        return $run->resolve($resolved->type, $this->types->get($resolved->type)->provider, $resolved->ref, $subject->label);
+        return $run->resolve($resolved->type, $this->types->get($resolved->type)->provider, $resolved->ref, $subject->label, $resolved->sourceId);
     }
 
     /**

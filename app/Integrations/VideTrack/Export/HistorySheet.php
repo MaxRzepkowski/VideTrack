@@ -37,7 +37,7 @@ final class HistorySheet extends CsvExport
     protected function rows(User $user): iterable
     {
         foreach ($this->entries->plays($user) as $play) {
-            yield [...array_values($play->position->toArray()), $play->watchedAt->toIso8601String()];
+            yield [...$play->position->sheetColumns(), $play->watchedAt->toIso8601String()];
         }
     }
 }

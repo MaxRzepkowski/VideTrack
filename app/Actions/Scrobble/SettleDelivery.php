@@ -59,7 +59,7 @@ final readonly class SettleDelivery
                 return;
             }
 
-            $item = $this->persist->persist($resolved->type, $resolved->ref, $user->preferredLocale());
+            $item = $this->persist->persist($resolved->type, $resolved->ref, $user->preferredLocale(), $resolved->sourceId);
 
             $outcome = $this->mutations->run(
                 MutationSource::scrobble($endpoint->source),

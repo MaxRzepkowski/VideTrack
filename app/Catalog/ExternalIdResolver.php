@@ -25,6 +25,7 @@ final readonly class ExternalIdResolver
         private ExternalRefLookup $externalRefs,
         private HierarchyPath $hierarchy,
         private ExternalIdMemory $memory,
+        private StoredPositions $positions,
     ) {}
 
     /**
@@ -52,7 +53,7 @@ final readonly class ExternalIdResolver
             return $this->resolveEpisode($ids, $this->usable($seriesExternalIds), $season, $episode, $locale);
         }
 
-        // A season has no ids of its own anywhere; it is its show's, numbered.
+        // External sources supply seasons as a show id and a number.
         if ($mediaKind === MediaKind::Season) {
             $show = $season === null ? null : $this->first($this->usable($seriesExternalIds), MediaKind::Show, $locale);
 
@@ -63,9 +64,7 @@ final readonly class ExternalIdResolver
     }
 
     /**
-     * Whether a title of the kind has ids of its own in any catalog. A
-     * season has none anywhere: it is its show's, numbered, and is found
-     * through its show's ids.
+     * Whether imports and webhooks carry the item's own external ids.
      */
     public static function hasOwnIds(MediaKind $mediaKind): bool
     {
@@ -151,6 +150,16 @@ final readonly class ExternalIdResolver
         ?int $episode,
         string $locale,
     ): ?ResolvedMedia {
+        $type = MediaKind::Episode->value;
+        $definition = $this->types->has($type) ? $this->types->get($type) : null;
+        $id = $definition?->hasSourceId ? $ids[$definition->provider] ?? null : null;
+        if ($definition !== null && $id !== null) {
+            $stored = $this->positions->bySourceId($definition, $id);
+            if ($stored !== null) {
+                return new ResolvedMedia($type, $stored->provider_ref, $id);
+            }
+        }
+
         // The episode's own ids failing to be asked about still leaves the
         // road through the show; the failure only stands if that one finds
         // nothing either.
@@ -165,7 +174,7 @@ final readonly class ExternalIdResolver
         // What an id leads to is checked, not assumed: one that leads to a
         // show would have its ref read as an episode's, which it is not.
         if ($exact !== null && $exact->type === MediaKind::Episode->value) {
-            return $exact;
+            return new ResolvedMedia($type, $exact->ref, $id);
         }
 
         $show = $this->first($seriesIds, MediaKind::Show, $locale);
@@ -175,7 +184,9 @@ final readonly class ExternalIdResolver
             throw $unreachable;
         }
 
-        return $found;
+        // The first delivery can precede the show's first local listing.
+        // Keep the episode id for the lookup after that listing is saved.
+        return $found === null ? null : new ResolvedMedia($type, $found->ref, $id);
     }
 
     /**
