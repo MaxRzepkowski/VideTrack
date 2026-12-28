@@ -4335,16 +4335,16 @@
         },
         {
             "name": "spatie/icalendar-generator",
-            "version": "3.3.8",
+            "version": "3.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/icalendar-generator.git",
-                "reference": "82cedf7e987f63f94382dab5719e853698dbc577"
+                "reference": "21f5ef60a7612c726b4452dfc2199823d7ebc6ae"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/icalendar-generator/zipball/82cedf7e987f63f94382dab5719e853698dbc577",
-                "reference": "82cedf7e987f63f94382dab5719e853698dbc577",
+                "url": "https://api.github.com/repos/spatie/icalendar-generator/zipball/21f5ef60a7612c726b4452dfc2199823d7ebc6ae",
+                "reference": "21f5ef60a7612c726b4452dfc2199823d7ebc6ae",
                 "shasum": ""
             },
             "require": {
@@ -4389,9 +4389,9 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/icalendar-generator/issues",
-                "source": "https://github.com/spatie/icalendar-generator/tree/3.3.8"
+                "source": "https://github.com/spatie/icalendar-generator/tree/3.4.1"
             },
-            "time": "2026-12-17T14:45:25+00:00"
+            "time": "2026-12-24T10:32:26+00:00"
         },
         {
             "name": "spatie/laravel-package-tools",
