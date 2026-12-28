@@ -172,34 +172,41 @@ final readonly class LibraryHolders
      * one go: nobody holds anything in it, no list (a user's or a
      * collection's) lists it, and no bell is on it, not even one a followed
      * creator rang. That bell is on its way to a notification, so the title
-     * is not one merely opened once.
+     * is not one merely opened once. When the provider has withdrawn the
+     * item, only a bell the user chose can keep it.
      *
      * @param  list<int>  $rootIds
      * @return list<int>
      */
-    public function unreferencedOf(array $rootIds): array
+    public function unreferencedOf(array $rootIds, OrphanCheck $check = OrphanCheck::Maintenance): array
     {
         // A few roots at a time: a show's episodes are many, and each level
         // of its tree is asked by its ids.
-        return array_merge(...array_map($this->unreferencedAmong(...), array_chunk($rootIds, self::ROOTS_AT_ONCE)));
+        return array_merge(...array_map(
+            fn (array $chunk): array => $this->unreferencedAmong($chunk, $check),
+            array_chunk($rootIds, self::ROOTS_AT_ONCE),
+        ));
     }
 
     /**
      * @param  list<int>  $rootIds
      * @return list<int>
      */
-    private function unreferencedAmong(array $rootIds): array
+    private function unreferencedAmong(array $rootIds, OrphanCheck $check): array
     {
         $rootOf = $this->hierarchy->treesOf($rootIds);
         $pointed = [];
 
         foreach (array_chunk(array_keys($rootOf), self::CHUNK) as $chunk) {
             $ids = collect($chunk);
+            $bells = $check === OrphanCheck::Maintenance
+                ? Numbers::ints(Follow::query()->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id'))
+                : [];
 
             foreach ([
                 ...Numbers::ints(Play::query()->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id')),
                 ...Numbers::ints(ListItem::query()->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id')),
-                ...Numbers::ints(Follow::query()->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id')),
+                ...$bells,
                 ...$this->heldBesidesHistory(null, $ids)->all(),
             ] as $item) {
                 $pointed[$rootOf[$item]] = true;

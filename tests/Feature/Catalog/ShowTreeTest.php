@@ -170,7 +170,7 @@ test('storing and refreshing a show costs at most 2 + ceil(seasons / 20) request
     $refreshed = $requests;
 
     $requests = 0;
-    app(ProviderCacheContext::class)->fresh(fn (): array => app(TitleStore::class)->refresh($show, 'en'));
+    app(ProviderCacheContext::class)->fresh(fn () => app(TitleStore::class)->refresh($show, 'en'));
 
     expect($stored)->toBeLessThanOrEqual($budget)
         ->and($refreshed)->toBeLessThanOrEqual($budget)
