@@ -77,7 +77,7 @@ final readonly class BackfillRules
      * is dropped says what the show is now. A state set at the very moment
      * of a viewing is the later of the two and stands.
      */
-    public function completedAfter(User $user, MediaItem $item, ?int $cycleId, CarbonImmutable $at, BackfillBatch $batch): bool
+    public function completedAfter(User $user, MediaItem $item, ?int $cycleId, CarbonImmutable $at, BackfillBatch $batch, RecordKind $record = RecordKind::History): bool
     {
         $plays = Play::query()
             ->where('user_id', $user->id)
@@ -85,19 +85,22 @@ final readonly class BackfillRules
             ->where('watched_at', '>', $at)
             ->inCycle($cycleId);
 
-        return ($this->types->get($item->type)->playable
-            ? $plays->where('media_item_id', $item->id)
-            : $batch->heldBefore($plays->whereIn('media_item_id', $this->hierarchy->cascadeIds($item)->all()))
-        )->exists();
+        if (! $this->types->get($item->type)->playable) {
+            return $batch->heldBefore($plays->whereIn('media_item_id', $this->hierarchy->cascadeIds($item)->all()))->exists();
+        }
+
+        return ($record === RecordKind::Backup ? $batch->heldBefore($plays) : $plays)->where('media_item_id', $item->id)->exists();
     }
 
     /**
      * A drop of the item itself dated after the moment, in the cycle: an open
      * attempt a source tells from before it is the one given up since.
      */
-    public function droppedAfter(User $user, MediaItem $item, ?int $cycleId, CarbonImmutable $at): bool
+    public function droppedAfter(User $user, MediaItem $item, ?int $cycleId, CarbonImmutable $at, ?BackfillBatch $backup = null): bool
     {
-        return Play::query()
+        $plays = Play::query();
+
+        return ($backup === null ? $plays : $backup->heldBefore($plays))
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
             ->where('outcome', PlayOutcome::Dropped->value)
@@ -114,7 +117,13 @@ final readonly class BackfillRules
      */
     public function amount(MediaItem $item, ?int $amount): ?int
     {
-        if ($amount === null || $amount <= 0) {
+        return $this->progress($item, Attempts::counted($amount));
+    }
+
+    /** Zero distinguishes an open attempt started over from one without a counter. */
+    public function progress(MediaItem $item, ?int $amount): ?int
+    {
+        if ($amount === null || $amount < 0) {
             return null;
         }
 
@@ -127,9 +136,9 @@ final readonly class BackfillRules
      *
      * @return array<string, CarbonImmutable>
      */
-    public function timestamps(?CarbonImmutable $at): array
+    public function timestamps(?CarbonImmutable $at, ?CarbonImmutable $updatedAt = null): array
     {
-        return $at === null ? [] : ['created_at' => $at, 'updated_at' => $at];
+        return $at === null ? [] : ['created_at' => $at, 'updated_at' => $updatedAt ?? $at];
     }
 
     /**

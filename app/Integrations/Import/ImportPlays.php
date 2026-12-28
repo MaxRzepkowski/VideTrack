@@ -5,6 +5,7 @@ namespace App\Integrations\Import;
 use App\Actions\Library\BackfillPlay;
 use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportPlayback;
+use App\Library\BackfillOutcome;
 use App\Library\CatalogRuntime;
 use App\Library\Data\RecordedPlayback;
 use App\Library\Data\ReportedPlayback;
@@ -142,7 +143,22 @@ final readonly class ImportPlays
 
     private function writePlay(ImportRun $run, MediaItem $item, ImportPlay $play): void
     {
-        $run->record(ImportedKind::Plays, $this->play->execute($run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle, $play->dating, $play->source, $play->precision));
+        $write = fn (): BackfillOutcome => $this->play->execute(
+            $run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle,
+            $play->dating, $play->source, $play->precision,
+            backup: $play->record === RecordKind::Backup ? $run->batch : null,
+        );
+
+        $outcome = $write();
+        if ($outcome === BackfillOutcome::Deferred) {
+            // A later entry may claim the local attempt. Only the unpaired
+            // entries can be local edits or gaps in the account's history.
+            $run->afterHistory(fn () => $run->record(ImportedKind::Plays, $write()));
+
+            return;
+        }
+
+        $run->record(ImportedKind::Plays, $outcome);
     }
 
     private function countedItself(RecordedPlayback $recorded, MediaItem $item): bool

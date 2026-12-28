@@ -271,7 +271,7 @@ final class VideTrackSource implements ReadsFile
      */
     private function status(BackupStatus $status): array
     {
-        return [new MediaRow($status->position->subject(), status: new ImportStatus($status->status, $status->setAt, $status->progress))];
+        return [new MediaRow($status->position->subject(), status: new ImportStatus($status->status, $status->setAt, $status->progress, $status->updatedAt, RecordKind::Backup))];
     }
 
     /**

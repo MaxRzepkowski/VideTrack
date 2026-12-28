@@ -135,6 +135,7 @@ final readonly class BackupEntries
                 $state->status,
                 $this->moment($state->created_at),
                 $state->progress,
+                $this->moment($state->updated_at),
             );
         }
     }
