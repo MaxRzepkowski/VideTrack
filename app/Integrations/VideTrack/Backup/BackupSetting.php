@@ -2,6 +2,7 @@
 
 namespace App\Integrations\VideTrack\Backup;
 
+use App\Accounts\Preferences\UserPreferences;
 use App\Support\Payload;
 
 /**
@@ -11,6 +12,8 @@ use App\Support\Payload;
  */
 final readonly class BackupSetting implements BackupEntry
 {
+    private const BY_PART = [UserPreferences::TYPE_SOURCES, UserPreferences::MATURE_CONTENT];
+
     public function __construct(
         public string $key,
         public mixed $value,
@@ -19,6 +22,40 @@ final readonly class BackupSetting implements BackupEntry
     public function toArray(): array
     {
         return ['key' => $this->key, 'value' => $this->value];
+    }
+
+    /**
+     * Each type or provider is an independent choice. Analysis and import
+     * count the same parts, including one row for a malformed setting.
+     *
+     * @param  array<mixed>  $entry
+     * @return non-empty-list<array<mixed>>
+     */
+    public static function parts(array $entry): array
+    {
+        $key = Payload::string($entry, 'key');
+        $value = $entry['value'] ?? null;
+
+        if (! in_array($key, self::BY_PART, true) || ! is_array($value) || $value === []) {
+            return [$entry];
+        }
+
+        $parts = [];
+        foreach ($value as $name => $choice) {
+            $parts[] = ['key' => $key, 'value' => [$name => $choice]];
+        }
+
+        return $parts;
+    }
+
+    /** Name the rejected part without including its value in the report. */
+    public function label(): string
+    {
+        if (in_array($this->key, self::BY_PART, true) && is_array($this->value) && $this->value !== []) {
+            return $this->key.'.'.array_key_first($this->value);
+        }
+
+        return $this->key;
     }
 
     /**

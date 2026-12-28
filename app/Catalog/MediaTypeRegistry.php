@@ -13,6 +13,20 @@ final class MediaTypeRegistry
     /** @var array<string, MediaTypeDefinition> */
     private array $definitions = [];
 
+    /** @var list<string> root codes whose settings a backup may keep while their modules are off */
+    private array $inactiveRoots = [];
+
+    public function rememberInactiveRoot(string $code): void
+    {
+        $this->inactiveRoots[] = $code;
+    }
+
+    /** @return list<string> */
+    public function restorableRoots(): array
+    {
+        return [...$this->rootCodes(), ...$this->inactiveRoots];
+    }
+
     public function register(MediaTypeDefinition $definition): void
     {
         $this->definitions[$definition->code] = $definition;

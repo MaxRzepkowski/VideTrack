@@ -15,6 +15,8 @@ use Illuminate\Support\ServiceProvider;
  */
 final class HardcoverServiceProvider extends ServiceProvider
 {
+    private const TYPE = 'book';
+
     public function register(): void
     {
         // The provider and its parts hold no state: one instance per request or job.
@@ -25,7 +27,7 @@ final class HardcoverServiceProvider extends ServiceProvider
         $this->callAfterResolving(MediaTypeRegistry::class, function (MediaTypeRegistry $types): void {
             if ($this->configured()) {
                 $types->register(new MediaTypeDefinition(
-                    code: 'book',
+                    code: self::TYPE,
                     provider: HardcoverProvider::CODE,
                     playable: true,
                     searchable: true,
@@ -35,6 +37,8 @@ final class HardcoverServiceProvider extends ServiceProvider
                     emoji: '📚',
                     color: '#ff6900',
                 ));
+            } else {
+                $types->rememberInactiveRoot(self::TYPE);
             }
         });
 

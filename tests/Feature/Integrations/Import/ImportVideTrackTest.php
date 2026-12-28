@@ -3,10 +3,15 @@
 use App\Accounts\Preferences\UserPreferences;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\ResumeAttempt;
+use App\Actions\Library\SetFollow;
 use App\Actions\Library\StartRewatch;
 use App\Actions\Tracking\HideEvent;
 use App\Catalog\Data\MediaSummary;
+use App\Catalog\MatureContent;
+use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProviderRegistry;
 use App\Catalog\TitleStore;
+use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
 use App\Enums\TaskRunStatus;
@@ -30,6 +35,8 @@ use App\Models\Rating;
 use App\Models\TaskRun;
 use App\Models\User;
 use App\Models\WatchCycle;
+use App\Tracking\Surface;
+use App\Tracking\TrackingSource;
 use App\Users\Statistics\PeriodMarks;
 use App\Users\Statistics\StatisticsPeriod;
 use App\Users\Statistics\TitleMark;
@@ -828,4 +835,115 @@ test('filling a paused counter from a backup keeps the year of the local pause',
     runVideTrackImport($target, $file);
     expect($state->refresh()->progress)->toBe(0)
         ->and($state->updated_at->toDateString())->toBe('2025-05-01');
+});
+
+test('a backup keeps choices for disabled modules without exposing those modules on the settings page', function () {
+    $choices = [
+        'type_sources' => ['movie' => ['notifications' => []], 'game' => ['notifications' => ['followed']]],
+        'mature_content' => ['tmdb' => 'adult', 'mal' => 'safe'],
+        'calendar_game_platforms' => false,
+    ];
+    $owner = User::factory()->create(['preferences' => $choices]);
+    $target = User::factory()->create();
+    $file = backupOf($owner);
+    $first = runVideTrackImport($target, $file);
+    $again = runVideTrackImport($target, $file);
+
+    expect($first->summary)->toContain('5 settings restored.', 'skipped for another reason: 0')
+        ->and($again->summary)->not->toContain('settings restored.')
+        ->and($target->refresh()->preferences->resolved())->toEqual($owner->preferences->resolved())
+        ->and($target->preferences->toStored())->toEqual($choices)
+        ->and(app(MediaTypeRegistry::class)->has('game'))->toBeFalse();
+
+    $this->actingAs($target)->patch(route('settings.preferences.update'), $choices)
+        ->assertSessionHasErrors(['type_sources', 'mature_content']);
+    $this->actingAs($target)->patch(route('settings.preferences.update'), [
+        'type_sources' => ['movie' => ['notifications' => ['backlog']]],
+        'mature_content' => ['tmdb' => 'suggestive'],
+    ])->assertSessionHasNoErrors();
+
+    enableGamesModule();
+    enableMangaModule();
+    app()->forgetInstance(MediaTypeRegistry::class);
+    app()->forgetInstance(ProviderRegistry::class);
+    $choices = $target->refresh()->preferences;
+    expect(app(MediaTypeRegistry::class)->has('game'))->toBeTrue()
+        ->and($choices->matrix(Surface::Notifications, 'game'))->toBe([TrackingSource::ManualFollow])
+        ->and($choices->perPlatform(Surface::Calendar))->toBeFalse()
+        ->and($choices->matureContent()->for('mal'))->toBe(MatureContent::Safe);
+});
+
+test('each backup preference is validated and counted per type or provider without overwriting local choices', function () {
+    $target = User::factory()->create(['preferences' => [
+        'type_sources' => ['game' => ['notifications' => ['backlog']]],
+        'mature_content' => ['mal' => 'safe'],
+    ]]);
+    $run = runVideTrackImport($target, videTrackExportFile(['preferences' => [
+        ['key' => 'type_sources', 'value' => [
+            'game' => ['notifications' => []],
+            'movie' => ['notifications' => ['followed']],
+            'show' => ['calendar' => []],
+            'unknown' => ['notifications' => []],
+        ]],
+        ['key' => 'mature_content', 'value' => ['mal' => 'adult', 'tmdb' => 'safe', 'unknown' => 'adult']],
+    ]]));
+    expect($run->summary)->toContain('Processed 7 entries.', '1 setting restored.', 'skipped for another reason: 4')
+        ->and($run->errors)->toBe([
+            'type_sources.show: a setting this instance does not take.',
+            'type_sources.unknown: a setting this instance does not take.',
+            'mature_content.tmdb: a setting this instance does not take.',
+            'mature_content.unknown: a setting this instance does not take.',
+        ])
+        ->and($target->refresh()->preferences->toStored())->toEqual([
+            'type_sources' => ['game' => ['notifications' => ['backlog']], 'movie' => ['notifications' => ['followed']]],
+            'mature_content' => ['mal' => 'safe'],
+        ]);
+});
+
+test('restoring manual follows and mutes twice respects the choices already on the account', function () {
+    $owner = User::factory()->create();
+    $target = User::factory()->create();
+    $follow = app(SetFollow::class);
+    $first = MediaItem::factory()->movie()->create();
+    $second = MediaItem::factory()->movie()->create();
+    $third = MediaItem::factory()->movie()->create();
+    $follow->execute($owner, $first, FollowMode::Follow);
+    $follow->execute($owner, $second, FollowMode::Mute);
+    $follow->execute($owner, $third, FollowMode::Follow);
+    $follow->execute($target, $third, FollowMode::Mute);
+
+    $file = backupOf($owner);
+    runVideTrackImport($target, $file);
+    $again = runVideTrackImport($target, $file);
+    expect($again->summary)->toContain('follows: 0', 'Different from yours, left as you have them – follows: 1')
+        ->and($target->follows()->pluck('mode', 'media_item_id')->all())->toEqual([
+            $first->id => FollowMode::Follow,
+            $second->id => FollowMode::Mute,
+            $third->id => FollowMode::Mute,
+        ]);
+});
+
+test('blank choices cannot claim a disabled module setting ahead of a valid restore', function () {
+    $target = User::factory()->create();
+    $run = runVideTrackImport($target, videTrackExportFile(['preferences' => [
+        ['key' => 'calendar_game_platforms', 'value' => ''],
+        ['key' => 'mature_content', 'value' => ['mal' => '  ']],
+        ['key' => 'type_sources', 'value' => [
+            'game' => '',
+            'comic' => [],
+            'show' => ['notifications' => [' ']],
+            'book' => ['notifications' => ''],
+            'movie' => ['notifications' => []],
+        ]],
+        ['key' => 'timezone', 'value' => null],
+    ]]));
+    expect($run->summary)->toContain('1 setting restored.', 'skipped for another reason: 6')
+        ->and($target->refresh()->preferences->toStored())->toBe(['type_sources' => ['movie' => ['notifications' => []]]]);
+
+    $valid = runVideTrackImport($target, videTrackExportFile(['preferences' => [
+        ['key' => 'calendar_game_platforms', 'value' => false],
+        ['key' => 'mature_content', 'value' => ['mal' => 'safe']],
+        ['key' => 'type_sources', 'value' => ['game' => ['notifications' => ['followed']]]],
+    ]]));
+    expect($valid->summary)->toContain('3 settings restored.');
 });

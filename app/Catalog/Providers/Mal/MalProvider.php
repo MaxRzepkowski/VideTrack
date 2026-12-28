@@ -68,6 +68,8 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
     /** The provider's code, on every card it makes. */
     public const CODE = 'mal';
 
+    public const MATURE_LEVELS = [MatureContent::Safe, MatureContent::Suggestive, MatureContent::Adult];
+
     /** The first manga MyAnimeList lists (Monster): one title by id, its id alone. */
     public const PROBE_TITLE = '1';
 
@@ -208,7 +210,7 @@ class MalProvider implements MetadataProvider, SupportsFilteredDiscovery, Suppor
 
     public function matureLevels(): array
     {
-        return [MatureContent::Safe, MatureContent::Suggestive, MatureContent::Adult];
+        return self::MATURE_LEVELS;
     }
 
     public function filterableTypes(): array

@@ -38,6 +38,12 @@ final readonly class MatureContentOptions
         return $levels;
     }
 
+    /** @return array<string, non-empty-list<MatureContent>> */
+    public function restorableLevels(): array
+    {
+        return $this->levels() + $this->providers->inactiveLevels();
+    }
+
     /**
      * @return list<MatureContentOption>
      */

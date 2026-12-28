@@ -26,6 +26,7 @@ use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\PersonListRow;
 use App\Integrations\Import\Rows\PreferenceRow;
 use App\Integrations\Import\Rows\ProfileRow;
+use App\Integrations\Import\Rows\SkipRow;
 use App\Integrations\Import\UnpackedFileLimit;
 use App\Integrations\VideTrack\Backup\BackupCreator;
 use App\Integrations\VideTrack\Backup\BackupCycle;
@@ -44,6 +45,7 @@ use App\Integrations\VideTrack\Backup\InvalidBackupEntry;
 use App\Library\RecordKind;
 use App\Support\Payload;
 use Generator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use LogicException;
 
@@ -109,6 +111,12 @@ final class VideTrackSource implements ReadsFile
             $entries = $this->entries($data, $section);
             $count = count($entries);
 
+            if ($section === BackupSection::Preferences) {
+                foreach ($entries as $entry) {
+                    $count += count(BackupSetting::parts($entry)) - 1;
+                }
+            }
+
             // Every list item is a row of its own.
             if ($section === BackupSection::Lists) {
                 foreach ($entries as $list) {
@@ -152,7 +160,7 @@ final class VideTrackSource implements ReadsFile
     {
         return match ($section) {
             BackupSection::Profile => [$this->profileField(BackupSetting::fromArray($entry))],
-            BackupSection::Preferences => [$this->preference(BackupSetting::fromArray($entry))],
+            BackupSection::Preferences => $this->preferences($entry),
             BackupSection::Cycles => [$this->cycle(BackupCycle::fromArray($entry))],
             BackupSection::Follows => [$this->follow(BackupFollow::fromArray($entry))],
             BackupSection::Plays => [$this->play(BackupPlay::fromArray($entry))],
@@ -213,20 +221,28 @@ final class VideTrackSource implements ReadsFile
     }
 
     /**
-     * A setting held to the rules the settings pages are held to: one this
-     * instance does not offer (a module switched off, a newer version's)
-     * is skipped by name.
-     *
-     * @throws InvalidBackupEntry
+     * @param  array<mixed>  $entry
+     * @return Generator<int, ImportRow>
      */
-    private function preference(BackupSetting $setting): PreferenceRow
+    private function preferences(array $entry): Generator
     {
-        $rules = $this->settingRules ??= $this->preferences->rules();
+        foreach (BackupSetting::parts($entry) as $part) {
+            yield $this->preference(BackupSetting::fromArray($part));
+        }
+    }
+
+    private function preference(BackupSetting $setting): PreferenceRow|SkipRow
+    {
+        $rules = $this->settingRules ??= $this->preferences->forBackup();
         $given = [$setting->key => $setting->value];
 
         // Only a whole setting: the rules name its parts too (`type_sources.*`), which no entry stands for.
-        if (str_contains($setting->key, '.') || ! array_key_exists($setting->key, $rules) || Validator::make($given, $rules)->fails()) {
-            throw InvalidBackupEntry::named('import.skip_backup_setting_not_taken', $setting->key);
+        // Laravel skips non-implicit rules on blank strings. In a file they
+        // would claim the setting and keep a valid choice out on a later restore.
+        if (str_contains($setting->key, '.') || ! array_key_exists($setting->key, $rules)
+            || array_any(Arr::flatten($given), fn (mixed $part): bool => is_string($part) && trim($part) === '')
+            || Validator::make($given, $rules)->fails()) {
+            return new SkipRow('import.skip_backup_setting_not_taken', ['label' => $setting->label()]);
         }
 
         return new PreferenceRow($setting->key, PreferenceRules::stored($given)[$setting->key]);
