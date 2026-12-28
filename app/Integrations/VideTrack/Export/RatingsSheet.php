@@ -37,7 +37,7 @@ final class RatingsSheet extends CsvExport
     protected function rows(User $user): iterable
     {
         foreach ($this->entries->ratings($user) as $rating) {
-            yield [...array_values($rating->position->toArray()), $rating->rating];
+            yield [...$rating->position->sheetColumns(), $rating->rating];
         }
     }
 }

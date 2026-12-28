@@ -149,6 +149,7 @@ final readonly class FilmReleases implements ReleaseSource
             media: $this->cards->inContext($film, [...$window->followedViaOf($film), ...$extra], $date, $kind),
             rootId: $film->id,
             rootType: $film->type,
+            itemId: $film->id,
         );
     }
 }

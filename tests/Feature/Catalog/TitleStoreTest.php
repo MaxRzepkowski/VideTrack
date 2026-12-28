@@ -284,6 +284,41 @@ test('a conflict while retiring a part rolls back the new episode and preserves 
         ->and(titleStore()->stored('episode', '1399:1:3'))->toBeNull();
 });
 
+test('a failed restore cannot claim a legacy row after the listing rolls back', function () {
+    $show = showAwaitingEpisodeReplacement();
+    $old = episodeOf($show, 1, 1);
+    $old->update(['source_id' => null]);
+    Event::listen(PartsVanished::class, fn () => $show->replicate()->save());
+
+    expect(fn () => titleStore()->persist('episode', '1399:1:1', 'en', '99001'))
+        ->toThrow(UniqueConstraintViolationException::class);
+    expect($old->refresh()->source_id)->toBeNull()
+        ->and(titleStore()->stored('episode', '1399:1:3'))->toBeNull();
+});
+
+test('an empty season cannot confirm a legacy position during a restore', function () {
+    $seasons = tmdbShowSeasons();
+    $show = changingShow($seasons);
+    $old = episodeOf($show, 1, 1);
+    $old->update(['source_id' => null]);
+    $seasons[1]['episodes'] = [];
+    Cache::flush();
+
+    expect(fn () => titleStore()->persist('episode', '1399:1:1', 'en', '99001'))
+        ->toThrow(ItemNotFoundException::class);
+    expect($old->refresh()->gone_at)->toBeNull();
+});
+
+test('a successful listing without an episode id still allows a restore by number', function () {
+    $season = jsonFixture('tmdb/season');
+    unset($season['episodes'][0]['id']);
+    fakeShowWithSeason1($season);
+
+    $episode = titleStore()->persist('episode', '1399:1:1', 'en', '63056');
+    expect($episode->source_id)->toBeNull()
+        ->and($episode->provider_ref)->toBe('1399:1:1');
+});
+
 test('a refresh reads each level of the tree once, not each of its rows', function () {
     Http::fake(providerDictionaryFakes());
     fakeShowTree();

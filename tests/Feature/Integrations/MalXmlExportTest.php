@@ -171,6 +171,25 @@ test('a season part reads its own episodes, and only a whole season carries the 
         ->and($entries[5001])->toMatchArray(['my_status' => 'Dropped', 'my_watched_episodes' => '1']);
 });
 
+test('a merged anime season counts only current episodes on each side of the offset', function () {
+    seedExportAnimeMap();
+    $user = User::factory()->create();
+    $show = exportedShow('Crossing', '1399', 100, [2 => array_fill(0, 4, '2024-01-01')]);
+    watchEpisode($user, $show, 2, 2, '2024-02-01');
+    watchEpisode($user, $show, 2, 3, '2024-02-02');
+    $old = episodeOf($show, 2, 2);
+    $old->update(['gone_at' => now(), 'provider_ref' => 'archived-'.$old->id]);
+    MediaItem::factory()->episode(seasonOf($show, 2), 2, '2024-01-02')->create();
+    $former = MediaItem::factory()->season($show, 1)->create(['gone_at' => now()]);
+    $user->watchlist()->items()->create(['media_item_id' => $former->id, 'position' => 1]);
+    projectEveryLibrary();
+
+    $entries = malDownload($user, MalAnimeExport::CODE)['entries'];
+    expect(array_keys($entries))->toBe([1003])
+        ->and($entries[1003]['series_episodes'])->toBe('2')
+        ->and($entries[1003]['my_watched_episodes'])->toBe('1');
+});
+
 test('a film goes as one episode watched, with its rating and day', function () {
     seedExportAnimeMap();
     $user = User::factory()->create();

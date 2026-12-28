@@ -7,9 +7,8 @@ use App\Models\MediaItem;
 use App\Support\Payload;
 
 /**
- * Where an entry sits: the provider coordinates the restore persists the
- * position from, so nothing has to be looked up. The title rides along for
- * whoever reads the file; the restore reads the metadata from the provider.
+ * The provider identity survives renumbering. The position still locates
+ * the show on a fresh instance and is all earlier backups carry.
  */
 final readonly class BackupPosition
 {
@@ -18,19 +17,29 @@ final readonly class BackupPosition
         public string $provider,
         public string $ref,
         public string $title,
+        public ?string $sourceId = null,
     ) {}
 
     public static function of(MediaItem $item): self
     {
-        return new self($item->type, $item->provider, $item->provider_ref, $item->title);
+        return new self($item->type, $item->provider, $item->provider_ref, $item->title, $item->source_id);
+    }
+
+    /** @return array{string, string, string, string} */
+    public function sheetColumns(): array
+    {
+        return [$this->type, $this->provider, $this->ref, $this->title];
     }
 
     /**
-     * @return array{type: string, provider: string, ref: string, title: string}
+     * @return array{type: string, provider: string, ref: string, title: string, source_id?: string}
      */
     public function toArray(): array
     {
-        return ['type' => $this->type, 'provider' => $this->provider, 'ref' => $this->ref, 'title' => $this->title];
+        return [
+            'type' => $this->type, 'provider' => $this->provider, 'ref' => $this->ref, 'title' => $this->title,
+            ...($this->sourceId === null ? [] : ['source_id' => $this->sourceId]),
+        ];
     }
 
     /**
@@ -46,11 +55,11 @@ final readonly class BackupPosition
             throw InvalidBackupEntry::unidentified('import.skip_backup_no_position', $entry);
         }
 
-        return new self($type, $provider, $ref, Payload::string($entry, 'title') ?? "{$type}:{$ref}");
+        return new self($type, $provider, $ref, Payload::string($entry, 'title') ?? "{$type}:{$ref}", Payload::string($entry, 'source_id'));
     }
 
     public function subject(): MediaSubject
     {
-        return MediaSubject::direct($this->type, $this->provider, $this->ref, $this->title);
+        return MediaSubject::direct($this->type, $this->provider, $this->ref, $this->title, $this->sourceId);
     }
 }

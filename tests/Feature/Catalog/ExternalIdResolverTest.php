@@ -103,6 +103,17 @@ test("an episode's own ids are never read as its show's", function () {
     Http::assertNothingSent();
 });
 
+test('a stored episode id takes precedence over an outdated season and number', function () {
+    Http::fake();
+    $show = makeShowTree([2 => ['2025-01-01']]);
+    $episode = episodeOf($show, 2, 1);
+    $episode->update(['source_id' => '63056']);
+    $resolved = resolver()->resolve(['tmdb' => '63056'], MediaKind::Episode, 'en', season: 1, episode: 4, seriesExternalIds: ['tmdb' => $show->provider_ref]);
+
+    expect($resolved?->ref)->toBe($episode->provider_ref);
+    Http::assertNothingSent();
+});
+
 test('a manga is its own mal id', function () {
     enableMangaModule();
 

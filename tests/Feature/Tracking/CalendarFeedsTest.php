@@ -9,8 +9,12 @@ use App\Tracking\Surfaces\FeedFilter;
 use App\Tracking\Surfaces\IcsFeed;
 use App\Tracking\Surfaces\RssFeed;
 
-/** One release of every kind a feed carries, each title on the user's watchlist. */
-function feedLibrary(User $user): void
+/**
+ * One release of every kind a feed carries, each title on the user's watchlist.
+ *
+ * @return array{int, int, int, int}
+ */
+function feedLibrary(User $user): array
 {
     $film = MediaItem::factory()->movie()->create(['provider_ref' => '603', 'title' => 'Bravo Film', 'release_date' => today()->addDays(5)->toDateString()]);
     $game = MediaItem::factory()->game()->create([
@@ -24,14 +28,16 @@ function feedLibrary(User $user): void
     ]);
     $show = MediaItem::factory()->show()->create(['provider_ref' => '1399', 'title' => 'Alpha Show']);
     $season = MediaItem::factory()->season($show, 2)->create();
-    MediaItem::factory()->episode($season, 1, today()->addDays(3)->toDateString())->create(['title' => 'Opening', 'metadata' => ['episodeBadge' => EpisodeBadge::SeasonPremiere->value]]);
-    MediaItem::factory()->episode($season, 2, today()->addDays(10)->toDateString())->create(['title' => 'Middle'])
-        ->update(['release_time' => today()->addDays(10)->setTime(1, 0)]);
+    $opening = MediaItem::factory()->episode($season, 1, today()->addDays(3)->toDateString())->create(['title' => 'Opening', 'metadata' => ['episodeBadge' => EpisodeBadge::SeasonPremiere->value]]);
+    $middle = MediaItem::factory()->episode($season, 2, today()->addDays(10)->toDateString())->create(['title' => 'Middle']);
+    $middle->update(['release_time' => today()->addDays(10)->setTime(1, 0)]);
     CatalogEvent::factory()->create(['ref' => '6045', 'name' => 'Delta Showcase', 'starts_at' => now()->addDays(2), 'ends_at' => now()->addDays(2)->addHours(2)]);
 
     foreach ([$film, $game, $show] as $title) {
         app(SyncListMembership::class)->execute($user, $title, [$user->watchlist()->id]);
     }
+
+    return [$opening->id, $middle->id, $film->id, $game->id];
 }
 
 /** @return list<string> */
@@ -44,33 +50,76 @@ function uidsOf(string $ics): array
     return $uids;
 }
 
-test('every release keeps the UID calendars already hold', function () {
+test('calendar and RSS identifiers follow an episode through renumbering and exclude withdrawn parts', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => [today()->addDays(3)->toDateString()]]);
+    $episode = episodeOf($show, 1, 1);
+    app(SyncListMembership::class)->execute($user, $show, [$user->watchlist()->id]);
+    $ids = function () use ($user): array {
+        $ics = uidsOf(app(IcsFeed::class)->render($user, new FeedFilter));
+        $rss = rssItems(app(RssFeed::class)->render($user, new FeedFilter));
+
+        return [$ics, array_map(fn (SimpleXMLElement $item): string => (string) $item->guid, $rss)];
+    };
+    [$calendar, $reader] = $ids();
+    expect($calendar)->toHaveCount(1)->toBe($reader);
+    $episode->update(['number' => 3, 'provider_ref' => $show->provider_ref.':1:3']);
+    expect($ids())->toBe([$calendar, $reader]);
+    $episode->update(['gone_at' => now(), 'provider_ref' => 'archived-'.$episode->id]);
+    expect($ids())->toBe([[], []]);
+});
+
+test('a game premiere keeps its feed ids across platform order changes only', function () {
     enableGamesModule();
     $user = User::factory()->create();
-    feedLibrary($user);
+    $game = MediaItem::factory()->game()->create(['release_date' => '2020-01-01']);
+    app(SyncListMembership::class)->execute($user, $game, [$user->watchlist()->id]);
+
+    $ids = function (array $platforms, ?string $status = null, int $days = 5) use ($game, $user): array {
+        $game->update(['metadata' => ['platformReleases' => array_map(fn (string $platform): array => [
+            'date' => today()->addDays($days)->toDateString(), 'platform' => $platform, 'region' => 'worldwide', 'status' => $status,
+        ], $platforms)]]);
+        $ics = uidsOf(app(IcsFeed::class)->render($user, new FeedFilter));
+        $rss = rssItems(app(RssFeed::class)->render($user, new FeedFilter));
+        expect($ics)->toHaveCount(1)->and($rss)->toHaveCount(1)
+            ->and((string) $rss[0]->guid)->toBe($ics[0]);
+
+        return $ics;
+    };
+    $before = $ids(['PC', 'PS5']);
+    expect($ids(['PS5', 'PC']))->toBe($before)
+        ->and($ids(['PC']))->not->toBe($before)
+        ->and($ids(['PC', 'PS5'], 'Early Access'))->not->toBe($before)
+        ->and($ids(['PC', 'PS5'], days: 7))->not->toBe($before);
+});
+
+test('every release has a distinct calendar identifier', function () {
+    enableGamesModule();
+    $user = User::factory()->create();
+    [$opening, $middle, $film, $game] = feedLibrary($user);
 
     $uids = uidsOf(app(IcsFeed::class)->render($user, new FeedFilter));
 
-    expect($uids)->toBe([
-        'episode-1399:2:1--'.today()->addDays(3)->toDateString().'@videtrack',
-        'episode-1399:2:2--'.today()->addDays(10)->toDateString().'@videtrack',
+    expect($uids)->toEqualCanonicalizing([
+        "episode-item{$opening}--".today()->addDays(3)->toDateString().'@videtrack',
+        "episode-item{$middle}--".today()->addDays(10)->toDateString().'@videtrack',
         'event-igdb-6045@videtrack',
-        'game-1942-PC-'.today()->addDays(7)->toDateString().'@videtrack',
-        'game-1942-PS5-Early Access-'.today()->addDays(9)->toDateString().'@videtrack',
-        'movie-603--'.today()->addDays(5)->toDateString().'@videtrack',
+        "game-item{$game}-".md5('[["PC"],null]').'-'.today()->addDays(7)->toDateString().'@videtrack',
+        "game-item{$game}-".md5('[["PS5"],"Early Access"]').'-'.today()->addDays(9)->toDateString().'@videtrack',
+        "movie-item{$film}--".today()->addDays(5)->toDateString().'@videtrack',
     ]);
 });
 
 test('the feed leaves out a kind of title whose own sources keep it off the calendar', function () {
     enableGamesModule();
     $user = User::factory()->create(['preferences' => ['type_sources' => ['game' => ['calendar' => [], 'countdowns' => ['backlog']]]]]);
-    feedLibrary($user);
+    [$opening, $middle, $film] = feedLibrary($user);
 
-    expect(uidsOf(app(IcsFeed::class)->render($user, new FeedFilter)))->toBe([
-        'episode-1399:2:1--'.today()->addDays(3)->toDateString().'@videtrack',
-        'episode-1399:2:2--'.today()->addDays(10)->toDateString().'@videtrack',
+    expect(uidsOf(app(IcsFeed::class)->render($user, new FeedFilter)))->toEqualCanonicalizing([
+        "episode-item{$opening}--".today()->addDays(3)->toDateString().'@videtrack',
+        "episode-item{$middle}--".today()->addDays(10)->toDateString().'@videtrack',
         'event-igdb-6045@videtrack',
-        'movie-603--'.today()->addDays(5)->toDateString().'@videtrack',
+        "movie-item{$film}--".today()->addDays(5)->toDateString().'@videtrack',
     ]);
 });
 

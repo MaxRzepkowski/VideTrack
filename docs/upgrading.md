@@ -31,6 +31,14 @@ share one address in different case; the log names them. Go back to the version 
 [Going back](#going-back), keep one account per address (change the others' address in their Settings →
 Profile, or delete them with `vide:user:delete`), and upgrade again.
 
+## Calendar and RSS subscriptions
+
+Starting with 0.8.0, VideTrack uses the stored title or episode to identify a release in iCal and
+RSS. Renumbering an episode or reordering a game's platforms now keeps the same identifier.
+The first sync after upgrading can show a release twice or mark it unread again while your client
+still holds the old identifiers. The subscription address stays the same. If duplicate calendar
+entries persist, remove the subscription from your calendar app and add it again using the same address.
+
 ## Choosing when to upgrade
 
 `compose.yaml` follows `latest`, the newest release. To upgrade only when you decide, pin a

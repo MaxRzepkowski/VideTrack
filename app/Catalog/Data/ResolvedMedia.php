@@ -10,5 +10,6 @@ final readonly class ResolvedMedia
     public function __construct(
         public string $type,
         public string $ref,
+        public ?string $sourceId = null,
     ) {}
 }

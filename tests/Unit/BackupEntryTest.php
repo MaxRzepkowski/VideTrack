@@ -34,6 +34,7 @@ test('every kind of entry reads back as it was written', function (object $entry
 
     expect($copy)->toEqual($entry);
 })->with([
+    'a numbered part with a provider id' => fn () => new BackupRating(new BackupPosition('episode', 'tmdb', '1399:1:2', 'The Crossing', '63057'), 8, null),
     'a play in a later cycle' => fn () => new BackupPlay(backupShow(), CarbonImmutable::parse('2026-03-01T20:00:00+00:00'), PlayOutcome::Dropped, null, 2),
     'a play with hours' => fn () => new BackupPlay(new BackupPosition('game', 'igdb', '1942', 'The Witcher 3'), CarbonImmutable::parse('2026-03-01T20:00:00+00:00'), PlayOutcome::Completed, 3120, 1),
     'a rating' => fn () => new BackupRating(backupShow(), 9, CarbonImmutable::parse('2026-02-03T12:00:00+00:00')),

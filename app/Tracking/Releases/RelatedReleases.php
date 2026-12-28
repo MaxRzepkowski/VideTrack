@@ -152,6 +152,7 @@ final readonly class RelatedReleases implements ReleaseSource
                 ),
                 rootId: $game->id,
                 rootType: $game->type,
+                platforms: $premiere->platforms,
             ), $this->premieres->inWindow($release->platformReleases, $window));
         }
 

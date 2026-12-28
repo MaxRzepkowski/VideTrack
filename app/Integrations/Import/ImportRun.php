@@ -32,7 +32,7 @@ final class ImportRun
     /** How many such waits one question takes before the run is postponed instead. */
     public const MOST_WAITS_IN_PLACE = 5;
 
-    /** @var array<string, MediaItem|null> "type:ref" => the persisted position, null when it could not be placed */
+    /** @var array<string, MediaItem|null> provider coordinates => persisted item, null when it could not be placed */
     private array $resolved = [];
 
     /** @var array<int, MediaItem> id => a parent met in this run, its own parent loaded */
@@ -62,7 +62,7 @@ final class ImportRun
     /** Entries left out for another reason: a row without what it takes, a rule, a service that did not answer. */
     private int $skipped = 0;
 
-    /** @var array<string, bool> "type:ref" that could not be placed => whether its title was unknown, for the next row asking */
+    /** @var array<string, bool> unresolved coordinates => whether the title was unknown, for the next row asking */
     private array $unplaced = [];
 
     /** Settings a backup restored onto the account. */
@@ -91,9 +91,9 @@ final class ImportRun
      * does not serve it here or could not be asked; counted as unrecognized
      * when the provider no longer knows the reference.
      */
-    public function resolve(string $type, string $provider, string $ref, string $label): ?MediaItem
+    public function resolve(string $type, string $provider, string $ref, string $label, ?string $sourceId = null): ?MediaItem
     {
-        $key = "{$type}:{$ref}";
+        $key = json_encode([$provider, $type, $ref, $sourceId], JSON_THROW_ON_ERROR);
 
         if (array_key_exists($key, $this->resolved)) {
             if ($this->resolved[$key] === null) {
@@ -115,7 +115,17 @@ final class ImportRun
         }
 
         try {
-            return $this->resolved[$key] = $this->withParents($this->waitingOutBusy(fn (): MediaItem => $this->persist->persist($type, $ref, $this->locale)));
+            $item = $this->waitingOutBusy(fn (): MediaItem => $this->persist->persist($type, $ref, $this->locale, $sourceId));
+            // A withdrawn part's local row number can refer to a different
+            // episode on the instance receiving a backup.
+            if ($item->parent_id !== null && $item->gone_at !== null && $sourceId === null) {
+                $this->unrecognized('import.skip_no_match', ['label' => $label, 'ids' => $ref]);
+                $this->unplaced[$key] = true;
+
+                return $this->resolved[$key] = null;
+            }
+
+            return $this->resolved[$key] = $this->withParents($item);
         } catch (ExternalServiceException $e) {
             $this->notPlaced($label, $e);
             $this->unplaced[$key] = $e instanceof NotFoundAtService;

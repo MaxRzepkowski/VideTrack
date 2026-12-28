@@ -15,6 +15,16 @@ final readonly class StoredPositions
 {
     public function __construct(private MediaTypeRegistry $types) {}
 
+    /** A provider's own id of a part is independent of its position. */
+    public function bySourceId(MediaTypeDefinition $type, string $sourceId): ?MediaItem
+    {
+        return MediaItem::query()->where([
+            'provider' => $type->provider,
+            'type' => $type->code,
+            'source_id' => $sourceId,
+        ])->first();
+    }
+
     /**
      * @param  iterable<array{0: string, 1: string}>  $positions  [type, ref] pairs
      * @return array<string, MediaItem> keyed "type:ref"

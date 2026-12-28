@@ -17,6 +17,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript(name: 'CalendarEntry')]
 final readonly class ReleaseEntry implements JsonSerializable
 {
+    /** @param  list<string>  $platforms  individual names before presentation */
     public function __construct(
         public MediaSummary $media,
         /** The tracked title (hierarchy root) the release belongs to. */
@@ -24,6 +25,9 @@ final readonly class ReleaseEntry implements JsonSerializable
         public string $rootType,
         /** The show's title, for an episode. */
         public ?string $showTitle = null,
+        /** The release's own row. A related game listed only in metadata has none. */
+        public ?int $itemId = null,
+        public array $platforms = [],
     ) {}
 
     /** A part of its title (an episode of a show), not the title itself. */

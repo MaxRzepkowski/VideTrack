@@ -37,7 +37,7 @@ final class FavoritesSheet extends CsvExport
     protected function rows(User $user): iterable
     {
         foreach ($this->entries->favorites($user) as $favorite) {
-            yield array_values($favorite->position->toArray());
+            yield $favorite->position->sheetColumns();
         }
     }
 }

@@ -82,6 +82,8 @@ final readonly class ProgressReleases implements ReleaseSource
                     ),
                     rootId: $title->id,
                     rootType: $title->type,
+                    itemId: $title->id,
+                    platforms: $premiere->platforms,
                 ));
         }
 
@@ -97,6 +99,7 @@ final readonly class ProgressReleases implements ReleaseSource
                 ]),
                 rootId: $title->id,
                 rootType: $title->type,
+                itemId: $title->id,
             )]);
         }
 

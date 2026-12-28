@@ -159,6 +159,17 @@ test('a Jellyfin episode is placed through the show id its payload carries', fun
         ->and(lastDelivery()->media_label)->toBe('Game of Thrones S01E01 (2011)');
 });
 
+test('the first Jellyfin play follows the episode id even when the server sends its old number', function () {
+    Http::fake(providerDictionaryFakes());
+    fakeTmdbForScrobbles();
+    $payload = jsonFixture('scrobble/jellyfin/episode-stop-completed');
+    $payload['provider_ids'] = ['tmdb' => '63057'];
+    $endpoint = scrobbleEndpoint(User::factory()->create(), JellyfinScrobbleSource::CODE);
+    postToServerEndpoint($endpoint, $payload)->assertStatus(Response::HTTP_ACCEPTED);
+
+    expect(Play::query()->sole()->mediaItem->provider_ref)->toBe('1399:1:2');
+});
+
 test('a Jellyfin episode without show ids still places itself by its own', function () {
     Http::fake(providerDictionaryFakes());
 

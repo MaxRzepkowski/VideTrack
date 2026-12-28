@@ -5,6 +5,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\StartRewatch;
 use App\Actions\Tracking\HideEvent;
 use App\Catalog\Data\MediaSummary;
+use App\Catalog\TitleStore;
 use App\Enums\MediaUserStatus;
 use App\Enums\TaskRunStatus;
 use App\Jobs\RunImport;
@@ -30,6 +31,7 @@ use App\Models\WatchCycle;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -138,6 +140,91 @@ test('a full export round-trips into a fresh account', function () {
 
     // No provider calls were needed: every position was already persisted.
     Storage::disk('local')->assertMissing('imports/test.json');
+});
+
+test('a backup follows the identities of a renumbered episode and season on restore', function () {
+    $seasons = tmdbShowSeasons();
+    $show = changingShow($seasons);
+    $owner = User::factory()->create();
+    $old = episodeOf($show, 1, 2);
+    $season = seasonOf($show, 1);
+    app(MarkWatched::class)->execute($owner, $old, WatchedAt::releaseDate());
+    Rating::factory()->for($owner)->for($season, 'mediaItem')->create();
+    ListItem::factory()->for($owner->watchlist(), 'list')->for($old, 'mediaItem')->create();
+    $backup = backupOf($owner);
+    expect($backup['plays'][0]['source_id'])->toBe($old->source_id)
+        ->and($backup['ratings'][0]['source_id'])->toBe($season->source_id);
+
+    $seasons[3] = array_replace($seasons[1], ['season_number' => 3]);
+    $seasons[3]['episodes'][1]['episode_number'] = 4;
+    unset($seasons[1]);
+    Cache::flush();
+    app(TitleStore::class)->refresh($show, 'en');
+    $reader = User::factory()->create();
+    runVideTrackImport($reader, $backup);
+
+    expect($reader->plays()->sole()->mediaItem->provider_ref)->toBe('1399:3:4')
+        ->and($reader->ratings()->sole()->media_item_id)->toBe($season->id)
+        ->and($reader->watchlist()->items()->sole()->media_item_id)->toBe($old->id);
+});
+
+test('a fresh restore checks the newly fetched tree before trusting a reused number', function () {
+    $season = jsonFixture('tmdb/season');
+    fakeShowWithSeason1($season);
+    $user = User::factory()->create();
+    $entry = ['type' => 'episode', 'provider' => 'tmdb', 'ref' => '1399:1:1', 'watched_at' => '2025-01-02T10:00:00Z', 'outcome' => 'completed'];
+    $run = runVideTrackImport($user, videTrackExportFile(['plays' => [
+        $entry + ['source_id' => '63057'],
+        $entry + ['source_id' => '999999'],
+        $entry,
+    ]]));
+
+    expect($run->summary)->toContain('unrecognized entries: 1')
+        ->and($user->plays()->with('mediaItem')->get()->pluck('mediaItem.provider_ref')->all())
+        ->toEqualCanonicalizing(['1399:1:2', '1399:1:1']);
+});
+
+test('a restore looks for a missing id before falling back to an old position', function (bool $legacy) {
+    $seasons = tmdbShowSeasons();
+    $original = array_pop($seasons[1]['episodes']);
+    $show = changingShow($seasons);
+    $first = episodeOf($show, 1, 1);
+    if ($legacy) {
+        $first->update(['source_id' => null]);
+    }
+    $seasons[1]['episodes'][] = $original;
+    Cache::flush();
+    $user = User::factory()->create();
+    runVideTrackImport($user, videTrackExportFile(['plays' => [[
+        'type' => 'episode', 'provider' => 'tmdb', 'ref' => '1399:1:1', 'source_id' => '63057',
+        'watched_at' => '2025-01-02T10:00:00Z', 'outcome' => 'completed',
+    ]]]));
+
+    expect($user->plays()->sole()->mediaItem->provider_ref)->toBe('1399:1:2')
+        ->and($first->plays()->count())->toBe(0);
+})->with(['legacy position' => true, 'another episode at the position' => false]);
+
+test('a local archive number alone cannot place an episode from another library', function () {
+    $seasons = tmdbShowSeasons();
+    $show = changingShow($seasons);
+    $old = episodeOf($show, 1, 2);
+    $owner = User::factory()->create();
+    app(MarkWatched::class)->execute($owner, $old, WatchedAt::releaseDate());
+    array_pop($seasons[1]['episodes']);
+    Cache::flush();
+    app(TitleStore::class)->refresh($show, 'en');
+    $backup = backupOf($owner);
+    $reader = User::factory()->create();
+    $backup['plays'][0]['ref'] = 'archived-999999';
+    runVideTrackImport($reader, $backup);
+    expect($reader->plays()->sole()->media_item_id)->toBe($old->id);
+
+    $backup['plays'][0]['ref'] = $old->refresh()->provider_ref;
+    unset($backup['plays'][0]['source_id']);
+    $another = User::factory()->create();
+    $run = runVideTrackImport($another, $backup);
+    expect($another->plays()->exists())->toBeFalse()
+        ->and($run->summary)->toContain('unrecognized entries: 1');
 });
 
 test('two lists of one title come back as two lists, each with its own titles, and a second restore adds nothing', function () {
