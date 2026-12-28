@@ -6,7 +6,7 @@ import { episodeLeft } from '@/lib/statusWindow';
 import { nextFollowMode } from '@/lib/tracking';
 import { absorbUserStates, displayedState, isBusyKey, settledState, stateKey, writeState } from '@/stores/library';
 import type { SharedData } from '@/types';
-import type { AttemptStatus, UserMediaState } from '@/types/generated';
+import type { AttemptStatus, EpisodeChoice, UserMediaState } from '@/types/generated';
 import type { MediaPosition, MediaSummary, UserStatesMap, WatchedAtChoice } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
 import { watch, type ComputedRef, type MaybeRefOrGetter } from 'vue';
@@ -145,6 +145,9 @@ export function useMediaActions() {
     const deletePlay = (media: MediaSummary, playId: number): Promise<boolean> =>
         writeState(media, () => jsonFetch(route('ui.plays.destroy', { play: playId }), { method: 'DELETE' }));
 
+    const movePartHistory = (media: MediaSummary, episode: EpisodeChoice): Promise<boolean> =>
+        send(media, 'ui.media.history.moves.store', { method: 'POST', body: { target_id: episode.id, target_ref: episode.ref } });
+
     const rate = (media: MediaSummary, rating: number | null): void => {
         void (rating === null
             ? send(media, 'ui.media.rating.destroy', { method: 'DELETE' })
@@ -267,6 +270,7 @@ export function useMediaActions() {
         cancelRewatch,
         updatePlay,
         deletePlay,
+        movePartHistory,
         rate,
         setFavorite,
         toggleFavorite,

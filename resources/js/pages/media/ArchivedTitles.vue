@@ -1,17 +1,31 @@
 <script setup lang="ts">
 import EmptyState from '@/components/EmptyState.vue';
+import ArchiveMove from '@/components/media/ArchiveMove.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
 import MediaGrid from '@/components/media/MediaGrid.vue';
 import PageHeading from '@/components/PageHeading.vue';
 import PageMasthead from '@/components/PageMasthead.vue';
+import SectionHeading from '@/components/SectionHeading.vue';
+import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { leafCode, showTitleOf } from '@/lib/badges';
 import { formatTimestampDate } from '@/lib/format';
-import type { MediaSummary } from '@/types/media';
+import type { ArchivedTitle, EpisodeChoice } from '@/types/generated';
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { Archive } from '@lucide/vue';
 
-defineProps<{ titles: { media: MediaSummary; goneAt: string | null }[] }>();
+const props = defineProps<{
+    titles: ArchivedTitle[];
+    parts: ArchivedTitle[];
+    choices: Record<string, EpisodeChoice[]>;
+}>();
+
+useReloadAfterWrites(['titles', 'parts', 'choices', 'userStates']);
+
+function destinations(part: ArchivedTitle): EpisodeChoice[] {
+    return part.media.type === 'episode' ? (props.choices[`show:${part.media.extra.removedFromShow}`] ?? []) : [];
+}
 </script>
 
 <template>
@@ -38,7 +52,20 @@ defineProps<{ titles: { media: MediaSummary; goneAt: string | null }[] }>();
                 />
             </MediaGrid>
 
-            <EmptyState v-else :message="trans('media.nothing_in_your_library_is_archived')" />
+            <section v-if="parts.length" :class="{ 'mt-10': titles.length }">
+                <SectionHeading :title="trans('media.archived_parts')" />
+                <MediaGrid>
+                    <div v-for="part in parts" :key="`${part.media.type}-${part.media.ref}`" class="min-w-0">
+                        <MediaCard :media="part.media" :subtitle="showTitleOf(part.media)" :corner-badge="leafCode(part.media)" />
+                        <p v-if="part.goneAt" class="text-ink-muted mt-2 text-center text-sm">
+                            {{ trans('media.gone_since_date', { date: formatTimestampDate(part.goneAt) ?? '' }) }}
+                        </p>
+                        <ArchiveMove v-if="destinations(part).length" :part="part" :choices="destinations(part)" />
+                    </div>
+                </MediaGrid>
+            </section>
+
+            <EmptyState v-else-if="!titles.length" :message="trans('media.nothing_in_your_library_is_archived')" />
         </div>
     </AppLayout>
 </template>

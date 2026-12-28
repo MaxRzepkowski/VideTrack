@@ -44,8 +44,17 @@ final readonly class PartIdentity
 
         $vanished = [];
         $archive = [];
+        $previouslyGone = [];
         foreach ($stored as $item) {
-            if ($item->parent_id !== null && isset($listed[$item->parent_id]) && ! isset($destinations[$item->id]) && $item->gone_at === null) {
+            if (isset($destinations[$item->id])) {
+                continue;
+            }
+
+            if ($item->gone_at !== null) {
+                // The last holder may have moved their history since the last
+                // refresh. Recheck these without reporting another removal.
+                $previouslyGone[$item->type][] = $item->id;
+            } elseif ($item->parent_id !== null && isset($listed[$item->parent_id])) {
                 $vanished[] = $item->id;
                 $archive[$item->id] = true;
             }
@@ -78,7 +87,7 @@ final readonly class PartIdentity
 
         $this->releasePositions($stored, $destinations, array_keys($archive), $matched);
 
-        return new PartChanges($matched, $vanished);
+        return new PartChanges($matched, $vanished, $previouslyGone);
     }
 
     /**

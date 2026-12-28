@@ -38,6 +38,11 @@ export type ApiTokenItem = {
     readonly createdAt: string | null;
     readonly expiresAt: string | null;
 };
+export type ArchivedTitle = {
+    readonly media: MediaSummary;
+    readonly goneAt: string | null;
+    readonly suggestedId: number | null;
+};
 export type AttemptStatus = 'in_progress' | 'on_hold' | 'completed' | 'dropped';
 export type AttentionItem = {
     readonly level: CheckLevel;
@@ -344,6 +349,13 @@ export type DiscoverFilterOption = {
     readonly ascending?: string;
 };
 export type EpisodeBadge = 'series_premiere' | 'season_premiere' | 'mid_season_finale' | 'series_finale' | 'season_finale';
+export type EpisodeChoice = {
+    readonly id: number;
+    readonly ref: string;
+    readonly season: number;
+    readonly number: number;
+    readonly title: string;
+};
 export type EpisodeImage = 'backdrop' | 'still';
 export type EpisodePointer = {
     readonly type: string;
@@ -661,6 +673,7 @@ export type MediaDetails = {
         readonly authors?: string[];
         readonly showTitle?: string;
         readonly showRef?: string;
+        readonly removedFromShow?: string;
         readonly showPoster?: string | null;
         readonly showBackdrop?: string | null;
         readonly coverColor?: string | null;
@@ -738,6 +751,7 @@ export type MediaSummary = {
         readonly authors?: string[];
         readonly showTitle?: string;
         readonly showRef?: string;
+        readonly removedFromShow?: string;
         readonly showPoster?: string | null;
         readonly showBackdrop?: string | null;
         readonly coverColor?: string | null;

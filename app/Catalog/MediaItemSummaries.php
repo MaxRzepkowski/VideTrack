@@ -192,12 +192,12 @@ final readonly class MediaItemSummaries
     /** @return CardExtra */
     private function context(MediaItem $item, ?MediaItem $parent, ?MediaItem $root): array
     {
-        if ($root !== null) {
-            return ['showTitle' => $root->titleIn(self::locale())];
-        }
-
-        if ($parent !== null) {
-            return ['showTitle' => $parent->titleIn(self::locale())];
+        $show = $root ?? $parent;
+        if ($show !== null) {
+            return [
+                'showTitle' => $show->titleIn(self::locale()),
+                ...($item->gone_at === null ? [] : ['removedFromShow' => $show->provider_ref]),
+            ];
         }
 
         return $this->progress($item);

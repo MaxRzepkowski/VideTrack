@@ -24,11 +24,16 @@ final readonly class AffectedStates
     /**
      * @return array<string, UserMediaState> "type:ref" => state, the position first
      */
-    public function of(User $user, MediaItem $item): array
+    public function of(User $user, MediaItem $item, ?MediaItem $previous = null): array
     {
+        $nodes = $this->hierarchy->ancestry($item);
+        if ($previous !== null) {
+            $nodes = [...$nodes, ...$this->hierarchy->ancestry($previous)];
+        }
+
         return $this->states->resolve($user, array_map(
             fn (MediaItem $node) => MediaItemSummaries::summary($node),
-            $this->hierarchy->ancestry($item),
+            $nodes,
         ));
     }
 }

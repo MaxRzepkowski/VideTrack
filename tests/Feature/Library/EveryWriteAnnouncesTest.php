@@ -21,6 +21,7 @@ use App\Actions\Library\DuplicateList;
 use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\MoveListItem;
+use App\Actions\Library\MovePartHistory;
 use App\Actions\Library\RateItem;
 use App\Actions\Library\RemoveListItem;
 use App\Actions\Library\RemoveRating;
@@ -59,6 +60,7 @@ use App\Library\Events\ListItemsReordered;
 use App\Library\Events\ListsReordered;
 use App\Library\Events\ListUpdated;
 use App\Library\Events\MediaStatusChanged;
+use App\Library\Events\PartHistoryMoved;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
 use App\Library\Events\PlayRemoved;
@@ -137,6 +139,15 @@ function libraryWrites(): array
         LogProgress::class => [ProgressLogged::class, fn (User $user) => app(LogProgress::class)->execute($user, MediaItem::factory()->book()->create(), 20, null)],
         MarkWatched::class => [PlayRecorded::class, fn (User $user) => $watched($user)],
         MoveListItem::class => [ListItemsReordered::class, $listed, fn (User $user, MediaList $list) => app(MoveListItem::class)->execute($list, $list->items()->firstOrFail(), 1)],
+        MovePartHistory::class => [PartHistoryMoved::class, function (User $user): array {
+            $show = makeShowTree([1 => ['2020-01-01', '2020-01-02']]);
+            $from = episodeOf($show, 1, 1);
+            app(MarkWatched::class)->execute($user, $from, WatchedAt::releaseDate());
+            $from->update(['gone_at' => now(), 'provider_ref' => 'archived-'.$from->id]);
+            $to = episodeOf($show, 1, 2);
+
+            return [$from, $to->id, $to->provider_ref];
+        }, fn (User $user, array $move) => app(MovePartHistory::class)->execute($user, ...$move)],
         RateItem::class => [RatingChanged::class, fn (User $user) => app(RateItem::class)->execute($user, MediaItem::factory()->movie()->create(), 8)],
         RemoveListItem::class => [ListItemRemoved::class, $listed, fn (User $user, MediaList $list) => app(RemoveListItem::class)->execute($list, $list->items()->firstOrFail())],
         RemoveRating::class => [RatingRemoved::class, function (User $user): MediaItem {

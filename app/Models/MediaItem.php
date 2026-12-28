@@ -46,7 +46,7 @@ use Illuminate\Support\Carbon;
  * @property TitleStatus|null $status
  * @property array<string, mixed>|null $metadata
  * @property Carbon|null $refreshed_at
- * @property Carbon|null $gone_at when the data source stopped having this root, which stays as an archive entry
+ * @property Carbon|null $gone_at when the provider withdrew this title or part
  * @property Carbon|null $viewed_at when anyone last opened the title's page
  */
 class MediaItem extends Model
@@ -229,6 +229,12 @@ class MediaItem extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id')->orderBy('number');
+    }
+
+    /** @return HasMany<MediaItem, $this> */
+    public function listedChildren(): HasMany
+    {
+        return $this->children()->whereNull('gone_at');
     }
 
     /**

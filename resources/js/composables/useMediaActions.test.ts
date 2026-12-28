@@ -118,6 +118,19 @@ describe('reading a state', () => {
 });
 
 describe('a write', () => {
+    it('sends the archived ref with both the chosen row and its displayed address', async () => {
+        const old = mediaSummary({ type: 'episode', ref: 'archived-14' });
+        const moved = useMediaActions().movePartHistory(old, { id: 32, ref: '10:0:1', season: 0, number: 1, title: 'The Crossing' });
+        await nextTick();
+        expect(calls[0]).toMatchObject({
+            method: 'POST',
+            url: '/ui.media.history.moves.store/episode/archived-14',
+            body: { target_id: 32, target_ref: '10:0:1' },
+        });
+        await land({});
+        expect(await moved).toBe(true);
+    });
+
     it('holds the old picture under the loader, then shows what the server answered', async () => {
         const actions = useMediaActions();
         const state = actions.stateOf(movie());

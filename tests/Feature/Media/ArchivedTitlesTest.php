@@ -201,7 +201,7 @@ test('the archive asks the same few queries however many titles are archived', f
     $archive = function () use ($user): array {
         $titles = [];
         $queries = queriesRunBy(function () use ($user, &$titles): void {
-            $titles = app(BuildArchivedTitles::class)->execute($user);
+            $titles = app(BuildArchivedTitles::class)->execute($user)['titles'];
         });
 
         return ['queries' => $queries, 'titles' => count($titles)];

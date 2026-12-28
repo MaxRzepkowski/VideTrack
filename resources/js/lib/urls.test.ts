@@ -16,6 +16,10 @@ describe('mediaUrl', () => {
         expect(mediaUrl({ type: 'episode', ref: '10:2:5', provider: 'tmdb' })).toBe('/episode.details/10/2/5');
     });
 
+    it.each(['episode', 'season'])('links a withdrawn %s to its show even when the old number is reused', (type) => {
+        expect(mediaUrl({ type, ref: 'archived-42', provider: 'tmdb', extra: { removedFromShow: '10' } })).toBe('/show.details/10');
+    });
+
     it('qualifies creators with their provider, a network apart from a company', () => {
         expect(mediaUrl({ type: 'person', ref: '7', provider: 'tmdb' })).toBe('/person.details/tmdb/7');
         expect(mediaUrl({ type: 'company', ref: '7', provider: 'tmdb' })).toBe('/company.details/tmdb/7');

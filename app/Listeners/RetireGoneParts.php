@@ -20,5 +20,11 @@ final readonly class RetireGoneParts
     public function handle(PartsVanished $event): void
     {
         $this->remove->execute($event->partIds, OrphanCheck::ProviderRemoval);
+
+        // Check each level separately: keeping a season must not pin every
+        // archived episode that used to belong to it.
+        foreach ($event->previouslyGone as $ids) {
+            $this->remove->execute($ids, OrphanCheck::ProviderRemoval);
+        }
     }
 }

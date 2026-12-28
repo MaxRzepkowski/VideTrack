@@ -22,10 +22,10 @@ final readonly class PositionWrites
     /**
      * @param  array<string, int>  $meta
      */
-    public function of(User $viewer, MediaItem $item, array $meta = [], int $status = 200): PositionWritten
+    public function of(User $viewer, MediaItem $item, array $meta = [], int $status = 200, ?MediaItem $previous = null): PositionWritten
     {
         $item->loadMissing('parent.parent');
 
-        return new PositionWritten($this->cards->inContext($item), $this->affected->of($viewer, $item), $meta, $status);
+        return new PositionWritten($this->cards->inContext($item), $this->affected->of($viewer, $item, $previous), $meta, $status);
     }
 }
