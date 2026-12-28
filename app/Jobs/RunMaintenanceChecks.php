@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Tasks\Maintenance\MaintenanceChecks;
 use App\Tasks\Maintenance\RunCause;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
@@ -23,8 +24,10 @@ class RunMaintenanceChecks implements ShouldQueue
 
     public int $timeout = self::TIMEOUT_SECONDS;
 
-    // Its window runs the checks again; a retry would only run them twice.
-    public int $tries = 1;
+    /** One restart after a worker stops. Completed checks keep their results. */
+    public const ATTEMPTS = 2;
+
+    public int $tries = self::ATTEMPTS;
 
     /** Marks the checks this run takes, so a run that dies ends only its own. */
     public readonly string $runId;
@@ -32,14 +35,17 @@ class RunMaintenanceChecks implements ShouldQueue
     /**
      * @param  list<string>  $codes
      */
-    public function __construct(public readonly array $codes, public readonly RunCause $cause = RunCause::Window)
-    {
+    public function __construct(
+        public readonly array $codes,
+        public readonly RunCause $cause = RunCause::Window,
+        private readonly ?CarbonImmutable $queuedAt = null,
+    ) {
         $this->runId = (string) Str::uuid();
     }
 
     public function handle(MaintenanceChecks $checks): void
     {
-        $checks->perform($this->runId, $this->codes, $this->cause);
+        $checks->perform($this->runId, $this->codes, $this->cause, $this->queuedAt ?? null);
     }
 
     public function failed(Throwable $exception): void

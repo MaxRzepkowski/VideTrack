@@ -12,7 +12,9 @@ use App\Models\WebhookDelivery;
 use App\Support\Numbers;
 use App\Tasks\QueuedJobs;
 use Illuminate\Database\Connection;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * What a database put back from a backup needs before the instance starts on
@@ -27,7 +29,7 @@ final readonly class AfterRestore
 {
     /**
      * @param  string  $connection  the connection that opens the restored file
-     * @param  ?string  $replaced  the database the restore set aside; none when there was none
+     * @param  ?string  $replaced  the previous database, if available
      * @return list<string> what was done, for the operator
      */
     public function settle(string $connection, ?string $replaced): array
@@ -37,7 +39,7 @@ final readonly class AfterRestore
 
         $dropped = $this->dropQueuedWork($database);
         $ended = $this->endRunsAtWork($connection, $database);
-        $carried = $replaced === null ? 0 : $this->carryOverWhatWasSent($database, $replaced);
+        [$carried, $complete] = $this->carryOverWhatWasSent($database, $replaced);
 
         if ($dropped > 0) {
             $said[] = "Dropped {$dropped} queued jobs the backup held.";
@@ -48,7 +50,11 @@ final readonly class AfterRestore
         }
 
         if ($carried > 0) {
-            $said[] = "Carried over {$carried} notifications sent after the backup, so none goes out twice.";
+            $said[] = "Carried over {$carried} ".Str::plural('notification', $carried).' sent after the backup.';
+        }
+
+        if (! $complete) {
+            $said[] = 'Warning: The delivery history is incomplete. When VideTrack catches up, notifications sent since the backup may go out again.';
         }
 
         return $said;
@@ -91,7 +97,14 @@ final readonly class AfterRestore
         $ended = 0;
 
         if ($schema->hasTable((new TaskRun)->getTable())) {
-            $ended += TaskRun::failOpen(TaskRun::on($connection), __('tasks.run_cut_off_by_restore'));
+            // The snapshot shows no end to these runs. Keep them in the
+            // history as failures, but leave the end unknown so catch-up
+            // can distinguish them from jobs that reported a real failure.
+            $ended += TaskRun::on($connection)->whereIn('status', TaskRunStatus::open())->update([
+                'status' => TaskRunStatus::Failure->value,
+                'summary' => __('tasks.run_cut_off_by_restore'),
+                'finished_at' => null,
+            ]);
         }
 
         // Not a failure of the check: it was cut off, and the start's catch-up runs it again.
@@ -108,18 +121,30 @@ final readonly class AfterRestore
      * nobody here, or to someone else. A replaced database that cannot be
      * read (a failed disk) has nothing to carry over: the query fails, and
      * the operator hears so.
+     *
+     * @return array{int, bool} notifications added and whether the delivery history was available in full
      */
-    private function carryOverWhatWasSent(Connection $database, string $replaced): int
+    private function carryOverWhatWasSent(Connection $database, ?string $replaced): array
     {
         $schema = $database->getSchemaBuilder();
 
-        if (! $schema->hasTable('notifications') || ! $schema->hasTable('notification_channels')) {
-            return 0;
+        if ($replaced === null || ! $schema->hasTable('notifications')) {
+            return [0, false];
         }
 
-        $database->statement('ATTACH DATABASE ? AS replaced', [$replaced]);
+        // An unreadable disk cannot supply delivery history. Once attached,
+        // a failure to copy known history must abort the replacement.
+        try {
+            $database->statement('ATTACH DATABASE ? AS replaced', [$replaced]);
+        } catch (QueryException) {
+            return [0, false];
+        }
 
         try {
+            if (! $this->replacedHas($database, 'notifications') || ! $this->replacedHas($database, 'users')) {
+                return [0, false];
+            }
+
             $sameAccount = 'JOIN users u ON u.id = %s JOIN replaced.users r ON r.id = u.id AND r.created_at IS u.created_at';
 
             // A backup from before the notification memory keeps each key on
@@ -137,7 +162,8 @@ final readonly class AfterRestore
             // A replaced database from before the memory (a backup of a newer
             // version put back on an older one's data) has none to carry: its
             // notifications come over, what they said does not.
-            if ($schema->hasTable('notification_memory') && $this->replacedHas($database, 'notification_memory')) {
+            $hasMemory = $schema->hasTable('notification_memory') && $this->replacedHas($database, 'notification_memory');
+            if ($hasMemory) {
                 // What was said since the backup, a later value on a topic over an earlier one.
                 $database->statement(
                     'INSERT INTO notification_memory (user_id, key, value, said_at, forget_at) '
@@ -145,6 +171,10 @@ final readonly class AfterRestore
                     .'ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value, said_at = excluded.said_at, forget_at = excluded.forget_at '
                     .'WHERE excluded.said_at > notification_memory.said_at',
                 );
+            }
+
+            if (! $schema->hasTable('notification_channels') || ! $this->replacedHas($database, 'notification_channels')) {
+                return [$carried, false];
             }
 
             $database->update(
@@ -158,7 +188,7 @@ final readonly class AfterRestore
             $database->statement('DETACH DATABASE replaced');
         }
 
-        return $carried;
+        return [$carried, $hasMemory];
     }
 
     private function replacedHas(Connection $database, string $table): bool

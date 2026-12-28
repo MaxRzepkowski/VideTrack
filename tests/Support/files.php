@@ -1,6 +1,8 @@
 <?php
 
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 /*
  * Scratch files a test writes outside the app (an upload, a CSV, a lang tree):
@@ -41,6 +43,25 @@ function migratedScratchDatabase(string $prefix): void
 
     config(['database.connections.scratch' => [...config()->array('database.connections.sqlite'), 'database' => $file]]);
     expect(Artisan::call('migrate', ['--database' => 'scratch', '--force' => true]))->toBe(0);
+}
+
+/** A separate SQLite file with the same tables, indexes and migration history as the test database. */
+function copyTestSchema(ConnectionInterface $target): void
+{
+    $schema = DB::table('sqlite_master')
+        ->whereNotNull('sql')
+        ->where('name', 'not like', 'sqlite_%')
+        ->orderByRaw("type = 'table' desc")
+        ->pluck('sql');
+    $migrations = DB::table('migrations')->get()->map(fn (object $row) => (array) $row);
+
+    $target->transaction(function () use ($schema, $target, $migrations) {
+        foreach ($schema as $sql) {
+            $target->statement($sql);
+        }
+
+        $target->table('migrations')->insert($migrations->all());
+    });
 }
 
 /** A path in the system's temp directory that nothing has made yet; whatever the test makes there goes after it. */

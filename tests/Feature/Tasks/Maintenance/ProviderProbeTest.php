@@ -57,6 +57,8 @@ test('a provider that answered within the quarter hour is not asked', function (
 });
 
 test('a refused key is asked about again only after an hour', function () {
+    // At the next hour the probe window must actually be due again.
+    $this->travelTo(MaintenanceWindow::Frequent->previousRunAt(now()));
     $this->tmdbStatus = 401;
 
     runProviderProbe();

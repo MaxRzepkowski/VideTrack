@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\TaskRunStatus;
 use App\Jobs\Middleware\OneRunAtATime;
+use App\Jobs\RunMaintenanceChecks;
 use App\Models\TaskRun;
 use App\Tasks\Maintenance\MaintenanceChecks;
 use App\Tasks\Maintenance\MaintenanceRegistry;
@@ -29,6 +30,7 @@ class QueueRecoverCommand extends Command
     {
         // The tries a job spent stay spent: one that keeps dying with its worker still runs out of them.
         $released = $this->releaseReservedJobs();
+        MaintenanceChecks::releaseOrphans();
 
         // Locks live in the cache whatever the queue: a job another queue hands back would wait behind them too.
         $runs = TaskRun::query()->where('status', TaskRunStatus::Started)->get(['name', 'user_id']);
@@ -51,6 +53,17 @@ class QueueRecoverCommand extends Command
     /** How many jobs went back to a database queue; none for a queue that hands them back itself. */
     private function releaseReservedJobs(): ?int
     {
-        return QueuedJobs::query()?->whereNotNull('reserved_at')->update(['reserved_at' => null]);
+        $jobs = QueuedJobs::query();
+        if ($jobs === null) {
+            return null;
+        }
+
+        // The worker reads the retry limit from the queued payload before
+        // loading the job class, including for jobs queued before an upgrade.
+        (clone $jobs)->where('payload->displayName', RunMaintenanceChecks::class)
+            ->where('payload->maxTries', 1)
+            ->update(['payload->maxTries' => RunMaintenanceChecks::ATTEMPTS]);
+
+        return $jobs->whereNotNull('reserved_at')->update(['reserved_at' => null]);
     }
 }

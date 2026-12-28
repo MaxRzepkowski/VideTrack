@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Bytes;
 use App\Support\Database\BackupFailed;
 use App\Support\Database\BackupManifest;
+use App\Support\Database\RestoreRefused;
 use App\Support\Database\SqliteFile;
 use App\Support\DiskSpace;
 use App\Tasks\Backups\AccountBackups;
@@ -106,6 +107,15 @@ final readonly class ScheduledBackups implements MaintenanceCheck
     private function backUp(CheckReport $report, SqliteFile $database, BackupSeries $series): bool
     {
         $series->clearUnfinished();
+        $madeAt = $report->startedAt ?? now()->toImmutable();
+        $backup = $series->pathFor($madeAt);
+
+        if ($this->complete($backup, $madeAt)) {
+            $this->reportCopy($report, $backup);
+
+            return true;
+        }
+
         $needed = self::DISK_NEEDED_PER_USED_BYTE * $database->usage()->usedBytes();
         $free = $this->disk->free($this->directory->path);
 
@@ -115,9 +125,6 @@ final readonly class ScheduledBackups implements MaintenanceCheck
 
             return false;
         }
-
-        $madeAt = now()->toImmutable();
-        $backup = $series->pathFor($madeAt);
 
         try {
             $sha256 = $database->compressedCopy($backup);
@@ -130,9 +137,30 @@ final readonly class ScheduledBackups implements MaintenanceCheck
             return false;
         }
 
-        $report->add(self::line(BackupRow::Database, new TaskLine('tasks.megabytes', ['size' => Bytes::megabytes(File::size($backup))])));
+        $this->reportCopy($report, $backup);
 
         return true;
+    }
+
+    /** A restart can find a complete file, a partial pair or a damaged copy. */
+    private function complete(string $backup, CarbonImmutable $madeAt): bool
+    {
+        if (! File::isFile($backup)) {
+            return false;
+        }
+
+        try {
+            $manifest = BackupManifest::of($backup);
+
+            return $manifest !== null && $manifest->madeAt->isSameSecond($madeAt) && $manifest->matches($backup);
+        } catch (RestoreRefused) {
+            return false;
+        }
+    }
+
+    private function reportCopy(CheckReport $report, string $backup): void
+    {
+        $report->add(self::line(BackupRow::Database, new TaskLine('tasks.megabytes', ['size' => Bytes::megabytes(File::size($backup))])));
     }
 
     /**
@@ -154,7 +182,7 @@ final readonly class ScheduledBackups implements MaintenanceCheck
             return;
         }
 
-        $madeAt = now()->toImmutable();
+        $madeAt = $report->startedAt ?? now()->toImmutable();
         $failed = 0;
 
         foreach ($users as $user) {

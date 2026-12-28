@@ -7,6 +7,7 @@ final readonly class SqliteUsage
 {
     public function __construct(
         public int $fileBytes,
+        public int $logicalBytes,
         public int $unusedBytes,
         public int $logBytes,
     ) {}
@@ -14,12 +15,12 @@ final readonly class SqliteUsage
     /** The bytes the database itself takes: what a compacted file would weigh. */
     public function usedBytes(): int
     {
-        return max(0, $this->fileBytes - $this->unusedBytes);
+        return max(0, $this->logicalBytes - $this->unusedBytes);
     }
 
-    /** The part of the file no row uses, from 0 to 1. */
+    /** The share of database pages on the freelist, from 0 to 1. */
     public function unusedShare(): float
     {
-        return $this->fileBytes === 0 ? 0.0 : $this->unusedBytes / $this->fileBytes;
+        return $this->logicalBytes === 0 ? 0.0 : $this->unusedBytes / $this->logicalBytes;
     }
 }

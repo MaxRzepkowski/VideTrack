@@ -225,7 +225,7 @@ test('Apprise is checked once a channel sends through it, and a silent container
 
     Http::swap(new Factory);
     Http::fake(['apprise.test:8000/*' => Http::response(['schemas' => []])]);
-    app(MaintenanceChecks::class)->perform('run-of-alex', [AppriseReach::CODE]);
+    app(MaintenanceChecks::class)->perform('run-after-recovery', [AppriseReach::CODE]);
 
     expect(attentionTitles())->not->toContain($silent);
 });

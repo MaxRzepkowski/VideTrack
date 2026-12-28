@@ -126,15 +126,21 @@ docker compose start videtrack
 The command takes a nightly backup or a file in `/data/backups` by its name, or any path in the
 container; one from elsewhere goes on the volume first
 (`docker compose cp ./backup.sqlite videtrack:/data/backups/backup.sqlite`). It unpacks a compressed
-backup, checks it against its manifest and with SQLite, and refuses one that is damaged or is not a
-VideTrack database. The database it replaces is not deleted: it goes to
-`/data/backups/pre-restore-<time>.sqlite`, so a restore is undone the same way.
+backup and checks its manifest when present. It verifies the SQLite file and the VideTrack schema
+on a private copy before replacing anything. If you have a raw SQLite backup with a matching
+`-wal` file, keep both files together under their original names. The log may hold committed
+changes that have yet to reach the main file. Allow enough space for the uncompressed copy.
+The command keeps the previous database and any matching log beside it in
+`/data/backups/pre-restore-<time>.sqlite`. Use the same command to undo the restore.
 
-A backup is a moment that has passed, so the restore tidies it up for the start that follows. The work
-its queue held then is dropped (the scheduler queues its tasks again), and the runs it showed at work
-end as cut off. The notifications and daily digests the replaced database had sent since, and the record
-of what they said, are carried over, so they do not go out a second time. That needs the replaced database to be readable; after a
-lost disk there is nothing to carry over, and what went out in the last day may arrive once more.
+The restore discards the jobs in the backup and marks unfinished runs as interrupted. At startup,
+the scheduler queues a fresh run for a recurring task interrupted in its current time slot. It skips
+slots that already have a finished run. Old imports and individual deliveries are not replayed.
+
+When the previous database is readable, the restore carries over its notification history and
+daily digest times for matching accounts. If the disk was lost, the backup cannot tell which
+messages went out afterwards. The command warns you and the scheduler catches up on the current
+slot. Some notifications may arrive twice.
 
 Do not copy a backup over `/data/database.sqlite` by hand. After a hard stop, the database's
 write-ahead log (`database.sqlite-wal`) stays beside it, and SQLite would play the old log into the
