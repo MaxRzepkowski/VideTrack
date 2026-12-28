@@ -41,5 +41,5 @@ return [
     'reset_password' => 'Återställ lösenord',
     'sign_up' => 'Registrera dig',
     'username_a_z_0_9' => 'användarnamn (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'Den här servern har ingen e-post inställd, så länken hamnar bara i serverloggen. Be den som driver den här VideTrack-instansen att återställa ditt lösenord.',
+    'this_server_sends_no_mail' => 'Be den som driver den här VideTrack-instansen att återställa ditt lösenord.',
 ];

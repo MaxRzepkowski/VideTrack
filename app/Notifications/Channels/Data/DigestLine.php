@@ -14,5 +14,6 @@ final readonly class DigestLine
         public string $url,
         public string $label,
         public ?string $meta,
+        public ?string $notificationId = null,
     ) {}
 }

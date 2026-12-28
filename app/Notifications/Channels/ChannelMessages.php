@@ -36,10 +36,11 @@ final readonly class ChannelMessages
     public function message(MediaEventPayload $event, User $user): ChannelMessage
     {
         $locale = $user->preferredLocale();
+        $timezone = $user->preferences->effectiveTimezone();
 
         return new ChannelMessage(
-            title: $this->copy->title($event, $locale),
-            detail: $this->copy->timedDetail($event, $locale, $user->preferences->effectiveTimezone()),
+            title: $this->copy->title($event->forTimezone($timezone), $locale),
+            detail: $this->copy->timedDetail($event, $locale, $timezone),
             url: $this->copy->url($event),
             imageUrl: $this->copy->imageUrl($event),
             color: $this->copy->color($event),
@@ -77,6 +78,7 @@ final readonly class ChannelMessages
             $event = MediaEventPayload::fromStored($notification->data);
             $parts = $this->copy->digestParts($event, $locale, $timezone);
             $lines[$this->sectionOf(Payload::string($event->media, 'type'))][] = new DigestLine(
+                notificationId: $notification->id,
                 subject: $parts['subject'],
                 url: $this->copy->url($event),
                 label: $parts['label'],

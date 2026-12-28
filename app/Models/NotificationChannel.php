@@ -61,6 +61,24 @@ class NotificationChannel extends Model
     }
 
     /**
+     * Match the settings the request is about to use. The encrypted config
+     * changes even if the user replaces the address twice in the same second.
+     * A test sent deliberately may target a disabled channel.
+     *
+     * @return Builder<self>
+     */
+    public function currentDelivery(): Builder
+    {
+        return self::query()->whereKey($this->id)
+            ->where('user_id', $this->user_id)
+            ->where('driver', $this->driver)
+            ->where('kind', $this->kind)
+            ->where('enabled', $this->enabled)
+            ->where('mode', $this->mode)
+            ->where('config', $this->getRawOriginal('config'));
+    }
+
+    /**
      * Enabled channels of one mode.
      *
      * @param  Builder<self>  $query

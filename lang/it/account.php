@@ -41,5 +41,5 @@ return [
     'reset_password' => 'Reimposta password',
     'sign_up' => 'Registrati',
     'username_a_z_0_9' => 'nome utente (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'Questo server non ha la posta configurata, quindi il link arriva solo nel log del server. Chiedi a chi gestisce questo VideTrack di reimpostare la tua password.',
+    'this_server_sends_no_mail' => 'Chiedi a chi gestisce questo VideTrack di reimpostare la tua password.',
 ];

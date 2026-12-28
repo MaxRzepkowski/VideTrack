@@ -5,6 +5,7 @@ namespace App\Notifications\Channels;
 use App\Models\NotificationChannel;
 use App\Models\User;
 use App\Notifications\Channels\Data\ChannelDigest;
+use App\Notifications\Channels\Data\InterruptedDigest;
 use App\Notifications\MediaEvent;
 use App\Support\Delivery\DeliveryAnswer;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
+use Throwable;
 
 /**
  * The daily digest: one summary per digest channel of the notifications
@@ -37,11 +39,13 @@ final readonly class DailyDigests
     public function __construct(
         private ChannelMessages $messages,
         private ChannelRegistry $drivers,
+        private UserChannels $instant,
     ) {}
 
     public function send(): DigestRun
     {
         $run = new DigestRun;
+        $run->failed += $this->instant->resumeHandovers();
 
         $users = User::query()
             ->whereHas('notificationChannels', fn (Builder $channels) => $channels->delivering(ChannelMode::Digest))
@@ -86,7 +90,7 @@ final readonly class DailyDigests
         $readAt = now()->startOfSecond();
         $notifications = $user->notifications()
             ->where('type', MediaEvent::class)
-            ->where('created_at', '>=', $due->map($this->windowStart(...))->min())
+            ->where('created_at', '>=', $due->map(self::windowStart(...))->min())
             ->where('created_at', '<', $readAt)
             // The relation reads newest first; a digest tells the day in order.
             ->reorder()
@@ -94,7 +98,7 @@ final readonly class DailyDigests
             ->orderBy('id')
             ->get();
 
-        /** @var array<string, ChannelDigest|null> $digests by window start */
+        /** @var array<string, ChannelDigest|null> $digests by selected notification ids */
         $digests = [];
 
         foreach ($due as $channel) {
@@ -105,27 +109,70 @@ final readonly class DailyDigests
                 continue;
             }
 
-            $window = $this->windowStart($channel);
+            $window = self::windowStart($channel);
+            $entries = $notifications->filter(fn (DatabaseNotification $notification): bool => $notification->created_at?->greaterThanOrEqualTo($window) === true);
+            $delivery = $channel->currentDelivery()->where('digest_sent_at', $channel->digest_sent_at);
 
-            if (! array_key_exists($window->toIso8601String(), $digests)) {
-                $digests[$window->toIso8601String()] = $this->messages->digest(
-                    $notifications->filter(fn (DatabaseNotification $notification): bool => $notification->created_at?->greaterThanOrEqualTo($window) === true)->values(),
-                    $user,
-                );
-            }
-
-            $digest = $digests[$window->toIso8601String()];
-
-            if ($digest === null) {
-                // Today's slot is claimed even with nothing to send, so the
-                // next window starts from today's digest.
-                $channel->update(['digest_sent_at' => $readAt]);
-                $run->empty++;
+            if ($entries->isEmpty()) {
+                $run->empty += $delivery->update(['digest_sent_at' => $readAt]);
 
                 continue;
             }
 
-            $answers = $driver->deliverDigest($digest, $channel);
+            $claim = ChannelDeliveries::claim($channel, array_values($entries->map(fn (DatabaseNotification $notification): string => $notification->id)->all()));
+
+            if ($claim === null) {
+                continue;
+            }
+
+            // Channels with the same window may have delivered different
+            // entries instantly before switching to a digest.
+            $selected = $entries->filter(fn (DatabaseNotification $notification): bool => isset($claim->ids[$notification->id]))->values();
+            $key = implode('|', $selected->modelKeys());
+
+            if (! array_key_exists($key, $digests)) {
+                $digests[$key] = $this->messages->digest($selected, $user);
+            }
+
+            $digest = $digests[$key];
+
+            if ($digest === null) {
+                // Today's slot is claimed even with nothing to send, so the
+                // next window starts from today's digest.
+                $run->empty += $delivery->update(['digest_sent_at' => $readAt]);
+
+                continue;
+            }
+
+            // The previous request may have taken long enough for the user to
+            // remove this channel or change its address, mode or switch.
+            if (! $delivery->exists()) {
+                if (! $this->retry($channel, $claim)) {
+                    $run->failed++;
+                }
+
+                continue;
+            }
+
+            try {
+                $answers = $driver->deliverDigest($digest, $channel);
+            } catch (Throwable $e) {
+                // The driver did not say how much arrived. Replaying a possibly
+                // delivered part would duplicate it, so close just this window.
+                report($e);
+                $claim->finish();
+                $delivery->update(['last_failure' => DeliveryAnswer::Unavailable, 'digest_sent_at' => $readAt]);
+                $run->failed++;
+
+                continue;
+            }
+
+            if ($answers instanceof InterruptedDigest) {
+                $this->retry($channel, $claim, $answers->deliveredIds) ? $run->waiting++ : $run->failed++;
+
+                continue;
+            }
+
             $last = end($answers);
 
             // The service down or busy before anything went out: the slot
@@ -134,7 +181,9 @@ final readonly class DailyDigests
             // done — a second attempt would repeat what the channel already shows.
             $retryable = $last->isTemporary() && count($answers) === 1;
 
-            $channel->update([
+            $retryable ? $this->retry($channel, $claim) : $claim->finish();
+
+            $delivery->update([
                 'last_failure' => $last->failure(),
                 ...($retryable ? [] : ['digest_sent_at' => $readAt]),
             ]);
@@ -143,8 +192,22 @@ final readonly class DailyDigests
         }
     }
 
+    /**
+     * A switch during a request could not enqueue the reserved entries.
+     *
+     * @param  list<string>  $deliveredIds
+     */
+    private function retry(NotificationChannel $channel, ChannelDeliveries $claim, array $deliveredIds = []): bool
+    {
+        $claim->retry($deliveredIds);
+
+        $remaining = array_diff_key($claim->ids, array_fill_keys($deliveredIds, true));
+
+        return $this->instant->handover($channel->id, $channel->user_id, array_keys($remaining));
+    }
+
     /** Where a channel's digest starts: its last digest, at most MAX_WINDOW_DAYS back. */
-    private function windowStart(NotificationChannel $channel): Carbon
+    public static function windowStart(NotificationChannel $channel): Carbon
     {
         $furthest = now()->subDays(self::MAX_WINDOW_DAYS);
 

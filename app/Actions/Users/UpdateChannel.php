@@ -3,8 +3,11 @@
 namespace App\Actions\Users;
 
 use App\Models\NotificationChannel;
+use App\Notifications\Channels\ChannelMode;
 use App\Notifications\Channels\Data\ChannelKind;
 use App\Notifications\Channels\Data\ChannelSettings;
+use App\Notifications\Channels\UserChannels;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A channel's name, mode, switch or address changed; what was not sent stays
@@ -13,23 +16,35 @@ use App\Notifications\Channels\Data\ChannelSettings;
  */
 final readonly class UpdateChannel
 {
+    public function __construct(private UserChannels $channels) {}
+
     /**
      * @param  ChannelKind|null  $kind  null while the instance cannot list it: an emptied name then stays as it was
      */
     public function execute(NotificationChannel $channel, ?ChannelKind $kind, ChannelSettings $settings): void
     {
-        if ($settings->label !== null) {
-            $channel->label = $settings->label === '' ? $kind->label ?? $channel->label : $settings->label;
-        }
+        DB::transaction(function () use ($channel, $kind, $settings): void {
+            $current = NotificationChannel::query()->where('user_id', $channel->user_id)->findOrFail($channel->id);
 
-        $channel->mode = $settings->mode ?? $channel->mode;
-        $channel->enabled = $settings->enabled ?? $channel->enabled;
+            if ($settings->label !== null) {
+                $current->label = $settings->label === '' ? $kind->label ?? $current->label : $settings->label;
+            }
 
-        if ($settings->config !== null) {
-            $channel->config = $settings->config;
-            $channel->last_failure = null;
-        }
+            $current->mode = $settings->mode ?? $current->mode;
+            $current->enabled = $settings->enabled ?? $current->enabled;
 
-        $channel->save();
+            if ($settings->config !== null && $settings->config !== $current->config) {
+                $current->config = $settings->config;
+                $current->last_failure = null;
+            }
+
+            $current->save();
+
+            if ($current->wasChanged('mode') && $current->enabled && $current->mode === ChannelMode::Instant) {
+                $this->channels->sendPending($current);
+            }
+
+            $channel->setRawAttributes($current->getAttributes(), true);
+        });
     }
 }

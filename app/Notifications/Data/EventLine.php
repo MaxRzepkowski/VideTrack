@@ -14,6 +14,7 @@ final readonly class EventLine
      * @param  string  $label  the event spelled out ("New episode", "Out today"); empty where the subject says it
      * @param  list<string>  $facts  what it adds, each its own part
      * @param  bool  $atAirTime  the facts happen at the position's air time, which plain text adds in the reader's zone
+     * @param  string|null  $inboxLabel  a shorter label when the entry links to the full details
      */
     public function __construct(
         public string $subject,
@@ -21,5 +22,6 @@ final readonly class EventLine
         public array $facts = [],
         public ?ValueChange $change = null,
         public bool $atAirTime = false,
+        public ?string $inboxLabel = null,
     ) {}
 }

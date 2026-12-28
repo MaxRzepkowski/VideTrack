@@ -1,12 +1,19 @@
 <?php
 
+use App\Actions\Media\SendMediaNotification;
+use App\Actions\Users\SubscribeDevice;
 use App\Actions\Users\TestChannel;
+use App\Actions\Users\UnsubscribeDevice;
+use App\Integrations\WebPush\Data\BrowserSubscription;
+use App\Integrations\WebPush\Data\WebPushMessage;
 use App\Integrations\WebPush\WebPushChannel;
 use App\Integrations\WebPush\WebPushClient;
 use App\Integrations\WebPush\WebPushMessages;
 use App\Models\PushSubscription;
 use App\Models\User;
+use App\Notifications\Channels\ChannelMode;
 use App\Notifications\Channels\ChannelRegistry;
+use App\Notifications\Channels\DailyDigests;
 use App\Notifications\Channels\Data\ChannelDigest;
 use App\Notifications\Channels\Data\ChannelMessage;
 use App\Notifications\Channels\Data\DigestLine;
@@ -14,6 +21,7 @@ use App\Notifications\Channels\Data\DigestSection;
 use App\Support\Delivery\DeliveryAnswer;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Minishlink\WebPush\Encryption;
 use Tests\Fakes\FakeHostResolver;
 
 /*
@@ -149,3 +157,86 @@ test('a message shows its cover, or the app icon without one', function () {
         ->and($messages->message($message(null))->icon)->toEndWith('/'.WebPushMessages::ICON)
         ->and($messages->message($message(null))->timestamp)->toBe(now()->getTimestampMs());
 });
+
+test('a large push digest reaches the browser and leaves the next account its turn', function (string $character) {
+    Http::fake([
+        'push.example.com/*' => Http::response(status: 201),
+        'discord.com/*' => Http::response(status: 204),
+    ]);
+    $this->travelTo(today()->setHour(DailyDigests::HOUR - 1));
+    $user = User::factory()->create(['preferences' => ['timezone' => 'UTC']]);
+    $browser = pushDevice($user, withWebPushKeys());
+    $browser->channel->update(['mode' => ChannelMode::Digest]);
+    $later = User::factory()->create(['preferences' => ['timezone' => 'UTC']]);
+    $discord = discordChannel($later);
+
+    $notify = app(SendMediaNotification::class);
+    foreach (range(1, WebPushMessages::DIGEST_LINES) as $number) {
+        $notify->execute($user, premiereEvent(str_repeat($character, 95)." {$number}", "tmdb:{$number}"));
+    }
+    $notify->execute($later, premiereEvent());
+
+    $this->travelTo(today()->setHour(DailyDigests::HOUR));
+    runChannelDigests();
+    runChannelDigests();
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === $browser->endpoint);
+    Http::assertSent(fn (Request $request): bool => $request->url() === DISCORD_WEBHOOK);
+    Http::assertSentCount(2);
+    expect($browser->channel->refresh()->digest_sent_at)->toEqual(now())
+        ->and($browser->channel->last_failure)->toBeNull()
+        ->and($discord->refresh()->digest_sent_at)->toEqual(now());
+})->with(['あ', '🧑🏽‍🚀']);
+
+test('a later browser must still belong to the same active delivery', function (string $change) {
+    $vapid = withWebPushKeys();
+    $user = User::factory()->create();
+    $first = pushDevice($user, $vapid);
+    $second = pushDevice($user, $vapid, 'https://push.example.com/send/two');
+    Http::fake(function (Request $request) use ($first, $second, $change) {
+        if ($request->url() === $first->endpoint) {
+            match ($change) {
+                'removed' => app(UnsubscribeDevice::class)->execute($second),
+                'moved' => app(SubscribeDevice::class)->execute(User::factory()->create(), new BrowserSubscription(
+                    $second->endpoint, $second->public_key, $second->auth_token, $second->content_encoding, null,
+                )),
+                'channel disabled' => $second->channel->update(['enabled' => false]),
+            };
+        }
+
+        return Http::response(status: 201);
+    });
+
+    expect(app(TestChannel::class)->execute($first->channel))->toBe(DeliveryAnswer::Delivered);
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request->url() === $first->endpoint);
+})->with(['removed', 'moved', 'channel disabled']);
+
+test('an oversized click target falls back to the inbox on the same origin', function () {
+    $message = new WebPushMessage('Title', 'Detail', 'https://example.test/'.str_repeat('x', Encryption::MAX_PAYLOAD_LENGTH), '/icon.png', 1);
+    $json = app(WebPushMessages::class)->payload($message);
+    $payload = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+    expect(strlen($json))->toBeLessThanOrEqual(Encryption::MAX_PAYLOAD_LENGTH)
+        ->and($payload['url'])->toBe(route('notifications.index', absolute: false))
+        ->and($payload['title'])->toBe($message->title);
+});
+
+test('a failed push digest leaves the slot open only for a temporary failure', function (int $status, DeliveryAnswer $answer) {
+    $this->travelTo(today()->setHour(DailyDigests::HOUR - 1));
+    $user = User::factory()->create(['preferences' => ['timezone' => 'UTC']]);
+    $browser = pushDevice($user, withWebPushKeys());
+    $browser->channel->update(['mode' => ChannelMode::Digest]);
+    Http::fake(['push.example.com/*' => Http::sequence()->pushStatus($status)->pushStatus(201)]);
+    app(SendMediaNotification::class)->execute($user, premiereEvent());
+
+    $this->travelTo(today()->setHour(DailyDigests::HOUR));
+    runChannelDigests();
+    expect($browser->channel->refresh()->last_failure)->toBe($answer)
+        ->and($browser->channel->digest_sent_at === null)->toBe($answer->isTemporary());
+
+    runChannelDigests();
+    Http::assertSentCount($answer->isTemporary() ? 2 : 1);
+    expect($browser->channel->refresh()->digest_sent_at)->toEqual(now())
+        ->and($browser->channel->last_failure)->toBe($answer->isTemporary() ? null : $answer);
+})->with([[429, DeliveryAnswer::Throttled], [400, DeliveryAnswer::Refused]]);

@@ -1,12 +1,19 @@
 <?php
 
 use App\Actions\Media\NotifyCollectionAdditions;
+use App\Actions\Media\RefreshCollection;
+use App\Actions\Media\SendMediaNotification;
+use App\Catalog\Data\CollectionDetails;
+use App\Catalog\MediaItemSummaries;
 use App\Enums\FollowMode;
 use App\Library\Data\CollectionSyncResult;
 use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\MediaList;
+use App\Models\NotificationMemory;
 use App\Models\User;
+use App\Notifications\Events\CreatorNewTitle;
+use App\Notifications\MediaEventType;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -292,4 +299,125 @@ test('more than five new parts arrive as one notification listing them all', fun
     runRefresh();
 
     expect($user->notifications()->count())->toBe(1);
+});
+
+test('every real return to a collection rings once, whether the parts are grouped or separate', function () {
+    $user = User::factory()->create();
+    $list = MediaList::factory()->collection('tmdb', '2344')->create();
+    Follow::factory()->create(['user_id' => $user->id, 'list_id' => $list->id]);
+    $films = MediaItem::factory()->movie()->count(6)->create(['release_date' => today()->addMonth()]);
+    $parts = $films->map(fn (MediaItem $film) => MediaItemSummaries::summary($film))->all();
+    $refresh = fn (array $parts): int => app(RefreshCollection::class)->execute(
+        'tmdb', new CollectionDetails('2344', 'Saga', parts: $parts), 'en',
+    );
+
+    expect($refresh($parts))->toBe(1);
+    $original = $user->notifications()->sole();
+    expect($original->data['items'])->toHaveCount(6);
+
+    foreach ([1, 2] as $cycle) {
+        expect($refresh(array_slice($parts, 1)))->toBe(0)
+            ->and($list->items()->count())->toBe(5)
+            ->and($refresh($parts))->toBe(1)
+            ->and($refresh($parts))->toBe(0)
+            ->and($user->notifications()->count())->toBe(1 + $cycle);
+    }
+
+    foreach ([1, 2] as $cycle) {
+        expect($refresh([]))->toBe(0)
+            ->and($list->items()->count())->toBe(0)
+            ->and($refresh($parts))->toBe(1)
+            ->and($refresh(array_reverse($parts)))->toBe(0)
+            ->and($user->notifications()->count())->toBe(3 + $cycle);
+    }
+
+    $history = $user->notifications()->get();
+    expect($original->fresh()->data)->toBe($original->data)
+        ->and($history->pluck('data.items')->filter()->map(fn (array $items): int => count($items))->values()->all())->toBe([6, 6, 6])
+        ->and($history->whereNull('data.items')->pluck('data.media.title')->all())->toBe([$parts[0]->title, $parts[0]->title]);
+});
+
+test('a replay in another grouping omits known titles for each account even after clearing the inbox', function () {
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+    $list = MediaList::factory()->collection('tmdb', '2344')->create();
+    Follow::factory()->create(['user_id' => $first->id, 'list_id' => $list->id]);
+    $films = MediaItem::factory()->movie()->count(13)->create(['release_date' => today()->addMonth()]);
+    $ids = $films->modelKeys();
+    $notify = fn (array $added, array $removed = []): int => app(NotifyCollectionAdditions::class)
+        ->execute(new CollectionSyncResult($list, $added, $removed, wasCreated: false));
+
+    expect($notify([$ids[0]]))->toBe(1);
+    $first->notifications()->delete();
+    Follow::factory()->create(['user_id' => $second->id, 'list_id' => $list->id]);
+
+    expect($notify(array_slice($ids, 0, 7)))->toBe(2)
+        ->and(array_column($first->notifications()->sole()->data['items'], 'title'))->toBe($films->slice(1, 6)->pluck('title')->all())
+        ->and($second->notifications()->sole()->data['items'])->toHaveCount(7)
+        ->and($notify([$ids[1]]))->toBe(0)
+        ->and($notify([], [$ids[1]]))->toBe(0)
+        ->and($notify(array_slice($ids, 0, 8)))->toBe(4)
+        ->and($notify([], [$ids[2]]))->toBe(0)
+        ->and($notify($ids))->toBe(2)
+        ->and($notify($ids))->toBe(0);
+
+    foreach ([$first, $second] as $user) {
+        $history = $user->notifications()->get();
+        $mixed = $history->sole('data.media.ref', $films[2]->provider_ref);
+        expect($history->whereNull('data.items')->pluck('data.media.title')->all())
+            ->toEqualCanonicalizing([$films[1]->title, $films[7]->title])
+            ->and(array_column($mixed->data['items'], 'ref'))->toBe([$films[2]->provider_ref, ...$films->slice(8)->pluck('provider_ref')->all()]);
+    }
+});
+
+test('a return is scoped to the collection and preserves creator news and other accounts', function () {
+    $follower = User::factory()->create();
+    $other = User::factory()->create();
+    $list = MediaList::factory()->collection('tmdb', '2344')->create();
+    $another = MediaList::factory()->collection('tmdb', '2345')->create();
+    $film = MediaItem::factory()->movie()->create(['release_date' => today()->addMonth()]);
+    $event = CreatorNewTitle::of(MediaEventType::CompanyNewTitle, $film, 'Studio');
+    $send = app(SendMediaNotification::class);
+    foreach ([$follower, $other] as $user) {
+        $send->execute($user, $event);
+        Follow::factory()->create(['user_id' => $user->id, 'list_id' => $another->id]);
+    }
+    Follow::factory()->create(['user_id' => $follower->id, 'list_id' => $list->id]);
+    $before = NotificationMemory::query()->where('user_id', $other->id)->get()->toArray();
+    $notify = app(NotifyCollectionAdditions::class);
+    $addition = new CollectionSyncResult($list, [$film->id], [], wasCreated: false);
+
+    expect($notify->execute($addition))->toBe(0)
+        ->and($notify->execute(new CollectionSyncResult($list, [], [$film->id], wasCreated: false)))->toBe(0)
+        ->and($notify->execute(new CollectionSyncResult($another, [$film->id], [], wasCreated: false)))->toBe(0)
+        ->and($notify->execute($addition))->toBe(1)
+        ->and($notify->execute($addition))->toBe(0)
+        ->and($send->execute($follower, $event))->toBeFalse()
+        ->and($follower->notifications()->count())->toBe(2)
+        ->and($other->notifications()->count())->toBe(1)
+        ->and(NotificationMemory::query()->where('user_id', $other->id)->get()->toArray())->toBe($before);
+});
+
+test('muting collection news during a removal does not hide a return after switching it back on', function () {
+    $muted = User::factory()->create();
+    $optedOut = User::factory()->create();
+    $list = MediaList::factory()->collection('tmdb', '2344')->create();
+    $bell = Follow::factory()->create(['user_id' => $muted->id, 'list_id' => $list->id]);
+    Follow::factory()->create(['user_id' => $optedOut->id, 'list_id' => $list->id]);
+    [$film, $other] = MediaItem::factory()->movie()->count(2)->create(['release_date' => today()->addMonth()]);
+    $notify = app(NotifyCollectionAdditions::class);
+    $arrival = new CollectionSyncResult($list, [$film->id], [], wasCreated: false);
+    expect($notify->execute($arrival))->toBe(2);
+
+    $bell->update(['mode' => FollowMode::Mute]);
+    $optedOut->forceFill(['preferences' => ['notify_collection_items' => false]])->save();
+    expect($notify->execute(new CollectionSyncResult($list, [$other->id], [$film->id], wasCreated: false)))->toBe(0);
+
+    $bell->update(['mode' => FollowMode::Follow]);
+    $optedOut->forceFill(['preferences' => ['notify_collection_items' => true]])->save();
+    expect($notify->execute($arrival))->toBe(2)
+        ->and($notify->execute($arrival))->toBe(0);
+    foreach ([$muted, $optedOut] as $user) {
+        expect($user->notifications()->get()->pluck('data.media.ref')->all())->toBe([$film->provider_ref, $film->provider_ref]);
+    }
 });

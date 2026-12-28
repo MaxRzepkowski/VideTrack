@@ -465,6 +465,55 @@
             "season": null
         }
     },
+    "a premiere after its release day": {
+        "en": {
+            "title": "Dune – release date: October 9, 2026",
+            "detail": [],
+            "plain": null,
+            "timed": null,
+            "digest": {
+                "subject": "Dune",
+                "label": "Release date: October 9, 2026",
+                "meta": null
+            }
+        },
+        "pl": {
+            "title": "Dune – premiera 9 października 2026",
+            "detail": [],
+            "plain": null,
+            "timed": null,
+            "digest": {
+                "subject": "Dune",
+                "label": "Premiera 9 października 2026",
+                "meta": null
+            }
+        },
+        "href": "http://localhost/movie/603",
+        "url": "http://localhost/movie/603",
+        "image": [
+            "/dune.jpg",
+            "https://image.tmdb.org/t/p/w500/dune.jpg"
+        ],
+        "color": 3051770,
+        "stored": {
+            "key": "key-of-a premiere after its release day",
+            "event": "premiere",
+            "media": {
+                "type": "movie",
+                "ref": "603",
+                "title": "Dune",
+                "posterPath": "/dune.jpg",
+                "backdropPath": "/dune-wide.jpg",
+                "extra": []
+            },
+            "showTitle": null,
+            "date": "2026-10-09",
+            "oldDate": null,
+            "status": null,
+            "oldStatus": null,
+            "season": null
+        }
+    },
     "a game premiere on platforms": {
         "en": {
             "title": "Out today: The Witcher 3",

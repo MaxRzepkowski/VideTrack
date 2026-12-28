@@ -43,5 +43,5 @@ return [
     'reset_password' => 'Reset password',
     'sign_up' => 'Sign up',
     'username_a_z_0_9' => 'username (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'This server has no mail set up, so the link only reaches the server log. Ask whoever runs this VideTrack to reset your password.',
+    'this_server_sends_no_mail' => 'To regain access, contact your administrator.',
 ];

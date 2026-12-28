@@ -3,11 +3,16 @@
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(fn () => Notification::fake());
+beforeEach(function () {
+    Notification::fake();
+    config(['mail.default' => 'smtp']);
+});
 
 /** Asks for a reset link and hands back the token the mail would carry. */
 function requestResetToken(User $user): string
@@ -29,13 +34,54 @@ test('the reset link screen is the forgot password page', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/ForgotPassword'));
 });
 
-test('the reset link screen says when the server sends no mail', function () {
-    config(['mail.default' => 'log']);
-    $this->get(route('password.request'))->assertInertia(fn (AssertableInertia $page) => $page->where('sendsMail', false));
+test('the reset link screen offers email recovery only with a sending mailer', function (string $mailer, bool $sendsMail) {
+    config(['mail.default' => $mailer]);
+    $this->withSession(['status' => 'previous request'])->get(route('password.request'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sendsMail', $sendsMail)
+            ->where('status', $sendsMail ? 'previous request' : null));
+})->with([
+    ['log', false],
+    ['array', false],
+    ['smtp', true],
+]);
 
-    config(['mail.default' => 'smtp']);
-    $this->get(route('password.request'))->assertInertia(fn (AssertableInertia $page) => $page->where('sendsMail', true));
+test('without outgoing mail a direct request never asks for a reset link', function (string $mailer) {
+    config(['mail.default' => $mailer]);
+    Password::shouldReceive('sendResetLink')->never();
+
+    foreach ([User::factory()->create()->email, 'nobody@example.com'] as $email) {
+        $this->post(route('password.email'), ['email' => $email])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionMissing('status');
+    }
+
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('password_reset_tokens', 0);
+})->with(['log', 'array']);
+
+test('with outgoing mail the reset request reaches the broker', function () {
+    Password::shouldReceive('sendResetLink')->once()->with(['email' => 'reader@example.com'])->andReturn(Password::RESET_LINK_SENT);
+
+    $this->from(route('password.request'))->post(route('password.email'), ['email' => 'reader@example.com'])
+        ->assertRedirect(route('password.request'))
+        ->assertSessionHas('status', __('account.a_reset_link_will_be_sent'));
 });
+
+test('the log mailer only records message bodies at debug level', function (string $level, bool $recorded) {
+    $log = scratchPath('mail-test');
+    config([
+        'logging.channels.mail_test' => [...config('logging.channels.stderr'), 'level' => $level, 'with' => ['stream' => $log]],
+        'mail.mailers.log.channel' => 'mail_test',
+    ]);
+
+    Mail::mailer('log')->raw('Mail delivery marker', fn ($message) => $message->to('reader@example.com')->subject('Example'));
+
+    expect(str_contains(file_get_contents($log), 'Mail delivery marker'))->toBe($recorded);
+})->with([
+    'debug' => ['debug', true],
+    'production default' => ['warning', false],
+]);
 
 test('a reset link goes to the account', function () {
     requestResetToken(User::factory()->create());

@@ -51,6 +51,7 @@ test('every kind of event says the same, wherever it is shown', function () {
         'episodes, the finale among them' => ['event' => 'episode_aired', 'media' => $episode(8), 'showTitle' => 'Severance', 'items' => [$episode(8), $episode(9, ['episodeBadge' => 'season_finale'])]],
         'a season opening with several' => ['event' => 'season_premiere', 'media' => $episode(1), 'showTitle' => 'Severance', 'items' => [$episode(1), $episode(2), $episode(3)]],
         'a premiere' => ['event' => 'premiere', 'media' => $card(), 'date' => '2026-10-10'],
+        'a premiere after its release day' => ['event' => 'premiere', 'media' => $card(), 'date' => '2026-10-09'],
         'a game premiere on platforms' => ['event' => 'premiere', 'media' => $card(['type' => 'game', 'ref' => '1942', 'title' => 'The Witcher 3', 'extra' => ['platform' => 'PC, PS5']]), 'date' => '2026-10-10'],
         'a dlc premiere' => ['event' => 'premiere', 'media' => $dlc, 'date' => '2026-10-10'],
         'a home release' => ['event' => 'home_release', 'media' => $card(), 'date' => '2026-10-10'],

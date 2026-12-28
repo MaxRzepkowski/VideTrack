@@ -26,10 +26,11 @@ class NotificationController extends Controller
     public function index(#[CurrentUser] User $viewer, PageRequest $request, NotificationCopy $copy): JsonResponse
     {
         $locale = App::getLocale();
+        $timezone = $viewer->preferences->effectiveTimezone();
 
         return (new ApiCollection(
             $viewer->notifications()->paginate($request->perPage())->withQueryString()
-                ->through(fn (DatabaseNotification $notification): NotificationResource => new NotificationResource($copy->entry($notification, $locale))),
+                ->through(fn (DatabaseNotification $notification): NotificationResource => new NotificationResource($copy->entry($notification, $locale, $timezone))),
             NotificationResource::class,
         ))->response($request);
     }

@@ -7,9 +7,15 @@ use App\Catalog\Creators\CreatorKind;
 use App\Library\Data\CollectionSyncResult;
 use App\Models\Follow;
 use App\Models\MediaItem;
+use App\Models\MediaList;
+use App\Models\NotificationMemory;
 use App\Notifications\Events\CollectionParts;
+use App\Notifications\Events\CreatorNewTitle;
 use App\Notifications\MediaEventPayload;
+use App\Support\Numbers;
 use App\Tracking\UpcomingTitleWindow;
+use Generator;
+use Illuminate\Support\LazyCollection;
 
 /**
  * "A new part of a series you follow" — the one engine behind film sagas,
@@ -36,6 +42,8 @@ final readonly class NotifyCollectionAdditions
      */
     private const SEPARATE_UP_TO = 5;
 
+    private const REMOVAL_BATCH_SIZE = 200;
+
     public function __construct(
         private SendMediaNotification $send,
         private UpcomingTitleWindow $window,
@@ -49,7 +57,13 @@ final readonly class NotifyCollectionAdditions
         // Materialization is not a change: every part of a freshly opened
         // collection counts as "added", and announcing twenty of them would
         // be the loudest possible bug.
-        if ($result->wasCreated || $result->addedItemIds === []) {
+        if ($result->wasCreated) {
+            return 0;
+        }
+
+        $this->rememberRemovals($result);
+
+        if ($result->addedItemIds === []) {
             return 0;
         }
 
@@ -73,14 +87,22 @@ final readonly class NotifyCollectionAdditions
             return 0;
         }
 
-        $payloads = $items->count() <= self::SEPARATE_UP_TO
-            ? $items->map(fn (MediaItem $item): MediaEventPayload => CollectionParts::of($result->list, [$item]))->all()
-            : [CollectionParts::of($result->list, array_values($items->all()))];
+        $keys = [];
+        foreach ($items as $item) {
+            $keys[] = CreatorNewTitle::key($item);
+            $keys[] = CollectionParts::topic($result->list->id, $item->id);
+        }
+
+        $userIds = $followers->map(fn (Follow $follow): int => $follow->user_id)->all();
+        $memory = [];
+        foreach (NotificationMemory::query()->whereIn('user_id', $userIds)->whereIn('key', $keys)->cursor() as $row) {
+            $memory[$row->user_id][$row->key] = $row->value;
+        }
 
         $sent = 0;
-
         foreach ($followers as $follow) {
-            foreach ($payloads as $payload) {
+            $known = $memory[$follow->user_id] ?? [];
+            foreach ($this->payloads($result->list, $items, $known) as $payload) {
                 if ($payload->wantedBy($follow->user)) {
                     $sent += (int) $this->send->execute($follow->user, $payload);
                 }
@@ -88,5 +110,66 @@ final readonly class NotifyCollectionAdditions
         }
 
         return $sent;
+    }
+
+    /**
+     * Group only the titles still new to this account. A title already
+     * announced on its own, in a batch or by a creator can still return.
+     *
+     * @param  iterable<MediaItem>  $items
+     * @param  array<string, string|null>  $known
+     * @return list<MediaEventPayload>
+     */
+    private function payloads(MediaList $list, iterable $items, array $known): array
+    {
+        $parts = [];
+        $returning = [];
+        foreach ($items as $item) {
+            $topic = CollectionParts::topic($list->id, $item->id);
+
+            if (array_key_exists($topic, $known) && $known[$topic] === null) {
+                $returning[$item->id] = $topic;
+            } elseif (array_key_exists(CreatorNewTitle::key($item), $known)) {
+                continue;
+            }
+
+            $parts[] = $item;
+        }
+
+        return count($parts) <= self::SEPARATE_UP_TO
+            ? array_map(fn (MediaItem $item): MediaEventPayload => CollectionParts::of($list, [$item], $returning), $parts)
+            : [CollectionParts::of($list, $parts, $returning)];
+    }
+
+    /**
+     * A part leaving opens its own topic for the next arrival. Keep the
+     * title's original announcement intact for creators and other collections.
+     *
+     * Even a muted bell can be switched on again before the part returns.
+     */
+    private function rememberRemovals(CollectionSyncResult $result): void
+    {
+        if ($result->removedItemIds === []) {
+            return;
+        }
+
+        $userIds = Numbers::ints(Follow::query()->where('list_id', $result->list->id)->pluck('user_id'));
+        if ($userIds === []) {
+            return;
+        }
+
+        $rows = LazyCollection::make(static function () use ($result, $userIds): Generator {
+            $now = now();
+            foreach ($result->removedItemIds as $itemId) {
+                $topic = CollectionParts::topic($result->list->id, $itemId);
+                foreach ($userIds as $userId) {
+                    yield ['user_id' => $userId, 'key' => $topic, 'value' => null, 'said_at' => $now];
+                }
+            }
+        });
+
+        foreach ($rows->chunk(self::REMOVAL_BATCH_SIZE) as $chunk) {
+            NotificationMemory::query()->upsert($chunk->all(), ['user_id', 'key'], ['value', 'said_at']);
+        }
     }
 }

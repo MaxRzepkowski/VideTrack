@@ -41,5 +41,5 @@ return [
     'reset_password' => 'Passwort zurücksetzen',
     'sign_up' => 'Registrieren',
     'username_a_z_0_9' => 'Benutzername (a–z, 0–9, _)',
-    'this_server_sends_no_mail' => 'Auf diesem Server ist kein E-Mail-Versand eingerichtet, daher landet der Link nur im Serverprotokoll. Bitte die Person, die diese VideTrack-Instanz betreibt, dein Passwort zurückzusetzen.',
+    'this_server_sends_no_mail' => 'Bitte die Person, die diese VideTrack-Instanz betreibt, dein Passwort zurückzusetzen.',
 ];

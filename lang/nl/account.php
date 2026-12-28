@@ -41,5 +41,5 @@ return [
     'reset_password' => 'Wachtwoord resetten',
     'sign_up' => 'Registreren',
     'username_a_z_0_9' => 'gebruikersnaam (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'Deze server heeft geen e-mail ingesteld, dus de link komt alleen in het serverlog terecht. Vraag degene die deze VideTrack beheert om je wachtwoord te resetten.',
+    'this_server_sends_no_mail' => 'Vraag degene die deze VideTrack beheert om je wachtwoord te resetten.',
 ];

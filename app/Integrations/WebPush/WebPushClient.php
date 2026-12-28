@@ -3,7 +3,6 @@
 namespace App\Integrations\WebPush;
 
 use App\Integrations\Connections\UserAddressDelivery;
-use App\Integrations\WebPush\Data\WebPushMessage;
 use App\Models\PushSubscription;
 use App\Models\User;
 use App\Support\Delivery\DeliveryAnswer;
@@ -32,7 +31,7 @@ final readonly class WebPushClient
 
     public function __construct(private UserAddressDelivery $delivery) {}
 
-    public function send(PushSubscription $subscription, WebPushMessage $message, VapidCredentials $vapid, User $owner): DeliveryAnswer
+    public function send(PushSubscription $subscription, string $payload, VapidCredentials $vapid, User $owner): DeliveryAnswer
     {
         $request = (new PushRequests($vapid, self::TTL_SECONDS))->for(
             Subscription::create([
@@ -41,7 +40,7 @@ final readonly class WebPushClient
                 'authToken' => $subscription->auth_token,
                 'contentEncoding' => $subscription->content_encoding->value,
             ]),
-            json_encode($message, JSON_THROW_ON_ERROR),
+            $payload,
         );
 
         $headers = [];

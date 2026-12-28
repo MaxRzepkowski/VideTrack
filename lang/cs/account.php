@@ -41,5 +41,5 @@ return [
     'reset_password' => 'Obnovit heslo',
     'sign_up' => 'Zaregistrovat se',
     'username_a_z_0_9' => 'uzivatelske_jmeno (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'Tento server nemá nastavenou poštu, takže odkaz skončí jen v logu serveru. Požádej toho, kdo tento VideTrack spravuje, aby ti heslo obnovil.',
+    'this_server_sends_no_mail' => 'Požádej toho, kdo tento VideTrack spravuje, aby ti heslo obnovil.',
 ];

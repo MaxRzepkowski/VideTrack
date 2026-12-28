@@ -32,17 +32,16 @@ const backToLogin = computed(() => splitAtPlaceholder(trans('account.or_return_t
 </script>
 
 <template>
-    <AuthLayout :title="trans('account.forgot_password')" :description="trans('account.enter_your_email_to_receive_a')">
+    <AuthLayout
+        :title="trans('account.forgot_password')"
+        :description="sendsMail ? trans('account.enter_your_email_to_receive_a') : trans('account.this_server_sends_no_mail')"
+    >
         <Head :title="trans('account.forgot_password')" />
 
-        <LiveMessage class="text-success mb-4 text-center text-sm font-medium" :message="status" />
-
-        <p v-if="!sendsMail" class="border-line bg-surface text-ink-secondary mb-6 rounded-xl border p-4 text-sm">
-            {{ trans('account.this_server_sends_no_mail') }}
-        </p>
+        <LiveMessage v-if="sendsMail" class="text-success mb-4 text-center text-sm font-medium" :message="status" />
 
         <div class="space-y-6">
-            <form @submit.prevent="submit">
+            <form v-if="sendsMail" @submit.prevent="submit">
                 <div class="grid gap-2">
                     <Label for="email">{{ trans('common.email_address') }}</Label>
                     <Input

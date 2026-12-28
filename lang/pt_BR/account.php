@@ -41,5 +41,5 @@ return [
     'reset_password' => 'Redefinir senha',
     'sign_up' => 'Cadastrar-se',
     'username_a_z_0_9' => 'nome_de_usuario (a-z, 0-9, _)',
-    'this_server_sends_no_mail' => 'Este servidor não tem e-mail configurado, então o link só chega ao log do servidor. Peça a quem administra este VideTrack para redefinir sua senha.',
+    'this_server_sends_no_mail' => 'Peça a quem administra este VideTrack para redefinir sua senha.',
 ];

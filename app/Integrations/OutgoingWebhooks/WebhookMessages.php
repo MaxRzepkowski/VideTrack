@@ -95,7 +95,7 @@ final readonly class WebhookMessages
             $notification->id,
             WebhookEventType::NotificationCreated,
             ($notification->created_at ?? throw new LogicException('A stored notification has its time.'))->toIso8601String(),
-            ['notification' => $this->copy->entry($notification, $user->preferredLocale())->jsonSerialize()],
+            ['notification' => $this->copy->entry($notification, $user->preferredLocale(), $user->preferences->effectiveTimezone())->jsonSerialize()],
         );
     }
 

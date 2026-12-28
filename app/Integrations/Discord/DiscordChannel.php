@@ -8,6 +8,7 @@ use App\Notifications\Channels\Contracts\ChannelDriver;
 use App\Notifications\Channels\Data\ChannelDigest;
 use App\Notifications\Channels\Data\ChannelKind;
 use App\Notifications\Channels\Data\ChannelMessage;
+use App\Notifications\Channels\Data\InterruptedDigest;
 use App\Support\Delivery\DeliveryAnswer;
 use App\Support\Forms\CredentialField;
 use App\Support\Forms\CredentialFieldType;
@@ -72,16 +73,25 @@ final readonly class DiscordChannel implements ChannelDriver
         return $this->discord->send(Payload::text($channel->config, self::WEBHOOK), ['embeds' => [$embed]]);
     }
 
-    public function deliverDigest(ChannelDigest $digest, NotificationChannel $channel): array
+    public function deliverDigest(ChannelDigest $digest, NotificationChannel $channel): array|InterruptedDigest
     {
         $answers = [];
+        $delivered = [];
 
-        foreach ($this->composer->messages($digest) as $content) {
-            $answers[] = $answer = $this->discord->send(Payload::text($channel->config, self::WEBHOOK), ['content' => $content]);
+        foreach ($this->composer->messages($digest) as $part) {
+            // The user may change the channel during a request. Only the
+            // entries already delivered belong to the previous settings.
+            if ($answers !== [] && ! $channel->currentDelivery()->exists()) {
+                return new InterruptedDigest($delivered);
+            }
+
+            $answers[] = $answer = $this->discord->send(Payload::text($channel->config, self::WEBHOOK), ['content' => $part->content]);
 
             if ($answer !== DeliveryAnswer::Delivered) {
                 break;
             }
+
+            array_push($delivered, ...$part->notificationIds);
         }
 
         return $answers;

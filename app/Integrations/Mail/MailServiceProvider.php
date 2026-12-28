@@ -3,6 +3,7 @@
 namespace App\Integrations\Mail;
 
 use App\Notifications\Channels\ChannelRegistry;
+use App\Support\Delivery\OutgoingMail;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -11,12 +12,10 @@ use Illuminate\Support\ServiceProvider;
  */
 final class MailServiceProvider extends ServiceProvider
 {
-    private const NOT_SENDING = ['log', 'array'];
-
     public function register(): void
     {
         $this->callAfterResolving(ChannelRegistry::class, function (ChannelRegistry $channels): void {
-            if (! in_array(config('mail.default'), self::NOT_SENDING, true)) {
+            if (OutgoingMail::enabled()) {
                 $channels->register(MailChannel::CODE, MailChannel::class);
             }
         });
