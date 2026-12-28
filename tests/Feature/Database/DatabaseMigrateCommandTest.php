@@ -1,8 +1,10 @@
 <?php
 
+use App\Support\Database\BackupFailed;
 use App\Support\Database\Backups;
 use Illuminate\Console\Command;
 use Illuminate\Database\Migrations\Migrator;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -120,20 +122,84 @@ test('the next upgrade after a finished one takes a backup of its own', function
         ->and(snapshotsIn($this->backups))->toContain('pre-migrate-0.7.1-20261010-120200.sqlite');
 });
 
-test('only the newest backups taken before migrating are kept', function () {
-    File::ensureDirectoryExists($this->backups);
-    foreach (range(1, Backups::KEPT_BEFORE_MIGRATING) as $day) {
-        touch("{$this->backups}/pre-migrate-2026010{$day}-120000.sqlite", now()->subDays(10 - $day)->getTimestamp());
-    }
+test('a failed vacuum leaves no snapshot, temporary copy or upgrade marker', function () {
     migrateInstance('0.6.0');
     laterMigration('2099_01_01_000000_add_a_table', "Schema::create('later', fn (\$table) => \$table->id());");
+    $database = DB::connection('instance');
+    $database->beforeExecuting(function (string $sql, array $bindings) {
+        if (str_starts_with($sql, 'VACUUM INTO')) {
+            // SQLite may create the destination before it runs out of space.
+            touch($bindings[0]);
+            throw new QueryException('instance', $sql, $bindings, new PDOException('database or disk is full'));
+        }
+    });
 
-    migrateInstance('0.7.0');
-
-    expect(snapshotsIn($this->backups))->toHaveCount(Backups::KEPT_BEFORE_MIGRATING)
-        ->not->toContain('pre-migrate-20260101-120000.sqlite')
-        ->toContain('pre-migrate-0.6.0-20261010-120000.sqlite');
+    expect(fn () => migrateInstance('0.7.0'))->toThrow(BackupFailed::class);
+    expect($database->getSchemaBuilder()->hasTable('later'))->toBeFalse()
+        ->and(File::files($this->backups, true))->toBe([]);
 });
+
+test('a short write of the upgrade marker stops the migration', function () {
+    migrateInstance('0.6.0');
+    laterMigration('2099_01_01_000000_add_a_table', "Schema::create('later', fn (\$table) => \$table->id());");
+    $marker = "{$this->backups}/unfinished-upgrade";
+    File::partialMock()->shouldReceive('put')->once()
+        ->withArgs(fn (string $path): bool => $path === $marker)
+        ->andReturnUsing(fn (string $path, string $contents) => file_put_contents($path, substr($contents, 0, -1)));
+
+    expect(fn () => migrateInstance('0.7.0'))->toThrow(BackupFailed::class);
+    expect(DB::connection('instance')->getSchemaBuilder()->hasTable('later'))->toBeFalse()
+        ->and((new Backups($this->backups))->unfinishedUpgrade())->toBeNull();
+});
+
+test('an upgrade in the same second cannot overwrite or delete the previous snapshot', function () {
+    migrateInstance('0.6.0');
+    $database = DB::connection('instance');
+    $backups = new Backups($this->backups);
+    $first = $backups->snapshotBeforeMigrating($database, '0.6.0');
+    $backups->upgradeFinished();
+    $checksum = File::hash($first);
+    $database->statement('CREATE TABLE changed_since_snapshot (id INTEGER)');
+    laterMigration('2099_01_01_000000_add_a_table', "Schema::create('later', fn (\$table) => \$table->id());");
+
+    expect(fn () => migrateInstance('0.7.0'))->toThrow(BackupFailed::class);
+    expect($database->getSchemaBuilder()->hasTable('later'))->toBeFalse()
+        ->and($backups->unfinishedUpgrade())->toBeNull()
+        ->and(File::files($this->backups, true))->toHaveCount(1)
+        ->and(File::hash($first))->toBe($checksum);
+});
+
+test('only the newest complete backups taken before migrating are counted towards retention', function (int $emptyFiles, bool $future) {
+    migrateInstance('0.6.0');
+    File::ensureDirectoryExists($this->backups);
+    $expected = [];
+    foreach (range(1, Backups::KEPT_BEFORE_MIGRATING) as $day) {
+        $name = "pre-migrate-2026010{$day}-120000.sqlite";
+        $path = "{$this->backups}/{$name}";
+        DB::connection('instance')->statement('VACUUM INTO ?', [$path]);
+        $date = $future ? now()->addYears(5) : now()->subYears(5);
+        touch($path, $date->addDays($day)->getTimestamp());
+        if ($day > 1) {
+            $expected[] = $name;
+        }
+    }
+
+    // Older builds could leave empty files after failed upgrades.
+    for ($index = 0; $index < $emptyFiles; $index++) {
+        $name = "pre-migrate-20260201-12000{$index}.sqlite";
+        touch("{$this->backups}/{$name}", now()->subDays(10 - $index)->getTimestamp());
+        $expected[] = $name;
+    }
+    laterMigration('2099_01_01_000000_add_a_table', "Schema::create('later', fn (\$table) => \$table->id());");
+
+    expect(migrateInstance('0.7.0'))->toBe(Command::SUCCESS);
+    $expected[] = 'pre-migrate-0.6.0-20261010-120000.sqlite';
+    expect(snapshotsIn($this->backups))->toEqualCanonicalizing($expected);
+})->with([
+    'complete snapshots only' => [0, false],
+    'with empty files from earlier attempts' => [4, false],
+    'after the clock moved back' => [0, true],
+]);
 
 test('a database a newer build migrated stops the start, naming that build', function () {
     migrateInstance('0.9.0');

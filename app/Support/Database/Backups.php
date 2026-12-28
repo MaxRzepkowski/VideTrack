@@ -84,9 +84,8 @@ final readonly class Backups
         $label = $version === null ? '' : preg_replace('/[^A-Za-z0-9.-]+/', '-', $version).'-';
         $snapshot = $this->path('pre-migrate-'.$label.self::stamp().'.sqlite');
 
-        $database->statement('VACUUM INTO ?', [$snapshot]);
-        File::put($this->path(self::UNFINISHED_UPGRADE), basename($snapshot));
-        $this->pruneSnapshots();
+        UpgradeSnapshot::write($database, $snapshot, $this->path(self::UNFINISHED_UPGRADE));
+        $this->pruneSnapshots($snapshot);
 
         return $snapshot;
     }
@@ -366,13 +365,18 @@ final readonly class Backups
         return [$file, "{$file}-wal", "{$file}-shm"];
     }
 
-    private function pruneSnapshots(): void
+    private function pruneSnapshots(string $current): void
     {
-        $snapshots = glob($this->path('pre-migrate-*.sqlite')) ?: [];
+        // Never rotate out the current restore point, even if the clock moved back.
+        // Older builds could leave an empty destination after a failed VACUUM.
+        $snapshots = array_filter(
+            glob($this->path('pre-migrate-*.sqlite')) ?: [],
+            static fn (string $file): bool => $file !== $current && File::isFile($file) && File::size($file) > 0,
+        );
         usort($snapshots, fn (string $a, string $b): int => [filemtime($b), $b] <=> [filemtime($a), $a]);
 
         // An old snapshot that stays costs disk space, not data: the start goes on.
-        File::delete(array_slice($snapshots, self::KEPT_BEFORE_MIGRATING));
+        File::delete(array_slice($snapshots, self::KEPT_BEFORE_MIGRATING - 1));
     }
 
     private function path(string $name): string
