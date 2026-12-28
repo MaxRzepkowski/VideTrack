@@ -84,6 +84,10 @@ final readonly class NotificationCopy
      */
     public function href(string $notificationId, MediaEventPayload $event): string
     {
+        if ($event->type === MediaEventType::TitlesRemoved && $event->showTitle !== null) {
+            return route('library.archived');
+        }
+
         return $event->type?->opensOwnPage() === true || $event->listsSeveral()
             ? route('notifications.show', ['notification' => $notificationId])
             : url($this->titlePath($event->media));

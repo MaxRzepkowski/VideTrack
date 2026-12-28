@@ -2,11 +2,31 @@
 
 use App\Catalog\Providers\Concerns\ThrottlesRequests;
 use App\Catalog\Providers\Tmdb\TmdbProvider;
+use App\Catalog\TitleStore;
+use App\Models\MediaItem;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
+
+/** @param  array<int, array<string, mixed>>  $seasons */
+function changingShow(array &$seasons): MediaItem
+{
+    Http::fake(providerDictionaryFakes());
+    Http::fake(function (Request $request) use (&$seasons) {
+        if (preg_match('#/tv/1399/season/(\d+)#', $request->url(), $match)) {
+            return Http::response($seasons[(int) $match[1]]);
+        }
+
+        $show = jsonFixture('tmdb/tv');
+        $show['seasons'] = array_values($seasons);
+
+        return tmdbShowAnswer($show, $seasons)($request);
+    });
+
+    return app(TitleStore::class)->persist('show', '1399', 'en');
+}
 
 function tmdbProvider(): TmdbProvider
 {

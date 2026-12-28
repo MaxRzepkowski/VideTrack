@@ -7,33 +7,12 @@ use App\Catalog\TitleStore;
 use App\Library\WatchedAt;
 use App\Models\ExternalIdMapping;
 use App\Models\ListItem;
-use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
 use App\Tracking\MetadataChanges;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-
-/** @param  array<int, array<string, mixed>>  $seasons */
-function changingShow(array &$seasons): MediaItem
-{
-    Http::fake(providerDictionaryFakes());
-    Http::fake(function (Request $request) use (&$seasons) {
-        if (preg_match('#/tv/1399/season/(\d+)#', $request->url(), $match)) {
-            return Http::response($seasons[(int) $match[1]]);
-        }
-
-        $show = jsonFixture('tmdb/tv');
-        $show['seasons'] = array_values($seasons);
-
-        return tmdbShowAnswer($show, $seasons)($request);
-    });
-
-    return app(TitleStore::class)->persist('show', '1399', 'en');
-}
 
 test('episode numbers can trade places without exchanging history or external links', function () {
     $seasons = tmdbShowSeasons();

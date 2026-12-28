@@ -44,7 +44,7 @@ final readonly class TitleStore
         [$rootDefinition, $rootRef] = $this->rootOf($definition, $ref);
 
         try {
-            $this->persistTree($rootDefinition, $rootRef, $locale);
+            $withdrawn = $this->persistTree($rootDefinition, $rootRef, $locale);
         } catch (UniqueConstraintViolationException $exception) {
             // Only a concurrent save of the requested item can stand in for ours.
             return $this->find($definition, $ref) ?? throw $exception;
@@ -53,7 +53,7 @@ final readonly class TitleStore
         $root = $this->find($rootDefinition, $rootRef);
 
         if ($root !== null) {
-            Event::dispatch(new TitlePersisted($root->id, $root->type));
+            Event::dispatch(new TitlePersisted($root->id, $root->type, $withdrawn));
         }
 
         $item = $definition === $rootDefinition && $root !== null ? $root : $this->find($definition, $ref);
@@ -65,14 +65,18 @@ final readonly class TitleStore
      * Re-persists an already stored root from the provider (metadata refresh
      * job) — no short-circuit, new children (fresh episodes) get rows.
      * Freshness is bounded by the provider's own response cache TTL.
+     *
+     * @return list<int> parts newly withdrawn by the provider
      */
-    public function refresh(MediaItem $root, string $locale): void
+    public function refresh(MediaItem $root, string $locale): array
     {
         $definition = $this->types->get($root->type);
 
-        $this->persistTree($definition, $root->provider_ref, $locale);
+        $withdrawn = $this->persistTree($definition, $root->provider_ref, $locale);
 
         Event::dispatch(new TitleRefreshed($root->id));
+
+        return $withdrawn;
     }
 
     /** A title already stored, without asking any provider; null when it is not. */
@@ -120,14 +124,16 @@ final readonly class TitleStore
      * happen BEFORE the transaction, so the write transaction itself is short. SQLite has a single writer; holding a
      * write transaction across provider calls would lock every other
      * connection (sessions, cache) out of the database for its whole duration.
+     *
+     * @return list<int> parts newly withdrawn by the provider
      */
-    private function persistTree(MediaTypeDefinition $definition, string $ref, string $locale): void
+    private function persistTree(MediaTypeDefinition $definition, string $ref, string $locale): array
     {
         $details = $this->providers->forType($definition)->details($definition->code, $ref, $locale);
 
         $branches = $this->fetchBranches($definition, $details, $locale);
 
-        DB::transaction(function () use ($definition, $details, $branches): void {
+        return DB::transaction(function () use ($definition, $details, $branches): array {
             // The root's total is its subtree's; a childless type (movie, game)
             // falls back to its own runtime.
             $root = $this->upsertDetails($definition, $details, $this->sumTotals($branches, $definition) ?? $details->runtime);
@@ -140,7 +146,7 @@ final readonly class TitleStore
             $this->credits->store($root, $details->cast, $details->crew);
 
             if ($branches === []) {
-                return;
+                return [];
             }
 
             $changes = $this->parts->prepare($root, $branches);
@@ -152,6 +158,8 @@ final readonly class TitleStore
             if ($changes->vanished !== [] || $changes->previouslyGone !== []) {
                 Event::dispatch(new PartsVanished($changes->vanished, $changes->previouslyGone));
             }
+
+            return $changes->withdrawn;
         });
     }
 
