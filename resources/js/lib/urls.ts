@@ -12,6 +12,11 @@ import type { CreatorLink, MediaSummary } from '@/types/media';
  * of padding themselves out with nulls.
  */
 export function mediaUrl(media: Pick<MediaSummary, 'type' | 'ref' | 'provider'> & { extra?: Record<string, unknown> }): string {
+    // The part's old number may now belong to a different episode or season.
+    if ((media.type === 'season' || media.type === 'episode') && typeof media.extra?.removedFromShow === 'string') {
+        return route('show.details', { ref: media.extra.removedFromShow });
+    }
+
     const place = placeOf(media.ref);
 
     switch (media.type) {

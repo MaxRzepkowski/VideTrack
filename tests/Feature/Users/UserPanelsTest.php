@@ -50,6 +50,24 @@ test('episode cards in the history fall back to the season poster', function () 
             ->where('entries.0.media.extra.showTitle', $show->title));
 });
 
+test('a withdrawn episode in history still names its show after another episode takes its number', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => ['2020-01-01']]);
+    $episode = episodeOf($show, 1, 1);
+    app(MarkWatched::class)->execute($user, $episode, WatchedAt::releaseDate());
+    $episode->update(['gone_at' => now(), 'provider_ref' => 'archived-'.$episode->id]);
+    MediaItem::factory()->episode(seasonOf($show, 1), 1)->create();
+    refreshTitle($show);
+
+    $this->actingAs($user)->get(route('users.history', ['user' => $user->username]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 1)
+            ->where('entries.0.media.title', $episode->title)
+            ->where('entries.0.media.ref', $episode->provider_ref)
+            ->where('entries.0.media.extra.removedFromShow', $show->provider_ref));
+});
+
 test('the ratings panel lists rated positions', function () {
     $user = User::factory()->create();
     $movie = MediaItem::factory()->movie()->create();

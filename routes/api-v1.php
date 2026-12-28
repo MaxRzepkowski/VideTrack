@@ -4,6 +4,7 @@ use App\Accounts\TokenAbility;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\MediaRef;
+use App\Http\Controllers\Api\V1\ArchivedTitleController;
 use App\Http\Controllers\Api\V1\AttemptController;
 use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\CollectionController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\Api\V1\MediaFollowController;
 use App\Http\Controllers\Api\V1\MediaHistoryController;
 use App\Http\Controllers\Api\V1\MediaStateController;
+use App\Http\Controllers\Api\V1\MovePartHistoryController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PlayController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -76,6 +78,7 @@ Route::middleware('abilities:'.TokenAbility::Read->value)->group(function () {
     Route::post('lookup/ids', LookupIdsController::class)->middleware(ThrottlePerTitle::using('ids', LookupIdsRequest::MAX_IDS, 'id-lookups'))->name('lookup.ids');
     Route::get('discover/{type}', DiscoverController::class)->middleware('throttle:providers')->whereAlpha('type')->name('discover');
     Route::get('library', LibraryController::class)->name('library');
+    Route::get('library/archived', ArchivedTitleController::class)->name('library.archived');
     Route::get('calendar', CalendarController::class)->name('calendar');
     Route::get('countdowns', CountdownController::class)->name('countdowns');
     Route::get('up-next', UpNextController::class)->name('up-next');
@@ -122,6 +125,7 @@ Route::middleware('abilities:'.TokenAbility::Write->value)->group(function () {
     Route::where(['ref' => MediaRef::PATTERN])->group(function () {
         Route::post('media/{type}/{ref}/plays', [PlayController::class, 'store'])->name('media.plays.store');
         Route::delete('media/{type}/{ref}/plays', [PlayController::class, 'destroy'])->name('media.plays.destroy');
+        Route::post('media/{type}/{ref}/history/moves', MovePartHistoryController::class)->name('media.history.moves.store');
 
         Route::post('media/{type}/{ref}/cycles', [WatchCycleController::class, 'store'])->name('media.cycles.store');
         Route::delete('media/{type}/{ref}/cycles', [WatchCycleController::class, 'destroy'])->name('media.cycles.destroy');

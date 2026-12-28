@@ -80,6 +80,15 @@ final readonly class LibraryHolders
             ->values();
     }
 
+    /** Direct holdings, including plays on episodes missing from the current tree. */
+    public function itemsHeldBy(int $userId): QueryBuilder
+    {
+        return $this->union([
+            Play::query()->where('user_id', $userId)->select('media_item_id')->toBase(),
+            ...$this->holdingsBesidesHistory($userId, null),
+        ]);
+    }
+
     /**
      * The roots of every title the user holds anything on, as a subquery of
      * ids: a long library stays in the database, neither fetched nor sent

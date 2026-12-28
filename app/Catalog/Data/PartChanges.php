@@ -10,6 +10,7 @@ final readonly class PartChanges
     /**
      * @param  array<string, MediaItem>  $matched  by the incoming summary's key
      * @param  list<int>  $vanished  topmost parts of missing branches
+     * @param  array<string, list<int>>  $previouslyGone  earlier withdrawals by type
      */
-    public function __construct(public array $matched, public array $vanished) {}
+    public function __construct(public array $matched, public array $vanished, public array $previouslyGone) {}
 }

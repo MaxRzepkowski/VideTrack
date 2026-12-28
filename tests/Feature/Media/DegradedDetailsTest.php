@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\Library\MarkWatched;
 use App\Catalog\Creators\PersonRecords;
 use App\Catalog\TitleStore;
+use App\Library\WatchedAt;
 use App\Models\Company;
 use App\Models\MediaItem;
 use App\Models\User;
@@ -177,6 +179,31 @@ test('a season and an episode degrade to their stored rows', function () {
             ->where('fromLibrary', true)
             ->where('episode.extra.episodeType', 'finale')
             ->etc());
+});
+
+test('a stored season lists and navigates the same episodes that count towards progress', function () {
+    Http::fake(['*' => Http::response([], 500)]);
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08', '2020-01-15'], 2 => ['2021-01-01'], 3 => ['2022-01-01']]);
+    $season = seasonOf($show, 1);
+    app(MarkWatched::class)->execute($user, $season, WatchedAt::releaseDate());
+    episodeOf($show, 1, 2)->update(['gone_at' => now()]);
+    seasonOf($show, 2)->update(['gone_at' => now()]);
+    refreshTitle($show);
+
+    $params = ['ref' => $show->provider_ref, 'number' => 1];
+    $key = 'userStates.season:'.$season->provider_ref;
+    $this->actingAs($user)->get(route('season.details', $params))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('fromLibrary', true)
+            ->where("{$key}.watchedEpisodes", 2)->where("{$key}.airedEpisodes", 2)
+            ->has('season.children', 2)
+            ->where('season.children.0.number', 1)->where('season.children.1.number', 3)
+            ->where('season.extra.nextSeason.number', 3)->etc());
+    $this->get(route('episode.details', [...$params, 'episode' => 1]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('episode.extra.next.episodeNumber', 3)->etc());
+    $this->get(route('show.details', ['ref' => $show->provider_ref]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('show.children', 2)
+            ->where('show.children.1.number', 3)->etc());
 });
 
 test('a followed person keeps their biography through an outage', function () {

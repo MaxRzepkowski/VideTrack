@@ -40,7 +40,7 @@ final readonly class ResolveTitleDetails
                 ->where('provider', $provider->code())
                 ->where('type', $type)
                 ->where('provider_ref', $ref)
-                ->with('children')
+                ->with('listedChildren')
                 ->first();
 
             if ($item === null) {

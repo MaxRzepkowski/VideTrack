@@ -79,6 +79,17 @@ function panel(props: {
     });
 }
 
+it('marks only withdrawn parts in the history and keeps their viewing date', () => {
+    const media = mediaSummary({ type: 'episode', ref: 'archived-42', extra: { removedFromShow: '10' } });
+    const wrapper = panel({ filters: filters(), entries: [entry({ id: 1, media }), entry({ id: 2 })] });
+    const captions = wrapper.findAllComponents(ActivityCaption).map((caption) => caption.text());
+
+    expect(captions).toHaveLength(2);
+    expect(captions[0]).toContain('Removed at source');
+    expect(captions[0]).toContain('2026');
+    expect(captions[1]).not.toContain('Removed at source');
+});
+
 it('says why it shows nothing: the search, the filters, or nothing yet', () => {
     const empty = (narrowed: Partial<ActivityFilters>) => panel({ filters: filters(narrowed), entries: [] }).text();
 

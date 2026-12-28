@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Library\MarkWatched;
+use App\Actions\Library\MovePartHistory;
 use App\Actions\Media\RefreshTitle;
 use App\Actions\Media\RetireGoneTitle;
 use App\Catalog\TitleStore;
@@ -48,6 +49,32 @@ test('an episode the provider dropped stays when somebody watched it', function 
     refreshShow();
 
     expect($episode->fresh())->not->toBeNull();
+});
+
+test('the first refresh after the last viewer moves their history removes the archived episode', function () {
+    $season = jsonFixture('tmdb/season');
+    fakeShowWithSeason1($season);
+    $old = app(TitleStore::class)->persist('episode', '1399:1:2', 'en');
+    $target = MediaItem::query()->where('provider_ref', '1399:1:1')->sole();
+    $users = User::factory()->count(2)->create();
+    foreach ($users as $user) {
+        app(MarkWatched::class)->execute($user, $old, WatchedAt::releaseDate());
+    }
+
+    $season['episodes'] = array_slice($season['episodes'], 0, 1);
+    refreshShow();
+    $old->refresh();
+    $new = [];
+    Event::listen(PartsVanished::class, function (PartsVanished $event) use (&$new): void {
+        $new = [...$new, ...$event->partIds];
+    });
+
+    foreach ($users as $index => $user) {
+        app(MovePartHistory::class)->execute($user, $old, $target->id, $target->provider_ref);
+        refreshShow();
+        expect($old->fresh() === null)->toBe($index === 1);
+    }
+    expect($new)->toBeEmpty();
 });
 
 test('a season answered with no episodes keeps the ones stored', function () {

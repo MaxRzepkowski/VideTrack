@@ -17,6 +17,78 @@
         }
     ],
     "paths": {
+        "/library/archived": {
+            "get": {
+                "operationId": "v1.library.archived",
+                "summary": "Your archived titles and parts, with episode destinations grouped by show in meta.choices",
+                "tags": [
+                    "ArchivedTitle"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ArchivedTitleResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ArchivedTitleResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "choices": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "$ref": "#/components/schemas/EpisodeChoice"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "choices"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/media/{type}/{ref}/attempts": {
             "post": {
                 "operationId": "v1.media.attempts.store",
@@ -5064,6 +5136,101 @@
                 }
             }
         },
+        "/media/{type}/{ref}/history/moves": {
+            "post": {
+                "operationId": "v1.media.history.moves.store",
+                "summary": "Move an archived episode's plays and marks to a current episode of the same show",
+                "tags": [
+                    "MovePartHistory"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MovePartHistoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/MediaSummaryResource"
+                                        },
+                                        "states": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "$ref": "#/components/schemas/UserMediaState"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "integer"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "states"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/notifications": {
             "get": {
                 "operationId": "v1.notifications.index",
@@ -6795,6 +6962,32 @@
                 ],
                 "title": "AddListItemsRequest"
             },
+            "ArchivedTitleResource": {
+                "type": "object",
+                "properties": {
+                    "media": {
+                        "$ref": "#/components/schemas/MediaSummaryResource"
+                    },
+                    "goneAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "suggestedId": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "media",
+                    "goneAt",
+                    "suggestedId"
+                ],
+                "title": "ArchivedTitleResource"
+            },
             "AttemptStatus": {
                 "type": "string",
                 "description": "Where a new attempt stands when it is added beside the history: open (being played, or paused) or already closed (finished, given up on).\n",
@@ -7219,6 +7412,34 @@
                     "season_finale"
                 ],
                 "title": "EpisodeBadge"
+            },
+            "EpisodeChoice": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "ref": {
+                        "type": "string"
+                    },
+                    "season": {
+                        "type": "integer"
+                    },
+                    "number": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "ref",
+                    "season",
+                    "number",
+                    "title"
+                ],
+                "title": "EpisodeChoice"
             },
             "EpisodePointer": {
                 "type": "object",
@@ -8175,6 +8396,9 @@
                             "showRef": {
                                 "type": "string"
                             },
+                            "removedFromShow": {
+                                "type": "string"
+                            },
                             "showPoster": {
                                 "type": [
                                     "string",
@@ -8386,6 +8610,9 @@
                             "showRef": {
                                 "type": "string"
                             },
+                            "removedFromShow": {
+                                "type": "string"
+                            },
                             "showPoster": {
                                 "type": [
                                     "string",
@@ -8486,6 +8713,25 @@
                     "position"
                 ],
                 "title": "MoveListItemRequest"
+            },
+            "MovePartHistoryRequest": {
+                "type": "object",
+                "properties": {
+                    "target_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "target_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "target_id",
+                    "target_ref"
+                ],
+                "title": "MovePartHistoryRequest"
             },
             "NotificationResource": {
                 "type": "object",

@@ -48,6 +48,9 @@ const ownerRating = computed(() =>
 </script>
 
 <template>
+    <p v-if="entry.media.extra.removedFromShow" class="text-ink-secondary mt-2 text-center text-sm font-semibold">
+        {{ trans('media.removed_at_source') }}
+    </p>
     <div class="text-ink-faint mt-2 flex items-center justify-center gap-2 text-sm font-semibold">
         <span v-if="ownerRatingShown" v-tooltip="ownerRating" class="text-ink-secondary flex items-center gap-1">
             <Star v-if="entry.rating !== null" class="text-action-rating size-3.5 fill-current" aria-hidden="true" />

@@ -149,8 +149,8 @@ final readonly class TitleStore
 
             // The library decides which parts can go before either caller
             // announces the finished tree for projection.
-            if ($changes->vanished !== []) {
-                Event::dispatch(new PartsVanished($changes->vanished));
+            if ($changes->vanished !== [] || $changes->previouslyGone !== []) {
+                Event::dispatch(new PartsVanished($changes->vanished, $changes->previouslyGone));
             }
         });
     }

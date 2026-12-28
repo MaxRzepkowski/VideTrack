@@ -52,9 +52,8 @@ final readonly class DetailsFromLibrary
             keywords: $metadata->keywords,
             externalLinks: $metadata->externalLinks,
             extra: [...MediaSummary::extraFromStored($metadata->extra), ...$this->treeContext($item)],
-            // The stored tree is the whole hierarchy, so a show keeps its
-            // season list and a season its episodes even with TMDB down.
-            children: array_values($item->children
+            // Withdrawn parts still carry history but no longer count towards progress.
+            children: array_values($item->listedChildren
                 ->map(fn (MediaItem $child): MediaSummary => MediaItemSummaries::child($child, $item))
                 ->all()),
             cast: $cast,
@@ -87,9 +86,8 @@ final readonly class DetailsFromLibrary
         if ($root === null) {
             // The specials season stands outside the run of seasons the
             // arrows walk.
-            $siblings = $parent->children()
-                ->whereHas('children')
-                ->orderBy('number')
+            $siblings = $parent->listedChildren()
+                ->whereHas('listedChildren')
                 ->get()
                 ->reject(fn (MediaItem $season): bool => $this->hierarchy->isSpecialsChild($parent->type, $season->number))
                 ->values();
@@ -104,7 +102,7 @@ final readonly class DetailsFromLibrary
 
         // A grandchild (an episode): neighbours within its own season. A
         // season row always carries its number.
-        $siblings = $parent->children()->orderBy('number')->get();
+        $siblings = $parent->listedChildren()->get();
         $season = $parent->number ?? throw new LogicException('A season row carries its number.');
 
         return [

@@ -202,7 +202,7 @@ test('a receiver that is down is tried again later with the same message, a refu
 });
 
 test('every change the library announces either reaches webhooks or is named as staying inside', function () {
-    $staysInside = ['CreatorBackingWithdrawn', 'CreatorTitlesBacked', 'FollowChanged', 'LibraryCleared', 'LibraryProjected', 'ListCreated', 'ListDeleted', 'ListItemsReordered', 'ListsReordered', 'ListUpdated', 'PlayAmountChanged', 'RewatchCancelled'];
+    $staysInside = ['CreatorBackingWithdrawn', 'CreatorTitlesBacked', 'FollowChanged', 'LibraryCleared', 'LibraryProjected', 'ListCreated', 'ListDeleted', 'ListItemsReordered', 'ListsReordered', 'ListUpdated', 'PartHistoryMoved', 'PlayAmountChanged', 'RewatchCancelled'];
     $announced = array_map(class_basename(...), array_keys(WebhookMessages::TYPES));
     $events = array_map(fn (string $file): string => basename($file, '.php'), glob(app_path('Library/Events/*.php')) ?: []);
     $named = [...$announced, ...$staysInside];

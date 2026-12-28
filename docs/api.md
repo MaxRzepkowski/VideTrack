@@ -52,6 +52,14 @@ at once, one list at a time, or up to 25 titles onto one list in one call, in th
 release bell (titles, people, companies, networks, collections), people, companies and networks on lists,
 and list management (`PATCH lists/{list}` changes only the fields it sends).
 
+Read `GET library/archived` to see the titles, seasons and episodes you keep after a catalog removes them.
+For an archived episode, look up `show:{media.extra.removedFromShow}` in `meta.choices`. Each choice
+includes the current episode's `id` and `ref`. A non-null `suggestedId` identifies a possible match.
+After confirming the choice, send its values as `target_id` and `target_ref` to
+`POST media/episode/{ref}/history/moves`, using the archived episode's ref in the path.
+This combines your plays, favorites and list entries. The destination rating wins if both episodes
+have one. If the selection is stale, read the archive again before choosing.
+
 To add a person to one of your custom lists, send `PUT people/{provider}/{ref}/lists/{list}` with no body.
 Other lists stay unchanged, and repeating the request keeps the person's place. To replace all memberships,
 send `PUT people/{provider}/{ref}/lists` with `list_ids`. Both return the resulting IDs in `data.listIds`
