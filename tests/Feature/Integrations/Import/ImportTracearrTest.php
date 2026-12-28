@@ -218,7 +218,7 @@ test('a revoked key expires the connection and is not retried', function () {
     $user = User::factory()->create();
     $connection = tracearrConnection($user);
 
-    $job = new RunImport(TaskRun::queueTask('import-tracearr', $user->id), 'tracearr', ImportInput::connection($connection->id), ImportSelection::everything());
+    $job = new RunImport(TaskRun::queueTask('import-tracearr', $user->id), 'tracearr', ImportInput::connection($connection), ImportSelection::everything());
 
     app()->call([$job, 'handle']);
 
@@ -274,7 +274,7 @@ test('a Tracearr still busy after the tries leaves a fresh run, a minute later w
     Http::fake(['tracearr.lan:3000/*' => Http::response([], 429)]);
     $user = User::factory()->create();
 
-    expect(postponedBy($user, TracearrSource::CODE, ImportInput::connection(tracearrConnection($user)->id)))->toBe(OwnServerClient::DEFAULT_WAIT_SECONDS);
+    expect(postponedBy($user, TracearrSource::CODE, ImportInput::connection(tracearrConnection($user))))->toBe(OwnServerClient::DEFAULT_WAIT_SECONDS);
 });
 
 test('an ordinary account cannot point the server at itself', function (string $address) {

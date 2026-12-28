@@ -259,6 +259,8 @@ return [
     'run_processing_of' => 'Przetwarzanie wpisu :processed z :total… :summary',
     'run_processing' => 'Przetwarzanie wpisu :processed… :summary',
     'run_matched_by_name' => 'Tytuły dopasowane po nazwie, nie po identyfikatorze: :count.',
+    'run_connection_changed' => 'Import przerwany po zmianie połączenia. Wpisy zapisane przed zmianą pozostały w bibliotece.',
+    'run_retry_range' => 'Katalog był chwilowo niedostępny. Przy kolejnym imporcie ponownie sprawdzimy ten zakres.',
     'run_file_gone' => 'Przesłanego pliku już nie ma; prześlij go ponownie.',
     'skip_no_provider' => ':label: ta instancja nie ma dostawcy [:provider::type].',
     'skip_unavailable' => ':label: :reason',

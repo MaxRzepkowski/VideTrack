@@ -5,6 +5,7 @@ use App\Integrations\Anime\AnimeListUnavailable;
 use App\Integrations\Connections\ConnectionStatus;
 use App\Integrations\Connections\OwnServerClient;
 use App\Integrations\Import\Data\ImportInput;
+use App\Integrations\Import\ImportPostponed;
 use App\Integrations\Nuvio\NuvioClient;
 use App\Integrations\Nuvio\NuvioRows;
 use App\Integrations\Nuvio\NuvioService;
@@ -373,7 +374,7 @@ test('a busy Nuvio leaves a fresh run and the position where it was', function (
     $user = User::factory()->create();
     $connection = nuvioConnection($user, attributes: ['state' => ['event_id' => 7]]);
 
-    expect(postponedBy($user, NuvioSource::CODE, ImportInput::connection($connection->id)))->toBe(OwnServerClient::DEFAULT_WAIT_SECONDS)
+    expect(postponedBy($user, NuvioSource::CODE, ImportInput::connection($connection)))->toBe(OwnServerClient::DEFAULT_WAIT_SECONDS)
         ->and($connection->refresh()->state)->toBe(['event_id' => 7]);
 });
 
@@ -740,4 +741,66 @@ test('a connection made from now reads the progress from where it stood then, no
         ->and(rpcCalls('sync_get_watch_progress_delta_cursor'))->toBe(0)
         ->and($user->plays()->where('media_item_id', $matrix->id)->exists())->toBeFalse()
         ->and($connection->refresh()->state)->toBe(['event_id' => 40, 'progress_event_id' => 70]);
+});
+
+test('an unavailable catalog leaves both feeds readable until recovery', function () {
+    Http::fake([
+        '*/movie/603*' => Http::sequence()->push([], 429, ['Retry-After' => (string) (ImportPostponed::LONGEST_WAIT_SECONDS + 1)])->push(jsonFixture('tmdb/movie')),
+        ...nuvioFakes(
+            changes: [40 => [nuvioItem('tmdb:603', 'movie', event: 41)]],
+            progressChanges: [70 => [nuvioProgress('tmdb:603', 'movie', null, null, completionPoint(), event: 71)]],
+        ),
+    ]);
+    $user = User::factory()->create();
+    $start = ['event_id' => 40, 'progress_event_id' => 70];
+    $connection = nuvioConnection($user, attributes: ['state' => $start]);
+    $run = runConnectionImport($connection, NuvioSource::CODE);
+    expect($user->plays()->count())->toBe(0)
+        ->and($connection->refresh()->state)->toBe($start)
+        ->and($run->summary)->toContain(__('import.run_retry_range', [], $user->preferredLocale()));
+
+    $this->travel(20)->minutes();
+    runConnectionImport($connection, NuvioSource::CODE);
+    runConnectionImport($connection, NuvioSource::CODE);
+    expect($user->plays()->count())->toBe(1)
+        ->and($connection->refresh()->state)->toBe(['event_id' => 41, 'progress_event_id' => 71]);
+});
+
+test('unknown titles and malformed entries do not hold back the feeds', function () {
+    Http::fake([
+        '*/movie/603*' => Http::response(['status_message' => 'Not found'], 404),
+        ...nuvioFakes(changes: [40 => [
+            nuvioItem('tmdb:603', 'movie', event: 41),
+            nuvioItem('unknown', 'other', event: 42),
+        ]]),
+    ]);
+    $user = User::factory()->create();
+    $connection = nuvioConnection($user, attributes: ['state' => ['event_id' => 40, 'progress_event_id' => 70]]);
+    $run = runConnectionImport($connection, NuvioSource::CODE);
+    expect($run->errors)->toHaveCount(2)
+        ->and($run->summary)->not->toContain(__('import.run_retry_range'))
+        ->and($connection->refresh()->state)->toBe(['event_id' => 42, 'progress_event_id' => 70]);
+});
+
+test('a missed progress entry is recovered without duplicating an imported viewing', function () {
+    $known = MediaItem::factory()->movie()->create(['provider_ref' => '123']);
+    Http::fake([
+        '*/movie/603*' => Http::sequence()->push([], 429, ['Retry-After' => (string) (ImportPostponed::LONGEST_WAIT_SECONDS + 1)])->push(jsonFixture('tmdb/movie')),
+        ...nuvioFakes(
+            changes: [40 => [nuvioItem('tmdb:123', 'movie', event: 41)]],
+            progressChanges: [70 => [nuvioProgress('tmdb:603', 'movie', null, null, completionPoint(), event: 71)]],
+        ),
+    ]);
+    $user = User::factory()->create();
+    $start = ['event_id' => 40, 'progress_event_id' => 70];
+    $connection = nuvioConnection($user, attributes: ['state' => $start]);
+    runConnectionImport($connection, NuvioSource::CODE);
+    expect($user->plays()->sole()->media_item_id)->toBe($known->id)
+        ->and($connection->refresh()->state)->toBe($start);
+
+    $this->travel(20)->minutes();
+    runConnectionImport($connection, NuvioSource::CODE);
+    expect($user->plays()->count())->toBe(2)
+        ->and($user->plays()->where('media_item_id', $known->id)->count())->toBe(1)
+        ->and($connection->refresh()->state)->toBe(['event_id' => 41, 'progress_event_id' => 71]);
 });

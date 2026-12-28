@@ -14,7 +14,7 @@ function importReport(string $locale, int $rows = 12): string
     $run->matchedByTitle('one');
     $run->matchedByTitle('two');
 
-    return $run->report($rows, $rows);
+    return $run->report($rows, $rows)->summary;
 }
 
 test('the counts of a report are grouped as the language groups them', function () {

@@ -198,7 +198,7 @@ function runConnectionImport(ServiceConnection $connection, string $source): Tas
     $taskRun = TaskRun::queueTask(ImportSourceRegistry::taskName($source), $connection->user_id);
 
     app()->call([
-        new RunImport($taskRun, $source, ImportInput::connection($connection->id), ImportSelection::everything()),
+        new RunImport($taskRun, $source, ImportInput::connection($connection->refresh()), ImportSelection::everything()),
         'handle',
     ]);
 

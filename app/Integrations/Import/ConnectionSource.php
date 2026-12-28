@@ -27,6 +27,6 @@ abstract class ConnectionSource implements ReadsFromConnection
     /** The connection the run reads through, while it still exists. */
     protected function connection(ImportInput $input): ?ServiceConnection
     {
-        return $input->connectionId === null ? null : ServiceConnection::query()->with('user')->find($input->connectionId);
+        return ImportConnections::forReading($input);
     }
 }

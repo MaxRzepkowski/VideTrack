@@ -118,7 +118,7 @@ class ImportRequest extends FormRequest
         if ($source instanceof ReadsFromConnection) {
             $connection = $this->connection($viewer, $source) ?? throw new LogicException('An import request validated without its connection.');
 
-            return ImportInput::connection($connection->id);
+            return ImportInput::connection($connection);
         }
 
         $file = $this->file('file');

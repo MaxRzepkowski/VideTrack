@@ -264,6 +264,6 @@ test('a 429 leaves a fresh run for as long as TMDB asks', function () {
     $connection = tmdbConnection(User::factory()->create());
     Http::fake(['api.themoviedb.org/3/*' => Http::response(['success' => false, 'status_code' => 25], 429, ['Retry-After' => '10'])]);
 
-    expect(postponedBy($connection->user, TmdbAccountSource::CODE, ImportInput::connection($connection->id)))->toBe(10)
+    expect(postponedBy($connection->user, TmdbAccountSource::CODE, ImportInput::connection($connection)))->toBe(10)
         ->and($connection->refresh()->status)->toBe(ConnectionStatus::Active);
 });

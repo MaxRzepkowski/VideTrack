@@ -14,7 +14,14 @@ final readonly class ImportOutcome
         public string $summary,
         public array $errors = [],
         public ?array $readPosition = null,
+        public bool $retryRange = false,
     ) {}
+
+    /** @param  list<string>  $errors */
+    public static function retryRange(string $summary, array $errors): self
+    {
+        return new self(true, $summary, $errors, retryRange: true);
+    }
 
     public static function refused(string $reason): self
     {

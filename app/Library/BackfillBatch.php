@@ -5,10 +5,12 @@ namespace App\Library;
 use App\Enums\PlayOutcome;
 use App\Models\MediaItem;
 use App\Models\Play;
+use App\Models\TaskRun;
 use App\Models\User;
 use App\Support\Numbers;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The entries one source brings at once — one import, one restored backup.
@@ -27,11 +29,28 @@ final class BackfillBatch
 
     private bool $matchingExact = true;
 
-    private function __construct(private readonly int $lastPlayId) {}
+    private function __construct(
+        private readonly int $attemptStart,
+        private readonly int $batchStart,
+        private readonly ?int $taskId,
+    ) {}
 
-    public static function begin(User $user): self
+    public static function begin(User $user, ?TaskRun $task = null): self
     {
-        return new self(Numbers::int(Play::query()->where('user_id', $user->id)->max('id')) ?? 0);
+        $last = Numbers::int(Play::query()->where('user_id', $user->id)->max('id')) ?? 0;
+        if ($task !== null && $task->import_start_play_id === null) {
+            $task->update(['import_start_play_id' => $last]);
+        }
+
+        return new self($last, $task->import_start_play_id ?? $last, $task?->id);
+    }
+
+    /** Called inside the transaction that creates the play. */
+    public function added(Play $play): void
+    {
+        if ($this->taskId !== null) {
+            DB::table('import_plays')->insert(['task_run_id' => $this->taskId, 'play_id' => $play->id]);
+        }
     }
 
     /**
@@ -52,7 +71,9 @@ final class BackfillBatch
         $stamp = $at->toDateTimeString();
         $key = implode('|', [$item->id, $cycleId, $stamp, $precision->value, $outcome->value]);
 
-        $this->remaining[$key] ??= $this->heldBefore(Play::query())
+        // A retry must pair attempts it wrote on an earlier pass through the file.
+        $this->remaining[$key] ??= Play::query()
+            ->where('id', '<=', $this->attemptStart)
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
             ->inCycle($cycleId)
@@ -95,6 +116,15 @@ final class BackfillBatch
      */
     public function heldBefore(Builder $plays): Builder
     {
-        return $plays->where('id', '<=', $this->lastPlayId);
+        if ($this->taskId === null) {
+            return $plays->where('id', '<=', $this->batchStart);
+        }
+
+        // Entries made by the user or a different task during a wait still count.
+        return $plays->where(fn (Builder $query) => $query
+            ->where('id', '<=', $this->batchStart)
+            ->orWhereNotExists(DB::table('import_plays')
+                ->whereColumn('play_id', 'plays.id')
+                ->where('task_run_id', $this->taskId)));
     }
 }

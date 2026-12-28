@@ -96,6 +96,7 @@ final readonly class BackfillDrop
                 ->where('updated_at', '<', $at)
                 ->delete();
 
+            $batch->added($play);
             Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$play]));
 
             return BackfillOutcome::Written;

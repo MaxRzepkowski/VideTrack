@@ -50,6 +50,7 @@ use App\Library\RecordKind;
 use App\Library\ScrobbleDedup;
 use App\Models\MediaItem;
 use App\Models\MediaList;
+use App\Models\TaskRun;
 use App\Models\User;
 use App\Support\ExternalServiceException;
 use App\Tasks\ProgressReporter;
@@ -95,16 +96,16 @@ final readonly class ImportRunner
      * The source reads in the user's language, so what it refuses a file or
      * an account with reads as the rest of the report does.
      */
-    public function run(User $user, ImportSource $source, ImportInput $input, ImportSelection $selection, ProgressReporter $progress): ImportOutcome
+    public function run(User $user, ImportSource $source, ImportInput $input, ImportSelection $selection, TaskRun $task): ImportOutcome
     {
         // A file can bring thousands of plays on a few hundred titles: each
         // title is projected once, when the run ends, not once per play.
-        return $this->projector->deferring($user, function () use ($user, $source, $input, $selection, $progress): ImportOutcome {
-            return $this->withLocale($user->preferredLocale(), fn (): ImportOutcome => $this->runIn($user, $source, $input, $selection, $progress));
+        return $this->projector->deferring($user, function () use ($user, $source, $input, $selection, $task): ImportOutcome {
+            return $this->withLocale($user->preferredLocale(), fn (): ImportOutcome => $this->runIn($user, $source, $input, $selection, $task));
         });
     }
 
-    private function runIn(User $user, ImportSource $source, ImportInput $input, ImportSelection $selection, ProgressReporter $progress): ImportOutcome
+    private function runIn(User $user, ImportSource $source, ImportInput $input, ImportSelection $selection, TaskRun $task): ImportOutcome
     {
         $manifest = $source->analyze($input);
 
@@ -112,7 +113,8 @@ final readonly class ImportRunner
             return ImportOutcome::refused((string) $manifest->error);
         }
 
-        $run = new ImportRun($user, $user->preferredLocale(), BackfillBatch::begin($user), $this->types, $this->persist);
+        $progress = new ProgressReporter($task);
+        $run = new ImportRun($user, $user->preferredLocale(), BackfillBatch::begin($user, $task), $this->types, $this->persist);
         $total = $manifest->total($selection);
         $processed = 0;
         $rows = $source->rows($input, $selection);
@@ -121,13 +123,10 @@ final readonly class ImportRunner
             foreach ($rows as $row) {
                 $this->apply($run, $row);
                 $processed++;
-                $progress->report(fn (): string => $run->progress($processed, $total));
+                $progress->report(fn (): string => $run->progress($processed, $total, $input));
             }
 
-            $run->batch->finishExactMatches();
-            foreach ($run->takeAfterHistory() as $step) {
-                $step();
-            }
+            $run->finishHistory($input);
         } finally {
             // A retry finds written what the attempt before it wrote, so its
             // writes announce nothing; that attempt may have been killed
@@ -137,7 +136,7 @@ final readonly class ImportRunner
 
         $position = $rows->getReturn();
 
-        return ImportOutcome::finished($run->report($total, $processed), $run->errors(), is_array($position) ? $position : null);
+        return $run->report($total, $processed, $input->kind === ImportInputKind::Connection && is_array($position) ? $position : null);
     }
 
     private function apply(ImportRun $run, ImportRow $row): void
@@ -257,7 +256,7 @@ final readonly class ImportRunner
             }
 
             $run->record(ImportedKind::Plays, $this->dedup->heldOutcome($run->user, $item, $row->at, $row->dating, $row->precision, PlayOutcome::Completed, RecordKind::History)
-                ?? $this->play->execute($run->user, $item, $row->at, dating: $row->dating, precision: $row->precision));
+                ?? $this->play->execute($run->user, $item, $row->at, dating: $row->dating, precision: $row->precision, batch: $run->batch));
         }
     }
 

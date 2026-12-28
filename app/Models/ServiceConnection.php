@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $user_id
+ * @property string|null $grant_id
  * @property string $service connectable service code ("simkl", …)
  * @property array<string, mixed> $credentials
  * @property array<string, mixed>|null $settings
@@ -36,7 +37,7 @@ class ServiceConnection extends Model
     protected $guarded = [];
 
     /** @var list<string> */
-    protected $hidden = ['credentials'];
+    protected $hidden = ['credentials', 'grant_id'];
 
     /**
      * The column's default, so a connection just created says it too: a new
@@ -86,6 +87,14 @@ class ServiceConnection extends Model
         $value = $bag[$key] ?? null;
 
         return is_scalar($value) ? (string) $value : null;
+    }
+
+    /** Token rotation keeps the grant. A reconnect or a different starting position invalidates queued reads. */
+    public function importVersion(): string
+    {
+        return hash('sha256', json_encode([
+            $this->id, $this->user_id, $this->service, $this->grant_id, $this->settings, $this->state, $this->status,
+        ], JSON_THROW_ON_ERROR));
     }
 
     public function isActive(): bool

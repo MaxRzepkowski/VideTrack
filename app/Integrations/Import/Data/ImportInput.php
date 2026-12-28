@@ -3,6 +3,7 @@
 namespace App\Integrations\Import\Data;
 
 use App\Integrations\Import\ImportInputKind;
+use App\Models\ServiceConnection;
 use App\Support\Payload;
 use Illuminate\Support\Facades\Crypt;
 use LogicException;
@@ -20,6 +21,7 @@ final readonly class ImportInput
         private ?string $sealedCredentials = null,
         public ?int $connectionId = null,
         public ?string $fileName = null,
+        private ?string $connectionVersion = null,
     ) {}
 
     /**
@@ -43,9 +45,15 @@ final readonly class ImportInput
         );
     }
 
-    public static function connection(int $connectionId): self
+    public static function connection(ServiceConnection $connection): self
     {
-        return new self(ImportInputKind::Connection, connectionId: $connectionId);
+        return new self(ImportInputKind::Connection, connectionId: $connection->id, connectionVersion: $connection->importVersion());
+    }
+
+    /** A job queued without a version cannot identify its original account. */
+    public function matches(?ServiceConnection $connection): bool
+    {
+        return $connection !== null && ($this->connectionVersion ?? null) === $connection->importVersion();
     }
 
     /** Where the uploaded export lies; only an input made from a file has one. */

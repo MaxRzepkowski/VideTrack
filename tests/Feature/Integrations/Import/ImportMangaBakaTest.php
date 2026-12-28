@@ -195,5 +195,5 @@ test('a 429 leaves a fresh run for as long as MangaBaka asks', function () {
     $connection = mangaBakaConnection(User::factory()->create());
     Http::fake(['api.mangabaka.org/*' => Http::response(['status' => 429, 'message' => 'Slow down.'], 429, ['Retry-After' => '30'])]);
 
-    expect(postponedBy($connection->user, MangaBakaSource::CODE, ImportInput::connection($connection->id)))->toBe(30);
+    expect(postponedBy($connection->user, MangaBakaSource::CODE, ImportInput::connection($connection)))->toBe(30);
 });

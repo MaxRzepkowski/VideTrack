@@ -15,6 +15,7 @@ use App\Library\MutationContext;
 use App\Library\MutationSource;
 use App\Library\PlayDatePrecision;
 use App\Library\PlayDating;
+use App\Library\RecordKind;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
@@ -79,11 +80,12 @@ final readonly class BackfillPlay
         PlayDating $dating = PlayDating::Viewing,
         ?MutationSource $source = null,
         PlayDatePrecision $precision = PlayDatePrecision::Exact,
-        ?BackfillBatch $backup = null,
+        ?BackfillBatch $batch = null,
+        RecordKind $record = RecordKind::History,
     ): BackfillOutcome {
         // A cycle the entry makes and the entry itself go together: a retried
         // import must not meet a cycle without the viewing that made it.
-        return DB::transaction(fn (): BackfillOutcome => $this->write($user, $item, $at, $outcome, $amount, $cycle, $dating, $source, $precision, $backup));
+        return DB::transaction(fn (): BackfillOutcome => $this->write($user, $item, $at, $outcome, $amount, $cycle, $dating, $source, $precision, $batch, $record));
     }
 
     private function write(
@@ -96,8 +98,10 @@ final readonly class BackfillPlay
         PlayDating $dating,
         ?MutationSource $source,
         PlayDatePrecision $precision,
-        ?BackfillBatch $backup,
+        ?BackfillBatch $batch,
+        RecordKind $record,
     ): BackfillOutcome {
+        $backup = $record === RecordKind::Backup ? $batch : null;
         $undated = $at === null || $dating === PlayDating::Activity;
         $precision = $at === null ? PlayDatePrecision::Exact : $precision;
         $at = $at === null ? WatchedAt::releaseDateOrNow()->of($item) : $precision->stamp($at);
@@ -150,6 +154,7 @@ final readonly class BackfillPlay
             ? $this->settlingOlder($user, $item, $root, $chain, $cycleId, $at, $row)
             : Play::query()->create($row);
 
+        $batch?->added($play);
         Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$play]));
 
         return BackfillOutcome::Written;
