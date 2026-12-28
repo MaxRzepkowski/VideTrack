@@ -26,12 +26,11 @@ beforeEach(function () {
     config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database, 'journal_mode' => 'wal']]);
     // Beside the database, as an instance keeps them unless the operator points them elsewhere.
     config(['tracker.backups.directory' => null]);
+    DB::connection('instance')->statement('PRAGMA wal_autocheckpoint=0');
+    copyTestSchema(DB::connection('instance'));
     DB::connection('instance')->statement('CREATE TABLE marks (mark TEXT)');
     DB::connection('instance')->insert("INSERT INTO marks (mark) VALUES ('tonight')");
-    DB::connection('instance')->statement('CREATE TABLE migrations (migration TEXT, batch INTEGER)');
-    DB::connection('instance')->insert("INSERT INTO migrations (migration, batch) VALUES ('2026_11_15_000001_create_catalog_tables', 1), ('2026_11_17_000001_create_notification_channels_table', 2)");
-    DB::connection('instance')->statement('CREATE TABLE users (id INTEGER PRIMARY KEY)');
-    DB::connection('instance')->insert('INSERT INTO users (id) VALUES (1), (2)');
+    User::factory()->connection('instance')->count(2)->create();
     $this->series = BackupDirectory::configured($this->database)->database();
 });
 
@@ -87,7 +86,7 @@ test('a nightly backup is a compressed copy of the database, with a manifest, th
         ->and(fileperms("{$this->volume}/backups/database") & 0777)->toBe(0700)
         ->and($manifest?->matches((string) $backup))->toBeTrue()
         ->and($manifest?->accounts)->toBe(2)
-        ->and($manifest?->lastMigration)->toBe('2026_11_17_000001_create_notification_channels_table')
+        ->and($manifest?->lastMigration)->toBe(DB::connection('instance')->table('migrations')->max('migration'))
         ->and($manifest?->version)->toBe(config('tracker.version'))
         ->and(backupLine($report, BackupRow::Database)->level)->toBe(CheckLevel::Ok)
         ->and(backupLine($report, BackupRow::Last)->state?->moments)->toEqual(['time' => now()->toImmutable()])
@@ -272,4 +271,19 @@ test('the backups of an account that is gone stay as long as the retention would
     expect(accountBackups()->newest($lately))->not->toBeNull()
         ->and(accountBackups()->newest($long))->toBeNull()
         ->and(accountBackups()->newest($here))->not->toBeNull();
+});
+
+test('the free space check includes database pages held only in the log', function () {
+    $db = DB::connection('instance');
+    $db->insert('INSERT INTO marks VALUES (randomblob(1048576))');
+    FakeDiskSpace::$free = 65536;
+    $usage = SqliteFile::of($db)->usage();
+
+    $line = backupLine(backUp(), BackupRow::Database);
+
+    expect($usage->fileBytes)->toBeLessThan(FakeDiskSpace::$free)
+        ->and($usage->usedBytes())->toBeGreaterThan(1048576)
+        ->and($line->level)->toBe(CheckLevel::Problem)
+        ->and($line->line->key)->toBe('tasks.backup_skipped_no_disk')
+        ->and($this->series->all())->toBe([]);
 });

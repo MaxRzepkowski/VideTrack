@@ -2,11 +2,12 @@
 
 namespace App\Support\Database;
 
-use App\Support\Numbers;
+use App\Support\QueryRow;
 use ErrorException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\File;
+use stdClass;
 use UnexpectedValueException;
 
 /**
@@ -41,12 +42,21 @@ final readonly class SqliteFile
 
     public function usage(): SqliteUsage
     {
+        // Pages in the write-ahead log count towards a compacted copy even
+        // before a checkpoint grows the main file. Read all three in one snapshot.
+        $pages = $this->database->selectOne('SELECT page_count, freelist_count, page_size FROM pragma_page_count(), pragma_freelist_count(), pragma_page_size()');
+        if (! $pages instanceof stdClass) {
+            throw new UnexpectedValueException('SQLite returned no page counts.');
+        }
+
+        $size = QueryRow::int($pages, 'page_size');
         clearstatcache();
         $wal = "{$this->path}-wal";
 
         return new SqliteUsage(
             fileBytes: File::size($this->path),
-            unusedBytes: $this->pragma('freelist_count') * $this->pragma('page_size'),
+            logicalBytes: QueryRow::int($pages, 'page_count') * $size,
+            unusedBytes: QueryRow::int($pages, 'freelist_count') * $size,
             logBytes: File::isFile($wal) ? File::size($wal) : 0,
         );
     }
@@ -55,12 +65,6 @@ final readonly class SqliteFile
     public function path(): string
     {
         return $this->path;
-    }
-
-    private function pragma(string $name): int
-    {
-        return Numbers::int($this->database->scalar("PRAGMA {$name}"))
-            ?? throw new UnexpectedValueException("SQLite answered PRAGMA {$name} with no number.");
     }
 
     public function optimize(): void

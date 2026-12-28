@@ -14,7 +14,9 @@ use App\Tasks\Maintenance\MaintenanceRegistry;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use App\Tasks\RunFailure;
 use App\Tasks\TaskRunHistory;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Tests\Fakes\FakeMaintenanceCheck;
@@ -218,3 +220,89 @@ test('the catch-up command queues an overdue window', function () {
 
     Queue::assertPushed(RunMaintenanceChecks::class);
 });
+
+test('a retried window performs only checks it has not finished', function () {
+    $job = new RunMaintenanceChecks([FakeMaintenanceCheck::CODE, SecondFakeMaintenanceCheck::CODE]);
+    MaintenanceCheckState::factory()->create(['code' => FakeMaintenanceCheck::CODE, 'run_id' => $job->runId]);
+    MaintenanceCheckState::factory()->started(now())->create(['code' => SecondFakeMaintenanceCheck::CODE, 'run_id' => $job->runId]);
+
+    dispatch($job);
+    dispatch($job);
+
+    expect(FakeMaintenanceCheck::$ran)->toBe([SecondFakeMaintenanceCheck::class]);
+});
+
+test('a failed database enqueue rolls back the window reservations', function () {
+    config(['queue.default' => 'database']);
+    DB::statement("CREATE TRIGGER stop_queue BEFORE INSERT ON jobs BEGIN SELECT RAISE(FAIL, 'test rejection'); END");
+    expect(fn () => app(MaintenanceChecks::class)->queueWindow(MaintenanceWindow::Nightly))->toThrow(QueryException::class);
+    expect(MaintenanceCheckState::query()->count())->toBe(0);
+});
+
+test('catching up an incomplete window reserves only the remaining checks', function () {
+    Queue::fake();
+    $state = MaintenanceCheckState::factory()->create(['code' => FakeMaintenanceCheck::CODE]);
+
+    $checks = app(MaintenanceChecks::class);
+    $checks->queueWindow(MaintenanceWindow::Nightly);
+    $checks->queueWindow(MaintenanceWindow::Nightly);
+
+    Queue::assertPushed(RunMaintenanceChecks::class, 1);
+    Queue::assertPushed(RunMaintenanceChecks::class, fn (RunMaintenanceChecks $job): bool => $job->codes === [SecondFakeMaintenanceCheck::CODE]);
+    expect($state->refresh()->status)->toBe(TaskRunStatus::Success);
+});
+
+test('a late retry leaves a newer completed check alone', function () {
+    config(['queue.default' => 'database']);
+    app(MaintenanceChecks::class)->queueWindow(MaintenanceWindow::Nightly);
+    $this->travel(1)->minute();
+    $state = checkState(FakeMaintenanceCheck::CODE);
+    $state->update(['status' => TaskRunStatus::Success, 'checked_at' => now(), 'run_id' => 'newer-run']);
+    DB::table('jobs')->update(['attempts' => 1]);
+
+    workOnce();
+
+    expect(FakeMaintenanceCheck::$ran)->toBe([SecondFakeMaintenanceCheck::class])
+        ->and($state->refresh()->run_id)->toBe('newer-run');
+});
+
+test('a lock that outlives its owner leaves the last result available', function () {
+    $previous = MaintenanceCheckState::factory()->checkedAt(now()->subDays(2))->create(['code' => FakeMaintenanceCheck::CODE]);
+    Cache::lock(MaintenanceChecks::lockName(FakeMaintenanceCheck::CODE), RunMaintenanceChecks::TIMEOUT_SECONDS)->get();
+
+    $checks = app(MaintenanceChecks::class);
+    $checks->queueWindow(MaintenanceWindow::Nightly);
+
+    expect($previous->fresh()?->status)->toBe(TaskRunStatus::Success)
+        ->and($checks->overdueWindows(now()))->toBe([MaintenanceWindow::Nightly]);
+});
+
+test('startup releases only the reservation whose job is missing from the queue', function () {
+    config(['queue.default' => 'database']);
+    $checks = app(MaintenanceChecks::class);
+    $checks->runNow(FakeMaintenanceCheck::CODE);
+    DB::table('jobs')->delete();
+    $checks->runNow(SecondFakeMaintenanceCheck::CODE);
+    $waiting = checkState(SecondFakeMaintenanceCheck::CODE);
+    $this->travel(3)->days();
+    $this->artisan('vide:queue:recover')->assertSuccessful();
+
+    expect($checks->runNow(FakeMaintenanceCheck::CODE))->toBeTrue()
+        ->and($checks->runNow(SecondFakeMaintenanceCheck::CODE))->toBeFalse()
+        ->and(checkState(SecondFakeMaintenanceCheck::CODE)->run_id)->toBe($waiting->run_id)
+        ->and(DB::table('jobs')->count())->toBe(2);
+});
+
+test('startup releases a stopped synchronous check while keeping its last report', function (TaskRunStatus $status) {
+    config(['queue.default' => 'sync']);
+    $state = MaintenanceCheckState::factory()->checkedAt(now()->subDay())->create([
+        'code' => FakeMaintenanceCheck::CODE, 'status' => $status, 'run_id' => 'lost-run',
+    ]);
+
+    $this->artisan('vide:queue:recover')->assertSuccessful();
+
+    expect($state->refresh()->status)->toBe(TaskRunStatus::Success)
+        ->and($state->checked_at->eq(now()->subDay()))->toBeTrue()
+        ->and(app(MaintenanceChecks::class)->runNow(FakeMaintenanceCheck::CODE))->toBeTrue()
+        ->and(FakeMaintenanceCheck::$ran)->toBe([FakeMaintenanceCheck::class]);
+})->with([TaskRunStatus::Pending, TaskRunStatus::Started]);

@@ -2,11 +2,17 @@
 
 namespace App\Support\Database;
 
+use App\Support\Numbers;
+use App\Support\QueryRow;
+use Closure;
 use ErrorException;
 use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use stdClass;
 
 /**
  * The SQLite database's backups, in one directory beside it: the snapshot a
@@ -16,6 +22,10 @@ final readonly class Backups
 {
     /** Snapshots taken before migrating that are kept; older ones go. */
     public const KEPT_BEFORE_MIGRATING = 5;
+
+    private const WAL_HEADER_BYTES = 32;
+
+    private const FRAME_HEADER_BYTES = 24;
 
     /**
      * Names the snapshot of an upgrade that has not finished. A start whose
@@ -98,107 +108,174 @@ final readonly class Backups
      * beside it is first checked against the checksum the manifest keeps.
      *
      * @param  string  $backup  a file in this directory, by name, or a path
+     * @param  (Closure(string, ?string): void)|null  $prepare  finish the checked copy before moving the original
      * @return ?string where the replaced database went; none when there was none
      *
      * @throws RestoreRefused
      */
-    public function restore(string $backup, string $database): ?string
+    public function restore(string $backup, string $database, ?Closure $prepare = null): ?string
     {
         $source = $this->locate($backup) ?? throw new RestoreRefused("There is no backup {$backup}.");
 
-        // A move onto it would replace the database set aside by a restore a moment ago.
-        if (File::exists($this->path('pre-restore-'.self::stamp().'.sqlite'))) {
-            throw new RestoreRefused('A database was set aside in this second already; run the restore again.');
+        $aside = $this->path('pre-restore-'.self::stamp().'.sqlite');
+        foreach (self::withLog($aside) as $path) {
+            if (File::exists($path)) {
+                throw new RestoreRefused('A database was set aside in this second already; run the restore again.');
+            }
         }
 
         $manifest = BackupManifest::of($source);
-
         if ($manifest !== null && ! $manifest->matches($source)) {
             throw new RestoreRefused('The backup is damaged: it does not match the checksum in its manifest.');
         }
 
-        // Checked on a copy beside the database, which then takes its place in one rename.
-        $incoming = "{$database}.restoring";
-        File::delete(self::withLog($incoming));
-
+        // A private directory on the target volume isolates the source log
+        // from the live one and lets SQLite rebuild its own shared-memory index.
+        $work = "{$database}.restoring-".Str::uuid();
+        $incoming = "{$work}/incoming.sqlite";
         try {
-            self::bringIn($source, $incoming);
-            self::verify($incoming);
-        } catch (RestoreRefused $e) {
-            File::delete(self::withLog($incoming));
+            if (! File::makeDirectory($work, 0700)) {
+                throw new RestoreRefused('Cannot create a working directory for the restore.');
+            }
 
-            throw $e;
+            try {
+                self::bringIn($source, $incoming);
+                chmod($incoming, SqliteFile::OWNER_ONLY);
+                self::verify($incoming);
+                File::ensureDirectoryExists($this->directory);
+                // Reading the old database can checkpoint its log. Finish
+                // those reads before deciding which files to move together.
+                if ($prepare !== null) {
+                    $prepare($incoming, File::isFile($database) ? $database : null);
+                }
+
+                $replaced = self::replace($database, $incoming, $aside);
+            } finally {
+                File::deleteDirectory($work);
+            }
+        } catch (ErrorException|BackupFailed) {
+            throw new RestoreRefused('The backup could not be prepared for restore.');
         }
-        File::delete(array_slice(self::withLog($incoming), 1));
 
-        $aside = null;
+        // The snapshot an unfinished upgrade kept is not the restore point of the database restored now.
+        $this->upgradeFinished();
 
-        if (File::isFile($database)) {
-            File::ensureDirectoryExists($this->directory);
-            $aside = $this->path('pre-restore-'.self::stamp().'.sqlite');
+        return $replaced;
+    }
 
+    /** Put every file back if any move fails, even the final rename. */
+    private static function replace(string $database, string $incoming, string $aside): ?string
+    {
+        $targets = self::withLog($aside);
+        $moved = [];
+        $installed = false;
+        try {
             foreach (self::withLog($database) as $index => $file) {
-                if (File::exists($file)) {
-                    File::move($file, self::withLog($aside)[$index]);
+                if (! File::exists($file)) {
+                    continue;
+                }
+
+                if (! File::isFile($file) || ($index > 0 && $moved === [])) {
+                    throw new RestoreRefused('The destination has an incomplete database or journal.');
+                }
+
+                $target = $targets[$index];
+                self::move($file, $target);
+                $moved[$target] = $file;
+            }
+
+            self::move($incoming, $database);
+            $installed = true;
+        } finally {
+            if (! $installed) {
+                foreach (array_reverse($moved) as $target => $file) {
+                    self::move($target, $file);
                 }
             }
         }
 
-        File::move($incoming, $database);
-        // The snapshot an unfinished upgrade kept is not the restore point of the database restored now.
-        $this->upgradeFinished();
+        return $moved === [] ? null : $aside;
+    }
 
-        return $aside;
+    private static function move(string $from, string $to): void
+    {
+        if (! File::move($from, $to)) {
+            throw new RestoreRefused("Could not move {$from} to {$to}.");
+        }
     }
 
     /**
      * Whether a file is a sound VideTrack database: one SQLite reads, finds no
-     * fault in and that holds the migrations a start brings up to date.
+     * fault in and that holds its catalog and history. Only call this on
+     * a private copy: the check folds committed writes into the main file.
      *
      * @throws RestoreRefused
      */
     public static function verify(string $file): void
     {
         $name = 'backup-check';
+        $tables = ['migrations', 'media_items', 'plays'];
+        $migrations = ['2026_11_15_000001_create_catalog_tables', '2026_11_15_000002_create_library_history_tables'];
 
         try {
             $connection = DB::connectUsing($name, ['driver' => 'sqlite', 'database' => $file, 'foreign_key_constraints' => false], force: true);
-            $verdict = $connection->scalar('PRAGMA integrity_check');
-            $migrations = $connection->select("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'migrations'");
+            $logBytes = File::isFile("{$file}-wal") ? File::size("{$file}-wal") : 0;
+            if ($logBytes > 0) {
+                self::checkpoint($connection, $logBytes);
+            }
+
+            if ($connection->scalar('PRAGMA integrity_check') !== 'ok') {
+                throw new RestoreRefused('The backup is damaged: SQLite\'s integrity check fails.');
+            }
+
+            // The migrations table alone is shared by unrelated Laravel applications.
+            if ($connection->table('sqlite_master')->where('type', 'table')->whereIn('name', $tables)->count() !== count($tables)
+                || $connection->table('migrations')->whereIn('migration', $migrations)->distinct()->count('migration') !== count($migrations)) {
+                throw new RestoreRefused('The backup is not a VideTrack database.');
+            }
         } catch (QueryException) {
             throw new RestoreRefused('The backup cannot be read: it is damaged or not a SQLite database.');
         } finally {
             DB::purge($name);
         }
+    }
 
-        // A sound database answers one row, "ok"; a damaged one a row per fault.
-        if ($verdict !== 'ok') {
-            throw new RestoreRefused('The backup is damaged: SQLite\'s integrity check fails.');
+    /** Only the main file is installed. Every committed frame must reach it before that move. */
+    private static function checkpoint(ConnectionInterface $connection, int $logBytes): void
+    {
+        // SQLite ignores a partial last frame. Check alignment only, since
+        // a reset may leave whole frames from the previous log at the end.
+        $frameBytes = self::FRAME_HEADER_BYTES + Numbers::intOrFail($connection->scalar('PRAGMA page_size'));
+        if (($logBytes - self::WAL_HEADER_BYTES) % $frameBytes !== 0) {
+            throw new RestoreRefused('The backup write-ahead log is incomplete.');
         }
 
-        if ($migrations === []) {
-            throw new RestoreRefused('The backup is not a VideTrack database.');
+        $result = $connection->selectOne('PRAGMA wal_checkpoint(FULL)');
+        if (! $result instanceof stdClass || QueryRow::int($result, 'busy') !== 0
+            || QueryRow::int($result, 'log') <= 0 || QueryRow::int($result, 'log') !== QueryRow::int($result, 'checkpointed')) {
+            throw new RestoreRefused('The backup write-ahead log could not be applied.');
         }
     }
 
-    /**
-     * The backup as a plain database file at $to: a compressed one unpacked.
-     *
-     * @throws RestoreRefused
-     */
     private static function bringIn(string $backup, string $to): void
     {
-        if (! str_ends_with($backup, '.gz')) {
-            File::copy($backup, $to);
+        if (str_ends_with($backup, '.gz')) {
+            self::stream("compress.zlib://{$backup}", $to);
+
+            // The gzip wrapper can return every database page even if the
+            // stream ended before its CRC and uncompressed length were written.
+            $crc = hash_file('crc32b', $to, true);
+            $footer = file_get_contents($backup, offset: -8);
+            if ($crc === false || $footer !== strrev($crc).pack('V', File::size($to))) {
+                throw new RestoreRefused('The compressed backup is incomplete or damaged.');
+            }
 
             return;
         }
 
-        // A damaged stream ends early rather than failing: the check that follows tells.
-        try {
-            self::stream("compress.zlib://{$backup}", $to);
-        } catch (BackupFailed) {
-            throw new RestoreRefused('The backup cannot be unpacked.');
+        self::stream($backup, $to);
+        if (File::exists("{$backup}-wal")) {
+            self::stream("{$backup}-wal", "{$to}-wal");
         }
     }
 

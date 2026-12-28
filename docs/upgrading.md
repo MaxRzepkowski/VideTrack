@@ -153,8 +153,10 @@ docker compose run --rm videtrack php artisan vide:backup:restore pre-migrate-<v
 docker compose up -d
 ```
 
-The restore checks the snapshot and keeps the database it replaces in
-`/data/backups/pre-restore-<time>.sqlite`; see [Restore](administration.md#restore).
+Keep the instance stopped until the restore finishes. The command checks a working copy of the
+snapshot before replacing the database. It saves the previous database as
+`/data/backups/pre-restore-<time>.sqlite`. Keep any matching `-wal` file beside it in case you need
+to undo the restore. See [Restore](administration.md#restore).
 
 Anything logged after the upgrade is lost with the snapshot, so take a fresh
 [backup](administration.md#backup) first if the instance ran for a while.

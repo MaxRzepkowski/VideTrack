@@ -46,6 +46,6 @@ enum MaintenanceWindow: string
     /** The most recent time the window was due on or before $now. */
     public function previousRunAt(Carbon $now): Carbon
     {
-        return Carbon::instance((new CronExpression($this->cron()))->getPreviousRunDate($now));
+        return Carbon::instance((new CronExpression($this->cron()))->getPreviousRunDate($now, allowCurrentDate: true));
     }
 }

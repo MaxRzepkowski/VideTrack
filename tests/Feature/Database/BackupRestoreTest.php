@@ -11,6 +11,7 @@ use App\Support\Database\RestoreRefused;
 use App\Tasks\TaskName;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -22,17 +23,14 @@ beforeEach(function () {
     File::ensureDirectoryExists("{$this->volume}/backups");
 });
 
-/** A SQLite file holding a VideTrack schema's mark of which copy it is. */
-function databaseFile(string $path, string $mark, bool $migrated = true): void
+/** A migrated database with a marker distinguishing it from the other copies. */
+function databaseFile(string $path, string $mark): void
 {
     touch($path);
     $connection = DB::connectUsing('scratch-file', ['driver' => 'sqlite', 'database' => $path], force: true);
+    copyTestSchema($connection);
     $connection->statement('CREATE TABLE marks (mark TEXT)');
     $connection->insert('INSERT INTO marks (mark) VALUES (?)', [$mark]);
-
-    if ($migrated) {
-        $connection->statement('CREATE TABLE migrations (migration TEXT, batch INTEGER)');
-    }
     DB::purge('scratch-file');
 }
 
@@ -56,7 +54,7 @@ test('a backup takes the database\'s place, and the database it replaced goes as
     expect(markOf($this->database))->toBe('yesterday')
         ->and(File::exists("{$this->database}-wal"))->toBeFalse()
         ->and(File::exists("{$this->database}-shm"))->toBeFalse()
-        ->and(File::exists("{$this->database}.restoring"))->toBeFalse()
+        ->and(File::glob("{$this->database}.restoring*"))->toBe([])
         ->and($aside)->toBe("{$this->volume}/backups/pre-restore-20261010-120000.sqlite")
         ->and(File::get("{$aside}-wal"))->toBe('the log of today')
         ->and(File::get("{$aside}-shm"))->toBe('the index of that log')
@@ -67,7 +65,32 @@ test('a backup is found by its path too, and restores where no database is left'
     databaseFile($backup = scratchPath('backup'), 'yesterday');
 
     expect($this->backups->restore($backup, $this->database))->toBeNull()
-        ->and(markOf($this->database))->toBe('yesterday');
+        ->and(markOf($this->database))->toBe('yesterday')
+        ->and(fileperms($this->database) & 0777)->toBe(0600);
+});
+
+test('a snapshot from an earlier schema restores before the next start migrates it', function (string $through) {
+    $source = "{$this->volume}/previous.sqlite";
+    touch($source);
+    config(['database.connections.previous' => ['driver' => 'sqlite', 'database' => $source]]);
+    $paths = array_filter(File::glob(database_path('migrations/*.php')), fn (string $path) => substr(basename($path), 0, 10) <= $through);
+    expect(Artisan::call('migrate', ['--database' => 'previous', '--path' => $paths, '--realpath' => true, '--force' => true]))->toBe(0);
+    $snapshot = $this->backups->snapshotBeforeMigrating(DB::connection('previous'), null);
+    DB::purge('previous');
+
+    $this->backups->restore($snapshot, $this->database);
+
+    $restored = new PDO("sqlite:{$this->database}");
+    expect($restored->query('SELECT COUNT(*) FROM migrations')->fetchColumn())->toBe(count($paths));
+})->with(['initial schema' => '2026_11_15', 'before notification memory' => '2026_12_08']);
+
+test('an orphaned journal cannot be replayed into the incoming database', function () {
+    databaseFile("{$this->volume}/backups/yesterday.sqlite", 'yesterday');
+    File::put("{$this->database}-wal", 'an orphaned journal');
+
+    expect(fn () => $this->backups->restore('yesterday.sqlite', $this->database))->toThrow(RestoreRefused::class)
+        ->and(File::get("{$this->database}-wal"))->toBe('an orphaned journal')
+        ->and(File::glob("{$this->database}*"))->toBe(["{$this->database}-wal"]);
 });
 
 test('a backup that cannot take the database\'s place leaves the database as it was', function (Closure $backup, string $reason) {
@@ -91,7 +114,20 @@ test('a backup that cannot take the database\'s place leaves the database as it 
         $bytes = File::get($path);
         File::put($path, substr_replace($bytes, 'ROW 250', (int) strpos($bytes, 'row 250'), 7));
     }, 'integrity check fails'],
-    'another application\'s' => [fn (string $path) => databaseFile($path, 'yesterday', migrated: false), 'not a VideTrack database'],
+    'different application' => [function (string $path) {
+        $other = new PDO("sqlite:{$path}");
+        $other->exec('CREATE TABLE migrations (migration TEXT, batch INTEGER)');
+        $other->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY)');
+        $other->exec("INSERT INTO migrations VALUES ('2026_01_01_000000_create_orders_table', 1)");
+    }, 'not a VideTrack database'],
+    'missing migrations' => [function (string $path) {
+        databaseFile($path, 'incomplete');
+        (new PDO("sqlite:{$path}"))->exec('DELETE FROM migrations');
+    }, 'not a VideTrack database'],
+    'missing history' => [function (string $path) {
+        databaseFile($path, 'incomplete');
+        (new PDO("sqlite:{$path}"))->exec('DROP TABLE plays');
+    }, 'not a VideTrack database'],
 ]);
 
 test('a restore does not set its database aside onto one set aside a moment ago', function () {
@@ -124,12 +160,29 @@ test('the command says what it restored and where the replaced database went', f
     config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
 
     $this->artisan('vide:backup:restore', ['backup' => 'yesterday.sqlite', '--database' => 'instance'])
+        ->doesntExpectOutputToContain('The delivery history is incomplete.')
         ->expectsOutput('The database is restored; start VideTrack again.')
         ->expectsOutput("The database it replaced is in {$this->volume}/backups/pre-restore-20261010-120000.sqlite.")
         ->assertSuccessful();
 
     expect(markOf($this->database))->toBe('yesterday');
 });
+
+test('a restore warns about repeated notifications when delivery records are unavailable', function (bool $hasOriginal) {
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
+    databaseFile("{$this->volume}/backups/yesterday.sqlite", 'yesterday');
+    if ($hasOriginal) {
+        databaseFile($this->database, 'today');
+        DB::connection('instance')->statement('DROP TABLE notification_memory');
+        DB::purge('instance');
+    }
+
+    $this->artisan('vide:backup:restore', ['backup' => 'yesterday.sqlite', '--database' => 'instance'])
+        ->expectsOutput('Warning: The delivery history is incomplete. When VideTrack catches up, notifications sent since the backup may go out again.')
+        ->assertSuccessful();
+
+    expect(markOf($this->database))->toBe('yesterday');
+})->with(['lost disk' => false, 'earlier schema' => true]);
 
 test('the command restores nothing from a backup it cannot use', function () {
     config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
@@ -166,15 +219,15 @@ test('a compressed backup is unpacked on the way, once it matches the checksum i
         ->and(markOf($this->database))->toBe('yesterday');
 });
 
-test('a compressed backup cut short is refused', function () {
+test('a compressed backup cut short is refused', function (int $remove) {
     databaseFile($this->database, 'today');
     $backup = nightlyBackup($this->volume, now()->toImmutable());
     File::delete(BackupManifest::pathFor($backup));
-    File::put($backup, substr(File::get($backup), 0, (int) (File::size($backup) / 2)));
+    File::put($backup, substr(File::get($backup), 0, -$remove));
 
     expect(fn () => $this->backups->restore($backup, $this->database))->toThrow(RestoreRefused::class)
         ->and(markOf($this->database))->toBe('today');
-});
+})->with(['interrupted stream' => 1024, 'missing footer' => 8]);
 
 test('a backup whose manifest cannot be read is refused', function () {
     databaseFile($this->database, 'today');
@@ -209,16 +262,6 @@ test('the command finds a nightly backup by its name and says what its manifest 
     expect(markOf($this->database))->toBe('yesterday');
 });
 
-/** A database file with the tables a restore tidies, as the test database's migrations made them. */
-function tidiedTables(string $connection): void
-{
-    $tables = ['users', 'lists', 'jobs', 'task_runs', 'maintenance_checks', 'notifications', 'notification_memory', 'notification_channels', 'migrations'];
-
-    foreach (DB::table('sqlite_master')->whereIn('tbl_name', $tables)->whereNotNull('sql')->pluck('sql') as $sql) {
-        DB::connection($connection)->statement((string) $sql);
-    }
-}
-
 /** A notification as the instance writes it, and what it said remembered beside it. */
 function sentNotification(User $user, string $key): void
 {
@@ -232,7 +275,7 @@ function sentNotification(User $user, string $key): void
 test('a restored database drops the work its queue held, ends the runs it showed at work and keeps what went out since', function () {
     config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database], 'queue.default' => 'database']);
     touch($this->database);
-    tidiedTables('instance');
+    copyTestSchema(DB::connection('instance'));
 
     $user = User::factory()->connection('instance')->create();
     $channel = NotificationChannel::factory()->connection('instance')->for($user)->create(['digest_sent_at' => '2026-10-09 08:00:00']);
@@ -250,7 +293,8 @@ test('a restored database drops the work its queue held, ends the runs it showed
     $this->artisan('vide:backup:restore', ['backup' => 'last-night.sqlite', '--database' => 'instance'])
         ->expectsOutput('Dropped 1 queued jobs the backup held.')
         ->expectsOutput('Ended 2 runs the backup showed at work.')
-        ->expectsOutput('Carried over 1 notifications sent after the backup, so none goes out twice.')
+        ->expectsOutput('Carried over 1 notification sent after the backup.')
+        ->doesntExpectOutputToContain('The delivery history is incomplete.')
         ->assertSuccessful();
 
     $restored = DB::connection('instance');
@@ -266,7 +310,7 @@ test('a restored database drops the work its queue held, ends the runs it showed
 test('a backup from before the notification memory gets each carried notification its key back, for its migration to remember', function () {
     config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
     touch($this->database);
-    tidiedTables('instance');
+    copyTestSchema(DB::connection('instance'));
     $user = User::factory()->connection('instance')->create();
 
     // The backup is of the schema before: the key on the notification, no memory.
@@ -282,22 +326,70 @@ test('a backup from before the notification memory gets each carried notificatio
     DB::purge('instance');
 
     $this->artisan('vide:backup:restore', ['backup' => 'last-night.sqlite', '--database' => 'instance'])
-        ->expectsOutput('Carried over 1 notifications sent after the backup, so none goes out twice.')
+        ->expectsOutput('Carried over 1 notification sent after the backup.')
+        ->expectsOutput('Warning: The delivery history is incomplete. When VideTrack catches up, notifications sent since the backup may go out again.')
         ->assertSuccessful();
 
     expect(DB::connection('instance')->table('notifications')->pluck('dedup_key')->all())->toBe(['premiere:movie:603']);
 });
 
+test('a failed cleanup of the restored queue leaves the previous database in place', function () {
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database], 'queue.default' => 'database']);
+    databaseFile($this->database, 'current');
+    $backup = "{$this->volume}/backups/last-night.sqlite";
+    databaseFile($backup, 'old');
+    $source = DB::connectUsing('source', ['driver' => 'sqlite', 'database' => $backup], force: true);
+    $source->table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => 0, 'created_at' => 0]);
+    $source->statement("CREATE TRIGGER keep_jobs BEFORE DELETE ON jobs BEGIN SELECT RAISE(FAIL, 'busy'); END");
+    DB::purge('source');
+
+    $this->artisan('vide:backup:restore', ['backup' => 'last-night.sqlite', '--database' => 'instance'])
+        ->expectsOutput('Nothing was restored. The backup could not be prepared for startup.')
+        ->assertFailed();
+
+    expect(markOf($this->database))->toBe('current')
+        ->and(markOf($backup))->toBe('old');
+});
+
+test('a failed last move after reading the previous database preserves its committed journal', function () {
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
+    databaseWithJournal($this->database);
+    databaseFile("{$this->volume}/backups/old.sqlite", 'old');
+    File::partialMock()->shouldReceive('move')->andReturnUsing(function (string $from, string $to) {
+        return basename($from) !== 'incoming.sqlite' && rename($from, $to);
+    });
+
+    $this->artisan('vide:backup:restore', ['backup' => 'old.sqlite', '--database' => 'instance'])->assertFailed();
+
+    expect(File::isFile($this->database))->toBeTrue()
+        ->and(markOf($this->database))->toBe(900);
+});
+
+test('failure to write known notification history aborts replacement', function () {
+    config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
+    databaseFile($this->database, 'current');
+    $owner = User::factory()->connection('instance')->create();
+    $instance = DB::connection('instance');
+    $instance->statement("CREATE TRIGGER reject_memory BEFORE INSERT ON notification_memory BEGIN SELECT RAISE(FAIL, 'busy'); END");
+    $instance->statement('VACUUM INTO ?', ["{$this->volume}/backups/old.sqlite"]);
+    $instance->statement('DROP TRIGGER reject_memory');
+    sentNotification($owner, 'premiere:movie:603');
+    DB::purge('instance');
+
+    $this->artisan('vide:backup:restore', ['backup' => 'old.sqlite', '--database' => 'instance'])->assertFailed();
+    expect(DB::connection('instance')->table('notification_memory')->value('key'))->toBe('premiere:movie:603');
+});
+
 test('a replaced database that cannot be read leaves nothing to carry over, and the operator hears so', function () {
     config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
     touch($this->database);
-    tidiedTables('instance');
+    copyTestSchema(DB::connection('instance'));
     DB::connection('instance')->statement('VACUUM INTO ?', ["{$this->volume}/backups/last-night.sqlite"]);
     DB::purge('instance');
     File::put($this->database, 'what a failing disk left');
 
     $this->artisan('vide:backup:restore', ['backup' => 'last-night.sqlite', '--database' => 'instance'])
-        ->expectsOutput('The restored database was not tidied up: its queue may run work from the time of the backup, and notifications sent since may go out again.')
+        ->expectsOutput('Warning: The delivery history is incomplete. When VideTrack catches up, notifications sent since the backup may go out again.')
         ->expectsOutput('The database is restored; start VideTrack again.')
         ->assertSuccessful();
 });
@@ -305,7 +397,7 @@ test('a replaced database that cannot be read leaves nothing to carry over, and 
 test('a topic said again since the backup comes over with its later value', function () {
     config(['database.connections.instance' => ['driver' => 'sqlite', 'database' => $this->database]]);
     touch($this->database);
-    tidiedTables('instance');
+    copyTestSchema(DB::connection('instance'));
     $user = User::factory()->connection('instance')->create();
     $topic = ['user_id' => $user->id, 'key' => 'date_changed:movie:603'];
     DB::connection('instance')->table('notification_memory')->insert([...$topic, 'value' => 'date_changed:movie:603:2027-03-01', 'said_at' => '2026-10-01 08:00:00']);
@@ -319,3 +411,99 @@ test('a topic said again since the backup comes over with its later value', func
 
     expect(DB::connection('instance')->table('notification_memory')->where($topic)->value('value'))->toBe('date_changed:movie:603:2027-05-01');
 });
+
+/** A stopped instance with a committed update still in its journal. */
+function databaseWithJournal(string $path, bool $restart = false): void
+{
+    migratedScratchDatabase('uncheckpointed');
+    $db = DB::connection('scratch');
+    $db->statement('CREATE TABLE marks (mark INTEGER)');
+    $db->statement('INSERT INTO marks VALUES (100)');
+    $db->statement('PRAGMA journal_mode=WAL');
+    $db->statement('PRAGMA wal_autocheckpoint=0');
+    $db->select('PRAGMA wal_checkpoint(TRUNCATE)');
+    $db->update('UPDATE marks SET mark=500');
+    if ($restart) {
+        $db->update('UPDATE marks SET mark=700');
+        $db->select('PRAGMA wal_checkpoint(RESTART)');
+    }
+    $db->update('UPDATE marks SET mark=900');
+
+    foreach (['', '-wal', '-shm'] as $suffix) {
+        File::copy($db->getDatabaseName().$suffix, $path.$suffix);
+    }
+    DB::purge('scratch');
+}
+
+test('restoring a database reads committed log entries on a copy and leaves the source untouched', function () {
+    $source = "{$this->volume}/previous.sqlite";
+    databaseWithJournal($source);
+    $hashes = fn () => array_map(fn (string $file) => hash_file('sha256', $file), File::glob("{$source}*"));
+    $before = $hashes();
+
+    $this->backups->restore($source, $this->database);
+
+    expect(File::glob("{$this->database}*"))->toBe([$this->database])
+        ->and(markOf($this->database))->toBe(900)
+        ->and($hashes())->toBe($before);
+});
+
+test('undoing a restore recovers the replaced database including its log', function () {
+    databaseWithJournal($this->database);
+    databaseFile("{$this->volume}/backups/yesterday.sqlite", 'yesterday');
+    $aside = $this->backups->restore('yesterday.sqlite', $this->database);
+    expect(markOf($this->database))->toBe('yesterday');
+    $this->travel(1)->second();
+
+    $this->backups->restore($aside, $this->database);
+
+    expect(markOf($this->database))->toBe(900);
+});
+
+test('whole frames left over from an earlier checkpoint do not prevent a restore', function () {
+    $source = "{$this->volume}/previous.sqlite";
+    databaseWithJournal($source, restart: true);
+
+    $this->backups->restore($source, $this->database);
+
+    expect(markOf($this->database))->toBe(900);
+});
+
+test('a broken write-ahead log cannot silently restore an earlier state', function (Closure $damage) {
+    databaseFile($this->database, 'today');
+    $source = "{$this->volume}/previous.sqlite";
+    databaseWithJournal($source);
+    File::put("{$source}-wal", $damage(File::get("{$source}-wal")));
+
+    expect(fn () => $this->backups->restore($source, $this->database))->toThrow(RestoreRefused::class)
+        ->and(markOf($this->database))->toBe('today')
+        ->and(File::glob("{$this->database}*"))->toBe([$this->database]);
+})->with([
+    'broken header' => [fn (string $log) => 'damaged'],
+    'last frame cut short after an earlier commit' => [fn (string $log) => substr($log, 0, -1)],
+]);
+
+test('when any restore move fails the original files and unfinished upgrade are kept', function (int $failAt) {
+    databaseWithJournal($this->database);
+    $source = "{$this->volume}/backups/yesterday.sqlite";
+    databaseFile($source, 'yesterday');
+    File::put("{$this->volume}/backups/unfinished-upgrade", basename($source));
+    $moves = 0;
+    File::partialMock()->shouldReceive('move')->andReturnUsing(function (string $from, string $to) use (&$moves, $failAt) {
+        if (++$moves === $failAt) {
+            if ($to === test()->database) {
+                throw new ErrorException('Cannot move the replacement.');
+            }
+
+            return false;
+        }
+
+        return rename($from, $to);
+    });
+
+    expect(fn () => $this->backups->restore($source, $this->database))->toThrow(RestoreRefused::class)
+        ->and(File::glob("{$this->volume}/backups/pre-restore-*"))->toBe([])
+        ->and(File::glob("{$this->database}*"))->toEqualCanonicalizing([$this->database, "{$this->database}-wal", "{$this->database}-shm"])
+        ->and($this->backups->unfinishedUpgrade())->toBe($source)
+        ->and(markOf($this->database))->toBe(900);
+})->with(['database' => 1, 'log' => 2, 'index' => 3, 'replacement' => 4]);

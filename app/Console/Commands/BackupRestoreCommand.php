@@ -43,7 +43,11 @@ class BackupRestoreCommand extends Command
 
         try {
             $manifest = BackupManifest::of($backup);
-            $aside = $backups->restore($backup, $file);
+            DB::purge($connection);
+            $lines = [];
+            $aside = $backups->restore($backup, $file, function (string $copy, ?string $previous) use ($after, &$lines): void {
+                $lines = $this->settle($after, $copy, $previous);
+            });
         } catch (RestoreRefused $e) {
             $this->error("Nothing was restored. {$e->reason()}");
 
@@ -54,7 +58,10 @@ class BackupRestoreCommand extends Command
             $this->line("The backup was made at {$manifest->madeAt->toDateTimeString()} by VideTrack {$manifest->version}, with {$manifest->accounts} accounts.");
         }
 
-        $this->settle($after, $connection, $aside);
+        foreach ($lines as $line) {
+            $this->line($line);
+        }
+
         $this->info('The database is restored; start VideTrack again.');
 
         if ($aside !== null) {
@@ -72,20 +79,19 @@ class BackupRestoreCommand extends Command
         return $beside->locate($backup) ?? (File::isFile($nightly) ? $nightly : $backup);
     }
 
-    /**
-     * On the restored file, which the connection opens anew: one opened
-     * before the restore would still write to the file set aside.
-     */
-    private function settle(AfterRestore $after, string $connection, ?string $aside): void
+    /** @return list<string> */
+    private function settle(AfterRestore $after, string $copy, ?string $previous): array
     {
-        DB::purge($connection);
-
+        $name = 'restore-copy';
         try {
-            foreach ($after->settle($connection, $aside) as $line) {
-                $this->line($line);
-            }
+            // Only the main file is installed. Keep all cleanup writes there.
+            DB::connectUsing($name, ['driver' => 'sqlite', 'database' => $copy, 'journal_mode' => 'DELETE'], force: true);
+
+            return $after->settle($name, $previous);
         } catch (QueryException) {
-            $this->warn('The restored database was not tidied up: its queue may run work from the time of the backup, and notifications sent since may go out again.');
+            throw new RestoreRefused('The backup could not be prepared for startup.');
+        } finally {
+            DB::purge($name);
         }
     }
 }

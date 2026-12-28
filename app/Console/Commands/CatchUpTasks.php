@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\TaskRunStatus;
 use App\Models\TaskRun;
 use App\Support\QueryRow;
 use App\Tasks\AbandonedRuns;
@@ -45,6 +46,9 @@ class CatchUpTasks extends Command
 
         $lastQueued = TaskRun::query()
             ->toBase()
+            // A run cut off by a restore lost its job. A reported failure
+            // has an end time and still counts, as does a fresh pending job.
+            ->whereNot(['status' => TaskRunStatus::Failure, 'finished_at' => null])
             ->selectRaw('name, max(queued_at) as last_queued_at')
             ->groupBy('name')
             ->get()

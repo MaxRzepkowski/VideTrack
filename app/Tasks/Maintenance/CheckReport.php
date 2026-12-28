@@ -5,6 +5,7 @@ namespace App\Tasks\Maintenance;
 use App\Tasks\Data\TaskLine;
 use App\Tasks\Maintenance\Data\CheckLine;
 use App\Tasks\Maintenance\Health\HealthMetric;
+use Carbon\CarbonImmutable;
 
 /**
  * What a check tells about its run. Its lines are what it sees now, shown in
@@ -31,6 +32,7 @@ final class CheckReport
     public function __construct(
         private readonly array $previous = [],
         public readonly RunCause $cause = RunCause::Window,
+        public readonly ?CarbonImmutable $startedAt = null,
     ) {}
 
     /** What the run before said about $subject, if it said anything. */
