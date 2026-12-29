@@ -11,6 +11,20 @@ test('titles match whatever their case, spacing and punctuation', function (stri
     'empty never matches' => ['', '!!', false],
 ]);
 
+test('a part title made of symbols must match literally', function (string $a, string $b, bool $same) {
+    expect(Matching::samePartTitle($a, $b))->toBe($same);
+})->with([
+    'punctuation' => ['!', '!', true],
+    'shapes' => ['◇◆', '◇◆', true],
+    'emoji' => ['🌒', '🌒', true],
+    'different symbols' => ['◇◆', '◆◇', false],
+    'repeated punctuation' => ['!', '!!', false],
+    'empty' => ['', '', false],
+    'whitespace' => [" \t", " \t", false],
+    'invisible' => ["\u{200B}", "\u{200B}", false],
+    'words' => ['Part II', 'part: ii', true],
+]);
+
 test('authors match on surname and, where both give one, the first initial', function (string $a, string $b, bool $same) {
     expect(Matching::sameAuthor($a, $b))->toBe($same);
 })->with([

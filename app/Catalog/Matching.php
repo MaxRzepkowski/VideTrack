@@ -28,6 +28,13 @@ final class Matching
         return $a !== '' && $a === self::squashed($b);
     }
 
+    /** A season or episode can have a title made entirely of punctuation or symbols. */
+    public static function samePartTitle(string $a, string $b): bool
+    {
+        return self::sameTitle($a, $b)
+            || ($a === $b && preg_match('/[\p{P}\p{S}]/u', $a) === 1);
+    }
+
     /**
      * Whether the record goes by the title: its own name or any other the
      * provider knows it by ("Bear and Breakfast" for "Bear & Breakfast").

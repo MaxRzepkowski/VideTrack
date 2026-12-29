@@ -219,7 +219,7 @@ final readonly class PartIdentity
 
         return ($summary->releaseDate !== null || $id === null)
             && $item->release_date?->toDateString() === $summary->releaseDate
-            && Matching::sameTitle($item->title, $summary->title);
+            && Matching::samePartTitle($item->title, $summary->title);
     }
 
     /**
