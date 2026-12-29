@@ -129,10 +129,7 @@ final readonly class CaptureIssueReads
             }
         }
         if ($earlier !== []) {
-            Play::query()->whereKey($earlier)->toBase()->update([
-                'issues_mapped' => true,
-                'prior_attempt' => DB::raw("case when outcome = '".PlayOutcome::Dropped->value."' then 1 else 0 end"),
-            ]);
+            Play::query()->whereKey($earlier)->toBase()->update(UndatedIssueReads::historicalFields());
         }
     }
 

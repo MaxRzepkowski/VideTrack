@@ -765,6 +765,7 @@ export type MediaDetails = {
         readonly itemCount?: number;
         readonly [key: string]: unknown;
     } & {
+        readonly credits?: IssueCredits;
         readonly wikidataId?: string;
         readonly collection?: CollectionLink;
         readonly lastEpisodeToAir?: MediaSummary | null;

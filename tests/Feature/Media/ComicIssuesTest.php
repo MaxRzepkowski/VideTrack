@@ -496,6 +496,7 @@ test('issue portraits spend only a spare call, match by id and carry over to ano
         ->where('characterPortraits', [])->has('issue.extra.credits.characters', 4));
     Http::assertSentCount(2);
 
+    app()->forgetScopedInstances();
     $this->get($second)->assertInertia(fn (Assert $page) => $page->has('characterPortraits', 3)
         ->where('characterPortraits.7.url', 'https://example.test/7.jpg')->where('characterPortraits.3.url', 'https://example.test/3.jpg')
         ->where('characterPortraits.3.appearances', 0)->where('characterPortraits.7.appearances', null)
@@ -524,6 +525,7 @@ test('a failed portrait batch preserves a known character and never retries or p
     $provider = app(ComicVineProvider::class);
     $provider->character('7', 1);
     $provider->issueIndex('42');
+    app()->forgetScopedInstances();
     Http::assertSentCount(2);
     $this->actingAs(User::factory()->create())->get(route('issue.details', ['ref' => 42, 'issue' => 51]))
         ->assertOk()->assertInertia(fn (Assert $page) => $page->has('issue.extra.credits.characters', 120)
@@ -551,11 +553,13 @@ test('URL-only portraits are enriched once, with the old URL still usable when a
     $url = route('issue.details', ['ref' => 42, 'issue' => 51]);
     $this->actingAs(User::factory()->create());
     foreach ([2, 3] as $requests) {
+        app()->forgetScopedInstances();
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('characterPortraits.7.url', 'https://example.test/echo.jpg')->where('characterPortraits.7.appearances', null));
         Http::assertSentCount($requests);
     }
     foreach (range(1, 2) as $visit) {
+        app()->forgetScopedInstances();
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('characterPortraits.7.url', 'https://example.test/fresh.jpg')->where('characterPortraits.7.appearances', 28)
             ->where('characterPortraits.3.url', 'https://example.test/wave.jpg')->where('characterPortraits.3.appearances', 450));
@@ -563,7 +567,7 @@ test('URL-only portraits are enriched once, with the old URL still usable when a
     }
 });
 
-test('manual issue refresh updates the issue and its displayed title without reloading siblings or rewriting history', function (bool $saved) {
+test('manual issue refresh updates the issue and its displayed title without reloading siblings or rewriting history', function (bool $saved, int $ttl) {
     enableComicsModule();
     $volume = fn (string $title) => volumeWithIssues([
         ['id' => 51, 'issue_number' => '1', 'name' => $title], ['id' => 52, 'issue_number' => '2'],
@@ -587,8 +591,10 @@ test('manual issue refresh updates the issue and its displayed title without rel
         $sibling = MediaItem::query()->where('provider_ref', '42:52')->sole();
     }
     Http::assertSentCount(2);
-    $this->from($url)->post(route('media.refresh'), $target)->assertRedirect($url);
-    $this->get($url)->assertInertia(fn (Assert $page) => $page
+    config(['tracker.comicvine.cache.details' => $ttl]);
+    app()->forgetScopedInstances();
+    $this->from($url)->post(route('media.refresh'), $target)->assertInertia(fn (Assert $page) => $page
+        ->url(route('issue.details', ['ref' => 42, 'issue' => 51], absolute: false))->where('characterPortraits', [])
         ->where('issue.title', 'Updated')->where('issue.overview', 'fresh')->where('issue.releaseDate', '2000-01-02'));
     Http::assertSentCount(4);
     if ($saved) {
@@ -600,9 +606,12 @@ test('manual issue refresh updates the issue and its displayed title without rel
     } else {
         expect(MediaItem::query()->count())->toBe(0);
     }
-    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('characterPortraits.7.appearances', 29));
-    Http::assertSentCount(5);
-})->with([true, false]);
+    if ($ttl > 0) {
+        app()->forgetScopedInstances();
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('characterPortraits.7.appearances', 29));
+        Http::assertSentCount(5);
+    }
+})->with([true, false])->with([0, 3600]);
 
 test('a failed manual issue refresh keeps the saved details and previous good response', function () {
     enableComicsModule();

@@ -16,12 +16,14 @@ final readonly class RefreshIssue
         private IssueCatalog $issues,
     ) {}
 
-    public function execute(MediaTypeDefinition $type, string $ref, string $locale): void
+    public function execute(MediaTypeDefinition $type, string $ref, string $locale): string
     {
         $summary = $this->providers->forType($type)->details($type->code, $ref, $locale)->summary;
         $stored = $this->titles->stored($type->code, $ref);
         if ($stored !== null && $stored->gone_at === null) {
             $this->issues->updateDetails($stored, $summary);
         }
+
+        return $summary->ref;
     }
 }

@@ -11,6 +11,18 @@ class TitleDetailsRequest extends FormRequest
 {
     use ReadsForgivingQuery;
 
+    /** @return array<string, int|string> Only the issue navigation parameters may travel through a refresh. */
+    public function location(): array
+    {
+        $query = $this->issueQuery();
+
+        return array_filter([
+            'page' => $query['page'] > 1 ? $query['page'] : '',
+            'number' => $query['number'],
+            'part' => $query['id'],
+        ], fn (string|int $value): bool => $value !== '');
+    }
+
     /**
      * Ignore malformed links. Truncating a long printed number could select
      * a different issue, and zero is a valid number.

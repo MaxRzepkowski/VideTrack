@@ -4221,10 +4221,7 @@
                                                         "type": "object",
                                                         "properties": {
                                                             "type": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
+                                                                "type": "string"
                                                             },
                                                             "ref": {
                                                                 "type": "string"
@@ -4246,8 +4243,7 @@
                                                 }
                                             },
                                             "required": [
-                                                "fromLibrary",
-                                                "issues"
+                                                "fromLibrary"
                                             ]
                                         }
                                     },

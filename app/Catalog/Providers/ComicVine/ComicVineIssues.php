@@ -321,7 +321,8 @@ final readonly class ComicVineIssues
             summary: $this->summary($ref, $entry, $card, $position),
             overview: $description->overview ?? Payload::string($row, 'deck'),
             externalLinks: $site === null ? [] : ['comicvine' => $site],
-            extra: [...$description->extra(), 'credits' => new IssueCredits(
+            extra: $description->extra(),
+            issueCredits: new IssueCredits(
                 issueNumber: $entry->number,
                 coverDate: $card->coverDate,
                 saleDate: $card->saleDate,
@@ -332,7 +333,7 @@ final readonly class ComicVineIssues
                 locations: Payload::listOf($row['location_credits'] ?? null, ComicVineClient::credit(...)),
                 objects: Payload::listOf($row['object_credits'] ?? null, ComicVineClient::credit(...)),
                 concepts: Payload::listOf($row['concept_credits'] ?? null, ComicVineClient::credit(...)),
-            )],
+            ),
             posters: $covers,
             backdrops: $images,
         );

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Media;
 
+use App\Catalog\Data\IssueUpdate;
 use App\Catalog\IssueUpdates;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\ScheduleFingerprint;
@@ -43,12 +44,12 @@ final readonly class RefreshTitle
      * @throws ItemNotFoundException the provider no longer has it
      * @throws ExternalServiceException the provider could not be asked
      */
-    public function execute(MediaItem $root, string $locale): int
+    public function execute(MediaItem $root, string $locale, ?IssueUpdate $issues = null): int
     {
+        $issues ??= $this->issues->forRefresh($root);
         $before = $this->changes->snapshot($root);
         $schedule = $this->fingerprint->of($root);
 
-        $issues = $this->issues->prepare($root);
         $withdrawn = $this->titles->refresh($root, $locale, $issues);
 
         $events = $this->changes->diff($root->refresh(), $before);

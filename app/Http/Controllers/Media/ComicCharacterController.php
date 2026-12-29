@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Media;
 
-use App\Catalog\Contracts\SupportsIssues;
+use App\Catalog\Contracts\SupportsComicCharacters;
 use App\Catalog\Data\ComicCharacter;
 use App\Catalog\MediaKind;
 use App\Catalog\MediaRef;
@@ -23,12 +23,12 @@ final class ComicCharacterController extends Controller
         $type = MediaKind::Comic->value;
         abort_unless(MediaRef::holds($ref) && $types->hasIssues($type), 404);
         $provider = $providers->forType($types->get($type));
-        abort_unless($provider instanceof SupportsIssues, 404);
+        abort_unless($provider instanceof SupportsComicCharacters, 404);
 
         $page = $request->integer('page', 1);
         $cards = fn (): array => once(fn (): array => $provider->characterCards($ref, $page));
         $library = fn (): array => $states->resolve($viewer, $cards());
-        $defer = ! $request->has('page') && $provider->canDeferCharacterCards();
+        $defer = ! $request->has('page') && $provider->sharesCharacterIndex();
 
         return Inertia::render('media/ComicCharacterPage', [
             'character' => fn (): ComicCharacter => $provider->character($ref, $page),

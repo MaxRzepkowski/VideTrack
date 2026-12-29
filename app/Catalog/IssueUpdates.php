@@ -18,7 +18,38 @@ final readonly class IssueUpdates
     public function __construct(
         private MediaTypeRegistry $types,
         private ProviderRegistry $providers,
+        private IssueCardCache $cards,
     ) {}
+
+    /** Fill gaps in the original listing independently of new-release delivery. */
+    public function forRefresh(MediaItem $root): ?IssueUpdate
+    {
+        $update = $this->prepare($root);
+        if ($update === null || $update->index === [] || $update->added !== []) {
+            return $update;
+        }
+
+        $dated = $root->children()->whereNotNull('release_date')->get(['provider_ref'])->keyBy('provider_ref');
+        $ref = $root->provider_ref;
+        $known = $this->cards->known($root->provider, $ref);
+        $missing = [];
+        foreach (array_reverse($update->index) as $entry) {
+            $key = $ref.':'.$entry->id;
+            if ($entry->releaseDate === null && ! isset($dated[$key]) && ! isset($known[$key])) {
+                $missing[] = $entry;
+            }
+        }
+        $provider = $this->providers->forType($this->types->get($root->type));
+        if ($missing === [] || ! $provider instanceof SupportsIssues) {
+            return $update;
+        }
+
+        // One batch per pass. The last numbers are the likeliest to be
+        // upcoming. A missing date must never turn the archive into arrivals.
+        $provider->issueCards($ref, $missing);
+
+        return new IssueUpdate($provider->datedIndex($ref));
+    }
 
     public function prepare(MediaItem $root, ?MediaSummary $selected = null): ?IssueUpdate
     {

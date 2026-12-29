@@ -33,8 +33,8 @@ test('a later sale date correction reaches the list, index and cached detail wit
     app()->forgetScopedInstances();
     $cached = app(ComicVineProvider::class)->details('issue', '42:2', 'en');
     expect($cached->summary->releaseDate)->toBe('2026-10-15')
-        ->and($cached->extra['credits']->saleDate)->toBe('2026-10-15')
-        ->and($cached->extra['credits']->coverDate)->toBe('2026-11-30');
+        ->and($cached->issueCredits->saleDate)->toBe('2026-10-15')
+        ->and($cached->issueCredits->coverDate)->toBe('2026-11-30');
     Http::assertSentCount(4);
 });
 

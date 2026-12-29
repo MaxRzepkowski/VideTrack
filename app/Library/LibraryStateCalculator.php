@@ -110,7 +110,7 @@ final readonly class LibraryStateCalculator
     {
         $today = UserCalendar::of($user)->today();
         if ($series !== null && $series->listedChildren()->exists()) {
-            $visible = $this->preview->projected($user, $series, $index, $state, $today);
+            $visible = $this->preview->projected($user, $series, $index, $today);
             if ($visible === null) {
                 return [];
             }

@@ -2,12 +2,24 @@
 
 namespace App\Catalog;
 
+use App\Catalog\Data\IssueEntry;
+use App\Models\MediaItem;
 use App\Support\QueryRow;
 use Illuminate\Support\Facades\DB;
 
 /** Only a complete, unambiguous reading order can give a counter permanent issue identities. */
 final class IssueOrder
 {
+    /** @param list<IssueEntry> $index */
+    public static function matches(MediaItem $comic, array $index): bool
+    {
+        $parts = DB::table('media_items')->where('parent_id', $comic->id)->whereNull('gone_at')
+            ->orderBy('number')->select('source_id');
+
+        return DB::query()->fromSub($parts, 'parts')->selectRaw('json_group_array(source_id) as ids')->value('ids')
+            === json_encode(array_column($index, 'id'), JSON_THROW_ON_ERROR);
+    }
+
     /**
      * @param  array<int, int>  $totals  Expected length by series id.
      * @return array<int, int> The subset whose first through last positions are present.
