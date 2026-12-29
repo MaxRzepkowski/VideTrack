@@ -50,7 +50,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "department": "acting",
             "role": "John Wick",
@@ -89,7 +91,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "department": "acting",
             "role": "Neo",
@@ -128,7 +132,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "department": "directing",
             "role": "Director",
@@ -167,7 +173,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "department": "acting",
             "role": "Someone",

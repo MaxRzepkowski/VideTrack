@@ -42,7 +42,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "role": "network",
             "category": "show"
@@ -79,7 +81,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "role": "network",
             "category": "show"
@@ -116,7 +120,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "role": "network",
             "category": "show"
@@ -153,7 +159,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "role": "network",
             "category": "show"

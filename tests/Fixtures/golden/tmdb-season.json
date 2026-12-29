@@ -30,7 +30,9 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": "3627"
+        "sourceId": "3627",
+        "issueNumber": null,
+        "publication": null
     },
     "tagline": null,
     "overview": "Trouble is brewing in the Seven Kingdoms of Westeros.",
@@ -86,7 +88,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": "63056"
+            "sourceId": "63056",
+            "issueNumber": null,
+            "publication": null
         },
         {
             "@class": "MediaSummary",
@@ -118,7 +122,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": "63057"
+            "sourceId": "63057",
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "cast": [

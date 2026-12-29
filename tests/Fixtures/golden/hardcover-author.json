@@ -51,7 +51,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "department": "author",
             "role": null,
@@ -92,7 +94,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "department": "author",
             "role": null,
@@ -133,7 +137,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "department": "translation",
             "role": null,
@@ -174,7 +180,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "department": "author",
             "role": null,

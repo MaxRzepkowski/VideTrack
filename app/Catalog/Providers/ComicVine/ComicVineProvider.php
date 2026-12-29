@@ -5,7 +5,9 @@ namespace App\Catalog\Providers\ComicVine;
 use App\Catalog\Contracts\MetadataProvider;
 use App\Catalog\Contracts\SupportsChangeFeed;
 use App\Catalog\Contracts\SupportsHealthProbe;
+use App\Catalog\Contracts\SupportsIssues;
 use App\Catalog\Data\ChangeReport;
+use App\Catalog\Data\IssueEntry;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\ItemNotFoundException;
@@ -18,15 +20,13 @@ use LogicException;
 
 /**
  * ComicVine implementation of the metadata contracts — the `comic` module.
- * A comic is a ComicVine VOLUME (the series, tracked
- * flat with an issue-position counter, as books are;
- * not a per-issue hierarchy: fetching hundreds of issues per volume does not fit ComicVine's 200 req/h budget); refs are
- * numeric volume ids (the API's 4050- prefix stays an internal detail).
+ * A comic is a volume. Its index is part of the same answer, while
+ * cover pages and individual descriptions are requested on demand.
  * ComicVine serves neither community ratings nor any popularity / trending
  * signal, so the provider stops at search + details. Covers are absolute
  * ComicVine CDN URLs (`mediaImage` passes `http…` through).
  */
-class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, SupportsHealthProbe
+class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, SupportsHealthProbe, SupportsIssues
 {
     public const CODE = 'comicvine';
 
@@ -38,6 +38,10 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
 
     /** ComicVine's resource-type prefix for volume detail endpoints. */
     public const VOLUME_PREFIX = '4050';
+
+    private const VOLUME_QUERY = [
+        'field_list' => 'id,name,deck,description,image,start_year,publisher,count_of_issues,people,site_detail_url,issues',
+    ];
 
     /** The most volumes ComicVine lists a page. */
     private const PAGE_SIZE = 100;
@@ -51,7 +55,10 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
      */
     private const CHANGES_MARGIN_DAYS = 1;
 
-    public function __construct(private readonly ComicVineClient $client) {}
+    /** @var array<array-key, mixed> The volume can expire in the shared cache while its covers load. */
+    private array $currentVolume = [];
+
+    public function __construct(private readonly ComicVineClient $client, private readonly ComicVineIssues $issues) {}
 
     public function code(): string
     {
@@ -85,7 +92,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         $summaries = [];
 
         foreach (Payload::rows($data) as $result) {
-            if ($this->coverUrl($result) !== null) {
+            if (ComicVineClient::coverUrl($result) !== null) {
                 $summaries[] = $this->summary($result);
             }
         }
@@ -95,26 +102,29 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
 
     public function details(string $type, string $ref, string $locale, ?string $region = null): MediaDetails
     {
+        if ($type === 'issue') {
+            $volume = $this->issueParent($ref);
+            $data = $this->volume($volume);
+            $entries = ComicVineIssues::index($data);
+            if ($entries === [] && (Payload::int($data, 'count_of_issues') !== 0 || ! empty($data['issues']))) {
+                throw ProviderException::unusableAnswer('ComicVine', $this->volumePath($volume));
+            }
+            $position = array_search(explode(':', $ref)[1], array_column($entries, 'id'), true);
+            if ($position === false) {
+                throw ItemNotFoundException::at('ComicVine', $ref);
+            }
+
+            return $this->issues->details($volume, $entries[$position], $position + 1);
+        }
+
         // The type registry routes only its own type here; anything else is a bug.
         if ($type !== 'comic') {
             throw new LogicException("ComicVine does not serve details for type [{$type}].");
         }
 
-        // A ref from an import or a webhook may be anything; a bad one names nothing.
-        if (! ctype_digit($ref)) {
-            throw ItemNotFoundException::at('ComicVine', $ref);
-        }
-
-        $data = $this->client->get('/volume/'.self::VOLUME_PREFIX."-{$ref}/", [
-            'field_list' => 'id,name,deck,description,image,start_year,publisher,count_of_issues,people,site_detail_url',
-        ], $this->ttl('details'), requireResults: true);
-
-        if (! isset($data['id'])) {
-            throw ItemNotFoundException::at('ComicVine', $ref);
-        }
-
-        $site = Payload::string($data, 'site_detail_url');
-        $poster = $this->coverUrl($data);
+        $data = $this->volume($ref);
+        $site = Payload::webAddress($data, 'site_detail_url');
+        $poster = ComicVineClient::coverUrl($data);
 
         return new MediaDetails(
             summary: $this->summary($data),
@@ -125,10 +135,83 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
             extra: [
                 'creators' => $this->creators($data),
                 'publisher' => Payload::string(Payload::map($data['publisher'] ?? null), 'name'),
-                'issues' => Payload::positiveInt($data, 'count_of_issues'),
+                'issues' => Payload::int($data, 'count_of_issues') === 0 && ($data['issues'] ?? null) === []
+                    ? 0
+                    : Payload::positiveInt($data, 'count_of_issues'),
             ],
             posters: array_filter([$poster]),
         );
+    }
+
+    /** @return array<array-key, mixed> */
+    private function volume(string $ref): array
+    {
+        // A ref from an import or a webhook may be anything; a bad one names nothing.
+        if (! ctype_digit($ref)) {
+            throw ItemNotFoundException::at('ComicVine', $ref);
+        }
+
+        $this->currentVolume = [];
+        $data = $this->client->get($this->volumePath($ref), self::VOLUME_QUERY, $this->ttl('details'), requireResults: true);
+
+        if (! isset($data['id'])) {
+            throw ItemNotFoundException::at('ComicVine', $ref);
+        }
+
+        if (Payload::id($data['id']) !== $ref) {
+            throw ProviderException::unusableAnswer('ComicVine', '/volume/');
+        }
+
+        $this->currentVolume = $data;
+
+        return $data;
+    }
+
+    public function issueIndex(string $ref): array
+    {
+        return $this->issues->dated($ref, ComicVineIssues::index($this->volume($ref)));
+    }
+
+    private function volumePath(string $ref): string
+    {
+        return '/volume/'.self::VOLUME_PREFIX."-{$ref}/";
+    }
+
+    public function issueCards(string $ref, array $entries): array
+    {
+        return $this->issues->cards($ref, $entries);
+    }
+
+    public function completeIssueCards(string $ref, array $entries): array
+    {
+        return $this->issues->completeCards($ref, $entries, fn (): array => $this->cachedIndex($ref));
+    }
+
+    public function datedIndex(string $ref): array
+    {
+        return $this->issues->dated($ref, $this->cachedIndex($ref));
+    }
+
+    /** @return list<IssueEntry> */
+    private function cachedIndex(string $ref): array
+    {
+        $volume = $this->currentVolume;
+        if (Payload::id($volume['id'] ?? null) !== $ref) {
+            $volume = $this->client->cachedPages($this->volumePath($ref), [self::VOLUME_QUERY])[0] ?? [];
+        }
+
+        return Payload::id($volume['id'] ?? null) === $ref
+            ? ComicVineIssues::index($volume)
+            : [];
+    }
+
+    public function issueParent(string $ref): string
+    {
+        if (preg_match('/^([1-9][0-9]*):[1-9][0-9]*$/D', $ref, $parts) !== 1) {
+            throw ItemNotFoundException::at('ComicVine', $ref);
+        }
+
+        return $parts[1];
     }
 
     public function changeFeedTypes(): array
@@ -220,7 +303,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
             provider: $this->code(),
             title: Payload::text($data, 'name'),
             year: $year > 0 ? $year : null,
-            posterPath: $this->coverUrl($data),
+            posterPath: ComicVineClient::coverUrl($data),
             // ComicVine has no full release dates on volumes and no
             // community ratings at all.
             extra: array_filter([
@@ -251,20 +334,6 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         }
 
         return array_slice($names, 0, self::CREATORS_KEPT);
-    }
-
-    /**
-     * Cover URL out of a ComicVine image object: scale_large (`super_url`)
-     * fits the 2:3 cards, then the medium scale; the original can be
-     * print-resolution huge, so it is the last resort.
-     *
-     * @param  array<array-key, mixed>  $data
-     */
-    private function coverUrl(array $data): ?string
-    {
-        $image = Payload::map($data['image'] ?? null);
-
-        return Payload::webAddress($image, 'super_url') ?? Payload::webAddress($image, 'medium_url') ?? Payload::webAddress($image, 'original_url');
     }
 
     private function ttl(string $kind): int

@@ -37,7 +37,9 @@
             "ベルセルク",
             "Berserk: The Prototype"
         ],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     },
     "tagline": null,
     "overview": "Guts, a former mercenary now known as the Black Swordsman, is out for revenge.",
@@ -120,7 +122,9 @@
             "alternativeTitles": [
                 "ワンパンマン"
             ],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         },
         {
             "@class": "MediaSummary",
@@ -156,7 +160,9 @@
             "alternativeTitles": [
                 "バガボンド"
             ],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "similar": [],
@@ -214,7 +220,9 @@
                 "alternativeTitles": [
                     "ベルセルク プロトタイプ"
                 ],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "collectionRef": null
         },
@@ -253,7 +261,9 @@
                 "alternativeTitles": [
                     "ベルセルク外伝"
                 ],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "collectionRef": null
         }

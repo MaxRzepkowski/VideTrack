@@ -8354,6 +8354,9 @@
                             "seasonNumber": {
                                 "type": "integer"
                             },
+                            "issueNumber": {
+                                "type": "string"
+                            },
                             "runtime": {
                                 "type": "integer"
                             },
@@ -8567,6 +8570,9 @@
                         "properties": {
                             "seasonNumber": {
                                 "type": "integer"
+                            },
+                            "issueNumber": {
+                                "type": "string"
                             },
                             "runtime": {
                                 "type": "integer"

@@ -31,7 +31,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         },
         {
             "@class": "MediaSummary",
@@ -63,7 +65,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "page": 1,

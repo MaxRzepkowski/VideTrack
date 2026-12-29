@@ -32,6 +32,8 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     }
 ]

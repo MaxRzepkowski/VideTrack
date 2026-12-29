@@ -26,6 +26,7 @@ use stdClass;
  *
  * @phpstan-type CardExtra array{
  *     seasonNumber?: int,
+ *     issueNumber?: string,
  *     runtime?: int,
  *     overview?: string,
  *     releaseKind?: value-of<ReleaseKind>,
@@ -62,6 +63,7 @@ final readonly class MediaSummary implements JsonSerializable
     /** What each key of `extra` the card names holds (`CardExtra` above), to hold a stored bag to it. */
     private const EXTRA_KEYS = [
         'seasonNumber' => 'int',
+        'issueNumber' => 'string',
         'runtime' => 'int',
         'overview' => 'string',
         'releaseKind' => ReleaseKind::class,
@@ -162,6 +164,10 @@ final readonly class MediaSummary implements JsonSerializable
         public array $alternativeTitles = [],
         /** The provider's identity for a part, stable across changes to its position and ref. */
         public ?string $sourceId = null,
+        /** The printed number can be zero or include a suffix, independent of reading order. */
+        public ?string $issueNumber = null,
+        /** A dated issue may need its actual sale date even if the cover is newer. */
+        public ?IssuePublication $publication = null,
     ) {}
 
     /** How the user-state map addresses this position: "type:ref". */
@@ -224,8 +230,10 @@ final readonly class MediaSummary implements JsonSerializable
     {
         return [
             ...$this->extra,
+            ...($this->publication?->details() ?? []),
             ...array_filter([
                 'seasonNumber' => $this->seasonNumber,
+                'issueNumber' => $this->issueNumber,
                 'runtime' => $this->runtime,
                 'overview' => $this->overview,
                 'releaseKind' => $this->releaseKind?->value,

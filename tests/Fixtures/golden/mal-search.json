@@ -31,7 +31,9 @@
         "alternativeTitles": [
             "ベルセルク"
         ],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     },
     {
         "@class": "MediaSummary",
@@ -69,7 +71,9 @@
             "나 혼자만 레벨업",
             "Only I Level Up"
         ],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     },
     {
         "@class": "MediaSummary",
@@ -103,6 +107,8 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     }
 ]

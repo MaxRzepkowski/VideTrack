@@ -30,7 +30,9 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     },
     "tagline": "The fight for the future begins.",
     "overview": "Set in the 22nd century, The Matrix tells the story of a computer hacker.",
@@ -279,7 +281,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "similar": [
@@ -313,7 +317,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "localizedTitles": {

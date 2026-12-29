@@ -33,7 +33,9 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     },
     "tagline": "The Lord of Dreams learns one must change or die.",
     "overview": "Neil Gaiman's magnum opus about the king of stories.",
