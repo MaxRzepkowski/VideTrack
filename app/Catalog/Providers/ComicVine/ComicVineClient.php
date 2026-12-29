@@ -2,6 +2,7 @@
 
 namespace App\Catalog\Providers\ComicVine;
 
+use App\Catalog\Data\IssueCredit;
 use App\Catalog\ProviderBusy;
 use App\Catalog\ProviderCacheContext;
 use App\Catalog\ProviderException;
@@ -41,6 +42,8 @@ class ComicVineClient
     /** "Object Not Found". */
     private const NOT_FOUND = 101;
 
+    public const PAGE_SIZE = 100;
+
     private const RATE_LIMIT_PER_SECOND = 1;
 
     public const RATE_LIMIT_PER_HOUR = 180;
@@ -55,6 +58,8 @@ class ComicVineClient
 
     /** @var array<string, array<array-key, mixed>> Responses for this request only when caching is disabled. */
     private array $local = [];
+
+    public private(set) int $requests = 0;
 
     public function __construct(
         private readonly ProviderCacheContext $cacheContext,
@@ -102,7 +107,7 @@ class ComicVineClient
         if ($asked && $onFetched !== null) {
             $onFetched($data);
         }
-        if (($path === '/issues/' || str_starts_with($path, '/volume/')) && ($ttl <= 0 || Cache::getStore() instanceof NullStore)) {
+        if (($path === '/issues/' || str_starts_with($path, '/volume/') || str_starts_with($path, '/character/')) && ($ttl <= 0 || Cache::getStore() instanceof NullStore)) {
             unset($this->local[$key]);
             if ($data !== []) {
                 $this->local[$key] = $data;
@@ -147,6 +152,8 @@ class ComicVineClient
     {
         $this->guardBudget();
 
+        $this->requests++;
+
         return $this->health->watch(ComicVineProvider::CODE, fn (): ?array => $this->send($path, $query));
     }
 
@@ -156,7 +163,15 @@ class ComicVineClient
      */
     private function send(string $path, array $query): ?array
     {
-        $response = $this->guardConnection('ComicVine', fn () => $this->httpClient(config()->string('tracker.comicvine.base_url'))
+        $base = config()->string('tracker.comicvine.base_url');
+        // A character may include decades of appearances. Allow one longer
+        // read instead of retrying the same large response.
+        $client = match (true) {
+            str_starts_with($path, '/character/') => $this->httpClient($base, ComicVineCharacters::TIMEOUT_SECONDS, 1)->withoutRedirecting(),
+            $path === '/issues/', $path === '/characters/', str_starts_with($path, '/issue/'), str_starts_with($path, '/volume/') => $this->httpClient($base, retries: 1)->withoutRedirecting(),
+            default => $this->httpClient($base),
+        };
+        $response = $this->guardConnection('ComicVine', fn () => $client
             ->get($path, [
                 ...$query,
                 'api_key' => $this->apiKey(),
@@ -215,6 +230,16 @@ class ComicVineClient
         $image = Payload::map($data['image'] ?? null);
 
         return Payload::webAddress($image, 'super_url') ?? Payload::webAddress($image, 'medium_url') ?? Payload::webAddress($image, 'original_url');
+    }
+
+    /** @param  array<array-key, mixed>  $row */
+    public static function credit(array $row): ?IssueCredit
+    {
+        $name = Payload::string($row, 'name');
+
+        $id = Payload::positiveInt($row, 'id');
+
+        return $name === null ? null : new IssueCredit($name, $id === null ? null : (string) $id, Payload::webAddress($row, 'site_detail_url'));
     }
 
     private function apiKey(): string

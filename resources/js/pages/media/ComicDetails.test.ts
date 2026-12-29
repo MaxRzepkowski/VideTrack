@@ -187,10 +187,10 @@ it('keeps edition headings and local links highlighted before expanding a long o
         overview: 'Editions\nTitle and insert',
         extra: {
             overviewParts: [
-                { text: 'Editions', comicRef: null, issueId: null, heading: 3 },
-                { text: '\nTitle', comicRef: '19', issueId: null, heading: null },
-                { text: ' and ', comicRef: null, issueId: null, heading: null },
-                { text: 'insert', comicRef: null, issueId: '21', heading: null },
+                { text: 'Editions', comicRef: null, issueId: null, characterRef: null, heading: 3 },
+                { text: '\nTitle', comicRef: '19', issueId: null, characterRef: null, heading: null },
+                { text: ' and ', comicRef: null, issueId: null, characterRef: null, heading: null },
+                { text: 'insert', comicRef: null, issueId: '21', characterRef: null, heading: null },
             ],
         },
     });

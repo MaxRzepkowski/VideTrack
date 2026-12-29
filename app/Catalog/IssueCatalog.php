@@ -96,18 +96,26 @@ final readonly class IssueCatalog
             $issue = MediaItem::query()->where('parent_id', $comic->id)->where('provider_ref', $summary->ref)->whereNull('gone_at')->firstOrFail();
         }
 
+        $this->updateDetails($issue, $summary, $current);
+
+        return $issue;
+    }
+
+    /** Reordering or retiring siblings belongs to a complete series refresh. */
+    public function updateDetails(MediaItem $issue, MediaSummary $summary, ?IssuePublication $current = null): void
+    {
+        $current ??= IssuePublication::of($summary);
         $issue->fill([
+            'title' => $this->title($summary, $issue),
             'metadata' => ItemMetadata::forIssue($issue, $summary),
-            'year' => $summary->year,
+            'year' => $summary->year ?? $issue->year,
             'release_date' => $current->releaseDate($issue),
             'poster_path' => $current->posterPath ?? $issue->poster_path,
             'refreshed_at' => now(),
         ])->save();
-        if ($issue->wasChanged('release_date')) {
-            Event::dispatch(new TitleRefreshed($comic->id));
+        if ($issue->wasChanged('release_date') && $issue->parent_id !== null) {
+            Event::dispatch(new TitleRefreshed($issue->parent_id));
         }
-
-        return $issue;
     }
 
     /** Confirm just the earlier issues before offering a first-time reader the choice to skip them. */
@@ -335,8 +343,7 @@ final readonly class IssueCatalog
         });
     }
 
-    /** @return array<string, mixed> */
-    private function changes(IssueEntry|MediaSummary $entry, int $position, ?MediaItem $stored): array
+    private function title(IssueEntry|MediaSummary $entry, ?MediaItem $stored): string
     {
         $printed = $entry instanceof IssueEntry ? $entry->number : $entry->issueNumber;
         $previous = $stored === null ? null : ItemMetadata::issueNumber($stored);
@@ -348,9 +355,15 @@ final readonly class IssueCatalog
             $title = $stored->title;
         }
 
+        return $title;
+    }
+
+    /** @return array<string, mixed> */
+    private function changes(IssueEntry|MediaSummary $entry, int $position, ?MediaItem $stored): array
+    {
         return [
             'number' => $position + 1,
-            'title' => $title,
+            'title' => $this->title($entry, $stored),
             'metadata' => ItemMetadata::forIssue($stored, $entry),
             'gone_at' => null,
             'release_date' => IssuePublication::of($entry)->releaseDate($stored),

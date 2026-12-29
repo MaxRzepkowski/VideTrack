@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SectionHeading from '@/components/SectionHeading.vue';
+import IssueCharacters from '@/components/media/IssueCharacters.vue';
 import ComicOverviewText from '@/components/media/ComicOverviewText.vue';
 import MediaHero from '@/components/media/MediaHero.vue';
 import MediaStatusPanel from '@/components/media/MediaStatusPanel.vue';
@@ -15,7 +15,7 @@ import { plainCredits } from '@/lib/creators';
 import { formatCalendarDate, formatReleaseDate } from '@/lib/format';
 import { issuePlace } from '@/lib/hierarchy';
 import { mediaUrl } from '@/lib/urls';
-import type { ComicTextPart, IssueCredit, IssueCredits, IssueEntry } from '@/types/generated';
+import type { CharacterPortrait, ComicTextPart, IssueCredit, IssueCredits, IssueEntry } from '@/types/generated';
 import type { DetailRow, MediaDetails, MediaSummary } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
@@ -25,6 +25,7 @@ import { computed, ref, watchEffect } from 'vue';
 const props = defineProps<{
     comic: MediaSummary;
     issue: MediaDetails<{ credits?: IssueCredits; overviewParts?: ComicTextPart[] }>;
+    characterPortraits?: Record<string, CharacterPortrait>;
     fromLibrary?: boolean;
     removedAtSource?: boolean;
     previous: IssueEntry | null;
@@ -119,7 +120,7 @@ const rows = computed<DetailRow[]>(() => [
             <NeighbourArrow v-if="next" direction="next" :href="href(next)" :title="next.title" :code="'#' + next.number" />
         </template>
         <template #header>
-            <MediaTitleHeader :details="issue" :chips="chips" :detail-rows="rows" :parent-link="parent" parent-below-chips :refreshable="false" />
+            <MediaTitleHeader :details="issue" :chips="chips" :detail-rows="rows" :parent-link="parent" parent-below-chips />
         </template>
         <template #panels>
             <MediaStatusPanel :media="issue" />
@@ -136,22 +137,7 @@ const rows = computed<DetailRow[]>(() => [
         <OverviewSection :overview="issue.overview" :people="people">
             <ComicOverviewText v-if="issue.extra.overviewParts?.length" :parts="issue.extra.overviewParts" />
         </OverviewSection>
-        <section v-if="extra?.characters.length">
-            <SectionHeading :title="trans('media.job_characters')" />
-            <p class="text-ink-secondary m-0 leading-7">
-                <template v-for="(person, index) in extra.characters" :key="index"
-                    ><span v-if="index">, </span
-                    ><a
-                        v-if="person.url"
-                        :href="person.url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="text-brand-soft hover:text-ink underline-offset-4 transition-colors duration-150 hover:underline focus-visible:underline"
-                        >{{ person.name }}</a
-                    ><template v-else>{{ person.name }}</template></template
-                >
-            </p>
-        </section>
+        <IssueCharacters v-if="extra?.characters.length" :key="issue.ref" :characters="extra.characters" :portraits="characterPortraits" />
         <PhotosSection
             :posters="issue.posters"
             :backdrops="issue.backdrops"

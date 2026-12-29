@@ -1,4 +1,5 @@
 import ComicIssues from '@/components/media/ComicIssues.vue';
+import DetailsModal from '@/components/media/DetailsModal.vue';
 import MediaHero from '@/components/media/MediaHero.vue';
 import MediaStatusPanel from '@/components/media/MediaStatusPanel.vue';
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
@@ -30,7 +31,7 @@ const issue = mediaDetails<{ credits: IssueCredits }>({
             saleDate: '1993-08-19',
             coverDate: '1993-10-31',
             roles: { writer: [person], penciler: [person], artist: [person] },
-            characters: [person, { ...person, name: 'Fox', url: null }],
+            characters: [person, { ...person, name: 'Fox', ref: null, url: null }],
             arcs: [],
             objects: [],
             locations: [],
@@ -80,9 +81,63 @@ describe('Issue details', () => {
         expect(header.props('chips')).toEqual(['#500', 'Press', 'August 19, 1993']);
         expect(header.props('detailRows')).toContainEqual({ label: 'Cover date', value: 'October 1993' });
         expect(header.props('parentLink')?.href).toBe(mediaUrl(comic) + '?part=123');
-        expect(wrapper.get('a[href="https://example.test/echo"]').text()).toBe('Echo');
-        expect(wrapper.text()).toContain('Echo, Fox');
+        expect(header.getComponent(DetailsModal).props('refresh')).toEqual({ url: '/media.refresh', data: { type: 'issue', ref: '42:123' } });
+        expect(wrapper.get('a[href="/characters.details/12"]').text()).toBe('Echo');
+        expect(wrapper.text()).toContain('Fox');
+        expect(wrapper.find('.cast-scroll').exists()).toBe(false);
         await expectAccessible(wrapper);
+    });
+    it('links portraits to local profiles and keeps every credit when images fail', { timeout: AXE_TIMEOUT }, async () => {
+        const characters = [
+            person,
+            { ...person, name: 'Fox', ref: null },
+            { ...person, name: 'Wave', ref: '14' },
+            { ...person, name: 'Shadow', ref: null, url: null },
+        ];
+        const wrapper = mount(IssueDetails, {
+            props: {
+                comic,
+                issue: { ...issue, extra: { credits: { ...issue.extra.credits, characters } } },
+                characterPortraits: {
+                    '14': { url: 'https://example.test/14.jpg', appearances: 120 },
+                    '12': { url: 'https://example.test/12.jpg', appearances: 9 },
+                },
+                previous: null,
+                next: null,
+            },
+            global: { stubs: titlePageStubs },
+        });
+        const strip = wrapper.get('.cast-scroll');
+        expect(strip.findAll('a').map((link) => link.text())).toEqual(['Wave', 'Echo', 'Fox']);
+        expect(strip.get('a[href="/characters.details/12"] img').attributes('src')).toBe('https://example.test/12.jpg');
+        expect(strip.get('a[href="https://example.test/echo"]').attributes('rel')).toBe('noopener noreferrer');
+        expect(strip.text()).toContain('Shadow');
+        await expectAccessible(wrapper);
+        await strip.get('img').trigger('error');
+        expect(strip.findAll('img')).toHaveLength(1);
+        await strip.get('img').trigger('error');
+        expect(wrapper.find('.cast-scroll').exists()).toBe(false);
+        expect(wrapper.get('a[href="/characters.details/14"]').text()).toBe('Wave');
+    });
+    it('breaks appearance ties by name and keeps zero ahead of unknown counts even without photos', () => {
+        const characters = ['Wave', 'Ash', 'Echo', 'Zen', 'Air'].map((name, i) => ({ name, ref: String(i + 1), url: null }));
+        const wrapper = mount(IssueDetails, {
+            props: {
+                comic,
+                issue: { ...issue, extra: { credits: { ...issue.extra.credits, characters } } },
+                characterPortraits: {
+                    '1': { url: null, appearances: 12 },
+                    '2': { url: null, appearances: null },
+                    '3': { url: null, appearances: 12 },
+                    '4': { url: null, appearances: 0 },
+                },
+                previous: null,
+                next: null,
+            },
+            global: { stubs: titlePageStubs },
+        });
+        expect(wrapper.findAll('a[href^="/characters.details/"]').map((link) => link.text())).toEqual(['Echo', 'Wave', 'Zen', 'Air', 'Ash']);
+        expect(characters[0]?.name).toBe('Wave');
     });
     it('falls back to the cover month when no sale date is known', () => {
         const wrapper = mount(IssueDetails, {

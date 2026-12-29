@@ -60,3 +60,21 @@ describe('Pagination', () => {
         wrapper.unmount();
     });
 });
+
+it('offers only arrows and a direct page jump in compact mode', async () => {
+    const wrapper = mount(Pagination, { props: { currentPage: 5, totalPages: 1274, compact: true } });
+    expect(wrapper.findAll('button')).toHaveLength(2);
+    const input = wrapper.get('input');
+    expect(input.element.value).toBe('5');
+    for (const value of ['0', '1275', '1.1', 'oops', '5', '1274']) {
+        await input.setValue(value);
+        await input.trigger('keydown.enter');
+    }
+    expect(wrapper.emitted('goto')).toEqual([[1274]]);
+    await wrapper.setProps({ currentPage: 1274 });
+    expect(input.element.value).toBe('1274');
+    expect(wrapper.get('button[aria-label="Next"]').attributes('disabled')).toBeDefined();
+    await input.setValue('2');
+    await input.trigger('blur');
+    expect(input.element.value).toBe('1274');
+});

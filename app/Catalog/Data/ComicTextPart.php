@@ -13,5 +13,6 @@ final readonly class ComicTextPart
         public ?string $comicRef = null,
         public ?string $issueId = null,
         public ?int $heading = null,
+        public ?string $characterRef = null,
     ) {}
 }

@@ -8,6 +8,7 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue';
 const props = defineProps<{
     currentPage: number;
     totalPages: number;
+    compact?: boolean;
 }>();
 
 const emit = defineEmits<{ goto: [page: number] }>();
@@ -52,6 +53,13 @@ function goto(page: number): void {
     }
 }
 
+function jump(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const page = Number(field.value);
+    field.value = String(props.currentPage);
+    if (Number.isInteger(page)) goto(page);
+}
+
 // A new page starts where its results do: the cursor goes to the start of the
 // results it belongs to (`data-results`), not left on a number at the bottom
 // of a list it has to walk back up.
@@ -82,22 +90,41 @@ watch(
             <ChevronLeft class="size-4" />
         </button>
 
-        <template v-for="(page, index) in pages" :key="`${index}-${page ?? 'gap'}`">
-            <span v-if="page === null" class="text-ink-faint px-1 text-sm">…</span>
-            <button
-                v-else
-                type="button"
-                class="flex h-10 min-w-10 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition-colors duration-150"
-                :class="
-                    page === currentPage
-                        ? 'border-brand bg-brand text-on-accent'
-                        : 'border-line bg-surface text-ink-secondary hover:border-line-strong'
-                "
-                :aria-current="page === currentPage ? 'page' : undefined"
-                @click="goto(page)"
-            >
-                {{ formatNumber(page) }}
-            </button>
+        <div v-if="compact" class="text-ink-muted flex items-center gap-2 text-base tabular-nums">
+            <input
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                :aria-label="trans('common.page_current_of_total', { current: formatNumber(currentPage), total: formatNumber(totalPages) })"
+                :value="currentPage"
+                :maxlength="String(totalPages).length"
+                class="text-ink hover:bg-surface-raised focus:bg-surface-raised h-10 min-w-10 rounded-lg text-center font-semibold"
+                :style="{ width: String(totalPages).length + 2 + 'ch' }"
+                @focus="($event.target as HTMLInputElement).select()"
+                @keydown.enter.prevent="jump"
+                @keydown.esc="($event.target as HTMLInputElement).blur()"
+                @blur="($event.target as HTMLInputElement).value = String(currentPage)"
+            />
+            <span aria-hidden="true" class="pr-2">/ {{ formatNumber(totalPages) }}</span>
+        </div>
+        <template v-else>
+            <template v-for="(page, index) in pages" :key="`${index}-${page ?? 'gap'}`">
+                <span v-if="page === null" class="text-ink-faint px-1 text-sm">…</span>
+                <button
+                    v-else
+                    type="button"
+                    class="flex h-10 min-w-10 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition-colors duration-150"
+                    :class="
+                        page === currentPage
+                            ? 'border-brand bg-brand text-on-accent'
+                            : 'border-line bg-surface text-ink-secondary hover:border-line-strong'
+                    "
+                    :aria-current="page === currentPage ? 'page' : undefined"
+                    @click="goto(page)"
+                >
+                    {{ formatNumber(page) }}
+                </button>
+            </template>
         </template>
 
         <button

@@ -9,6 +9,7 @@ use App\Http\Controllers\Lists\ListController;
 use App\Http\Controllers\Lists\ListDownloadController;
 use App\Http\Controllers\Media\ArchivedTitlesController;
 use App\Http\Controllers\Media\CollectionController;
+use App\Http\Controllers\Media\ComicCharacterController;
 use App\Http\Controllers\Media\CreatorCreditsController;
 use App\Http\Controllers\Media\CreatorPageController;
 use App\Http\Controllers\Media\DiscoverController;
@@ -62,6 +63,8 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
         Route::get('search', SearchController::class)->name('search');
         Route::get('palette', PaletteController::class)->name('palette');
         Route::get('discover', DiscoverController::class)->name('discover');
+        Route::get('comic/character/{ref}', ComicCharacterController::class)
+            ->whereNumber('ref')->name('characters.details');
         Route::get('comic/issue/{issue}', IssueLinkController::class)
             ->whereNumber('issue')->name('issue.link');
         Route::get('comic/{ref}/issue/{issue}', IssueDetailsController::class)
