@@ -170,6 +170,11 @@ final readonly class MediaSummary implements JsonSerializable
         public ?IssuePublication $publication = null,
     ) {}
 
+    public function withIssueLabel(string $number, string $title): self
+    {
+        return clone($this, ['issueNumber' => $number, 'title' => $title]);
+    }
+
     /** How the user-state map addresses this position: "type:ref". */
     public function key(): string
     {

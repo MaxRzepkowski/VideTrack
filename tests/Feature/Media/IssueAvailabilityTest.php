@@ -514,3 +514,28 @@ test('the first gap follows the newly displayed order before the scheduled refre
     expect($series->listedChildren()->where('source_id', '103')->sole()->plays()->count())->toBe(1)
         ->and($reader->plays()->count())->toBe(3);
 })->with([true, false])->with([0, 3600]);
+
+test('a corrected printed number keeps the same next issue on the card, shelf and save', function () {
+    $reader = fakeIssueAvailability(issueAvailabilityPage());
+    $series = MediaItem::factory()->comic()->create(['provider_ref' => '42', 'metadata' => ['issues' => 4]]);
+    app(IssueCatalog::class)->refresh($series, [
+        new IssueEntry('100', '0', 'Prelude', 0, '2038-01-01'),
+        new IssueEntry('101', '1', 'A', 1),
+        new IssueEntry('102', '2', 'B', 2),
+        new IssueEntry('103', '3A', 'C', 3),
+    ]);
+    foreach ($series->children()->whereIn('source_id', ['101', '102'])->get() as $part) {
+        Play::factory()->for($reader)->for($part, 'mediaItem')->create();
+    }
+    projectLibrary($reader);
+    $last = $series->children()->where('source_id', '103')->sole();
+    $target = ['type' => 'comic', 'ref' => '42'];
+    $this->get(route('title.details', $target))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('readingEntry.nextPart.extra.issueNumber', '3')
+        ->where('userStates.comic:42.nextEpisode.issueNumber', '3'));
+    expect(ItemMetadata::issueNumber($last->refresh()))->toBe('3A');
+    app()->forgetScopedInstances();
+    $this->postJson(route('ui.media.plays.store', $target), ['next_issue' => true, 'watched_at' => 'now'])->assertCreated();
+    expect(ItemMetadata::issueNumber($last->refresh()))->toBe('3')
+        ->and($last->plays()->count())->toBe(1);
+});
