@@ -258,8 +258,8 @@ test('a list of people that keeps pointing to the same page is said under the fo
     expect(requestsTo('/users'))->toBe(2);
 });
 
-test('a busy Tracearr is waited out', function () {
-    $answers = [Http::response([], 429), Http::response(['data' => [], 'meta' => ['nextCursor' => null, 'pageSize' => 100]])];
+test('a transient Tracearr failure is retried', function () {
+    $answers = [Http::response([], 503), Http::response(['data' => [], 'meta' => ['nextCursor' => null, 'pageSize' => 100]])];
     Http::fake(['tracearr.lan:3000/*' => function () use (&$answers) {
         return array_shift($answers);
     }]);
@@ -270,11 +270,12 @@ test('a busy Tracearr is waited out', function () {
     Sleep::assertSleptTimes(1);
 });
 
-test('a Tracearr still busy after the tries leaves a fresh run, a minute later when it names no wait', function () {
+test('a busy Tracearr leaves a fresh run, a minute later when it names no wait', function () {
     Http::fake(['tracearr.lan:3000/*' => Http::response([], 429)]);
     $user = User::factory()->create();
 
     expect(postponedBy($user, TracearrSource::CODE, ImportInput::connection(tracearrConnection($user))))->toBe(OwnServerClient::DEFAULT_WAIT_SECONDS);
+    Http::assertSentCount(1);
 });
 
 test('an ordinary account cannot point the server at itself', function (string $address) {

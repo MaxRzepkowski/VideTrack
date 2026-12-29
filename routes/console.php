@@ -5,6 +5,7 @@ use App\Tasks\Liveness\Heartbeat;
 use App\Tasks\Maintenance\MaintenanceChecks;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use App\Tasks\ScheduledTasks;
+use App\Tasks\TaskWindows;
 use Illuminate\Support\Facades\Schedule;
 
 // Background tasks. Definitions live in ScheduledTasks so the
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Schedule;
 // reports its lifecycle to `task_runs`, hence Schedule::call over
 // Schedule::job.
 foreach (ScheduledTasks::all() as $task) {
-    Schedule::call($task->queue)->cron($task->cron)->name($task->name->value);
+    Schedule::call(fn () => TaskWindows::queueDue([$task], now()))->cron($task->cron)->name($task->name->value);
 }
 
 // The scheduler's sign of life, so the Instance page can tell it is running

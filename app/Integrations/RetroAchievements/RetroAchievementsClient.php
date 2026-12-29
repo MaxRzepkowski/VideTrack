@@ -61,7 +61,7 @@ class RetroAchievementsClient
      */
     private function get(string $path, string $key, array $query): array
     {
-        $request = $this->http->retrying($this->http->request(config()->string('tracker.retroachievements.base_url')), self::RETRIES, self::FIRST_RETRY_MS, HttpRetry::isTransient(...));
+        $request = $this->http->retrying($this->http->request(config()->string('tracker.retroachievements.base_url')), self::RETRIES, self::FIRST_RETRY_MS);
         $response = $this->http->unlessBusy(
             RetroAchievementsSource::SERVICE,
             $this->http->reach(RetroAchievementsSource::SERVICE, RetroAchievementsUnavailable::class, fn (): Response => $request->get($path, [...$query, 'y' => $key])),

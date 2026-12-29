@@ -58,6 +58,7 @@ final readonly class PlanCatalogRefresh
         return new RefreshTally(
             planned: $this->queue->dueByReason(),
             errors: $feeds->errors,
+            busyUntil: $feeds->busyUntil,
             measuredTypes: $measured,
             named: $feeds->changedRootIds,
         );

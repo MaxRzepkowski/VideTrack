@@ -3,7 +3,6 @@
 namespace App\Tasks\Updates;
 
 use App\Integrations\ServiceHttpClient;
-use App\Support\HttpRetry;
 use App\Support\Payload;
 use App\Support\ServiceRejected;
 use App\Support\ServiceUnavailable;
@@ -39,7 +38,7 @@ final readonly class GitHubReleasesClient
     {
         $request = $this->http->request(self::BASE_URL, self::TIMEOUT_SECONDS)->withHeaders(['Accept' => 'application/vnd.github+json']);
         $response = $this->http->reach(self::SERVICE, ServiceUnavailable::class, fn () => $this->http
-            ->retrying($request, self::TRIES, self::FIRST_RETRY_MS, HttpRetry::isTransient(...))
+            ->retrying($request, self::TRIES, self::FIRST_RETRY_MS)
             ->get("/repos/{$repository}/releases/latest"));
 
         return match (true) {

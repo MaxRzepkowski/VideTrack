@@ -19,6 +19,7 @@ use App\Tasks\Maintenance\ExpiredKind;
 use App\Tasks\Maintenance\Health\HealthMetric;
 use App\Tasks\Maintenance\MaintenanceWindow;
 use App\Tasks\QueuedJobs;
+use App\Tasks\TaskWindows;
 use ErrorException;
 use FilesystemIterator;
 use Illuminate\Support\Facades\DB;
@@ -70,9 +71,8 @@ final readonly class ExpiredDataCleanup implements MaintenanceCheck
         NotificationMemory::query()->where('forget_at', '<', now())->delete();
 
         $removed = [
-            ExpiredKind::TaskRuns->value => Numbers::int(TaskRun::query()
-                ->where('created_at', '<', now()->subDays(config()->integer('tracker.retention.task_runs_days')))
-                ->delete()) ?? 0,
+            ExpiredKind::TaskRuns->value => TaskWindows::prune(TaskRun::query()
+                ->where('created_at', '<', now()->subDays(config()->integer('tracker.retention.task_runs_days')))),
             // Whichever store the cache uses now: an instance that moved it off
             // the database leaves the expired rows behind, and nothing reads them.
             ExpiredKind::Cache->value => DB::table(config()->string('cache.stores.database.table', 'cache'))

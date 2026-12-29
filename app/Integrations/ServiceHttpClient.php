@@ -11,12 +11,11 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use Throwable;
 
 /**
  * How an integration's client asks a service: a bounded wait, JSON, the
  * instance's User-Agent, another try only after a failure worth one, and a
- * connection that stays dropped or a 429 that outlasts the tries told the
+ * connection that stays dropped or a rate limit told the
  * same way for every service. What any other answered status means is each
  * client's own.
  */
@@ -34,18 +33,10 @@ final readonly class ServiceHttpClient
         return $baseUrl === null ? $request : $request->baseUrl($baseUrl);
     }
 
-    /**
-     * $request asked up to $tries times, each wait twice the one before from
-     * $firstRetryMs, while $worthIt says the failure may pass
-     * (HttpRetry::isTransient; isTransientOrThrottled for a service whose
-     * rules ask a 429 to be waited out). An answered status never throws: the
-     * client reads it.
-     *
-     * @param  Closure(?Throwable): bool  $worthIt
-     */
-    public function retrying(PendingRequest $request, int $tries, int $firstRetryMs, Closure $worthIt): PendingRequest
+    /** Only dropped connections and server errors get an immediate retry. */
+    public function retrying(PendingRequest $request, int $tries, int $firstRetryMs): PendingRequest
     {
-        return $request->retry($tries, fn (int $attempt): int => $firstRetryMs * 2 ** ($attempt - 1), $worthIt, throw: false);
+        return $request->retry($tries, fn (int $attempt): int => $firstRetryMs * 2 ** ($attempt - 1), HttpRetry::isTransient(...), throw: false);
     }
 
     /**
@@ -74,7 +65,7 @@ final readonly class ServiceHttpClient
     }
 
     /**
-     * $response, unless it is a 429 still standing after the tries: then the
+     * $response, unless it is a 429: then the
      * run waits out the service's Retry-After ($defaultWaitSeconds when it
      * names none) instead of spending a try of its own on it.
      *

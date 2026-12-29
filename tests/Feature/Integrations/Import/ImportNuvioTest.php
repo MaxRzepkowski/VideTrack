@@ -376,6 +376,7 @@ test('a busy Nuvio leaves a fresh run and the position where it was', function (
 
     expect(postponedBy($user, NuvioSource::CODE, ImportInput::connection($connection)))->toBe(OwnServerClient::DEFAULT_WAIT_SECONDS)
         ->and($connection->refresh()->state)->toBe(['event_id' => 7]);
+    Http::assertSentCount(1);
 });
 
 test('disconnecting ends this session only, so the apps stay signed in', function () {

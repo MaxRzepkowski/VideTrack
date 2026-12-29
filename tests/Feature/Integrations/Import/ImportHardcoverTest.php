@@ -236,9 +236,9 @@ test('a key Hardcover no longer honours expires the connection, without asking a
         ->and(requestsTo('/v1/graphql'))->toBe(1);
 });
 
-test('a 429 is waited out', function () {
+test('a transient server failure is retried', function () {
     $user = User::factory()->create();
-    $answers = [Http::response(['error' => 'Too Many Requests'], 429), Http::response(['data' => ['me' => [['user_books' => []]]]])];
+    $answers = [Http::response(['error' => 'Unavailable'], 503), Http::response(['data' => ['me' => [['user_books' => []]]]])];
 
     Http::fake(['api.hardcover.app/v1/graphql' => function () use (&$answers) {
         return array_shift($answers);
@@ -248,11 +248,12 @@ test('a 429 is waited out', function () {
         ->and(requestsTo('/v1/graphql'))->toBe(2);
 });
 
-test('a 429 still standing after the tries leaves a fresh run for as long as Hardcover asks', function () {
+test('a 429 leaves a fresh run for as long as Hardcover asks', function () {
     Http::fake(['api.hardcover.app/v1/graphql' => Http::response(['error' => 'Too Many Requests'], 429, ['Retry-After' => '90'])]);
     $user = User::factory()->create();
 
     expect(postponedBy($user, HardcoverLibrarySource::CODE, ImportInput::connection(hardcoverConnection($user))))->toBe(90);
+    Http::assertSentCount(1);
 });
 
 test('a query Hardcover refuses ends the run once, without its wording', function (int $status, array $body) {

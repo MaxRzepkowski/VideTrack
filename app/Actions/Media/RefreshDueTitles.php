@@ -14,11 +14,13 @@ use App\Models\MediaItem;
 use App\Support\ExternalServiceException;
 use App\Support\ServiceRejected;
 use App\Tasks\CatalogRefresh\AiringCheck;
+use App\Tasks\CatalogRefresh\CatalogRemovals;
 use App\Tasks\CatalogRefresh\RefreshQueue;
 use App\Tasks\CatalogRefresh\RefreshReason;
 use App\Tasks\CatalogRefresh\RefreshTally;
 use App\Tasks\ProgressReporter;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -58,11 +60,11 @@ final readonly class RefreshDueTitles
         private MediaTypeRegistry $types,
     ) {}
 
-    public function execute(RefreshTally $tally, CarbonInterface $deadline, ProgressReporter $progress): RefreshTally
+    public function execute(RefreshTally $tally, CarbonInterface $deadline, ProgressReporter $progress, CatalogRemovals $removals): RefreshTally
     {
         // One fresh scope for the batch: every address is fetched anew once,
         // so a provider's dictionaries are not asked again for each root.
-        return $this->cache->fresh(function () use ($tally, $deadline, $progress): RefreshTally {
+        return $this->cache->fresh(function () use ($tally, $deadline, $progress, $removals): RefreshTally {
             $locale = config()->string('tracker.default_locale');
 
             while (now()->lt($deadline)) {
@@ -84,7 +86,7 @@ final readonly class RefreshDueTitles
 
                     // Named before it is asked, so a title that takes long is the one the page shows.
                     $progress->reportNow(__('tasks.progress_refreshing_title', ['current' => $tally->processed + 1, 'total' => $tally->total(), 'title' => $waiting->item->title]));
-                    $tally = $this->refresh($waiting->item, $waiting->reason ?? RefreshReason::Cycle, $locale, $tally);
+                    $tally = $this->refresh($waiting->item, $waiting->reason ?? RefreshReason::Cycle, $locale, $tally, $removals);
                 }
             }
 
@@ -92,12 +94,12 @@ final readonly class RefreshDueTitles
         });
     }
 
-    private function refresh(MediaItem $item, RefreshReason $reason, string $locale, RefreshTally $tally): RefreshTally
+    private function refresh(MediaItem $item, RefreshReason $reason, string $locale, RefreshTally $tally, CatalogRemovals $removals): RefreshTally
     {
-        $name = "{$item->type}:{$item->provider_ref} ({$item->title})";
+        $name = RefreshTally::titleName($item);
 
         try {
-            return $this->ask($item, $name, $reason, $locale, $tally);
+            return $this->ask($item, $name, $reason, $locale, $tally, $removals);
         } catch (Throwable $e) {
             // One title our own code cannot get through would otherwise end
             // every run at the head of the queue, and no root behind it would
@@ -109,7 +111,7 @@ final readonly class RefreshDueTitles
         }
     }
 
-    private function ask(MediaItem $item, string $name, RefreshReason $reason, string $locale, RefreshTally $tally): RefreshTally
+    private function ask(MediaItem $item, string $name, RefreshReason $reason, string $locale, RefreshTally $tally, CatalogRemovals $removals): RefreshTally
     {
 
         $measured = in_array($item->type, $tally->measuredTypes, true);
@@ -120,7 +122,7 @@ final readonly class RefreshDueTitles
             $notified = $this->refreshTitle->execute($item, $locale);
             $tally = $tally->withRefreshed($reason, $item->provider, $notified)->withHeavy($this->heaviness($name));
         } catch (ItemNotFoundException) {
-            return $this->retire($item, $name, $tally);
+            return DB::transaction(fn (): RefreshTally => $this->retire($item, $name, $tally, $removals));
         } catch (ProviderBusy $e) {
             return $tally->withBusy($item->provider, now()->addSeconds($e->retryAfterSeconds)->getTimestamp());
         } catch (ServiceRejected $e) {
@@ -152,7 +154,7 @@ final readonly class RefreshDueTitles
         return __('tasks.note_memory_peaked', ['title' => $name, 'megabytes' => $megabytes]);
     }
 
-    private function retire(MediaItem $item, string $name, RefreshTally $tally): RefreshTally
+    private function retire(MediaItem $item, string $name, RefreshTally $tally, CatalogRemovals $removals): RefreshTally
     {
         $fate = $this->retire->execute($item);
 
@@ -163,10 +165,10 @@ final readonly class RefreshDueTitles
         // The provider did answer, if only to say it is gone.
         $this->queue->recordAsked($item->id);
 
-        $archivedFor = $fate === GoneTitleFate::Archived
-            ? array_values($this->holders->userIds($this->hierarchy->subtreeIds($item))->all())
-            : [];
+        if ($fate === GoneTitleFate::Archived) {
+            $removals->record($item->id, array_values($this->holders->userIds($this->hierarchy->subtreeIds($item))->all()));
+        }
 
-        return $tally->withKept(__('tasks.note_title_archived', ['title' => $name]), $item->id, $archivedFor);
+        return $tally->withKept($item);
     }
 }

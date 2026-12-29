@@ -118,7 +118,7 @@ class MangaBakaClient
      */
     private function send(string $token, string $path, array $query): Response
     {
-        $request = $this->http->retrying($this->request($token), self::RETRIES, self::FIRST_RETRY_MS, HttpRetry::isTransient(...));
+        $request = $this->http->retrying($this->request($token), self::RETRIES, self::FIRST_RETRY_MS);
 
         return $this->http->reach(MangaBakaService::NAME, MangaBakaUnavailable::class, fn (): Response => $request->get($path, $query));
     }

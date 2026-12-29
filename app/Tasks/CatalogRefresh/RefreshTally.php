@@ -2,6 +2,8 @@
 
 namespace App\Tasks\CatalogRefresh;
 
+use App\Models\MediaItem;
+
 /**
  * What one run of the background refresh has done so far, carried from one
  * batch to the next: the counts its summary reports, the notes and errors it
@@ -91,18 +93,19 @@ final readonly class RefreshTally
         return $this->with(removed: [...$this->removed, $line], processed: $this->processed + 1);
     }
 
-    /**
-     * @param  list<int>  $archivedFor  users whose history made the root an archive entry
-     */
-    public function withKept(string $line, int $rootId, array $archivedFor): self
+    public static function titleName(MediaItem $item): string
     {
-        $archived = $this->archived;
+        return "{$item->type}:{$item->provider_ref} ({$item->title})";
+    }
 
-        foreach ($archivedFor as $userId) {
-            $archived[$userId] = [...($archived[$userId] ?? []), $rootId];
+    public function withKept(MediaItem $item): self
+    {
+        $line = __('tasks.note_title_archived', ['title' => self::titleName($item)]);
+        if (in_array($line, $this->kept, true)) {
+            return $this;
         }
 
-        return $this->with(kept: [...$this->kept, $line], archived: $archived, processed: $this->processed + 1);
+        return $this->with(kept: [...$this->kept, $line], processed: $this->processed + 1);
     }
 
     /** The provider failed for one root; after $stopAfter failures in a row it is not asked again this run. */
@@ -179,7 +182,6 @@ final readonly class RefreshTally
      * @param  list<string>|null  $removed
      * @param  list<string>|null  $kept
      * @param  list<string>|null  $heavy
-     * @param  array<int, list<int>>|null  $archived
      * @param  list<string>|null  $errors
      * @param  array<string, int>|null  $failuresInARow
      * @param  list<string>|null  $stopped
@@ -195,7 +197,6 @@ final readonly class RefreshTally
         ?array $removed = null,
         ?array $kept = null,
         ?array $heavy = null,
-        ?array $archived = null,
         ?array $errors = null,
         ?array $failuresInARow = null,
         ?array $stopped = null,
@@ -212,7 +213,7 @@ final readonly class RefreshTally
             removed: $removed ?? $this->removed,
             kept: $kept ?? $this->kept,
             heavy: $heavy ?? $this->heavy,
-            archived: $archived ?? $this->archived,
+            archived: $this->archived,
             errors: $errors ?? $this->errors,
             failuresInARow: $failuresInARow ?? $this->failuresInARow,
             stopped: $stopped ?? $this->stopped,

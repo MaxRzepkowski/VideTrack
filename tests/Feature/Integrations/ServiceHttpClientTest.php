@@ -1,7 +1,6 @@
 <?php
 
 use App\Integrations\ServiceHttpClient;
-use App\Support\HttpRetry;
 use App\Support\ServiceBusy;
 use App\Support\ServiceUnavailable;
 use Illuminate\Http\Client\ConnectionException;
@@ -31,14 +30,14 @@ test('a failure that may pass is asked again with doubling waits, an answered re
     }]);
     $http = app(ServiceHttpClient::class);
 
-    $answered = $http->retrying($http->request('https://service.test'), 3, 1000, HttpRetry::isTransient(...))->get('/me');
+    $answered = $http->retrying($http->request('https://service.test'), 3, 1000)->get('/me');
 
     expect($answered->successful())->toBeTrue();
     Sleep::assertSequence([Sleep::for(1000)->milliseconds(), Sleep::for(2000)->milliseconds()]);
 
     Http::fake(['refusing.test/*' => Http::response([], 403)]);
 
-    expect($http->retrying($http->request('https://refusing.test'), 3, 1000, HttpRetry::isTransient(...))->get('/me')->status())->toBe(403);
+    expect($http->retrying($http->request('https://refusing.test'), 3, 1000)->get('/me')->status())->toBe(403);
     Http::assertSentCount(1);
 });
 
@@ -55,7 +54,7 @@ test('a connection that stays dropped is the service unavailable, without the re
     });
 });
 
-test('a lingering 429 is a wait for as long as the service asks, or the default', function (array $headers, int $seconds) {
+test('a 429 is a wait for as long as the service asks, or the default', function (array $headers, int $seconds) {
     Http::fake(['service.test/*' => Http::response([], 429, $headers)]);
     $http = app(ServiceHttpClient::class);
 
@@ -64,6 +63,9 @@ test('a lingering 429 is a wait for as long as the service asks, or the default'
             ->and($e->getMessage())->toBe('import.service_asked_to_wait'));
 })->with([
     'named' => [['Retry-After' => '120'], 120],
+    'HTTP date' => [['Retry-After' => 'Sat, 10 Oct 2026 13:00:00 GMT'], 3600],
+    'expired' => [['Retry-After' => 'Sat, 10 Oct 2026 11:00:00 GMT'], 60],
+    'relative text' => [['Retry-After' => 'tomorrow'], 60],
     'not named' => [[], 60],
 ]);
 

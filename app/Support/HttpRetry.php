@@ -39,24 +39,24 @@ final class HttpRetry
         return $response->serverError() || $response->status() === 429;
     }
 
-    /**
-     * Transient, or a 429: for a service whose rules ask to be waited out
-     * when it says "too many", with the caller's own backoff.
-     */
-    public static function isTransientOrThrottled(?Throwable $exception): bool
-    {
-        return self::isTransient($exception)
-            || ($exception instanceof RequestException && $exception->response->status() === 429);
-    }
-
-    /**
-     * Seconds a 429 asks to be waited out (its Retry-After); a date or no
-     * header at all gets $default.
-     */
+    /** A service may name a delay or an absolute HTTP date. */
     public static function retryAfter(Response $response, int $default): int
     {
-        $header = $response->header('Retry-After');
+        $header = trim($response->header('Retry-After'));
 
-        return ctype_digit($header) && (int) $header > 0 ? (int) $header : $default;
+        if (ctype_digit($header)) {
+            $seconds = filter_var(ltrim($header, '0'), FILTER_VALIDATE_INT);
+
+            return is_int($seconds) && $seconds > 0 && $seconds <= PHP_INT_MAX - now()->getTimestamp() ? $seconds : $default;
+        }
+
+        $until = Payload::instant($header);
+        if ($until === null || $until->toRfc7231String() !== $header) {
+            return $default;
+        }
+
+        $seconds = $until->getTimestamp() - now()->getTimestamp();
+
+        return $seconds > 0 ? $seconds : $default;
     }
 }

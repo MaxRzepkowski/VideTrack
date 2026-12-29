@@ -44,14 +44,12 @@ class ScheduledTask
 
     /**
      * The most recent time this task was due to fire on or before $now — the
-     * boundary catch-up compares against to spot a missed run. Never counts
-     * the current instant, so at the exact scheduled minute the real cron owns
-     * the run and catch-up stays out of its way.
+     * boundary catch-up compares against to spot a missed run. Both scheduler and catch-up count the current minute.
      */
     public function previousRunAt(?Carbon $now = null): Carbon
     {
         return Carbon::instance(
-            (new CronExpression($this->cron))->getPreviousRunDate($now ?? Carbon::now())
+            (new CronExpression($this->cron))->getPreviousRunDate($now ?? now(), allowCurrentDate: true)
         );
     }
 }

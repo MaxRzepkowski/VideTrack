@@ -23,8 +23,8 @@ use LogicException;
  *   connection's tokens), app-name and app-version in the query
  *   and a User-Agent naming the app; the OAuth endpoints take a form body;
  * - calls go one after another (10 GET/s per client id and token);
- * - 429 and 5xx are waited out — doubling from one second, five attempts —
- *   and nothing else is retried: an answered 4xx is final;
+ * - only a 5xx or a lost connection is retried, with doubling waits;
+ *   a 429 postpones the run;
  * - AUTH V2 access tokens live seven days and one grant holds exactly one
  *   live token, so a refresh by anyone cuts off every copy — what
  *   TokenGrantClient's refresh guards against.
@@ -43,7 +43,7 @@ class SimklClient
 
     private const FIRST_RETRY_MS = 1000;
 
-    /** A 429 still standing after the tries waits a minute, unless Simkl names a wait. */
+    /** A 429 without Retry-After waits a minute. */
     private const DEFAULT_WAIT_SECONDS = 60;
 
     public function __construct(private readonly TokenGrantClient $tokens, private readonly ServiceHttpClient $http) {}
@@ -97,7 +97,7 @@ class SimklClient
      */
     private function send(string $token, string $clientId, string $path, array $query): Response
     {
-        $request = $this->http->retrying($this->api($token), self::TRIES, self::FIRST_RETRY_MS, HttpRetry::isTransientOrThrottled(...));
+        $request = $this->http->retrying($this->api($token), self::TRIES, self::FIRST_RETRY_MS);
 
         return $this->http->reach(SimklService::NAME, SimklUnavailable::class, fn (): Response => $request->get($path, [...$query, ...$this->appQuery($clientId)]));
     }

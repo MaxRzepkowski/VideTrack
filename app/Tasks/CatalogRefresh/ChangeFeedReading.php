@@ -17,6 +17,7 @@ final readonly class ChangeFeedReading
      * @param  list<string>  $completeTypes  types some provider's list is complete for, answered today or not
      * @param  list<string>  $answeredTypes  types whose list answered today, complete or not
      * @param  list<array{provider: string, type: string, checked_until: CarbonInterface}>  $cursors
+     * @param  array<string, int>  $busyUntil  provider => first permitted request time
      * @param  list<string>  $errors
      */
     public function __construct(
@@ -26,5 +27,6 @@ final readonly class ChangeFeedReading
         public array $answeredTypes = [],
         public array $cursors = [],
         public array $errors = [],
+        public array $busyUntil = [],
     ) {}
 }

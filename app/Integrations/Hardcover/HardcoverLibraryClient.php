@@ -25,7 +25,7 @@ use Illuminate\Support\Sleep;
  *   key that is no good any more, 401;
  * - limits are per reader, shared with every app they use: 60 requests a
  *   minute and 5,000 a day on a free account. Pages go one a second, and
- *   only a dropped connection, a 5xx or a 429 is asked again;
+ *   only a dropped connection or a 5xx is asked again;
  * - the query stays three levels deep (me → user_books → book, reads),
  *   the depth Hardcover means to cap queries at.
  */
@@ -40,7 +40,7 @@ class HardcoverLibraryClient
 
     private const FIRST_RETRY_MS = 2000;
 
-    /** A 429 still standing after the tries waits out a minute's allowance, unless Hardcover names a wait. */
+    /** A 429 without Retry-After waits a minute. */
     private const DEFAULT_WAIT_SECONDS = 60;
 
     private const LIBRARY_QUERY = <<<'GRAPHQL'
@@ -147,7 +147,7 @@ class HardcoverLibraryClient
      */
     private function query(string $key, array $variables): Response
     {
-        $request = $this->http->retrying($this->request($key), self::RETRIES, self::FIRST_RETRY_MS, HttpRetry::isTransientOrThrottled(...));
+        $request = $this->http->retrying($this->request($key), self::RETRIES, self::FIRST_RETRY_MS);
 
         return $this->http->reach(HardcoverService::NAME, HardcoverUnavailable::class, fn (): Response => $request->post($this->graphqlUrl(), ['query' => self::LIBRARY_QUERY, 'variables' => $variables]));
     }

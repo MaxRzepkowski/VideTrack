@@ -9,16 +9,18 @@ use App\Catalog\ProviderRegistry;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\HandsOverWork;
 use App\Jobs\Concerns\RunsAsTask;
-use App\Models\MediaItem;
 use App\Models\TaskRun;
 use App\Support\Sentences;
+use App\Tasks\CatalogRefresh\CatalogRemovals;
 use App\Tasks\CatalogRefresh\RefreshQueue;
 use App\Tasks\CatalogRefresh\RefreshReason;
 use App\Tasks\CatalogRefresh\RefreshTally;
+use App\Tasks\CatalogRefresh\ReleaseChecks;
 use App\Tasks\ProgressReporter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One stretch of the background refresh. It works through the queue for a
@@ -48,9 +50,14 @@ class RefreshCatalogBatch implements CarriesTaskRun, HandsOverWork, ShouldQueue
 
     public function handle(RefreshDueTitles $refresh, RefreshQueue $queue, AnnounceArchivedTitles $announceArchived, MediaTypeRegistry $types, ProviderRegistry $providers): void
     {
+        $removals = new CatalogRemovals($this->taskRun->id);
         $progress = new ProgressReporter($this->taskRun);
-        $tally = $refresh->execute($this->tally, now()->addSeconds(self::WORK_SECONDS), $progress);
+        $tally = $refresh->execute($this->tally, now()->addSeconds(self::WORK_SECONDS), $progress, $removals);
         $now = now()->getTimestamp();
+
+        if ($tally->processed > $this->tally->processed) {
+            ReleaseChecks::queueIfRequested($this->taskRun);
+        }
 
         // Between batches the worker serves the rest of the queue, so the
         // page says the run is waiting rather than stuck on its last title.
@@ -75,32 +82,24 @@ class RefreshCatalogBatch implements CarriesTaskRun, HandsOverWork, ShouldQueue
             return;
         }
 
-        $tally = $tally->withNotified($announceArchived->execute($this->archivedTitles($tally)));
+        $tally = $removals->recoverDetails($tally);
+        $tally = $tally->withNotified($announceArchived->execute($removals, $tally->archived));
 
         // Gone titles are listed too, so an operator sees exactly which
         // vanished upstream, not just how many; so are the titles that took
         // the most memory. None of it went wrong.
-        $this->taskRun->markSuccess($this->summary($tally, $types, $providers), $tally->errors, [...$tally->removed, ...$tally->kept, ...$tally->heavy, ...$tally->observations]);
+        DB::transaction(function () use ($tally, $types, $providers, $removals): void {
+            $removals->finish();
+            if ($tally->total() > 0) {
+                ReleaseChecks::queueIfRequested($this->taskRun);
+            }
+            $this->taskRun->markSuccess($this->summary($tally, $types, $providers), $tally->errors, [...$tally->removed, ...$tally->kept, ...$tally->heavy, ...$tally->observations]);
+        });
     }
 
     public function handOver(): ?object
     {
         return $this->nextBatch;
-    }
-
-    /**
-     * @return array<int, list<MediaItem>>
-     */
-    private function archivedTitles(RefreshTally $tally): array
-    {
-        $titles = MediaItem::query()->whereIn('id', array_merge([], ...array_values($tally->archived)))->get()->keyBy('id');
-        $archived = [];
-
-        foreach ($tally->archived as $userId => $rootIds) {
-            $archived[$userId] = array_values(array_filter(array_map(fn (int $id): ?MediaItem => $titles->get($id), $rootIds)));
-        }
-
-        return $archived;
     }
 
     private function summary(RefreshTally $tally, MediaTypeRegistry $types, ProviderRegistry $providers): string
@@ -125,7 +124,7 @@ class RefreshCatalogBatch implements CarriesTaskRun, HandsOverWork, ShouldQueue
 
         foreach ($tally->measuredTypes as $type) {
             $sentences[] = __('tasks.summary_change_list_named', [
-                'type' => $types->get($type)->groupName(),
+                'type' => $types->has($type) ? $types->get($type)->groupName() : $type,
                 'named' => $tally->changedNamed[$type] ?? 0,
                 'changed' => $tally->changed[$type] ?? 0,
             ]);

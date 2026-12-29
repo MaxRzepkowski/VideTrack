@@ -17,8 +17,7 @@ use Illuminate\Http\Client\Response;
  *
  * The key travels in the query string, as Steam wants it — it never goes
  * into an exception message. A rejected key or profile is final; only a
- * dropped connection, a 5xx or a 429 is tried again, and a 429 still standing
- * after the tries says Steam asked to wait.
+ * dropped connection or a 5xx is tried again. A 429 postpones the run.
  */
 class SteamClient
 {
@@ -86,7 +85,7 @@ class SteamClient
      */
     private function get(string $key, string $path, array $query): Response
     {
-        $request = $this->http->retrying($this->http->request(config()->string('tracker.steam.base_url')), self::TRIES, self::FIRST_RETRY_MS, HttpRetry::isTransientOrThrottled(...));
+        $request = $this->http->retrying($this->http->request(config()->string('tracker.steam.base_url')), self::TRIES, self::FIRST_RETRY_MS);
         $response = $this->http->unlessBusy(
             SteamSource::SERVICE,
             $this->http->reach(SteamSource::SERVICE, SteamUnavailable::class, fn (): Response => $request->get($path, [...$query, 'key' => $key, 'format' => 'json'])),

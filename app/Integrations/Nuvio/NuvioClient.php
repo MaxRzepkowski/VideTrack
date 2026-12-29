@@ -304,7 +304,7 @@ class NuvioClient
         $response = $this->tokens->call($this->grant($server), $connection, fn (string $token): Response => $this->http->unlessBusy(
             self::NAME,
             $this->http->reach(self::NAME, NuvioUnavailable::class, fn (): Response => $this->send(
-                $this->http->retrying($this->request($server, $token), OwnServerClient::TRIES, OwnServerClient::FIRST_RETRY_MS, HttpRetry::isTransientOrThrottled(...)),
+                $this->http->retrying($this->request($server, $token), OwnServerClient::TRIES, OwnServerClient::FIRST_RETRY_MS),
                 $function,
                 $body,
             )),

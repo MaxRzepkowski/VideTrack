@@ -31,7 +31,7 @@ final readonly class OwnServerClient
 
     public const FIRST_RETRY_MS = 1000;
 
-    /** A 429 still standing after the tries waits a minute, unless the server names a wait. */
+    /** A 429 without Retry-After waits a minute. */
     public const DEFAULT_WAIT_SECONDS = 60;
 
     public function __construct(private UserAddresses $addresses, private ServiceHttpClient $http) {}
@@ -171,7 +171,7 @@ final readonly class OwnServerClient
      */
     private function answer(PendingRequest $request, string $service, string $path, Closure $send, array $absent): array
     {
-        $retrying = $this->http->retrying($request, self::TRIES, self::FIRST_RETRY_MS, HttpRetry::isTransientOrThrottled(...));
+        $retrying = $this->http->retrying($request, self::TRIES, self::FIRST_RETRY_MS);
         $response = $this->http->unlessBusy($service, $this->http->reach($service, OwnServerUnavailable::class, fn (): Response => $send($retrying)), self::DEFAULT_WAIT_SECONDS);
 
         if ($response->status() === 404 || in_array($response->status(), $absent, true)) {

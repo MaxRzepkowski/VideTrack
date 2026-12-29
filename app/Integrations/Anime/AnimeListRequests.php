@@ -13,9 +13,8 @@ use Illuminate\Http\Client\Response;
 /**
  * How the list trackers' clients ask and read. An import sends a tracker few
  * requests, so each gets a short wait and one quick second try. Out of reach
- * is "try later", a 5xx as well; our own limiter full, or a 429 still
- * standing after the tries, is a wait the run can sit out; any other answered
- * failure is a refusal that asking again would only repeat.
+ * is "try later", a 5xx as well; a full limiter or a 429 postpones the run.
+ * Other client errors are final.
  */
 final readonly class AnimeListRequests
 {
@@ -33,7 +32,7 @@ final readonly class AnimeListRequests
     /** A request to the tracker; null for one that is asked at a full address. */
     public function to(?string $baseUrl = null): PendingRequest
     {
-        return $this->http->retrying($this->http->request($baseUrl, self::TIMEOUT_SECONDS), self::TRIES, self::RETRY_MS, HttpRetry::isTransient(...));
+        return $this->http->retrying($this->http->request($baseUrl, self::TIMEOUT_SECONDS), self::TRIES, self::RETRY_MS);
     }
 
     /**

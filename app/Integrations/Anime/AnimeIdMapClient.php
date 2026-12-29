@@ -3,7 +3,6 @@
 namespace App\Integrations\Anime;
 
 use App\Integrations\ServiceHttpClient;
-use App\Support\HttpRetry;
 use Illuminate\Http\Client\Response;
 
 /** The community anime id map (Kometa-Team/Anime-IDs) at a given revision, from its raw-file host. */
@@ -24,7 +23,7 @@ final readonly class AnimeIdMapClient
      */
     public function revision(string $revision): string
     {
-        $request = $this->http->retrying($this->http->request(), self::TRIES, self::RETRY_MS, HttpRetry::isTransient(...));
+        $request = $this->http->retrying($this->http->request(), self::TRIES, self::RETRY_MS);
         $response = $this->http->reach(self::SERVICE, AnimeIdMapUnavailable::class, fn (): Response => $request->get(rtrim(config()->string('tracker.imports.anime_ids_url'), '/')."/{$revision}/anime_ids.json"));
 
         if ($response->failed()) {
