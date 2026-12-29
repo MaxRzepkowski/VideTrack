@@ -78,3 +78,29 @@ test('a profile preserves sections and local links and extracts only gallery pho
         ->and($article['illustrations']['Origin'])->toBe('https://comicvine.gamespot.com/a/uploads/original/x.jpg')
         ->and(ComicVineDescription::article(null))->toBe(['sections' => [], 'photos' => [], 'illustrations' => []]);
 });
+
+test('a standalone writer credit and a separate artist list both reach the series credits', function () {
+    $html = <<<'HTML'
+        <p>Opening.</p>
+        <p>Written by <a data-ref-id="4040-1">First Writer</a>.</p>
+        <p>Illustrated by</p>
+        <ul><li><a data-ref-id="4040-2">First Artist</a> #1-6</li><li>Second Artist #7</li></ul>
+        <p>Collected editions</p>
+        HTML;
+    $volume = ComicVineDescription::parse($html, true);
+    expect($volume->extra()['creatorGroups'])->toBe([
+        'Written by' => ['First Writer'],
+        'Illustrated by' => ['First Artist #1-6', 'Second Artist #7'],
+    ])->and($volume->overview)->toBe("Opening.\n\nCollected editions")
+        ->and(ComicVineDescription::parse($html)->overview)->toContain('Written by First Writer.');
+});
+
+test('standalone credits do not swallow nearby prose or a link to a character', function () {
+    $volume = ComicVineDescription::parse(<<<'HTML'
+        <p>Written by <a data-ref-id="4040-1">Writer</a>. A sequel.</p>
+        <p>Written by <a data-ref-id="4005-2">Hero</a>.</p>
+        <p><b>Art by:</b> <a data-ref-id="4040-3">Artist Jr.</a></p>
+        HTML, true);
+    expect($volume->extra()['creatorGroups'])->toBe(['Art by' => ['Artist Jr.']])
+        ->and($volume->overview)->toBe("Written by Writer. A sequel.\n\nWritten by Hero.");
+});

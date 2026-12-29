@@ -122,6 +122,9 @@ final readonly class ResolveNowPlaying
                 $part, posterPath: $part->poster_path ?? $card?->posterPath, releaseDate: $card?->releaseDate($part),
             );
             $pointer = $previews[$item->id]->next ?? null;
+            if ($next !== null && $pointer?->issueNumber !== null && $pointer->issueNumber !== $next->issueNumber) {
+                $next = $next->withIssueLabel($pointer->issueNumber, $pointer->title);
+            }
             if ($next === null && $pointer !== null) {
                 // A just-listed issue has no database id until the first write.
                 $publication = $known[$item->id][$pointer->ref] ?? null;

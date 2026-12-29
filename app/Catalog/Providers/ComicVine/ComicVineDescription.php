@@ -172,6 +172,17 @@ final readonly class ComicVineDescription
             // Only a standalone credit line: a mention in the synopsis
             // must not take the rest of that paragraph with it.
             $people = $paragraph->querySelectorAll('a[data-ref-id^="4040-"]');
+            $line = self::label($paragraph);
+            if ($people->length === 1) {
+                $name = self::plain($people->item(0));
+                if ($name !== null && preg_match('/^(written by|illustrated by|art by):? (.+)$/iD', $line, $match)
+                    && in_array($match[2], [$name, $name.'.'], true)) {
+                    $credits[ucfirst(strtolower($match[1]))][] = $name;
+                    $paragraph->remove();
+                }
+
+                continue;
+            }
             if ($people->length !== 2) {
                 continue;
             }
@@ -180,8 +191,8 @@ final readonly class ComicVineDescription
             if ($writer === null || $artist === null) {
                 continue;
             }
-            $line = rtrim(self::label($paragraph), '.');
-            if (strcasecmp($line, "Written by {$writer} and illustrated by {$artist}") === 0) {
+            $credit = "Written by {$writer} and illustrated by {$artist}";
+            if (strcasecmp($line, $credit) === 0 || strcasecmp($line, $credit.'.') === 0) {
                 $credits['Written by'][] = $writer;
                 $credits['Illustrated by'][] = $artist;
                 $paragraph->remove();

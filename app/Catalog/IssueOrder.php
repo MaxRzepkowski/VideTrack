@@ -14,10 +14,13 @@ final class IssueOrder
     public static function matches(MediaItem $comic, array $index): bool
     {
         $parts = DB::table('media_items')->where('parent_id', $comic->id)->whereNull('gone_at')
-            ->orderBy('number')->select('source_id');
+            ->orderBy('number')->select('source_id')->selectRaw(ItemMetadata::ISSUE_NUMBER.' as printed');
 
-        return DB::query()->fromSub($parts, 'parts')->selectRaw('json_group_array(source_id) as ids')->value('ids')
-            === json_encode(array_column($index, 'id'), JSON_THROW_ON_ERROR);
+        $stored = DB::query()->fromSub($parts, 'parts')
+            ->selectRaw('json_group_array(json_array(source_id, printed)) as pairs')->value('pairs');
+
+        return is_string($stored) && json_decode($stored, true, flags: JSON_THROW_ON_ERROR)
+            === array_map(fn (IssueEntry $entry): array => [$entry->id, $entry->number], $index);
     }
 
     /**
