@@ -10,11 +10,13 @@ use App\Enums\ReleaseDateMode;
 use App\Enums\UpNextSort;
 use App\Support\JsonMap;
 use App\Support\Payload;
+use App\Support\TypeScript\PreferenceType;
 use App\Tracking\Surface;
 use App\Tracking\TrackingSource;
 use BackedEnum;
 use IntlCalendar;
 use LogicException;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 use stdClass;
 
 /**
@@ -23,6 +25,11 @@ use stdClass;
  * even when the default changes; a value that no longer means anything (a
  * retired choice, a wrong type) reads as the default.
  */
+#[TypeScript]
+#[PreferenceType(PreferenceDefaults::ALL, [
+    self::TYPE_SOURCES => [Surface::class, TrackingSource::class],
+    self::MATURE_CONTENT => MatureContent::class,
+])]
 final readonly class UserPreferences
 {
     /** The fastest reading pace a setting takes, per hour in any unit. */
