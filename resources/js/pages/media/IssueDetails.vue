@@ -19,7 +19,7 @@ import type { DetailRow, MediaDetails, MediaSummary } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed } from 'vue';
+import { computed, ref, watchEffect } from 'vue';
 
 const props = defineProps<{
     comic: MediaSummary;
@@ -30,6 +30,39 @@ const props = defineProps<{
     next: IssueEntry | null;
 }>();
 useIssueCovers(() => [props.issue]);
+
+// Gallery tags miss alternate covers. Check one photo at a time and keep
+// the plain hero until a wide image can fill its 420px desktop height.
+const backdrop = ref<string | null>(null);
+watchEffect((onCleanup) => {
+    backdrop.value = null;
+    if (!props.issue.backdrops.length) return;
+
+    const photos = new Set(props.issue.backdrops).values();
+    const image = new Image();
+    image.fetchPriority = 'low';
+
+    function checkNext() {
+        const photo = photos.next();
+        if (photo.done) return;
+        image.onload = () => {
+            const { naturalWidth: width, naturalHeight: height } = image;
+            if (width >= 1280 && height >= 420 && width / height >= 1.7) {
+                backdrop.value = photo.value;
+            } else {
+                checkNext();
+            }
+        };
+        image.src = photo.value;
+    }
+
+    image.onerror = checkNext;
+    onCleanup(() => {
+        image.onload = image.onerror = null;
+        image.removeAttribute('src');
+    });
+    checkNext();
+});
 
 const names = (credits: IssueCredit[] = []) => credits.map((credit) => credit.name);
 const extra = computed(() => props.issue.extra.credits);
@@ -80,7 +113,7 @@ const rows = computed<DetailRow[]>(() => [
     <Head :title="number ? comic.title + ' ' + number : issue.title" />
     <TitlePageLayout :from-library="fromLibrary" :removed-at-source="removedAtSource" content-class="pb-20">
         <template #hero>
-            <MediaHero :backdrop-path="issue.backdrops[0] ?? null" color="var(--color-media-comic-shade)" :videos="issue.videos" />
+            <MediaHero :backdrop-path="backdrop" color="var(--color-media-comic-shade)" :videos="issue.videos" />
             <NeighbourArrow v-if="previous" direction="previous" :href="href(previous)" :title="previous.title" :code="'#' + previous.number" />
             <NeighbourArrow v-if="next" direction="next" :href="href(next)" :title="next.title" :code="'#' + next.number" />
         </template>
