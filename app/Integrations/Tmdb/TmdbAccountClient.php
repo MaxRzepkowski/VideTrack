@@ -7,7 +7,6 @@ use App\Integrations\Connections\ConnectionExpired;
 use App\Integrations\Connections\ConnectionRejected;
 use App\Integrations\ServiceHttpClient;
 use App\Models\ServiceConnection;
-use App\Support\HttpRetry;
 use App\Support\Payload;
 use App\Support\ServiceBusy;
 use Closure;
@@ -205,7 +204,7 @@ class TmdbAccountClient
      */
     private function send(callable $request): Response
     {
-        $http = TmdbKey::on($this->http->retrying($this->http->request(config()->string('tracker.tmdb.base_url')), self::RETRIES, self::FIRST_RETRY_MS, HttpRetry::isTransient(...)));
+        $http = TmdbKey::on($this->http->retrying($this->http->request(config()->string('tracker.tmdb.base_url')), self::RETRIES, self::FIRST_RETRY_MS));
         $response = $this->http->reach(TmdbService::NAME, TmdbUnavailable::class, fn (): Response => $request($http));
 
         if ($response->serverError()) {

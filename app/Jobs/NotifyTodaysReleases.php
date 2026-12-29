@@ -7,6 +7,7 @@ use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
 use App\Models\User;
+use App\Tasks\CatalogRefresh\ReleaseChecks;
 use App\Tasks\TaskName;
 use App\Tracking\Surfaces\TodaysReleases;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -44,6 +45,7 @@ class NotifyTodaysReleases implements CarriesTaskRun, ShouldQueue
         $this->taskRun->markStarted();
 
         $today = today()->toDateString();
+        ReleaseChecks::requestForOpenRefreshes($today);
         $issues = $releases->pendingIssues($today);
         $created = 0;
         $users = 0;

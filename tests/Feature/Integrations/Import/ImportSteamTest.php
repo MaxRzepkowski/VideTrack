@@ -184,7 +184,7 @@ test('a rejected key is asked about once', function () {
     expect(Http::recorded(fn (Request $request) => str_contains($request->url(), 'steampowered'))->count())->toBe(1);
 });
 
-test('a Steam still busy after the tries says it asked to wait', function () {
+test('a busy Steam says it asked to wait', function () {
     enableSteam();
     Http::fake(['api.steampowered.com/*' => Http::response('Too Many Requests', 429)]);
 
@@ -193,7 +193,7 @@ test('a Steam still busy after the tries says it asked to wait', function () {
         ->assertJsonPath('valid', false)
         ->assertJsonPath('error', 'Steam asked to wait before more requests. Try again later.');
 
-    expect(Http::recorded(fn (Request $request) => str_contains($request->url(), 'steampowered'))->count())->toBe(SteamClient::TRIES);
+    expect(Http::recorded(fn (Request $request) => str_contains($request->url(), 'steampowered'))->count())->toBe(1);
 });
 
 test('a Steam out of reach, failing or refusing is said the way every service says it', function (Closure $answer, string $error) {

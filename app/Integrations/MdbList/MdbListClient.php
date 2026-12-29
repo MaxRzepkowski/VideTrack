@@ -134,7 +134,7 @@ class MdbListClient
      */
     private function send(string $key, string $path, array $query): Response
     {
-        $request = $this->http->retrying($this->request(), self::RETRIES, self::FIRST_RETRY_MS, HttpRetry::isTransient(...));
+        $request = $this->http->retrying($this->request(), self::RETRIES, self::FIRST_RETRY_MS);
 
         return $this->http->reach(MdbListService::NAME, MdbListUnavailable::class, fn (): Response => $request->get($path, [...$query, 'apikey' => $key]));
     }

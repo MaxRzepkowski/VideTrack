@@ -18,7 +18,7 @@ test('every key pointing at the catalog is asked by the orphan sweep or goes wit
     ];
     $goesWithTheRow = [
         // A drop taken back means nothing without its title, and holds none.
-        'media_items' => ['media_items', 'credits', 'title_refreshes', 'issue_release_checks', 'title_relations', 'title_relation_checks', 'title_franchises', 'playback_reports', 'undone_drops'],
+        'media_items' => ['media_items', 'credits', 'title_refreshes', 'catalog_removals', 'issue_release_checks', 'title_relations', 'title_relation_checks', 'title_franchises', 'playback_reports', 'undone_drops'],
         'people' => [],
         'companies' => [],
         'lists' => [],

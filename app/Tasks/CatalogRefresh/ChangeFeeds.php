@@ -4,6 +4,7 @@ namespace App\Tasks\CatalogRefresh;
 
 use App\Catalog\Contracts\SupportsChangeFeed;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProviderBusy;
 use App\Catalog\ProviderRegistry;
 use App\Models\MediaItem;
 use App\Support\ExternalServiceException;
@@ -35,6 +36,7 @@ final readonly class ChangeFeeds
         $answered = [];
         $cursors = [];
         $errors = [];
+        $busyUntil = [];
 
         foreach ($this->providers->allSupporting(SupportsChangeFeed::class) as $code => $provider) {
             $served = array_intersect($provider->changeFeedTypes(), $this->types->rootCodes());
@@ -52,6 +54,10 @@ final readonly class ChangeFeeds
 
                 try {
                     $report = $since === null ? null : $provider->changedAmong($type, array_map('strval', array_keys($roots)), $since);
+                } catch (ProviderBusy $e) {
+                    // The same limit covers the other lists and title details.
+                    $busyUntil[$code] = now()->getTimestamp() + $e->retryAfterSeconds;
+                    break;
                 } catch (ExternalServiceException $e) {
                     $errors[] = __('tasks.change_list_unread', ['type' => $this->types->get($type)->groupName(), 'provider' => $this->providers->serviceName($code), 'reason' => $e->wording()]);
 
@@ -85,6 +91,7 @@ final readonly class ChangeFeeds
             answeredTypes: $answered,
             cursors: $cursors,
             errors: $errors,
+            busyUntil: $busyUntil,
         );
     }
 }

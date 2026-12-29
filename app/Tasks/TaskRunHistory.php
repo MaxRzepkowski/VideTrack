@@ -58,7 +58,7 @@ final readonly class TaskRunHistory
     /** Prunes the finished runs; one in flight (an import under way) is never lost. */
     public function clearFinished(User $viewer): void
     {
-        $this->finished($viewer)->delete();
+        TaskWindows::prune($this->finished($viewer));
     }
 
     /**
