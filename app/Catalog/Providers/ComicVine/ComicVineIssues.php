@@ -13,7 +13,6 @@ use App\Catalog\ItemNotFoundException;
 use App\Catalog\ProviderCalls;
 use App\Catalog\ProviderException;
 use App\Support\Payload;
-use App\Support\PlainText;
 use Closure;
 
 final readonly class ComicVineIssues
@@ -247,23 +246,44 @@ final readonly class ComicVineIssues
         return $dated;
     }
 
-    public function details(string $ref, IssueEntry $entry, int $position): MediaDetails
+    public function seriesForIssue(string $id): string
     {
-        $path = '/issue/4000-'.$entry->id.'/';
+        if (! preg_match('/^[1-9][0-9]*$/D', $id)) {
+            throw ItemNotFoundException::at('ComicVine', $id);
+        }
+        $row = $this->issue($id);
+
+        return (string) (Payload::positiveInt(Payload::map($row['volume'] ?? null), 'id')
+            ?? throw ProviderException::unusableAnswer('ComicVine', '/issue/'));
+    }
+
+    /** @return array<array-key, mixed> */
+    private function issue(string $id, ?string $expectedSeries = null): array
+    {
+        // Following a link and opening its canonical page use the same cache key.
+        $path = '/issue/4000-'.$id.'/';
         $row = $this->client->get($path, [
             'field_list' => 'id,volume,deck,description,image,cover_date,store_date,site_detail_url,person_credits,character_credits,story_arc_credits,team_credits,location_credits,object_credits,concept_credits,associated_images',
-        ], $this->ttl(), requireResults: true, onFetched: function (array $data) use ($ref, $entry): void {
-            if ($data === [] || $this->matches($data, $ref, $entry)) {
-                $this->cache->detail(ComicVineProvider::CODE, $ref, $ref.':'.$entry->id, $this->publication($data), $this->ttl());
+        ], $this->ttl(), requireResults: true, onFetched: function (array $data) use ($id, $expectedSeries): void {
+            $parent = Payload::positiveInt(Payload::map($data['volume'] ?? null), 'id');
+            if ($parent !== null && Payload::id($data['id'] ?? null) === $id && ($expectedSeries === null || (string) $parent === $expectedSeries)) {
+                $this->cache->detail(ComicVineProvider::CODE, (string) $parent, $parent.':'.$id, $this->publication($data), $this->ttl());
             }
         });
         if ($row === []) {
-            throw ItemNotFoundException::at('ComicVine', $entry->id);
+            throw ItemNotFoundException::at('ComicVine', $id);
         }
-        if (! $this->matches($row, $ref, $entry)) {
+        if (Payload::id($row['id'] ?? null) !== $id || ($expectedSeries !== null && ! $this->belongsTo($row, $expectedSeries))) {
             throw ProviderException::unusableAnswer('ComicVine', $path);
         }
 
+        return $row;
+    }
+
+    public function details(string $ref, IssueEntry $entry, int $position): MediaDetails
+    {
+        $row = $this->issue($entry->id, $ref);
+        $description = ComicVineDescription::parse(Payload::string($row, 'description'));
         $known = $this->cache->known(ComicVineProvider::CODE, $ref);
         // The raw response may come from cache and predate a corrected listing.
         $card = $known[$ref.':'.$entry->id] ?? $this->publication($row);
@@ -293,9 +313,9 @@ final readonly class ComicVineIssues
 
         return new MediaDetails(
             summary: $this->summary($ref, $entry, $card, $position),
-            overview: PlainText::fromHtml($row['description'] ?? null) ?? Payload::string($row, 'deck'),
+            overview: $description->overview ?? Payload::string($row, 'deck'),
             externalLinks: $site === null ? [] : ['comicvine' => $site],
-            extra: ['credits' => new IssueCredits(
+            extra: [...$description->extra(), 'credits' => new IssueCredits(
                 issueNumber: $entry->number,
                 coverDate: $card->coverDate,
                 saleDate: $card->saleDate,
@@ -337,12 +357,6 @@ final readonly class ComicVineIssues
             publication: $card,
             sourceId: $entry->id,
         );
-    }
-
-    /** @param  array<array-key, mixed>  $row */
-    private function matches(array $row, string $ref, IssueEntry $entry): bool
-    {
-        return Payload::id($row['id'] ?? null) === $entry->id && $this->belongsTo($row, $ref);
     }
 
     /** @param  array<array-key, mixed>  $row */

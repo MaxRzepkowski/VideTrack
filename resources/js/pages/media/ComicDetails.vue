@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ComicCreators from '@/components/media/ComicCreators.vue';
+import ComicOverviewText from '@/components/media/ComicOverviewText.vue';
 import ComicIssues from '@/components/media/ComicIssues.vue';
 import MediaHero from '@/components/media/MediaHero.vue';
 import MediaStatusPanel from '@/components/media/MediaStatusPanel.vue';
@@ -33,14 +35,13 @@ useReloadAfterWrites(['userStates']);
 
 const creators = computed(() => props.comic.extra.creators ?? []);
 
-// Creators as the byline under the overview, named without a page to link to.
-const creatorPeople = computed(() => plainCredits(creators.value, trans('media.creator')));
+// Only use the short byline when the series has no detailed credits.
+const creatorPeople = computed(() => (props.comic.extra.creatorGroups ? [] : plainCredits(creators.value, trans('media.creator'))));
 
 const publisher = computed(() => props.comic.extra.publisher ?? null);
 
 const issues = computed(() => props.comic.extra.issues ?? null);
 
-// Creators are the byline under the overview, not a chip; the publisher is a chip.
 const chips = computed(() =>
     [publisher.value, issues.value !== null ? countLabel('common.count_issue', issues.value) : null].filter((c): c is string => c !== null),
 );
@@ -74,7 +75,10 @@ const detailRows = computed<DetailRow[]>(() => [
             <WatchNextPanel :media="comic" />
         </template>
 
-        <OverviewSection :overview="comic.overview" :people="creatorPeople" />
+        <OverviewSection :overview="comic.overview" :people="creatorPeople">
+            <ComicOverviewText v-if="comic.extra.overviewParts?.length" :parts="comic.extra.overviewParts" />
+        </OverviewSection>
+        <ComicCreators v-if="comic.extra.creatorGroups" :groups="comic.extra.creatorGroups" />
 
         <template #below>
             <ComicIssues v-if="issuePage" :comic="comic" :issues="issuePage" />

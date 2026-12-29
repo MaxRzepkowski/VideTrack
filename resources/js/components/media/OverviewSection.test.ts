@@ -11,7 +11,7 @@ describe('OverviewSection', () => {
     it('clamps the synopsis, keeping the paragraphs the provider wrote', () => {
         const clamped = render('First paragraph.\n\nSecond paragraph.').findComponent(ClampedText);
 
-        expect(clamped.props('text')).toBe('First paragraph.\n\nSecond paragraph.');
+        expect(clamped.get('p').element.textContent).toBe('First paragraph.\n\nSecond paragraph.');
         expect(clamped.find('p').classes()).toEqual(expect.arrayContaining(['line-clamp-6', 'whitespace-pre-line']));
     });
 

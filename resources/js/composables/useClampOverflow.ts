@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 
 /**
  * Whether a clamped block of text runs past its clamp, so it needs a "Show
@@ -15,10 +15,21 @@ export function useClampOverflow(element: Ref<HTMLElement | null>, clamped: () =
     function measure(): void {
         const el = element.value;
 
-        if (el && clamped()) {
-            overflows.value = el.scrollHeight > el.clientHeight + 1;
+        if (!el) return;
+        const limited = clamped();
+        if (limited) overflows.value = el.scrollHeight > el.clientHeight + 1;
+
+        // A CSS line clamp clips the painting but leaves links in the tab order.
+        // A link wrapping onto a hidden line is still usable on its visible line.
+        const links = el.querySelectorAll('a');
+        if (!links.length) return;
+        const bottom = el.getBoundingClientRect().bottom;
+        for (const link of links) {
+            link.inert = limited && overflows.value && !Array.from(link.getClientRects()).some((rect) => rect.width > 0 && rect.top < bottom);
         }
     }
+
+    watch(clamped, measure, { flush: 'post' });
 
     onMounted(() => {
         measure();

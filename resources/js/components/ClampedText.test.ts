@@ -69,6 +69,35 @@ describe('ClampedText', () => {
         expect(wrapper.find('p').classes()).toContain('line-clamp-6');
     });
 
+    it('keeps visible and wrapping links active, excluding only fully clipped links from keyboard navigation', async () => {
+        overflowing(300);
+        const wrapper = mount(ClampedText, {
+            props: { text: 'Linked text' },
+            slots: { default: '<a href="/first">First</a><a href="/last">Last</a>' },
+        });
+        const first = wrapper.get<HTMLAnchorElement>('a[href="/first"]').element;
+        const last = wrapper.get<HTMLAnchorElement>('a[href="/last"]').element;
+        const rects = (...tops: number[]): DOMRectList => {
+            const boxes = tops.map((top) => new DOMRect(0, top, 80, 20));
+            return Object.assign(boxes, { item: (index: number) => boxes[index] ?? null });
+        };
+        vi.spyOn(wrapper.get('p').element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 100));
+        vi.spyOn(first, 'getClientRects').mockReturnValue(rects(80, 100));
+        const layout = vi.spyOn(last, 'getClientRects').mockReturnValue(rects(120));
+        resized();
+        await flushPromises();
+
+        expect(first.inert).toBe(false);
+        expect(last.inert).toBe(true);
+        await wrapper.get('button').trigger('click');
+        expect(last.inert).toBe(false);
+        await wrapper.get('button').trigger('click');
+        expect(last.inert).toBe(true);
+        layout.mockReturnValue(rects(60));
+        resized();
+        expect(last.inert).toBe(false);
+    });
+
     it('clamps to as many lines as it is told', async () => {
         overflowing(300);
         const wrapper = mount(ClampedText, { props: { text: 'A long storyline.', lines: 4 } });

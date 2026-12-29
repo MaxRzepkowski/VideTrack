@@ -25,5 +25,8 @@ interface SupportsIssues
     /** @return list<IssueEntry> The cached index with known release dates and artwork, without contacting the provider. */
     public function datedIndex(string $ref): array;
 
+    /** Resolve an editorial link that names only the issue, without a series ref. */
+    public function seriesForIssue(string $id): string;
+
     public function issueParent(string $ref): string;
 }
