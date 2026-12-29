@@ -10,6 +10,7 @@ use App\Library\LibraryStates;
 use App\Library\WatchedAt;
 use App\Models\ExternalIdMapping;
 use App\Models\ListItem;
+use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
@@ -58,6 +59,59 @@ test('a reissued episode carries its history into specials without a removal not
     expect($watch->execute($second, $show, WatchedAt::releaseDate()))->toBe(3)
         ->and($special->plays()->count())->toBe(1);
 })->with(['save' => true, 'refresh' => false]);
+
+test('the first refresh of an older library keeps a watched episode named with symbols', function (string $title) {
+    $seasons = tmdbShowSeasons();
+    // Two episodes share a name and a date, so only their positions can tell them apart.
+    $seasons[1]['episodes'][0]['name'] = $title;
+    $seasons[1]['episodes'][0]['air_date'] = $seasons[1]['episodes'][1]['air_date'];
+    $seasons[1]['episodes'][1]['name'] = $title;
+    $show = changingShow($seasons);
+    $first = episodeOf($show, 1, 1);
+    $first->update(['source_id' => null]);
+    $old = episodeOf($show, 1, 2);
+    $source = $old->source_id;
+    $old->update(['source_id' => null]);
+    $viewer = User::factory()->create();
+    app(MarkWatched::class)->execute($viewer, $old, WatchedAt::releaseDate());
+    Cache::flush();
+
+    $refresh = app(RefreshTitle::class);
+    $refresh->execute($show, 'en');
+    $refresh->execute($show, 'en');
+
+    expect($first->refresh()->provider_ref)->toBe('1399:1:1')
+        ->and($old->refresh()->gone_at)->toBeNull()
+        ->and($old->source_id)->not->toBeNull()->toBe($source)
+        ->and($old->provider_ref)->toBe('1399:1:2')
+        ->and(Play::query()->sole()->media_item_id)->toBe($old->id)
+        ->and($viewer->notifications()->where('data->event', 'titles_removed')->count())->toBe(0);
+})->with(['!', '…', '◇◆']);
+
+test('a restored episode with a symbolic title reclaims only an unused copy', function (bool $held) {
+    $seasons = tmdbShowSeasons();
+    $seasons[1]['episodes'][1]['name'] = '◇◆';
+    $show = changingShow($seasons);
+    $copy = episodeOf($show, 1, 2);
+    $old = MediaItem::factory()->episode(seasonOf($show, 1), 2, $copy->release_date?->toDateString())->create([
+        'provider_ref' => 'archived-original', 'title' => $copy->title, 'gone_at' => now(),
+    ]);
+    $viewer = User::factory()->create();
+    Play::factory()->for($viewer)->for($old, 'mediaItem')->create();
+    if ($held) {
+        Play::factory()->for($copy, 'mediaItem')->create();
+    }
+    projectEveryLibrary();
+    Cache::flush();
+
+    app(RefreshTitle::class)->execute($show, 'en');
+
+    expect($old->refresh()->gone_at !== null)->toBe($held)
+        ->and($copy->fresh() !== null)->toBe($held)
+        ->and($old->plays()->sole()->user_id)->toBe($viewer->id)
+        ->and(Play::query()->count())->toBe($held ? 2 : 1)
+        ->and($viewer->notifications()->where('data->event', 'titles_removed')->count())->toBe(0);
+})->with(['unused' => false, 'another viewer watched the copy' => true]);
 
 test('an episode recreated at the same position keeps its row', function () {
     $seasons = tmdbShowSeasons();

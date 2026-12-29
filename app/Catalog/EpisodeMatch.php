@@ -103,7 +103,7 @@ final class EpisodeMatch
             return $old->runtime !== null && $old->runtime > 0 && $old->runtime === $episode->runtime;
         }
 
-        return Matching::sameTitle($old->title, $episode->title);
+        return Matching::samePartTitle($old->title, $episode->title);
     }
 
     private static function generic(string $title): bool
