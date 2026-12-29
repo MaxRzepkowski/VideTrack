@@ -491,6 +491,33 @@ export type IntegrationsPage = {
     readonly available: IntegrationRef[];
     readonly selected: string | null;
 };
+export type IssueCredit = {
+    readonly name: string;
+    readonly ref: string | null;
+    readonly url: string | null;
+};
+export type IssueCredits = {
+    readonly issueNumber: string;
+    readonly coverDate: string | null;
+    readonly saleDate: string | null;
+    readonly roles: Record<string, IssueCredit[]>;
+    readonly characters: IssueCredit[];
+    readonly arcs: IssueCredit[];
+    readonly teams: IssueCredit[];
+    readonly locations: IssueCredit[];
+    readonly objects: IssueCredit[];
+    readonly concepts: IssueCredit[];
+};
+export type IssueEntry = {
+    readonly id: string;
+    readonly number: string;
+    readonly title: string;
+    readonly offset: number;
+    readonly releaseDate: string | null;
+    readonly posterPath: string | null;
+    readonly saleDate: string | null;
+    readonly coverDate: string | null;
+};
 export type KeywordData = {
     readonly name: string;
     readonly ref: string | null;
@@ -661,6 +688,7 @@ export type MediaDetails = {
     readonly externalLinks: Record<string, string>;
     readonly extra: {
         readonly seasonNumber?: number;
+        readonly issueNumber?: string;
         readonly runtime?: number;
         readonly overview?: string;
         readonly releaseKind?: ReleaseKind;
@@ -739,6 +767,7 @@ export type MediaSummary = {
     readonly progressTotal: number | null;
     readonly extra: {
         readonly seasonNumber?: number;
+        readonly issueNumber?: string;
         readonly runtime?: number;
         readonly overview?: string;
         readonly releaseKind?: ReleaseKind;

@@ -30,7 +30,9 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     },
     "tagline": "Winter is coming.",
     "overview": "Seven noble families fight for control of the mythical land of Westeros.",
@@ -165,7 +167,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": "3624"
+            "sourceId": "3624",
+            "issueNumber": null,
+            "publication": null
         },
         {
             "@class": "MediaSummary",
@@ -199,7 +203,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": "3627"
+            "sourceId": "3627",
+            "issueNumber": null,
+            "publication": null
         },
         {
             "@class": "MediaSummary",
@@ -233,7 +239,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": "3628"
+            "sourceId": "3628",
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "cast": [
@@ -363,7 +371,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "similar": [
@@ -397,7 +407,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "localizedTitles": {

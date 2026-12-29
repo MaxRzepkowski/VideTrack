@@ -30,7 +30,9 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": "3624"
+        "sourceId": "3624",
+        "issueNumber": null,
+        "publication": null
     },
     "tagline": null,
     "overview": "Extras and behind the scenes.",
@@ -82,7 +84,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": "910001"
+            "sourceId": "910001",
+            "issueNumber": null,
+            "publication": null
         },
         {
             "@class": "MediaSummary",
@@ -114,7 +118,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": "910002"
+            "sourceId": "910002",
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "cast": [],

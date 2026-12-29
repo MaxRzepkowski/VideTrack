@@ -30,7 +30,9 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": null
+        "sourceId": null,
+        "issueNumber": null,
+        "publication": null
     },
     "tagline": null,
     "overview": "The Legend of Zelda: Breath of the Wild is the first 3D open-world game in the Zelda series.",
@@ -236,7 +238,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             {
                 "@class": "MediaSummary",
@@ -270,7 +274,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             }
         ],
         "otherReleases": [
@@ -306,7 +312,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             }
         ],
         "parentGameRef": "9000",
@@ -377,7 +385,9 @@
             "votes": null,
             "releasePrecision": "day",
             "alternativeTitles": [],
-            "sourceId": null
+            "sourceId": null,
+            "issueNumber": null,
+            "publication": null
         }
     ],
     "similar": [],

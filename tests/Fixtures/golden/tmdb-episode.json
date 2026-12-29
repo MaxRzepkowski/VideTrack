@@ -30,7 +30,9 @@
         "votes": null,
         "releasePrecision": "day",
         "alternativeTitles": [],
-        "sourceId": "63056"
+        "sourceId": "63056",
+        "issueNumber": null,
+        "publication": null
     },
     "tagline": null,
     "overview": "Jon Arryn, the Hand of the King, is dead.",

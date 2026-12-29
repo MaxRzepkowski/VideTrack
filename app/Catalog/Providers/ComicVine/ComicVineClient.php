@@ -12,6 +12,9 @@ use App\Catalog\Providers\Concerns\MakesCachedRequests;
 use App\Catalog\Providers\Concerns\SendsHttpRequests;
 use App\Catalog\Providers\Concerns\ThrottlesRequests;
 use App\Support\Payload;
+use Closure;
+use Illuminate\Cache\NullStore;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Thin HTTP client for the ComicVine API. All requests go through the
@@ -50,6 +53,9 @@ class ComicVineClient
     /** "Rate limit exceeded": the hour's quota is gone at ComicVine's end. */
     private const RATE_LIMITED = 107;
 
+    /** @var array<string, array<array-key, mixed>> Responses for this request only when caching is disabled. */
+    private array $local = [];
+
     public function __construct(
         private readonly ProviderCacheContext $cacheContext,
         private readonly ProviderHealth $health,
@@ -64,11 +70,15 @@ class ComicVineClient
      *                                hiccup) is NOT cached, so the next request
      *                                self-heals, and a not-found is kept only
      *                                for the short not-found window.
+     * @param  (Closure(array<array-key, mixed>): void)|null  $onFetched
      * @return array<array-key, mixed> the response's `results` member
      */
-    public function get(string $path, array $query, int $ttl, bool $requireResults = false): array
+    public function get(string $path, array $query, int $ttl, bool $requireResults = false, ?Closure $onFetched = null): array
     {
         $key = $this->cacheKey(ComicVineProvider::CODE, $path, $query);
+        if (isset($this->local[$key]) && ! $this->cacheContext->bypasses($key)) {
+            return $this->local[$key];
+        }
         $asked = false;
 
         $answer = $this->cached(
@@ -88,7 +98,35 @@ class ComicVineClient
             $this->storeCached($key, null, config()->integer('tracker.comicvine.cache.not_found'));
         }
 
-        return Payload::map($answer);
+        $data = Payload::map($answer);
+        if ($asked && $onFetched !== null) {
+            $onFetched($data);
+        }
+        if (($path === '/issues/' || str_starts_with($path, '/volume/')) && ($ttl <= 0 || Cache::getStore() instanceof NullStore)) {
+            unset($this->local[$key]);
+            if ($data !== []) {
+                $this->local[$key] = $data;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  list<array<string, string|int>>  $queries
+     * @return list<array<array-key, mixed>>
+     */
+    public function cachedPages(string $path, array $queries): array
+    {
+        $keys = array_map(fn (array $query): string => $this->cacheKey(ComicVineProvider::CODE, $path, $query), $queries);
+        $envelopes = Cache::many($keys);
+        $pages = [];
+        foreach ($keys as $key) {
+            $envelope = Payload::map($envelopes[$key] ?? null);
+            $pages[] = $this->local[$key] ?? Payload::map($envelope[self::CACHED_ANSWER] ?? null);
+        }
+
+        return $pages;
     }
 
     /**
@@ -163,6 +201,20 @@ class ComicVineClient
         }
 
         return Payload::map($answer['results'] ?? null);
+    }
+
+    /**
+     * Cover URL out of a ComicVine image object: scale_large (`super_url`)
+     * fits the 2:3 cards, then the medium scale; the original can be
+     * print-resolution huge, so it is the last resort.
+     *
+     * @param  array<array-key, mixed>  $data
+     */
+    public static function coverUrl(array $data): ?string
+    {
+        $image = Payload::map($data['image'] ?? null);
+
+        return Payload::webAddress($image, 'super_url') ?? Payload::webAddress($image, 'medium_url') ?? Payload::webAddress($image, 'original_url');
     }
 
     private function apiKey(): string

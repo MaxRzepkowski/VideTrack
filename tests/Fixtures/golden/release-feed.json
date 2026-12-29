@@ -36,7 +36,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 10,
             "rootType": "show",
@@ -80,7 +82,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 19,
             "rootType": "show",
@@ -124,7 +128,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 10,
             "rootType": "show",
@@ -168,7 +174,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 10,
             "rootType": "show",
@@ -208,7 +216,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 1,
             "rootType": "movie",
@@ -250,7 +260,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 2,
             "rootType": "movie",
@@ -290,7 +302,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 3,
             "rootType": "movie",
@@ -330,7 +344,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 4,
             "rootType": "movie",
@@ -370,7 +386,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 7,
             "rootType": "movie",
@@ -414,7 +432,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 8,
             "rootType": "movie",
@@ -454,7 +474,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 22,
             "rootType": "game",
@@ -499,7 +521,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 23,
             "rootType": "game",
@@ -541,7 +565,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 24,
             "rootType": "book",
@@ -584,7 +610,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 22,
             "rootType": "game",
@@ -632,7 +660,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 10,
             "rootType": "show",
@@ -676,7 +706,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 19,
             "rootType": "show",
@@ -720,7 +752,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 10,
             "rootType": "show",
@@ -764,7 +798,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 10,
             "rootType": "show",
@@ -804,7 +840,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 1,
             "rootType": "movie",
@@ -846,7 +884,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 2,
             "rootType": "movie",
@@ -886,7 +926,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 3,
             "rootType": "movie",
@@ -926,7 +968,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 4,
             "rootType": "movie",
@@ -966,7 +1010,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 5,
             "rootType": "movie",
@@ -1006,7 +1052,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 7,
             "rootType": "movie",
@@ -1050,7 +1098,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 8,
             "rootType": "movie",
@@ -1092,7 +1142,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 22,
             "rootType": "game",
@@ -1134,7 +1186,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 23,
             "rootType": "game",
@@ -1176,7 +1230,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 24,
             "rootType": "book",
@@ -1219,7 +1275,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 22,
             "rootType": "game",
@@ -1262,7 +1320,9 @@
                 "votes": null,
                 "releasePrecision": "year",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 22,
             "rootType": "game",
@@ -1304,7 +1364,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 3,
             "rootType": "movie",
@@ -1348,7 +1410,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 2,
             "rootType": "movie",
@@ -1390,7 +1454,9 @@
                 "votes": null,
                 "releasePrecision": "day",
                 "alternativeTitles": [],
-                "sourceId": null
+                "sourceId": null,
+                "issueNumber": null,
+                "publication": null
             },
             "rootId": 22,
             "rootType": "game",
