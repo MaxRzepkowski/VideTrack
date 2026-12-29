@@ -14,7 +14,6 @@ use App\Catalog\ItemNotFoundException;
 use App\Catalog\MatureContent;
 use App\Catalog\ProviderException;
 use App\Support\Payload;
-use App\Support\PlainText;
 use Carbon\CarbonImmutable;
 use LogicException;
 
@@ -125,14 +124,15 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         $data = $this->volume($ref);
         $site = Payload::webAddress($data, 'site_detail_url');
         $poster = ComicVineClient::coverUrl($data);
+        $description = ComicVineDescription::parse(Payload::string($data, 'description'), extractCreators: true);
 
         return new MediaDetails(
             summary: $this->summary($data),
             tagline: Payload::string($data, 'deck'),
-            // Descriptions are rich HTML (links, image blocks).
-            overview: PlainText::fromHtml($data['description'] ?? null),
+            overview: $description->overview,
             externalLinks: $site === null ? [] : ['comicvine' => $site],
             extra: [
+                ...$description->extra(),
                 'creators' => $this->creators($data),
                 'publisher' => Payload::string(Payload::map($data['publisher'] ?? null), 'name'),
                 'issues' => Payload::int($data, 'count_of_issues') === 0 && ($data['issues'] ?? null) === []
@@ -203,6 +203,11 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         return Payload::id($volume['id'] ?? null) === $ref
             ? ComicVineIssues::index($volume)
             : [];
+    }
+
+    public function seriesForIssue(string $id): string
+    {
+        return $this->issues->seriesForIssue($id);
     }
 
     public function issueParent(string $ref): string

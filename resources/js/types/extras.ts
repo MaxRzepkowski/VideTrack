@@ -8,6 +8,7 @@ import type {
     AgeRatingData,
     CatalogLink,
     CollectionLink,
+    ComicTextPart,
     LanguageSupport,
     MangaAuthorRole,
     MangaFormat,
@@ -181,6 +182,8 @@ export interface MangaExtra extends TitleExtra {
 }
 
 export interface ComicExtra extends TitleExtra {
+    overviewParts?: ComicTextPart[];
+    creatorGroups?: Record<string, string[]>;
     creators?: string[];
     publisher?: string | null;
     issues?: number | null;

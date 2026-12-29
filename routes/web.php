@@ -16,6 +16,7 @@ use App\Http\Controllers\Media\EpisodeDetailsController;
 use App\Http\Controllers\Media\EventPageController;
 use App\Http\Controllers\Media\FranchiseController;
 use App\Http\Controllers\Media\IssueDetailsController;
+use App\Http\Controllers\Media\IssueLinkController;
 use App\Http\Controllers\Media\MovieDetailsController;
 use App\Http\Controllers\Media\PaletteController;
 use App\Http\Controllers\Media\PlatformController;
@@ -61,6 +62,8 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
         Route::get('search', SearchController::class)->name('search');
         Route::get('palette', PaletteController::class)->name('palette');
         Route::get('discover', DiscoverController::class)->name('discover');
+        Route::get('comic/issue/{issue}', IssueLinkController::class)
+            ->whereNumber('issue')->name('issue.link');
         Route::get('comic/{ref}/issue/{issue}', IssueDetailsController::class)
             ->whereNumber('ref')->whereNumber('issue')->name('issue.details');
         Route::get('movie/{ref}', MovieDetailsController::class)

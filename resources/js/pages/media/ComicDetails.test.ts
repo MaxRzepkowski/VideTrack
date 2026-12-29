@@ -17,7 +17,7 @@ import { titlePageStubs } from '@/test/stubs';
 import type { ComicExtra } from '@/types/extras';
 import type { MediaDetails } from '@/types/media';
 import { router } from '@inertiajs/vue3';
-import { mount, shallowMount } from '@vue/test-utils';
+import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/http', () => import('@/test/http'));
@@ -164,4 +164,44 @@ it('clears all displayed marks and restarts the count at four distinct issues wi
         confirm.unmount();
         vi.useRealTimers();
     }
+});
+
+it('separates the full credits from the overview, keeping long lists folded', async () => {
+    const details = comic({ extra: { creators: ['A'], creatorGroups: { 'Written by': ['A #1-4'], 'Art by': ['B', 'C', 'D', 'E', 'F #2'] } } });
+    const wrapper = mount(ComicDetails, { props: { comic: details }, global: { stubs: titlePageStubs } });
+    expect(wrapper.getComponent(OverviewSection).props('people')).toEqual([]);
+    expect(wrapper.text()).toContain('Written by');
+    expect(wrapper.text()).toContain('#1-4');
+    expect(wrapper.text()).not.toContain('#2');
+    await buttonNamed(wrapper, 'Show 1 more').trigger('click');
+    expect(wrapper.text()).toContain('#2');
+});
+
+it('keeps edition headings and local links highlighted before expanding a long overview without fetching card data', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 100));
+    const visible = new DOMRect(0, 20, 80, 20);
+    vi.spyOn(HTMLAnchorElement.prototype, 'getClientRects').mockReturnValue(Object.assign([visible], { item: () => visible }));
+    const details = comic({
+        overview: 'Editions\nTitle and insert',
+        extra: {
+            overviewParts: [
+                { text: 'Editions', comicRef: null, issueId: null, heading: 3 },
+                { text: '\nTitle', comicRef: '19', issueId: null, heading: null },
+                { text: ' and ', comicRef: null, issueId: null, heading: null },
+                { text: 'insert', comicRef: null, issueId: '21', heading: null },
+            ],
+        },
+    });
+    const wrapper = mount(ComicDetails, { props: { comic: details }, global: { stubs: titlePageStubs } });
+    await flushPromises();
+    const overview = wrapper.getComponent(OverviewSection);
+    expect(overview.get('button').text()).toBe('Show more');
+    expect(overview.get('a').classes()).toContain('text-brand-soft');
+    expect(overview.get<HTMLAnchorElement>('a').element.inert).toBe(false);
+    expect(overview.get('[role="heading"]').text()).toBe('Editions');
+    expect(overview.findAll('a').map((link) => link.attributes('href'))).toEqual(['/title.details/comic/19', '/issue.link/21']);
+    expect(overview.get('p').element.textContent).toBe('Editions\nTitle and insert');
+    expect(sent).toHaveLength(0);
 });

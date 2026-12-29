@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SectionHeading from '@/components/SectionHeading.vue';
+import ComicOverviewText from '@/components/media/ComicOverviewText.vue';
 import MediaHero from '@/components/media/MediaHero.vue';
 import MediaStatusPanel from '@/components/media/MediaStatusPanel.vue';
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
@@ -14,7 +15,7 @@ import { plainCredits } from '@/lib/creators';
 import { formatCalendarDate, formatReleaseDate } from '@/lib/format';
 import { issuePlace } from '@/lib/hierarchy';
 import { mediaUrl } from '@/lib/urls';
-import type { IssueCredit, IssueCredits, IssueEntry } from '@/types/generated';
+import type { ComicTextPart, IssueCredit, IssueCredits, IssueEntry } from '@/types/generated';
 import type { DetailRow, MediaDetails, MediaSummary } from '@/types/media';
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
@@ -23,7 +24,7 @@ import { computed, ref, watchEffect } from 'vue';
 
 const props = defineProps<{
     comic: MediaSummary;
-    issue: MediaDetails<{ credits?: IssueCredits }>;
+    issue: MediaDetails<{ credits?: IssueCredits; overviewParts?: ComicTextPart[] }>;
     fromLibrary?: boolean;
     removedAtSource?: boolean;
     previous: IssueEntry | null;
@@ -132,7 +133,9 @@ const rows = computed<DetailRow[]>(() => [
                 /></Link>
             </div>
         </template>
-        <OverviewSection :overview="issue.overview" :people="people" />
+        <OverviewSection :overview="issue.overview" :people="people">
+            <ComicOverviewText v-if="issue.extra.overviewParts?.length" :parts="issue.extra.overviewParts" />
+        </OverviewSection>
         <section v-if="extra?.characters.length">
             <SectionHeading :title="trans('media.job_characters')" />
             <p class="text-ink-secondary m-0 leading-7">

@@ -19,7 +19,7 @@ const clamp = computed(() => (expanded.value ? '' : CLAMP[props.lines]));
 
 <template>
     <p ref="paragraph" class="text-ink-secondary mb-2 text-base leading-relaxed whitespace-pre-line" :class="clamp">
-        {{ text }}
+        <slot>{{ text }}</slot>
     </p>
     <button v-if="overflows" type="button" class="text-brand-soft p-0 text-base font-bold" @click="expanded = !expanded">
         {{ expanded ? trans('media.show_less') : trans('common.show_more') }}

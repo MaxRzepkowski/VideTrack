@@ -175,6 +175,12 @@ export type CollectionRelations = {
     readonly subseries: CollectionLink[];
     readonly spinOffSeries: CollectionLink[];
 };
+export type ComicTextPart = {
+    readonly text: string;
+    readonly comicRef: string | null;
+    readonly issueId: string | null;
+    readonly heading: number | null;
+};
 export type CompanyCredit = {
     readonly media: MediaSummary;
     readonly role: CompanyRole;

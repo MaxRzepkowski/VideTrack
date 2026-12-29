@@ -20,7 +20,9 @@ withDefaults(
 <template>
     <section>
         <SectionHeading :title="trans('media.overview')" />
-        <ClampedText :text="overview ?? trans('media.no_overview_available')" />
+        <ClampedText :text="overview ?? trans('media.no_overview_available')">
+            <slot />
+        </ClampedText>
         <CreditHighlights :people="people" class="mt-4" />
     </section>
 </template>
