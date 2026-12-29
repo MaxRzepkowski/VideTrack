@@ -1,4 +1,5 @@
 import { showRefOf } from '@/lib/hierarchy';
+import { rootType } from '@/lib/mediaTypes';
 import { pageLocale } from '@/lib/pageContext';
 import type { NonEmpty } from '@/types';
 import type { CalendarEntry } from '@/types/media';
@@ -23,9 +24,8 @@ export function groupCalendarEntries(entries: CalendarEntry[]): CalendarEntryGro
     const groups = new Map<string, NonEmpty<CalendarEntry>>();
 
     entries.forEach((entry, index) => {
-        // Only episodes group — and only per show. Anything else gets a key
-        // nothing can collide with.
-        const key = entry.showTitle !== null ? `show:${showRefOf(entry.media.ref)}` : `one:${index}`;
+        // A show and a comic can share the same numeric ref.
+        const key = entry.showTitle !== null ? `${rootType(entry.media.type)}:${showRefOf(entry.media.ref)}` : `one:${index}`;
 
         const grouped = groups.get(key);
 

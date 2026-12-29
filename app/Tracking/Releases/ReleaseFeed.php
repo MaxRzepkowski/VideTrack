@@ -30,6 +30,7 @@ final readonly class ReleaseFeed
         private MediaTypeRegistry $types,
         private TrackedTitles $tracked,
         private EpisodeReleases $episodes,
+        private IssueReleases $issues,
         private FilmReleases $films,
         private ProgressReleases $progress,
         private RelatedReleases $related,
@@ -55,7 +56,7 @@ final readonly class ReleaseFeed
             followedVia: $this->followedVia($user, $byCreators),
         );
 
-        $sources = [$this->episodes, $this->films, $this->progress, $this->related];
+        $sources = [$this->episodes, $this->issues, $this->films, $this->progress, $this->related];
         $titles = [];
         $sourcesOfType = [];
 
@@ -102,6 +103,7 @@ final readonly class ReleaseFeed
     {
         $own = match (true) {
             $type->hasSeasons() => $this->episodes,
+            $type->hasIssues() => $this->issues,
             $type->progressUnit !== null => $this->progress,
             $type->releasesWhole() => $this->films,
             default => null,

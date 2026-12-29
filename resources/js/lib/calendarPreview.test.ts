@@ -17,6 +17,21 @@ const episode = (number: number): CalendarEntry => ({
 });
 
 describe('releasePreview', () => {
+    it('previews the issue by its own cover and printed number, with a direct link', () => {
+        const media = mediaSummary({
+            type: 'issue',
+            ref: '10:51',
+            title: 'The Return',
+            number: 42,
+            posterPath: '/issue.jpg',
+            extra: { issueNumber: '500A' },
+        });
+        const preview = releasePreview('2026-10-14', { key: 'comic:10', entries: [{ media, showTitle: 'The Signal' }] });
+
+        expect(preview).toMatchObject({ title: 'The Signal', context: '#500A – The Return', badge: { type: 'comic' }, href: '/issue.details/10/51' });
+        expect(preview.image.src).toContain('/issue.jpg');
+    });
+
     it("shows an episode under its show's poster, with its code and title", () => {
         const preview = releasePreview('2026-10-14', { key: 'show:10', entries: [episode(4)] });
 

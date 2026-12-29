@@ -80,6 +80,7 @@ final class PreferenceDefaults
         'notifications_game_remasters' => true,
 
         'notify_episodes' => true,
+        'notify_issues' => true,
         'notify_premieres' => true,
         'notify_date_changes' => true,
         'notify_title_changes' => true,

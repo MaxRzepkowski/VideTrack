@@ -10,6 +10,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 enum MediaEventType: string
 {
     case EpisodeAired = 'episode_aired';
+    case IssueReleased = 'issue_released';
     case SeasonPremiere = 'season_premiere';
     case Premiere = 'premiere';
     /** A film leaving cinemas for home release. */
@@ -42,6 +43,7 @@ enum MediaEventType: string
     {
         return match ($this) {
             self::EpisodeAired, self::SeasonPremiere => [NotificationEvent::Episodes],
+            self::IssueReleased => [NotificationEvent::Issues],
             self::Premiere => [NotificationEvent::Premieres],
             self::HomeRelease => [],
             self::DateChanged => [NotificationEvent::DateChanges],

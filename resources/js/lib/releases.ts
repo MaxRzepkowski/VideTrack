@@ -1,7 +1,9 @@
+import { leafCode } from '@/lib/badges';
 import { formatCalendarDate, formatNumber, localDateKey, todayDateKey } from '@/lib/format';
 import { showRefOf } from '@/lib/hierarchy';
-import { MEDIA_TYPE_META } from '@/lib/mediaTypes';
+import { isIssue, MEDIA_TYPE_META, rootType } from '@/lib/mediaTypes';
 import { listed } from '@/lib/names';
+import { mediaUrl } from '@/lib/urls';
 import type { EpisodeImage, NonEmpty } from '@/types';
 import type { CalendarEntry, MediaSummary } from '@/types/media';
 import { trans, transChoice } from 'laravel-vue-i18n';
@@ -76,12 +78,26 @@ export function releaseBackdrop(entry: CalendarEntry, episodeImage: EpisodeImage
     return episodeImage === 'still' ? (still ?? showBackdrop) : (showBackdrop ?? still);
 }
 
-/**
- * Where a day's batch of one show's episodes leads: the season they fill, or
- * the show when they straddle two.
- */
+/** Unnamed issues already carry their printed number as a title. */
+export function releasePart({ media, showTitle }: CalendarEntry): [string, string?] {
+    const code = leafCode(media);
+
+    if (code === null) {
+        return [media.title];
+    }
+
+    return isIssue(media.type) && (media.title === code || media.title === showTitle) ? [code] : [code, media.title];
+}
+
+/** A batch leads to its series, or to the season all its episodes share. */
 export function batchHref(entries: NonEmpty<CalendarEntry>): string {
-    const showRef = showRefOf(entries[0].media.ref);
+    const media = entries[0].media;
+    const showRef = showRefOf(media.ref);
+
+    if (isIssue(media.type)) {
+        return mediaUrl({ type: rootType(media.type), ref: showRef, provider: media.provider });
+    }
+
     const seasons = entries.map((item) => Number(item.media.extra.seasonNumber ?? 0));
 
     return Math.min(...seasons) === Math.max(...seasons)

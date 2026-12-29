@@ -23,7 +23,7 @@ final readonly class ReleaseEntry implements JsonSerializable
         /** The tracked title (hierarchy root) the release belongs to. */
         public int $rootId,
         public string $rootType,
-        /** The show's title, for an episode. */
+        /** The series title, for an episode or issue. */
         public ?string $showTitle = null,
         /** The release's own row. A related game listed only in metadata has none. */
         public ?int $itemId = null,
@@ -34,6 +34,11 @@ final readonly class ReleaseEntry implements JsonSerializable
     public function isPart(): bool
     {
         return $this->media->type !== $this->rootType;
+    }
+
+    public function isIssue(): bool
+    {
+        return $this->media->issueNumber !== null;
     }
 
     /**

@@ -8363,9 +8363,10 @@
             },
             "MediaEventType": {
                 "type": "string",
-                "description": "What a notification is about: always a fact from outside, never a prompt.\n| |\n|---|\n| `episode_aired` <br/>  |\n| `season_premiere` <br/>  |\n| `premiere` <br/>  |\n| `home_release` <br/> A film leaving cinemas for home release. |\n| `date_changed` <br/>  |\n| `title_changed` <br/> A title not yet out took a new name. |\n| `episodes_moved` <br/> A show's coming episodes moved to other days or pulled from the schedule. |\n| `show_status` <br/>  |\n| `season_announced` <br/>  |\n| `related_announced` <br/> A tracked game's DLC, remake or remaster first listed, still to come. |\n| `person_new_title` <br/>  |\n| `company_new_title` <br/>  |\n| `collection_new_item` <br/>  |\n| `titles_removed` <br/> Titles of the user's library their source no longer has. |\n| `collection_removed` <br/> A followed collection its source no longer has. |",
+                "description": "What a notification is about: always a fact from outside, never a prompt.\n| |\n|---|\n| `episode_aired` <br/>  |\n| `issue_released` <br/>  |\n| `season_premiere` <br/>  |\n| `premiere` <br/>  |\n| `home_release` <br/> A film leaving cinemas for home release. |\n| `date_changed` <br/>  |\n| `title_changed` <br/> A title not yet out took a new name. |\n| `episodes_moved` <br/> A show's coming episodes moved to other days or pulled from the schedule. |\n| `show_status` <br/>  |\n| `season_announced` <br/>  |\n| `related_announced` <br/> A tracked game's DLC, remake or remaster first listed, still to come. |\n| `person_new_title` <br/>  |\n| `company_new_title` <br/>  |\n| `collection_new_item` <br/>  |\n| `titles_removed` <br/> Titles of the user's library their source no longer has. |\n| `collection_removed` <br/> A followed collection its source no longer has. |",
                 "enum": [
                     "episode_aired",
+                    "issue_released",
                     "season_premiere",
                     "premiere",
                     "home_release",

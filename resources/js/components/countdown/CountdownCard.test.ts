@@ -20,6 +20,24 @@ beforeEach(() => {
 });
 
 describe('CountdownCard', () => {
+    it('counts down to an issue under its series with the printed number', () => {
+        const media = mediaSummary({
+            type: 'issue',
+            ref: '10:51',
+            number: 24,
+            title: 'Return',
+            releaseDate: '2026-10-20',
+            extra: { issueNumber: '500A' },
+        });
+        const wrapper = mount(CountdownCard, {
+            props: { entry: { media, showTitle: 'The Signal', filterType: 'comic' } },
+            global: { stubs: { Link } },
+        });
+
+        expect(wrapper.text()).toMatch(/The Signal.*#500A.*Return/);
+        expect(wrapper.find('a').attributes('href')).toBe('/issue.details/10/51');
+    });
+
     it('ticks down to an exact day', () => {
         const wrapper = card({ releaseDate: '2026-10-20' });
 

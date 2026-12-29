@@ -1,5 +1,6 @@
 <?php
 
+use App\Accounts\Preferences\NotificationEvent;
 use App\Accounts\Preferences\UserPreferences;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\ResumeAttempt;
@@ -843,6 +844,7 @@ test('a backup keeps choices for disabled modules without exposing those modules
         'type_sources' => ['movie' => ['notifications' => []], 'game' => ['notifications' => ['followed']]],
         'mature_content' => ['tmdb' => 'adult', 'mal' => 'safe'],
         'calendar_game_platforms' => false,
+        'notify_issues' => false,
     ];
     $owner = User::factory()->create(['preferences' => $choices]);
     $target = User::factory()->create();
@@ -850,11 +852,12 @@ test('a backup keeps choices for disabled modules without exposing those modules
     $first = runVideTrackImport($target, $file);
     $again = runVideTrackImport($target, $file);
 
-    expect($first->summary)->toContain('5 settings restored.', 'skipped for another reason: 0')
+    expect($first->summary)->toContain('6 settings restored.', 'skipped for another reason: 0')
         ->and($again->summary)->not->toContain('settings restored.')
         ->and($target->refresh()->preferences->resolved())->toEqual($owner->preferences->resolved())
         ->and($target->preferences->toStored())->toEqual($choices)
-        ->and(app(MediaTypeRegistry::class)->has('game'))->toBeFalse();
+        ->and(app(MediaTypeRegistry::class)->has('game'))->toBeFalse()
+        ->and(app(MediaTypeRegistry::class)->has('comic'))->toBeFalse();
 
     $this->actingAs($target)->patch(route('settings.preferences.update'), $choices)
         ->assertSessionHasErrors(['type_sources', 'mature_content']);
@@ -865,10 +868,13 @@ test('a backup keeps choices for disabled modules without exposing those modules
 
     enableGamesModule();
     enableMangaModule();
+    enableComicsModule();
     app()->forgetInstance(MediaTypeRegistry::class);
     app()->forgetInstance(ProviderRegistry::class);
     $choices = $target->refresh()->preferences;
     expect(app(MediaTypeRegistry::class)->has('game'))->toBeTrue()
+        ->and(app(MediaTypeRegistry::class)->has('comic'))->toBeTrue()
+        ->and($choices->notifies(NotificationEvent::Issues))->toBeFalse()
         ->and($choices->matrix(Surface::Notifications, 'game'))->toBe([TrackingSource::ManualFollow])
         ->and($choices->perPlatform(Surface::Calendar))->toBeFalse()
         ->and($choices->matureContent()->for('mal'))->toBe(MatureContent::Safe);

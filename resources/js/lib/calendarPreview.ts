@@ -1,10 +1,9 @@
 import type { CalendarEntryGroup } from '@/lib/calendar';
-import { countLabel } from '@/lib/counts';
-import { episodeCode, formatCalendarDate, formatTime, formatTimestampDate } from '@/lib/format';
+import { formatCalendarDate, formatTime, formatTimestampDate } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { eventHours } from '@/lib/liveEvents';
-import { mediaTypeMeta } from '@/lib/mediaTypes';
-import { batchHref, releaseFacts, releaseStatusChip } from '@/lib/releases';
+import { mediaTypeMeta, rootType } from '@/lib/mediaTypes';
+import { batchHref, releaseFacts, releasePart, releaseStatusChip } from '@/lib/releases';
 import { mediaUrl } from '@/lib/urls';
 import type { CalendarEvent, EventEntry } from '@/types/generated';
 import { Radio } from '@lucide/vue';
@@ -44,15 +43,15 @@ export interface CalendarPreview {
 export function releasePreview(date: string, group: CalendarEntryGroup): CalendarPreview {
     const [entry] = group.entries;
     const media = entry.media;
-    const type = entry.showTitle !== null ? 'show' : media.type;
+    const type = rootType(media.type);
     const poster = media.extra.showPoster ?? media.posterPath ?? media.backdropPath;
 
     let context: string | null;
 
     if (group.entries.length > 1) {
-        context = countLabel('common.count_episode', group.entries.length);
+        context = mediaTypeMeta(media.type).count(group.entries.length);
     } else if (entry.showTitle !== null) {
-        context = `${episodeCode(Number(media.extra.seasonNumber ?? 0), media.number ?? 0)} – ${media.title}`;
+        context = releasePart(entry).join(' – ');
     } else {
         context = releaseFacts(media).join(' – ');
     }

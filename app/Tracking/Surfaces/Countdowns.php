@@ -3,6 +3,7 @@
 namespace App\Tracking\Surfaces;
 
 use App\Accounts\UserCalendar;
+use App\Catalog\Data\IssueEntry;
 use App\Catalog\Hierarchy;
 use App\Catalog\RelatedReleaseCard;
 use App\Models\User;
@@ -46,9 +47,12 @@ final readonly class Countdowns
                 'key' => $this->sortKey($entry, $calendar),
                 'type' => $entry->rootType,
                 'title' => $entry->showTitle ?? $entry->media->title,
-                // A search hits the show's title as well as the episode's own,
-                // and the game's as well as its DLC's.
-                'names' => [$entry->showTitle, $entry->media->title, RelatedReleaseCard::of($entry->media->extra)?->game],
+                'names' => [
+                    $entry->showTitle,
+                    $entry->media->title,
+                    $entry->media->issueNumber === null ? null : IssueEntry::numberedTitle($entry->media->issueNumber),
+                    RelatedReleaseCard::of($entry->media->extra)?->game,
+                ],
                 'card' => CountdownEntry::of($entry),
             ];
         }

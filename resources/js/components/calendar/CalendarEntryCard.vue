@@ -4,11 +4,10 @@ import ReleaseStatusChip from '@/components/media/ReleaseStatusChip.vue';
 import MetaLine from '@/components/MetaLine.vue';
 import { usePreferences } from '@/composables/usePreferences';
 import { episodeBadge, gameTypeBadge } from '@/lib/badges';
-import { countLabel } from '@/lib/counts';
-import { episodeCode, formatTime } from '@/lib/format';
+import { formatTime } from '@/lib/format';
 import { mediaImage } from '@/lib/images';
-import { mediaTypeMeta } from '@/lib/mediaTypes';
-import { batchHref, compactFollowedVia, releaseBackdrop, releaseFacts, releaseStatusChip } from '@/lib/releases';
+import { mediaTypeMeta, rootType } from '@/lib/mediaTypes';
+import { batchHref, compactFollowedVia, releaseBackdrop, releaseFacts, releasePart, releaseStatusChip } from '@/lib/releases';
 import { mediaUrl } from '@/lib/urls';
 import type { EpisodeImage, NonEmpty } from '@/types';
 import type { CalendarEntry } from '@/types/media';
@@ -19,16 +18,14 @@ import { computed } from 'vue';
 // `noImage` renders the compact, thumbnail-less card the dashboard widget and
 // the month grid use; with an image the same card gains a backdrop on top.
 //
-// `siblings` are every episode of the same show landing on the same day (a
-// season drop). With more than one the card becomes ONE record for the show
-// with each episode listed inside it, instead of a stack of near-identical
-// cards. Callers that never group simply omit it.
+// Parts of one series released on the same day share a card, with each
+// episode or issue still reachable on its own.
 const props = withDefaults(defineProps<{ entry: CalendarEntry; noImage?: boolean; siblings?: CalendarEntry[] }>(), {
     siblings: undefined,
 });
 
-// Episodes listed in show order, not air order — a batch drop shares one
-// timestamp, so sorting by it would leave the list shuffled.
+// A batch shares a date. Keep the series' own order, including for
+// non-numeric issue numbers.
 const batch = computed<NonEmpty<CalendarEntry> | null>(() => {
     if (!props.siblings || props.siblings.length < 2) {
         return null;
@@ -40,9 +37,6 @@ const batch = computed<NonEmpty<CalendarEntry> | null>(() => {
 
     return first === undefined ? null : [first, ...rest];
 });
-
-/** "S01E04" for one entry of a batch — the row label in the episode list. */
-const codeOf = (item: CalendarEntry): string => episodeCode(Number(item.media.extra.seasonNumber ?? 0), item.media.number ?? 0);
 
 // Episode thumbnail source preference: the show backdrop or the episode's own still.
 const preferences = usePreferences();
@@ -61,8 +55,7 @@ const image = computed<string | null>(() => {
     return path ? mediaImage(path, 'w342') : null;
 });
 
-// An episode belongs to its show, whatever the row's own media type says.
-const typeKey = computed<string>(() => (props.entry.showTitle !== null ? 'show' : props.entry.media.type));
+const typeKey = computed<string>(() => rootType(props.entry.media.type));
 
 // The type is said by a glyph in the type's own colour, parked in the bottom
 // right corner of the text block — out of the reading path, found by the eye
@@ -82,8 +75,13 @@ const fallbackColor = computed<string>(() => props.entry.media.extra.coverColor 
 // the separating. A day that merged its episodes and a day that had only one
 // must read the same; a hairline would make the merged card look like another
 // kind of card. Handled in the template, so it never reaches `subtitle()`.
-const episode = computed<{ code: string; title: string } | null>(() =>
-    batch.value === null && props.entry.showTitle !== null ? { code: codeOf(props.entry), title: props.entry.media.title } : null,
+const part = computed(() => (batch.value === null && props.entry.showTitle !== null ? releasePart(props.entry) : null));
+const rows = computed(() =>
+    batch.value?.map((item) => {
+        const [code, title] = releasePart(item);
+
+        return { media: item.media, code, title, badge: episodeBadge(item.media) };
+    }),
 );
 
 // The facts under the title, in order — `MetaLine` sets them apart with the
@@ -94,7 +92,7 @@ const subtitle = (): (string | undefined)[] => {
     // A batch names the count in the header; every episode still gets its own
     // row underneath.
     if (batch.value !== null) {
-        return [countLabel('common.count_episode', batch.value.length)];
+        return [mediaTypeMeta(entry.media.type).count(batch.value.length)];
     }
 
     return releaseFacts(entry.media);
@@ -155,8 +153,8 @@ const followedVia = computed(() => compactFollowedVia(props.entry.media));
                 {{ entry.showTitle }}
             </Link>
             <div v-else class="text-ink text-base font-semibold wrap-break-word">{{ entry.showTitle ?? entry.media.title }}</div>
-            <div v-if="episode" class="text-ink-muted text-sm wrap-break-word">
-                <span class="text-ink-secondary font-semibold">{{ episode.code }}</span>{{ ' ' + episode.title }}
+            <div v-if="part" class="text-ink-muted text-sm wrap-break-word">
+                <span class="text-ink-secondary font-semibold">{{ part[0] }}</span>{{ part[1] ? ' ' + part[1] : '' }}
             </div>
             <MetaLine v-else :parts="subtitle()" wrap class="text-ink-muted text-sm" />
             <div v-if="releaseNote" class="text-ink-secondary text-sm font-semibold wrap-break-word">{{ releaseNote }}</div>
@@ -183,26 +181,25 @@ const followedVia = computed(() => compactFollowedVia(props.entry.media));
             <ReleaseStatusChip v-if="releaseStatus" :status="releaseStatus" class="mt-1" />
         </div>
 
-        <!-- Every episode of the batch, each still reachable on its own. -->
-        <div v-if="batch !== null" class="border-line-subtle flex flex-col border-t">
+        <div v-if="rows" class="border-line-subtle flex flex-col border-t">
             <Link
-                v-for="item in batch"
+                v-for="item in rows"
                 :key="item.media.ref"
                 :href="mediaUrl(item.media)"
                 class="hover:bg-surface-raised flex items-baseline gap-2 px-2.5 py-1.5 transition-colors duration-150"
             >
-                <span class="text-ink-secondary shrink-0 text-sm font-semibold">{{ codeOf(item) }}</span>
+                <span class="text-ink-secondary max-w-full text-sm font-semibold wrap-anywhere">{{ item.code }}</span>
                 <!-- The badge sits UNDER the title, never beside it: sharing the
                      row would squeeze the title into a sliver on a narrow day
                      column. Same shape a single episode's card gives it. -->
                 <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
-                    <span class="text-ink-muted text-sm wrap-break-word">{{ item.media.title }}</span>
+                    <span v-if="item.title" class="text-ink-muted text-sm wrap-break-word">{{ item.title }}</span>
                     <span
-                        v-if="episodeBadge(item.media)"
+                        v-if="item.badge"
                         class="text-on-photo rounded px-1.5 py-0.5 text-sm font-extrabold"
-                        :style="{ background: episodeBadge(item.media)?.color }"
+                        :style="{ background: item.badge.color }"
                     >
-                        {{ episodeBadge(item.media)?.label }}
+                        {{ item.badge.label }}
                     </span>
                 </span>
             </Link>

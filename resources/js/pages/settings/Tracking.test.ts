@@ -242,6 +242,19 @@ describe('Tracking', () => {
         });
     });
 
+    it('turns off new comic issues independently of new episodes', async () => {
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
+        const wrapper = page('/settings/tracking?tab=notifications');
+        await open(wrapper, 'notifications', 'comic');
+        const issues = box(wrapper, 'Comics – Notifications – New issues');
+        expect((issues.element as HTMLInputElement).checked).toBe(true);
+
+        await issues.setValue(false);
+        expect(row(wrapper, 'notifications', 'comic').text()).toContain('off: new issues');
+        await save(wrapper);
+        expect(sent(visit)).toMatchObject({ notify_issues: false, notify_episodes: true });
+    });
+
     it('counts every quick click, also those landing before the page is drawn again', async () => {
         const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
         const wrapper = page();

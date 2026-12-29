@@ -10,6 +10,7 @@ use App\Notifications\Events\EpisodesMoved;
 use App\Notifications\Events\EpisodesReleased;
 use App\Notifications\Events\EventKinds;
 use App\Notifications\Events\HomeRelease;
+use App\Notifications\Events\IssueReleased;
 use App\Notifications\Events\Premiere;
 use App\Notifications\Events\RelatedAnnounced;
 use App\Notifications\Events\SeasonAnnounced;
@@ -25,6 +26,7 @@ final class NotificationsServiceProvider extends ServiceProvider
     {
         $this->callAfterResolving(EventKinds::class, function (EventKinds $kinds): void {
             $kinds->register(MediaEventType::EpisodeAired->value, EpisodesReleased::class);
+            $kinds->register(MediaEventType::IssueReleased->value, IssueReleased::class);
             $kinds->register(MediaEventType::SeasonPremiere->value, EpisodesReleased::class);
             $kinds->register(MediaEventType::Premiere->value, Premiere::class);
             $kinds->register(MediaEventType::HomeRelease->value, HomeRelease::class);

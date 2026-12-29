@@ -12,6 +12,7 @@ namespace App\Accounts\Preferences;
 enum NotificationEvent: string
 {
     case Episodes = 'episodes';
+    case Issues = 'issues';
     case Premieres = 'premieres';
     case DateChanges = 'date_changes';
     case TitleChanges = 'title_changes';
