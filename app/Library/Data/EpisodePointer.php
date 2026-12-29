@@ -3,8 +3,10 @@
 namespace App\Library\Data;
 
 use App\Catalog\Data\CascadeLeaf;
+use App\Catalog\ItemMetadata;
 use App\Models\MediaItem;
 use JsonSerializable;
+use Spatie\TypeScriptTransformer\Attributes\Optional;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /** The episode a container's progress points at: the first one still to watch. */
@@ -18,6 +20,8 @@ final readonly class EpisodePointer implements JsonSerializable
         public ?int $number,
         /** Null when the container is the season itself. */
         public ?int $seasonNumber,
+        #[Optional]
+        public ?string $issueNumber = null,
     ) {}
 
     public static function to(CascadeLeaf $leaf): self
@@ -29,6 +33,7 @@ final readonly class EpisodePointer implements JsonSerializable
             ref: $leaf->ref,
             title: $leaf->title,
             number: $leaf->number,
+            issueNumber: $leaf->issueNumber,
             seasonNumber: count($path) >= 2 ? $path[count($path) - 2] : null,
         );
     }
@@ -46,6 +51,7 @@ final readonly class EpisodePointer implements JsonSerializable
             ref: $leaf->provider_ref,
             title: $leaf->title,
             number: $leaf->number,
+            issueNumber: ItemMetadata::issueNumber($leaf),
             seasonNumber: $parent === null || $parent->id === $containerId ? null : (int) ($parent->number ?? 0),
         );
     }
@@ -56,7 +62,8 @@ final readonly class EpisodePointer implements JsonSerializable
      *     ref: string,
      *     title: string,
      *     number: int|null,
-     *     seasonNumber: int|null
+     *     seasonNumber: int|null,
+     *     issueNumber?: string
      * }
      */
     public function jsonSerialize(): array
@@ -67,6 +74,7 @@ final readonly class EpisodePointer implements JsonSerializable
             'title' => $this->title,
             'number' => $this->number,
             'seasonNumber' => $this->seasonNumber,
+            ...($this->issueNumber === null ? [] : ['issueNumber' => $this->issueNumber]),
         ];
     }
 }

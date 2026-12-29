@@ -62,7 +62,7 @@ final readonly class HistoryFacts
     /** What the cycle each root is in now has settled. */
     public function settlement(): Settlement
     {
-        return new Settlement(array_map(fn (PlayTally $tally): int => $tally->completions, $this->current), $this->drops);
+        return new Settlement(array_map(fn (PlayTally $tally): int => $tally->completions, $this->current), array_diff_key($this->drops, $this->roots));
     }
 
     /** What one cycle settled, by its key. */
@@ -70,7 +70,22 @@ final readonly class HistoryFacts
     {
         return new Settlement(
             array_map(fn (PlayTally $tally): int => $tally->completions, $this->byCycle[$cycle] ?? []),
-            $this->dropsByCycle[$cycle] ?? [],
+            array_diff_key($this->dropsByCycle[$cycle] ?? [], $this->roots),
         );
+    }
+
+    /**
+     * Every cycle is judged against the same set of currently released parts.
+     *
+     * @param  array<int, int|null>  $parents  released leaf id to its parent id
+     */
+    public function completedCycles(array $parents): int
+    {
+        $completed = 0;
+        foreach (array_unique([...array_keys($this->byCycle), ...array_keys($this->dropsByCycle)]) as $cycle) {
+            $completed += $this->settlementIn((string) $cycle)->completes($parents) ? 1 : 0;
+        }
+
+        return $completed;
     }
 }

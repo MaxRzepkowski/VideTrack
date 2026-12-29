@@ -39,7 +39,9 @@ final readonly class ApiV1
         $reads = $method === 'GET';
 
         $request = HttpRequest::create(
-            uri: $this->urls->route('api.v1.'.$route, $parameters, absolute: false),
+            // With a relative URI, parse_url can mistake a short issue or
+            // season ref such as 42:101 for a host and port.
+            uri: $this->urls->route('api.v1.'.$route, $parameters),
             method: $method,
             parameters: $reads ? $input : [],
             server: [

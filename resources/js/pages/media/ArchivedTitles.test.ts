@@ -97,3 +97,25 @@ describe('ArchivedTitles', () => {
         await expectAccessible(mount(ArchivedTitles, { props: { titles, parts: [], choices: {} }, global: { stubs: { AppLayout: appLayoutStub } } }));
     });
 });
+
+it('separates withdrawn issues from television and links to the comic without offering a transfer', async () => {
+    const media = mediaSummary({
+        type: 'issue',
+        ref: '10:123',
+        title: 'The Signal',
+        provider: 'comicvine',
+        extra: { issueNumber: '500A', showTitle: 'The Coast', removedFromShow: '10' },
+    });
+    const issue = { media, goneAt: '2026-09-01T10:00:00Z', suggestedId: null };
+    const wrapper = mount(ArchivedTitles, { props: { titles: [], parts: [issue], choices }, global: { stubs: { AppLayout: appLayoutStub } } });
+    expect(wrapper.text()).toContain('Archived issues');
+    expect(wrapper.text()).not.toContain('Archived episodes and seasons');
+    expect(wrapper.text()).not.toContain('Move history to');
+    expect(wrapper.text()).toContain('#500A');
+    expect(wrapper.text()).toContain('The Coast');
+    expect(wrapper.get('a[href="/title.details/comic/10"]').text()).toContain('The Signal');
+    await wrapper.setProps({ parts: [issue, { ...issue, media: episode }] });
+    expect(wrapper.text()).toContain('Archived episodes and seasons');
+    expect(wrapper.text()).toContain('Archived issues');
+    wrapper.unmount();
+});

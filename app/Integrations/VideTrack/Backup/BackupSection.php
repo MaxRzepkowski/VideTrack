@@ -12,6 +12,7 @@ enum BackupSection: string
     case Profile = 'profile';
     case Preferences = 'preferences';
     case Cycles = 'cycles';
+    case UndatedIssueReads = 'undated_issue_reads';
     case Plays = 'plays';
     case Ratings = 'ratings';
     case Favorites = 'favorites';
@@ -27,6 +28,7 @@ enum BackupSection: string
             self::Profile => __('import.backup_profile'),
             self::Preferences => __('import.backup_preferences'),
             self::Cycles => __('import.backup_cycles'),
+            self::UndatedIssueReads => __('import.backup_undated_issue_reads'),
             self::Follows => __('import.backup_follows'),
             self::HiddenEvents => __('import.backup_hidden_events'),
             self::Plays => __('common.history'),

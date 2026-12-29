@@ -6,6 +6,8 @@ use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Data\CertificationData;
 use App\Catalog\Data\CollectionLink;
 use App\Catalog\Data\CreatorLink;
+use App\Catalog\Data\IssueEntry;
+use App\Catalog\Data\IssuePublication;
 use App\Catalog\Data\KeywordData;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
@@ -18,19 +20,15 @@ use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 
 /**
- * The `metadata` column of a library row: what a provider said about an item
- * that no column holds. It is written when a title is persisted and read back
- * when the provider is down (DetailsFromLibrary), so both directions live here
- * and a renamed key cannot break one side alone.
- *
- * The typed fields are the ones the core interprets. Everything else a
- * provider sent (budget, network, badges…) rides along in `extra` as it came.
- * What a module learns about a row on its own (TVmaze's id for a show) lives
- * in `modules`: the provider never sends it, so a refresh must not drop it.
+ * Library metadata for writes and offline reads. Uninterpreted provider fields
+ * stay in extra. Module-owned fields in modules survive a provider refresh.
  */
 final readonly class ItemMetadata
 {
-    /** Keys the typed fields are stored under; the rest of the column is `extra`. */
+    public const ISSUE_NUMBER = "case when json_valid(metadata) then nullif(trim(json_extract(metadata, '$.issueNumber')), '') end";
+
+    public const ISSUE_SALE = "case when json_valid(metadata) then nullif(trim(json_extract(metadata, '$.saleDate')), '') end";
+
     private const TYPED_KEYS = [
         'tagline', 'originalLanguage', 'certification', 'genres',
         'certifications', 'releases', 'platformReleases', 'relatedReleases', 'keywords', 'externalLinks', 'modules', 'episodeType', 'episodeBadge', 'authors', 'wikidataId', 'collection',
@@ -67,6 +65,41 @@ final readonly class ItemMetadata
         public ?array $relatedReleases = null,
     ) {}
 
+    /** A confirmed empty list is different from a missing count for first release alerts. */
+    public static function issueCount(MediaItem $comic): ?int
+    {
+        $count = Payload::int($comic->metadata ?? [], ProgressUnit::Issues->value);
+
+        return $count !== null && $count >= 0 ? $count : null;
+    }
+
+    public static function issueNumber(MediaItem $issue): ?string
+    {
+        return Payload::string($issue->metadata ?? [], 'issueNumber');
+    }
+
+    public static function issuePublication(MediaItem $issue): IssuePublication
+    {
+        $data = $issue->metadata ?? [];
+
+        return new IssuePublication(Payload::calendarDate($data, 'saleDate'), Payload::calendarDate($data, 'coverDate'), $issue->poster_path);
+    }
+
+    /** @param array<string, mixed>|null $metadata
+     * @return array<string, mixed> */
+    public static function forIssueCount(?array $metadata, int $count): array
+    {
+        return [...($metadata ?? []), ProgressUnit::Issues->value => $count];
+    }
+
+    /** @return array<string, mixed> */
+    public static function forIssue(?MediaItem $stored, IssueEntry|MediaSummary|IssuePublication $entry): array
+    {
+        $extra = $entry instanceof MediaSummary ? $entry->wireExtra() : $entry->details();
+
+        return [...($stored->metadata ?? []), ...array_filter($extra, static fn (mixed $value): bool => $value !== null)];
+    }
+
     public static function fromDetails(MediaDetails $details): self
     {
         return new self(
@@ -96,9 +129,7 @@ final readonly class ItemMetadata
     }
 
     /**
-     * A row whose field is missing or of another shape reads back as far as
-     * it still makes sense; an entry that does not is skipped
-     * rather than failing the page that only wanted the rest.
+     * Skip malformed fields so a page can still use the rest of the row.
      *
      * @param  array<array-key, mixed>|null  $stored
      */
@@ -140,8 +171,6 @@ final readonly class ItemMetadata
     }
 
     /**
-     * The same, narrowed to the rows that do not carry it.
-     *
      * @param  Builder<MediaItem>  $query
      * @return Builder<MediaItem>
      */
@@ -217,17 +246,12 @@ final readonly class ItemMetadata
         return $stored === [] ? null : $stored;
     }
 
-    /** The total a reading counter runs to (a book's pages, a manga's chapters); null when the provider never said. */
     public function progressTotal(ProgressUnit $unit): ?int
     {
         return Payload::positiveInt($this->extra, $unit->value);
     }
 
-    /**
-     * The day a film stops being cinema-only: its earliest digital or disc
-     * release anywhere. It may still lie ahead — that is the useful case: it
-     * answers "when can I finally watch this at all?". Null when it has none.
-     */
+    /** Earliest digital or disc release worldwide, including announced future dates. */
     public function homeReleaseDate(): ?string
     {
         $dates = [];
@@ -298,13 +322,13 @@ final readonly class ItemMetadata
     /** @return list<CreatorLink> the production companies, each with its page where the provider has one */
     public function studios(): array
     {
-        return $this->creatorLinks('studios', CreatorKind::Company);
+        return Payload::listOf($this->extra['studios'] ?? null, fn (array $row): ?CreatorLink => CreatorLink::fromStored($row, CreatorKind::Company));
     }
 
     /** @return list<CreatorLink> the networks and services a show ran on, each with its page where the provider has one */
     public function networks(): array
     {
-        return $this->creatorLinks('networks', CreatorKind::Network);
+        return Payload::listOf($this->extra['networks'] ?? null, fn (array $row): ?CreatorLink => CreatorLink::fromStored($row, CreatorKind::Network));
     }
 
     /** @return list<string> the countries that produced the title, as ISO 3166-1 codes */
@@ -370,27 +394,5 @@ final readonly class ItemMetadata
             collection: $this->collection,
             relatedReleases: $relatedReleases ?? $this->relatedReleases,
         );
-    }
-
-    /** @return list<CreatorLink> the links stored under `$key`, of `$kind` where a row does not say */
-    private function creatorLinks(string $key, CreatorKind $kind): array
-    {
-        $links = [];
-
-        foreach (Payload::list($this->extra[$key] ?? null) as $row) {
-            $name = Payload::string($row, 'name');
-
-            if ($name !== null) {
-                $links[] = new CreatorLink(
-                    name: $name,
-                    kind: Payload::enum($row, 'kind', CreatorKind::class) ?? $kind,
-                    ref: Payload::string($row, 'ref'),
-                    provider: Payload::string($row, 'provider'),
-                    logoPath: Payload::string($row, 'logoPath'),
-                );
-            }
-        }
-
-        return $links;
     }
 }

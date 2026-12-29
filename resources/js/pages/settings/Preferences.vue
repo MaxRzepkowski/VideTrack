@@ -11,7 +11,17 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { kindsLabel, mediaTypeMeta, typeCountingIn } from '@/lib/mediaTypes';
 import { SETTINGS_FIELD_CLASS } from '@/lib/ui';
-import type { MatureContent, MatureContentOption, ProgressUnit, TimeFormat, UpNextSort, UpNextTarget, WeekStart } from '@/types/generated';
+import { preferencesSaved } from '@/stores/historyReturn';
+import type {
+    MatureContent,
+    MatureContentOption,
+    ProgressUnit,
+    ReadingCover,
+    TimeFormat,
+    UpNextSort,
+    UpNextTarget,
+    WeekStart,
+} from '@/types/generated';
 import { Head, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
@@ -37,6 +47,7 @@ const form = useForm({
     up_next_target: preferences.up_next_target,
     up_next_keep_finished: preferences.up_next_keep_finished,
     up_next_sort: preferences.up_next_sort,
+    reading_cover: preferences.reading_cover,
     // null = off, the select's empty option.
     watch_app: preferences.watch_app ?? '',
     reading_pace_pages: preferences.reading_pace_pages,
@@ -82,7 +93,10 @@ function submit(): void {
 
     form.patch(route('settings.preferences.update'), {
         preserveScroll: true,
-        onSuccess: () => toast.success(trans('settings.saved_2')),
+        onSuccess: () => {
+            preferencesSaved();
+            toast.success(trans('settings.saved_2'));
+        },
     });
 }
 
@@ -100,6 +114,11 @@ const WEEK_STARTS: Choice<WeekStart>[] = [
     { value: 'auto', label: () => trans('settings.automatic_by_language') },
     { value: 'monday', label: () => trans('settings.monday') },
     { value: 'sunday', label: () => trans('settings.sunday') },
+];
+
+const READING_COVERS: Choice<ReadingCover>[] = [
+    { value: 'issue', label: () => trans('settings.issue_cover') },
+    { value: 'series', label: () => trans('settings.series_cover') },
 ];
 
 const UP_NEXT_TARGETS: Choice<UpNextTarget>[] = [
@@ -238,6 +257,17 @@ const UP_NEXT_SORTS: Choice<UpNextSort>[] = [
                                 <option v-for="choice in UP_NEXT_SORTS" :key="choice.value" :value="choice.value">{{ choice.label() }}</option>
                             </select>
                             <p class="text-ink-muted mt-2 text-sm">{{ trans('settings.least_left_to_finish_counts_the') }}</p>
+                        </SettingsRow>
+                        <SettingsRow
+                            v-if="typeCountingIn('issues')"
+                            :title="trans('settings.reading_cover')"
+                            :description="trans('settings.reading_cover_description')"
+                            for="reading-cover"
+                            :error="form.errors.reading_cover"
+                        >
+                            <select id="reading-cover" v-model="form.reading_cover" :class="[SETTINGS_FIELD_CLASS, 'block w-full']">
+                                <option v-for="choice in READING_COVERS" :key="choice.value" :value="choice.value">{{ choice.label() }}</option>
+                            </select>
                         </SettingsRow>
                         <SettingsRow
                             :title="trans('settings.keep_finished_titles_on_screen')"

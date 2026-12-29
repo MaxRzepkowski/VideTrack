@@ -29,6 +29,18 @@ final class BackfillBatch
 
     private bool $matchingExact = true;
 
+    private int $undatedReads = 0;
+
+    public function addedUndatedReads(int $count): void
+    {
+        $this->undatedReads += $count;
+    }
+
+    public function undatedReadsRestored(): int
+    {
+        return $this->undatedReads;
+    }
+
     private function __construct(
         private readonly int $attemptStart,
         private readonly int $batchStart,
@@ -53,6 +65,17 @@ final class BackfillBatch
         }
     }
 
+    /** Attempts in this group are paired in file order after exact matches. */
+    public static function tieKey(
+        MediaItem $item,
+        ?int $cycleId,
+        CarbonImmutable $at,
+        PlayDatePrecision $precision,
+        PlayOutcome $outcome,
+    ): string {
+        return implode('|', [$item->id, $cycleId, $at->toDateTimeString(), $precision->value, $outcome->value]);
+    }
+
     /**
      * A backup may list even identical attempts more than once. Reserve
      * exact matches first: if the backup says 30 and 90 minutes and only
@@ -69,7 +92,7 @@ final class BackfillBatch
         ?MutationSource $source,
     ): Play|BackfillOutcome|null {
         $stamp = $at->toDateTimeString();
-        $key = implode('|', [$item->id, $cycleId, $stamp, $precision->value, $outcome->value]);
+        $key = self::tieKey($item, $cycleId, $at, $precision, $outcome);
 
         // A retry must pair attempts it wrote on an earlier pass through the file.
         $this->remaining[$key] ??= Play::query()

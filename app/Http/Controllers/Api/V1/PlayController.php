@@ -6,10 +6,12 @@ use App\Actions\Library\DeletePlay;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\UnmarkWatched;
 use App\Actions\Library\UpdatePlayAmount;
-use App\Actions\Media\ResolveNextEpisode;
+use App\Actions\Media\MarkNextPart;
+use App\Actions\Media\PrepareHistoryItem;
 use App\Catalog\TitleStore;
 use App\Exceptions\NothingToTakeOff;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\DestroyPlaysRequest;
 use App\Http\Requests\Api\V1\MediaRequest;
 use App\Http\Requests\Api\V1\StorePlaysRequest;
 use App\Http\Requests\Api\V1\UpdatePlayAmountRequest;
@@ -17,6 +19,7 @@ use App\Http\Resources\Api\V1\PlayResource;
 use App\Http\Responses\PositionWrites;
 use App\Http\Responses\PositionWritten;
 use App\Library\AffectedStates;
+use App\Library\IssueReadings;
 use App\Models\Play;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -26,10 +29,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
-/**
- * The user's history for one position. Reads the database alone — a position
- * nobody ever touched simply has no plays, which is not an error.
- */
+/** The user's history for one position. Reading it never needs the provider. */
 class PlayController extends Controller
 {
     /**
@@ -54,24 +54,30 @@ class PlayController extends Controller
     /**
      * Logs a completion. On a container this settles every unwatched aired
      * descendant, so `meta.created` says how many entries that turned out
-     * to be. With `next_episode` the play lands on the one episode the
-     * container stands at instead — which one is a server question.
+     * to be. The server resolves `next_episode` and `next_issue` at write time.
      */
     public function store(
         #[CurrentUser] User $viewer,
         StorePlaysRequest $request,
         TitleStore $persist,
         MarkWatched $mark,
-        ResolveNextEpisode $nextEpisode,
+        MarkNextPart $nextPart,
+        IssueReadings $readings,
         PositionWrites $written,
     ): PositionWritten {
         $item = $persist->persist($request->mediaType(), $request->mediaRef(), App::getLocale());
 
-        if ($request->nextEpisode()) {
-            $item = $nextEpisode->execute($viewer, $item)
-                ?? throw ValidationException::withMessages([
-                    'next_episode' => __('common.this_title_has_no_episode_to'),
-                ]);
+        if ($request->boolean('next_issue') || $request->nextEpisode()) {
+            $issue = $request->boolean('next_issue');
+            $item = $nextPart->execute($viewer, $item, $request->watchedAt()) ?? throw ValidationException::withMessages($issue
+                ? ['next_issue' => __('media.no_next_issue')]
+                : ['next_episode' => __('common.this_title_has_no_episode_to')]);
+
+            return $written->of($viewer, $item, ['created' => 1], 201);
+        }
+
+        if ($request->boolean('ask_earlier') && ($gap = $readings->prepareOpeningGap($viewer, $item)) > 0) {
+            return $written->of($viewer, $item, ['earlierIssues' => $gap], 409);
         }
 
         $created = $mark->execute(
@@ -80,25 +86,26 @@ class PlayController extends Controller
             $request->watchedAt(),
             $request->amount(),
             $request->attemptPolicy(),
+            $request->integer('drop_earlier'),
         );
 
         return $written->of($viewer, $item, ['created' => $created], 201);
     }
 
-    /**
-     * Unmarks the whole position — every entry of the active cycle, down the
-     * hierarchy. Deleting one viewing is DELETE /plays/{play}. A position
-     * nobody stored has no history to unmark.
-     */
+    /** Clear the active cycle down the hierarchy. For a single viewing use DELETE /plays/{play}. */
     public function destroy(
         #[CurrentUser] User $viewer,
-        MediaRequest $request,
+        DestroyPlaysRequest $request,
+        PrepareHistoryItem $prepare,
         UnmarkWatched $unmark,
         PositionWrites $written,
     ): PositionWritten {
-        $item = $request->storedItem() ?? throw new NothingToTakeOff('No title for this type and ref.');
+        // Only a single undated issue may need its old counter resolved.
+        $item = ($request->isIssue()
+            ? $prepare->execute($viewer, $request->mediaType(), $request->mediaRef())
+            : $request->storedItem()) ?? throw new NothingToTakeOff('No title for this type and ref.');
 
-        $deleted = $unmark->execute($viewer, $item);
+        $deleted = $unmark->execute($viewer, $item, expectedCycle: $request->expectedCycle());
 
         return $written->of($viewer, $item, ['deleted' => $deleted]);
     }
@@ -122,10 +129,7 @@ class PlayController extends Controller
         ]);
     }
 
-    /**
-     * Removes one viewing from the history, not the whole position. The
-     * play is gone, so the answer is the position it belonged to.
-     */
+    /** Removes one viewing and returns its updated position. */
     public function destroyOne(
         #[CurrentUser] User $viewer,
         Play $play,

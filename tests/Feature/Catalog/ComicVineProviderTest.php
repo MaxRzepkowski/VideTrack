@@ -31,7 +31,13 @@ test('the comic type registers once the ComicVine key is configured', function (
 
     $definition = app(MediaTypeRegistry::class)->get('comic');
 
-    expect($definition->playable)->toBeTrue()
+    $part = app(MediaTypeRegistry::class)->get('issue');
+
+    expect($definition->playable)->toBeFalse()
+        ->and($definition->childType)->toBe('issue')
+        ->and($part->playable)->toBeTrue()
+        ->and($part->parentType)->toBe('comic')
+        ->and($part->searchable)->toBeFalse()
         ->and($definition->searchable)->toBeTrue()
         ->and($definition->isRoot())->toBeTrue()
         ->and($definition->userStatus)->toBeTrue()

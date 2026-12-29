@@ -31,7 +31,8 @@ final readonly class ResolveTitleDetails
 
     public function execute(User $viewer, string $type, string $ref, string $locale): TitleDetails
     {
-        $provider = $this->providers->forType($this->types->get($type));
+        $definition = $this->types->get($type);
+        $provider = $this->providers->forType($definition);
 
         try {
             return new TitleDetails($provider->details($type, $ref, $locale, ViewerRegion::resolve($viewer, $locale)));
@@ -40,7 +41,8 @@ final readonly class ResolveTitleDetails
                 ->where('provider', $provider->code())
                 ->where('type', $type)
                 ->where('provider_ref', $ref)
-                ->with('listedChildren')
+                // A series of issues reads its order once, when resolving the requested page.
+                ->with($definition->hasIssues() ? [] : ['listedChildren'])
                 ->first();
 
             if ($item === null) {

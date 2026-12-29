@@ -4,10 +4,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/compon
 import { useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { onListsText } from '@/lib/lists';
-import { mediaTypeDefinition } from '@/lib/mediaTypes';
-import { finishedOn, playActionLabels } from '@/lib/progress';
+import { mediaTypeDefinition, usesIssues } from '@/lib/mediaTypes';
+import { finishedOn } from '@/lib/progress';
 import { ratingPercent, ratingScore } from '@/lib/ratings';
 import { shownStatus, shownStatusLabel, shownStatusVisual, STATUS_VISUALS } from '@/lib/status';
+import { initialActionLabel } from '@/lib/statusWindowText';
 import { rowTint } from '@/lib/ui';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -25,12 +26,6 @@ const { openWatched, openRate, openLists } = useMediaModals();
 const state = stateOf(() => props.media);
 
 const inList = computed(() => state.value.listIds.length > 0);
-
-// Container with at least one episode watched: an in-progress state, shown
-// exactly like the status card — the `CirclePlay` icon on purple. Deliberately
-// NOT the pointer-based `inProgress` (a 0/N "up next" season must not light up
-// as partially watched).
-const partiallyWatched = computed(() => !state.value.watched && (state.value.watchedEpisodes ?? 0) > 0);
 
 // The watched cell mirrors the status card: dropped / on-hold / in-progress
 // each take over with the status icon and its colour. A manually in-progress
@@ -56,15 +51,7 @@ const watchedBackground = computed(() => watchedVisual.value?.color);
 // already in ("Watched", "On 3 lists"). The state is carried by the colour and
 // the icon; a name that describes it would leave both sighted and screen-reader
 // users guessing what pressing the button actually does.
-const watchedAction = computed(() => {
-    if (status.value !== null || state.value.watched || partiallyWatched.value) {
-        return trans('media.change_status');
-    }
-
-    const labels = playActionLabels(props.media);
-
-    return labels.start ?? labels.mark;
-});
+const watchedAction = computed(() => (shown.value !== null ? trans('media.change_status') : initialActionLabel(props.media, state.value)));
 
 // The bubble, and so the button's description, says where the title stands
 // above the action: a status by its name, a finish by its day (the colour says
@@ -127,7 +114,7 @@ const listsState = computed(() => onListsText(state.value.listIds.length) ?? tra
                 <component
                     :is="watchedIcon"
                     class="size-6 transition-colors duration-150"
-                    :class="status !== null || state.watched || partiallyWatched ? 'text-surface-base' : 'text-action-watched'"
+                    :class="shown !== null ? 'text-surface-base' : 'text-action-watched'"
                     :stroke-width="2.2"
                 />
             </button>
@@ -184,7 +171,7 @@ const listsState = computed(() => onListsText(state.value.listIds.length) ?? tra
                 <component
                     :is="watchedIcon"
                     class="size-6 transition-colors duration-150"
-                    :class="status !== null || state.watched || partiallyWatched ? 'text-surface-base' : 'text-action-watched'"
+                    :class="shown !== null ? 'text-surface-base' : 'text-action-watched'"
                     :stroke-width="2.2"
                 />
             </button>
@@ -237,6 +224,7 @@ const listsState = computed(() => onListsText(state.value.listIds.length) ?? tra
                      the number may run into. -->
                 <Star class="fill-action-rating text-action-rating size-6 shrink-0" :stroke-width="1" />
                 <span
+                    v-if="media.communityRating !== null || !usesIssues(media.type)"
                     class="text-on-photo hidden font-bold whitespace-nowrap"
                     :class="ratingLabel.length > 3 ? 'text-sm lg:@min-[3.5rem]:inline' : 'text-base lg:@min-[3.2rem]:inline'"
                     >{{ ratingLabel }}</span

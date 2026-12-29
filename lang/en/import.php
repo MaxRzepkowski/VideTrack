@@ -9,6 +9,8 @@ return [
     'the_instance_backs_your_account_up' => 'The instance also backs your account up every night; the last copy is from :time.',
     'download_the_nightly_copy' => 'Download the nightly copy',
     'backup_statuses' => 'Statuses',
+    'backup_undated_issue_reads' => 'Issues read without a date',
+    'skip_backup_issue_refs' => ':label: invalid list of previously read issues.',
     'backup_cycles' => 'Viewing cycles',
     'backup_follows' => 'Followed and muted',
     'skip_follow_of_a_part' => ':label: only a whole title can be followed, not a season or an episode.',
@@ -452,5 +454,6 @@ return [
     'go_to_integrations' => 'Go to Integrations',
     'backup_hidden_events' => 'Hidden events',
     'run_hidden_events_restored' => ':count hidden event restored.|:count hidden events restored.',
+    'run_undated_issue_reads_restored' => ':count issue restored without a reading date.|:count issues restored without a reading date.',
     'skip_backup_event_incomplete' => ':label: no provider or ref of the event.',
 ];

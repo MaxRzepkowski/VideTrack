@@ -61,6 +61,7 @@ final readonly class MediaItemSummaries
             type: $item->type,
             ref: $item->provider_ref,
             sourceId: $item->source_id,
+            issueNumber: ItemMetadata::issueNumber($item),
             provider: $item->provider,
             title: $item->titleIn(self::locale()),
             year: $item->year,

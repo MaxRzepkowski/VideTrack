@@ -86,9 +86,8 @@ final readonly class RefreshRoots
     /**
      * Titles anyone's notifications carry — by the same matrix the
      * notifications go by — that can still change in a way they would be
-     * told about. A show with only a bell on it, or a book on a list of its
-     * own, is announced the day its news comes out, not when the cycle
-     * reaches it; a released film nobody waits for is left to the cycle.
+     * told about. A finished series can still gain another issue or season.
+     * A released film nobody waits for is left to the cycle.
      *
      * @return Collection<int, int>
      */
@@ -122,17 +121,15 @@ final readonly class RefreshRoots
      */
     private function watchedByAnyone(): Collection
     {
-        $containers = $this->types->containerRootCodes();
-
         return collect(Numbers::ints(MediaItem::query()
-            ->whereIn('type', $containers)
+            ->whereIn('type', $this->types->showCodes())
             ->whereIn('id', LibraryEntry::query()->select('root_id')->ofRoots()->where('played', true))
             ->pluck('id')));
     }
 
     /**
-     * Roots of persisted items with a release today or later (upcoming
-     * episodes keep a show "active" even when nobody played it yet).
+     * Upcoming episodes keep a show active even when nobody played it yet.
+     * Other series follow their own release source and refresh cycle.
      *
      * @return Collection<int, int>
      */
@@ -145,7 +142,10 @@ final readonly class RefreshRoots
             ->where('release_date', '>=', today()->toDateString())
             ->pluck('id');
 
-        return $this->hierarchy->rootIds(Numbers::ints($upcomingIds));
+        return collect(Numbers::ints(MediaItem::query()
+            ->whereIn('type', $this->types->showCodes())
+            ->whereIn('id', $this->hierarchy->rootIds(Numbers::ints($upcomingIds)))
+            ->pluck('id')));
     }
 
     /**

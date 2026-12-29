@@ -4,22 +4,27 @@ namespace App\Actions\Library;
 
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProgressTotals;
 use App\Enums\PlayOutcome;
 use App\Library\Attempts;
 use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
+use App\Library\Data\IssueReadMapping;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
+use App\Library\IssueReadings;
 use App\Library\MutationContext;
 use App\Library\MutationSource;
 use App\Library\PlayDatePrecision;
 use App\Library\PlayDating;
 use App\Library\RecordKind;
+use App\Library\UndatedIssueReads;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
+use App\Models\UndoneDrop;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -56,10 +61,13 @@ final readonly class BackfillPlay
 {
     public function __construct(
         private MediaTypeRegistry $types,
+        private ProgressTotals $totals,
         private Hierarchy $hierarchy,
         private Attempts $attempts,
         private BackfillRules $rules,
         private BackfillCycle $cycles,
+        private BackfillIssueReads $issueReads,
+        private IssueReadings $issues,
         private MutationContext $mutations,
     ) {}
 
@@ -82,10 +90,11 @@ final readonly class BackfillPlay
         PlayDatePrecision $precision = PlayDatePrecision::Exact,
         ?BackfillBatch $batch = null,
         RecordKind $record = RecordKind::History,
+        ?IssueReadMapping $undatedIssues = null,
     ): BackfillOutcome {
         // A cycle the entry makes and the entry itself go together: a retried
         // import must not meet a cycle without the viewing that made it.
-        return DB::transaction(fn (): BackfillOutcome => $this->write($user, $item, $at, $outcome, $amount, $cycle, $dating, $source, $precision, $batch, $record));
+        return DB::transaction(fn (): BackfillOutcome => $this->write($user, $item, $at, $outcome, $amount, $cycle, $dating, $source, $precision, $batch, $record, $undatedIssues));
     }
 
     private function write(
@@ -100,11 +109,19 @@ final readonly class BackfillPlay
         PlayDatePrecision $precision,
         ?BackfillBatch $batch,
         RecordKind $record,
+        ?IssueReadMapping $undatedIssues,
     ): BackfillOutcome {
         $backup = $record === RecordKind::Backup ? $batch : null;
+        // A service reporting a whole volume cannot identify which issues
+        // the reader chose or skipped. Only a backup identifies attempts.
+        if (($backup === null && $this->issues->hasIndividualHistory($user, $item))
+            || ($backup !== null && $undatedIssues === null && $this->issues->hasCorrections($user, $item))) {
+            return BackfillOutcome::Differs;
+        }
+
         $undated = $at === null || $dating === PlayDating::Activity;
         $precision = $at === null ? PlayDatePrecision::Exact : $precision;
-        $at = $at === null ? WatchedAt::releaseDateOrNow()->of($item) : $precision->stamp($at);
+        $at = $at === null ? WatchedAt::releaseDateOrNow()->of($item, $user) : $precision->stamp($at);
         $chain = $this->hierarchy->ancestry($item);
         $root = $chain[count($chain) - 1];
         $cycleId = match (true) {
@@ -129,6 +146,10 @@ final readonly class BackfillPlay
         }
 
         if ($existing !== null) {
+            if ($backup !== null && $undatedIssues !== null) {
+                $this->issueReads->execute($user, $item, $undatedIssues, $existing, $backup);
+            }
+
             // Filling a missing counter is not overwriting: a re-import fills a
             // counter an earlier import lacked.
             if ($existing->amount === null && $kept !== null) {
@@ -137,6 +158,18 @@ final readonly class BackfillPlay
             }
 
             return BackfillOutcome::Present;
+        }
+
+        // A backup contains every historical attempt. Only the exact drop
+        // explicitly undone here is stale, never other attempts on the title.
+        if ($backup !== null && $outcome === PlayOutcome::Dropped && ! $undatedIssues?->priorAttempt
+            && UndoneDrop::query()->where('user_id', $user->id)->where('media_item_id', $item->id)
+                ->where('watch_cycle_id', $cycleId)->whereIn('dropped_at', BackfillRules::stampsOf($at))->exists()) {
+            if ($undatedIssues !== null && $undatedIssues->issues !== []) {
+                $this->recoverPendingIssues($user, $item, $undatedIssues, $backup);
+            }
+
+            return BackfillOutcome::Differs;
         }
 
         $row = [
@@ -155,9 +188,23 @@ final readonly class BackfillPlay
             : Play::query()->create($row);
 
         $batch?->added($play);
+        if ($backup !== null && $undatedIssues !== null) {
+            $this->issueReads->execute($user, $item, $undatedIssues, $play, $backup);
+        }
         Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$play]));
 
         return BackfillOutcome::Written;
+    }
+
+    /** Resuming a drop leaves only its unresolved identities eligible for a retry. */
+    private function recoverPendingIssues(User $user, MediaItem $item, IssueReadMapping $mapping, BackfillBatch $batch): void
+    {
+        $pending = UndatedIssueReads::pending()->where('user_id', $user->id)->where('media_item_id', $item->id)
+            ->pluck('provider_ref', 'provider_ref');
+        $found = array_filter($mapping->issues, fn (MediaItem $issue): bool => $pending->has($issue->provider_ref));
+        if ($found !== []) {
+            $this->issueReads->execute($user, $item, new IssueReadMapping(array_values($found)), batch: $batch);
+        }
     }
 
     private function existingPlay(User $user, MediaItem $item, ?CarbonImmutable $at, PlayOutcome $outcome, ?int $cycle, ?int $cycleId): ?Play
@@ -203,9 +250,13 @@ final readonly class BackfillPlay
             ->where('updated_at', '<', $at)
             ->get(['id', 'media_item_id', 'progress']);
 
-        $row['amount'] ??= $this->rules->amount($item, $states->firstWhere('media_item_id', $item->id)?->progress);
+        // A service may confirm the whole volume without reporting a count.
+        // Freeze today's total so the next issue is still unread when added.
+        $row['amount'] ??= $this->types->hasIssues($item->type)
+            ? $this->totals->of($item)
+            : $this->rules->amount($item, $states->firstWhere('media_item_id', $item->id)?->progress);
 
-        $containers = array_values(array_filter($chain, fn (MediaItem $node): bool => ! $this->types->get($node->type)->playable));
+        $containers = array_values(array_filter($chain, fn (MediaItem $node): bool => $node->id !== $item->id && ! $this->types->get($node->type)->playable));
         $drops = $containers === [] ? collect() : Play::query()
             ->where('user_id', $user->id)
             ->whereIn('media_item_id', array_map(fn (MediaItem $node): int => $node->id, $containers))

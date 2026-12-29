@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * DELETE /api/v1/media/{type}/{ref}/cycles.
  */
 #[Name('cancel_rewatch')]
-#[Description('Cancel the newest rewatch of a show: what it collected is deleted and the run before it stands as it was.')]
+#[Description('Cancel the newest cycle of a show or comic. Deletes that cycle and restores the previous one.')]
 #[IsDestructive]
 final class CancelRewatch extends LibraryTool
 {
@@ -33,12 +33,13 @@ final class CancelRewatch extends LibraryTool
     {
         return [
             ...$this->position($schema),
-            'cycle' => $schema->integer()->min(WatchCycle::FIRST_REWATCH)->description('The `cycle` of the show\'s state as last seen (from `get_title` or the answer that started the rewatch). Given, a cancel repeated or sent after another one is refused instead of canceling the run before.'),
+            'cycle' => $schema->integer()->min(WatchCycle::FIRST_REWATCH)->description('The `cycle` of the current state as last seen (from `get_title` or the answer that started the rewatch). Given, a cancel repeated or sent after another one is refused instead of canceling the run before.'),
+            'cycle_id' => $this->cycleId($schema),
         ];
     }
 
     protected function answer(Request $request, HttpRequest $http): ResponseFactory|Response
     {
-        return $this->relay($this->api->call($http, 'DELETE', 'media.cycles.destroy', self::at($request), $request->only(['cycle'])));
+        return $this->relay($this->api->call($http, 'DELETE', 'media.cycles.destroy', self::at($request), $request->only(['cycle', 'cycle_id'])));
     }
 }

@@ -2,14 +2,17 @@
 
 namespace App\Integrations\Import;
 
-use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderBusy;
-use App\Catalog\TitleStore;
 use App\Catalog\WaitOutBusy;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportOutcome;
+use App\Integrations\Import\Data\ImportPlay;
+use App\Integrations\Import\Data\MediaSubject;
+use App\Integrations\Import\Rows\EpisodeRunRow;
 use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
+use App\Library\Data\IssueReadMapping;
+use App\Library\RecordKind;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
@@ -32,12 +35,6 @@ final class ImportRun
 
     /** How many such waits one question takes before the run is postponed instead. */
     public const MOST_WAITS_IN_PLACE = 5;
-
-    /** @var array<string, MediaItem> provider coordinates => persisted item */
-    private array $resolved = [];
-
-    /** @var array<int, MediaItem> id => a parent met in this run, its own parent loaded */
-    private array $parents = [];
 
     /** @var array<string, MediaList> list key => list */
     private array $lists = [];
@@ -65,9 +62,6 @@ final class ImportRun
 
     private bool $temporarilyUnavailable = false;
 
-    /** @var array<string, bool> unresolved coordinates => whether the title was unknown, for the next row asking */
-    private array $unplaced = [];
-
     /** Settings a backup restored onto the account. */
     private int $settingsRestored = 0;
 
@@ -80,55 +74,75 @@ final class ImportRun
     /** @var list<Closure(): void> */
     private array $afterHistory = [];
 
+    /** @var array<string, true> a missing issue mapping left a gap in the order of tied attempts */
+    private array $interruptedReadings = [];
+
     public function __construct(
         public readonly User $user,
         public readonly string $locale,
         public readonly BackfillBatch $batch,
-        private readonly MediaTypeRegistry $types,
-        private readonly TitleStore $persist,
+        private readonly ImportCatalog $catalog,
+        private readonly ImportIssueHistory $readings,
     ) {}
 
-    /** Count every missing entry, but ask the provider and report the reason once per reference. */
-    public function resolve(string $type, string $provider, string $ref, string $label, ?string $sourceId = null): ?MediaItem
+    /** @param Closure(): BackfillOutcome $write */
+    public function restoreReading(MediaItem $item, Closure $write): ?BackfillOutcome
     {
-        $key = json_encode([$provider, $type, $ref, $sourceId], JSON_THROW_ON_ERROR);
-        $supported = $this->types->has($type) && $this->types->get($type)->provider === $provider;
+        return $this->readings->write($this, $item, $write);
+    }
 
-        if (isset($this->unplaced[$key])) {
-            $this->unplaced[$key] ? $this->unrecognized++ : $this->skipped++;
+    public function ensureReadingOrder(MediaItem $series, int $minimum): void
+    {
+        $this->catalog->ensureReadingOrder($this, $series, $minimum);
+    }
 
-            return null;
-        }
+    public function place(MediaSubject $subject): ?MediaItem
+    {
+        return $this->catalog->subject($this, $subject);
+    }
 
-        if (! $supported) {
-            $this->skip('import.skip_no_provider', ['label' => $label, 'provider' => $provider, 'type' => $type]);
-            $this->unplaced[$key] = false;
+    public function issueSeries(MediaSubject $subject): ?MediaItem
+    {
+        return $this->catalog->issueSeries($this, $subject);
+    }
 
-            return null;
-        }
+    public function placeEpisode(EpisodeRunRow $row, int $number): ?MediaItem
+    {
+        return $this->catalog->episode($this, $row, $number);
+    }
 
-        if (isset($this->resolved[$key])) {
-            return $this->resolved[$key];
-        }
-
+    /** @param list<string> $refs */
+    public function placeIssues(MediaItem $series, array $refs, ?ImportPlay $play = null): ?IssueReadMapping
+    {
         try {
-            $item = $this->waitingOutBusy(fn (): MediaItem => $this->persist->persist($type, $ref, $this->locale, $sourceId));
-            // A withdrawn part's local row number can refer to a different
-            // episode on the instance receiving a backup.
-            if ($item->parent_id !== null && $item->gone_at !== null && $sourceId === null) {
-                $this->unrecognized('import.skip_no_match', ['label' => $label, 'ids' => $ref]);
-                $this->unplaced[$key] = true;
-
-                return null;
-            }
-
-            return $this->resolved[$key] = $this->withParents($item);
+            return $this->catalog->issueMapping($this, $series, $refs);
         } catch (ExternalServiceException $e) {
-            $this->notPlaced($label, $e);
-            $this->unplaced[$key] = $e instanceof NotFoundAtService;
+            if ($play !== null) {
+                $this->interruptedReadings[$this->firstCycleTie($series, $play)] = true;
+            }
+            $this->notPlaced($series->title, $e);
 
             return null;
         }
+    }
+
+    public function readingsInterrupted(MediaItem $item, ImportPlay $play): bool
+    {
+        return $this->interruptedReadings !== [] && $play->record === RecordKind::Backup && $play->cycle === 1
+            && isset($this->interruptedReadings[$this->firstCycleTie($item, $play)]);
+    }
+
+    private function firstCycleTie(MediaItem $series, ImportPlay $play): string
+    {
+        $at = $play->at ?? throw new LogicException('A backup must date every closed attempt.');
+
+        return BackfillBatch::tieKey($series, null, $play->precision->stamp($at), $play->precision, $play->outcome);
+    }
+
+    /** @return list<int> */
+    public function placedIds(): array
+    {
+        return $this->catalog->placedIds();
     }
 
     /**
@@ -175,23 +189,6 @@ final class ImportRun
     }
 
     /**
-     * The item with its chain of parents loaded, each parent read once per
-     * run: every episode of a show asks for the same season and show.
-     */
-    private function withParents(MediaItem $item): MediaItem
-    {
-        $node = $item;
-
-        while ($node->parent_id !== null && ! $node->relationLoaded('parent')) {
-            $parent = $this->parents[$node->parent_id] ??= $node->parent()->firstOrFail();
-            $node->setRelation('parent', $parent);
-            $node = $parent;
-        }
-
-        return $item;
-    }
-
-    /**
      * The list a row writes to, made by $make the first time the run meets it.
      *
      * @param  Closure(): MediaList  $make
@@ -229,15 +226,10 @@ final class ImportRun
         }
     }
 
-    /**
-     * Every position the run placed, whether a row wrote to it or found it
-     * written already.
-     *
-     * @return list<int>
-     */
-    public function placedIds(): array
+    /** Repeated rows count separately, even though only one error is shown for a missing title. */
+    public function missedAgain(bool $unrecognized): void
     {
-        return array_values(array_map(fn (MediaItem $item): int => $item->id, $this->resolved));
+        $unrecognized ? $this->unrecognized++ : $this->skipped++;
     }
 
     public function matchedByTitle(string $key): void
@@ -339,6 +331,11 @@ final class ImportRun
 
         if ($this->hiddenEventsRestored > 0) {
             $sentences[] = $this->counted('import.run_hidden_events_restored', $this->hiddenEventsRestored);
+        }
+
+        $undated = $this->batch->undatedReadsRestored();
+        if ($undated > 0) {
+            $sentences[] = $this->counted('import.run_undated_issue_reads_restored', $undated);
         }
 
         if ($position !== null && $this->temporarilyUnavailable) {

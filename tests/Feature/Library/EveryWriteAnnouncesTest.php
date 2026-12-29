@@ -7,10 +7,12 @@ use App\Actions\Library\BackfillCreatorFollow;
 use App\Actions\Library\BackfillCycle;
 use App\Actions\Library\BackfillDrop;
 use App\Actions\Library\BackfillFollow;
+use App\Actions\Library\BackfillIssueReads;
 use App\Actions\Library\BackfillPlay;
 use App\Actions\Library\BackfillRating;
 use App\Actions\Library\BackfillStatus;
 use App\Actions\Library\CancelRewatch;
+use App\Actions\Library\CaptureIssueReads;
 use App\Actions\Library\ClearUserData;
 use App\Actions\Library\CreateList;
 use App\Actions\Library\DeleteList;
@@ -23,6 +25,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\MoveListItem;
 use App\Actions\Library\MovePartHistory;
 use App\Actions\Library\RateItem;
+use App\Actions\Library\RememberUndoneDrops;
 use App\Actions\Library\RemoveListItem;
 use App\Actions\Library\RemoveRating;
 use App\Actions\Library\ReorderListItems;
@@ -46,11 +49,14 @@ use App\Catalog\Creators\CreatorRef;
 use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
 use App\Library\BackfillBatch;
+use App\Library\Data\IssueReadMapping;
 use App\Library\Data\ListTarget;
 use App\Library\Events\CreatorBackingWithdrawn;
 use App\Library\Events\CreatorTitlesBacked;
+use App\Library\Events\DropsUndone;
 use App\Library\Events\FavoriteSet;
 use App\Library\Events\FollowChanged;
+use App\Library\Events\IssueReadsRestored;
 use App\Library\Events\LibraryCleared;
 use App\Library\Events\ListCreated;
 use App\Library\Events\ListDeleted;
@@ -72,6 +78,7 @@ use App\Library\Events\RewatchStarted;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaList;
+use App\Models\MediaUserState;
 use App\Models\Person;
 use App\Models\Play;
 use App\Models\User;
@@ -119,10 +126,21 @@ function libraryWrites(): array
         BackfillCreatorFollow::class => [FollowChanged::class, fn (User $user) => app(BackfillCreatorFollow::class)->execute($user, $person(), 'Bryan Cranston', FollowMode::Follow, 'en')],
         BackfillCycle::class => [RewatchStarted::class, fn (User $user) => app(BackfillCycle::class)->execute($user, makeShowTree([1 => ['2020-01-01']]), 2, $at)],
         BackfillFollow::class => [FollowChanged::class, fn (User $user) => app(BackfillFollow::class)->execute($user, MediaItem::factory()->movie()->create(), FollowMode::Mute)],
+        BackfillIssueReads::class => [IssueReadsRestored::class, function (User $user): void {
+            $comic = MediaItem::factory()->comic()->create(['metadata' => ['issues' => 1]]);
+            $issue = MediaItem::factory()->create(['type' => 'issue', 'provider' => $comic->provider, 'provider_ref' => $comic->provider_ref.':99', 'parent_id' => $comic->id]);
+            app(BackfillIssueReads::class)->execute($user, $comic, new IssueReadMapping([$issue]));
+        }],
         BackfillDrop::class => [PlayRecorded::class, fn (User $user) => app(BackfillDrop::class)->execute($user, MediaItem::factory()->movie()->create(), $at, BackfillBatch::begin($user))],
         BackfillPlay::class => [PlayRecorded::class, fn (User $user) => app(BackfillPlay::class)->execute($user, MediaItem::factory()->movie()->create(), $at)],
         BackfillRating::class => [RatingChanged::class, fn (User $user) => app(BackfillRating::class)->execute($user, MediaItem::factory()->movie()->create(), 7, $at)],
         BackfillStatus::class => [MediaStatusChanged::class, fn (User $user) => app(BackfillStatus::class)->execute($user, MediaItem::factory()->game()->create(), MediaUserStatus::OnHold, BackfillBatch::begin($user), $at)],
+        CaptureIssueReads::class => [IssueReadsRestored::class, function (User $user): void {
+            $comic = MediaItem::factory()->comic()->create(['metadata' => ['issues' => 1]]);
+            MediaItem::factory()->create(['type' => 'issue', 'provider' => $comic->provider, 'provider_ref' => $comic->provider_ref.':99', 'source_id' => '99', 'number' => 1, 'parent_id' => $comic->id]);
+            MediaUserState::factory()->create(['user_id' => $user->id, 'media_item_id' => $comic->id, 'progress' => 1]);
+            app(CaptureIssueReads::class)->execute($user, $comic);
+        }],
         CancelRewatch::class => [RewatchCancelled::class, $rewatching, fn (User $user, MediaItem $show) => app(CancelRewatch::class)->execute($user, $show)],
         ClearUserData::class => [LibraryCleared::class, fn (User $user) => app(ClearUserData::class)->execute($user)],
         CreateList::class => [ListCreated::class, fn (User $user) => app(CreateList::class)->execute($user, 'Best of')],
@@ -148,6 +166,13 @@ function libraryWrites(): array
 
             return [$from, $to->id, $to->provider_ref];
         }, fn (User $user, array $move) => app(MovePartHistory::class)->execute($user, ...$move)],
+        RememberUndoneDrops::class => [DropsUndone::class, function (User $user): Play {
+            $drop = Play::factory()->for($user)->dropped()->create(['source' => 'ui']);
+            projectLibrary($user);
+
+            return $drop;
+        },
+            fn (User $user, Play $drop) => app(RememberUndoneDrops::class)->execute($user, [$drop])],
         RateItem::class => [RatingChanged::class, fn (User $user) => app(RateItem::class)->execute($user, MediaItem::factory()->movie()->create(), 8)],
         RemoveListItem::class => [ListItemRemoved::class, $listed, fn (User $user, MediaList $list) => app(RemoveListItem::class)->execute($list, $list->items()->firstOrFail())],
         RemoveRating::class => [RatingRemoved::class, function (User $user): MediaItem {
@@ -210,6 +235,7 @@ test('every action that writes the library has a scenario here', function () {
 test('a write announces what it changed', function (string $action) {
     enableGamesModule();
     enableBooksModule();
+    enableComicsModule();
     // A followed person's titles are fetched by a queued sync this test has no provider for.
     Queue::fake();
 

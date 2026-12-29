@@ -6,6 +6,8 @@ use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Catalog\ProgressTotals;
+use App\Catalog\ProgressUnit;
+use App\Exceptions\IssueProgressConflict;
 use App\Integrations\Scrobble\Data\ScrobbleEvent;
 use App\Integrations\Scrobble\Data\ScrobbleOutcome;
 use App\Integrations\Scrobble\DeliveryNote;
@@ -68,7 +70,18 @@ final readonly class ApplyScrobbleEvent
 
         // A reader reports a position. Stopping near the end of a chapter
         // does not mean the reader has reached the credits of a film.
-        $playback = $this->totals->unit($item)?->isRead() ? null : $this->playbackOf($item, $event);
+        $unit = $this->totals->unit($item);
+        $playback = $unit?->isRead() ? null : $this->playbackOf($item, $event);
+
+        // A volume report has no issue identities or dates. Keep its one
+        // completion on the legacy counter, without fetching the issue list.
+        if ($unit === ProgressUnit::Issues && $event->kind === ScrobbleEventKind::Complete) {
+            $total = $this->totals->of($item);
+
+            return $total === null
+                ? ScrobbleOutcome::ignored(DeliveryNote::KindNotActionable)
+                : $this->progress($user, $item, $total, $occurredAt);
+        }
 
         if ($event->kind === ScrobbleEventKind::Complete || ($event->kind === ScrobbleEventKind::Stop && $playback !== null && PlaybackCompletion::finished($playback))) {
             // A late duplicate must not close a newer stop. Settle the
@@ -98,15 +111,7 @@ final readonly class ApplyScrobbleEvent
             $position = $this->positionFrom($item, $event);
 
             if ($position !== null) {
-                return DB::transaction(function () use ($user, $item, $position, $occurredAt): ScrobbleOutcome {
-                    if ($this->dedup->supersededProgress($user, $item, $occurredAt)) {
-                        return ScrobbleOutcome::ignored(DeliveryNote::Superseded);
-                    }
-
-                    return $this->logProgress->execute($user, $item, null, $position, $occurredAt)
-                        ? ScrobbleOutcome::accepted()
-                        : ScrobbleOutcome::ignored(DeliveryNote::AlreadyPlayed);
-                });
+                return $this->progress($user, $item, $position, $occurredAt);
             }
 
             if ($counted !== null) {
@@ -115,7 +120,7 @@ final readonly class ApplyScrobbleEvent
 
             // A film has no page to be on: the report was fine, the type
             // just has nowhere to keep it.
-            if ($event->kind === ScrobbleEventKind::Progress && $this->totals->unit($item) === null) {
+            if ($event->kind === ScrobbleEventKind::Progress && $unit === null) {
                 return ScrobbleOutcome::ignored(DeliveryNote::NoProgressUnit);
             }
 
@@ -129,6 +134,24 @@ final readonly class ApplyScrobbleEvent
         // A start, or an added title, means nothing more to the framework.
         // A source that wants it to say something says so in its own parse().
         return ScrobbleOutcome::ignored(DeliveryNote::KindNotActionable);
+    }
+
+    private function progress(User $user, MediaItem $item, int $position, CarbonImmutable $occurredAt): ScrobbleOutcome
+    {
+        return DB::transaction(function () use ($user, $item, $position, $occurredAt): ScrobbleOutcome {
+            if ($this->dedup->supersededProgress($user, $item, $occurredAt)) {
+                return ScrobbleOutcome::ignored(DeliveryNote::Superseded);
+            }
+
+            try {
+                return $this->logProgress->execute($user, $item, null, $position, $occurredAt)
+                    ? ScrobbleOutcome::accepted()
+                    : ScrobbleOutcome::ignored(DeliveryNote::AlreadyPlayed);
+            } catch (IssueProgressConflict) {
+                // Individual readings take precedence even over a newer counter.
+                return ScrobbleOutcome::ignored(DeliveryNote::Superseded);
+            }
+        });
     }
 
     /** How far a stop got, by the length the sender gives or else the catalog's; null for an event that says nothing of it. */

@@ -22,10 +22,8 @@ final readonly class WatchedShows
      */
     public function of(User $user): Collection
     {
-        $containers = $this->types->containerRootCodes();
-
         return MediaItem::query()
-            ->whereIn('type', $containers)
+            ->whereIn('type', $this->types->showCodes())
             ->whereIn('id', LibraryEntry::query()
                 ->select('root_id')
                 ->where('user_id', $user->id)

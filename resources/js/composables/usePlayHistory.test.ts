@@ -31,6 +31,23 @@ function answer(index: number, status: number, data: unknown = []): Promise<void
 }
 
 describe('reading the history', () => {
+    it.each(['show', 'comic'])('drops the superseded cycle list when %s starts another cycle with the same number', async (type) => {
+        const title = mediaSummary({ type });
+        const state = ref(userState({ cycle: 2, cycleId: 29 }));
+        const { cycles } = usePlayHistory(
+            () => title,
+            () => state.value,
+        );
+        state.value = userState({ cycle: 2, cycleId: 30 });
+        await nextTick();
+        await answer(1, 200, [{ number: 2, cycleId: 30 }]);
+        await answer(0, 200, [{ number: 2, cycleId: 29 }]);
+        expect(cycles.value).toEqual([{ number: 2, cycleId: 30 }]);
+        state.value = userState({ cycle: 1 });
+        await nextTick();
+        expect(cycles.value).toEqual([]);
+    });
+
     it("lists a film's plays and a restarted show's cycles", async () => {
         const { plays } = usePlayHistory(
             () => movie,

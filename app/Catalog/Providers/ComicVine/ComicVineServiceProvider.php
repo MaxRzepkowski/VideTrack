@@ -10,10 +10,7 @@ use App\Catalog\ProgressUnit;
 use App\Catalog\ProviderRegistry;
 use Illuminate\Support\ServiceProvider;
 
-/**
- * ComicVine: comics, a volume tracked flat with an issue counter (a
- * volume→issue hierarchy does not fit ComicVine's request budget). No key, no `comic` type.
- */
+// The progress unit keeps pre-issue counters readable during upgrades.
 final class ComicVineServiceProvider extends ServiceProvider
 {
     private const TYPE = 'comic';
@@ -27,13 +24,19 @@ final class ComicVineServiceProvider extends ServiceProvider
                 $types->register(new MediaTypeDefinition(
                     code: self::TYPE,
                     provider: ComicVineProvider::CODE,
-                    playable: true,
+                    childType: 'issue',
                     searchable: true,
                     userStatus: true,
                     progressUnit: ProgressUnit::Issues,
                     pluralLabel: 'common.comics',
                     emoji: '💥',
                     color: '#dc2626',
+                ));
+                $types->register(new MediaTypeDefinition(
+                    code: 'issue',
+                    provider: ComicVineProvider::CODE,
+                    parentType: self::TYPE,
+                    playable: true,
                 ));
             } else {
                 $types->rememberInactiveRoot(self::TYPE);

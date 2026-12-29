@@ -275,9 +275,7 @@ async function sent(
     }
 }
 
-// The last write queued per title, per creator and per list. One thing's writes go one
-// after another, so a second click builds its request from what the first one
-// left behind, not from the picture held under the loader.
+// Queue by target so each click builds its request from the previous answer.
 const titleWrites = new Map<string, Promise<boolean>>();
 const creatorWrites = new Map<string, Promise<boolean>>();
 const listWrites = new Map<string, Promise<boolean>>();
@@ -297,14 +295,15 @@ async function inTurn(queue: Map<string, Promise<boolean>>, key: string, write: 
     }
 }
 
-/**
- * A write of one title's state, under that title's loader. `send` runs once the
- * title's earlier writes have landed, so a toggle reads the state it flips then.
- */
-export async function writeState(media: MediaPosition, send: () => Promise<Response | null>, reload: string[] = []): Promise<boolean> {
+/** A queued write can ask a follow-up question only on the visit where it was requested. */
+export async function writeState(
+    media: MediaPosition,
+    send: (stillHere: () => boolean) => Promise<Response | null>,
+    reload: string[] = [],
+): Promise<boolean> {
     const key = stateKey(media);
     const visit = pageVisit;
-    const write = inTurn(titleWrites, key, () => writeLibrary(send, reload));
+    const write = inTurn(titleWrites, key, () => writeLibrary(() => send(() => visit === pageVisit), reload));
 
     startBusy(key);
 

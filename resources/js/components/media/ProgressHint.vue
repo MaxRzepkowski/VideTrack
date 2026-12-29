@@ -15,9 +15,9 @@ import { computed } from 'vue';
 // is nothing to report (a reading type's position bar, a title with no aired
 // episodes) the rows come back null and the wrapper falls silent — no tab
 // stop, no cursor, no bubble.
-const props = defineProps<{ progress?: EpisodeProgress | null }>();
+const props = defineProps<{ progress?: EpisodeProgress | null; issues?: boolean }>();
 
-const rows = computed(() => (props.progress ? episodeProgressRows(props.progress) : null));
+const rows = computed(() => (props.progress ? episodeProgressRows(props.progress, props.issues) : null));
 </script>
 
 <template>

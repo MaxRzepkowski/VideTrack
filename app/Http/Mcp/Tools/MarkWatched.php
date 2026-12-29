@@ -3,6 +3,7 @@
 namespace App\Http\Mcp\Tools;
 
 use App\Accounts\TokenAbility;
+use App\Support\Payload;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
 use Laravel\Mcp\Request;
@@ -17,7 +18,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * everywhere, so the tool is not idempotent.
  */
 #[Name('mark_watched')]
-#[Description('Mark a title, season or episode as watched (played, read). Marking a show or a season marks every aired episode not yet watched; with `next_episode` only the episode the user is at. Marking something already watched records a rewatch; marking a dropped title finishes the dropped attempt (`start_over` keeps the drop beside a new one).')]
+#[Description('Mark a title or a single part as watched (played, read). A show or season marks all unwatched aired episodes unless you use `next_episode`. A comic marks all unread issues unless you use `next_issue`. For one specific issue use its own type and ref. If `meta.earlierIssues` is returned, nothing was saved. Ask whether to skip those issues before retrying. Marking an episode or issue again records a repeat. Marking a dropped title finishes the dropped attempt (`start_over` keeps the drop beside a new one).')]
 #[IsDestructive(false)]
 final class MarkWatched extends LibraryTool
 {
@@ -35,15 +36,36 @@ final class MarkWatched extends LibraryTool
             ...$this->position($schema),
             'watched_at' => $schema->string()->description('When: "now", "release" (the day it came out), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'next_episode' => $schema->boolean()->description('On a show or a season: mark only the episode the user is at.'),
+            ...($this->supportsIssues() ? [
+                'next_issue' => $schema->boolean()->description('On a comic, send true to mark only the first unread, unskipped issue.'),
+                'all_issues' => $schema->boolean()->description('On a comic, send true to read all remaining issues. Omit next_issue.'),
+                'ask_earlier' => $schema->boolean()->description('On an issue, default true. Send false after the user declines to skip earlier issues, leaving them unread.'),
+                'drop_earlier' => $schema->integer()->min(1)->description('Only with consent, resend the issue with the exact meta.earlierIssues count to skip. Omit ask_earlier.'),
+            ] : []),
             'amount' => $schema->integer()->min(1)->description('What it took, in the type\'s unit (a game: minutes played).'),
         ];
     }
 
     protected function answer(Request $request, HttpRequest $http): ResponseFactory|Response
     {
-        return $this->relay($this->api->call($http, 'POST', 'media.plays.store', self::at($request), [
+        $at = self::at($request);
+        $input = $request->only(['next_episode', 'amount', 'next_issue', 'all_issues', 'ask_earlier', 'drop_earlier']);
+        if ($this->types->isIssue($at['type']) && ! isset($input['drop_earlier'])) {
+            $input['ask_earlier'] ??= true;
+        }
+
+        $answer = $this->api->call($http, 'POST', 'media.plays.store', $at, [
             'watched_at' => $request->string('watched_at', 'now')->toString(),
-            ...$request->only(['next_episode', 'amount']),
-        ]));
+            ...$input,
+        ]);
+
+        if ($answer->status === 409) {
+            $gap = Payload::positiveInt(Payload::map($answer->object()['meta'] ?? null), 'earlierIssues');
+            if ($gap !== null) {
+                return Response::structured(['meta' => ['earlierIssues' => $gap, 'created' => 0]]);
+            }
+        }
+
+        return $this->relay($answer);
     }
 }

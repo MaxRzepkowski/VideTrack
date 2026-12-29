@@ -570,6 +570,7 @@ test('the profile and the settings the owner chose round-trip into a fresh accou
         'timezone' => 'Europe/Warsaw',
         'calendar_dropped' => false,
         'up_next_sort' => 'title',
+        'reading_cover' => 'series',
         'type_sources' => ['movie' => ['calendar' => ['backlog'], 'countdowns' => ['backlog']]],
         UserPreferences::DETECTED_TIMEZONE => 'Europe/Berlin',
     ]]);
@@ -584,7 +585,7 @@ test('the profile and the settings the owner chose round-trip into a fresh accou
     $target->refresh();
 
     expect($run->status)->toBe(TaskRunStatus::Success)
-        ->and($run->summary)->toContain('7 settings restored.')
+        ->and($run->summary)->toContain('8 settings restored.')
         ->and($target->only(['bio', 'locale', 'is_private']))->toBe(['bio' => 'Films first.', 'locale' => 'pl', 'is_private' => true])
         ->and(Arr::except($target->preferences->toStored(), [UserPreferences::DETECTED_TIMEZONE]))
         ->toEqualCanonicalizing(Arr::except($owner->preferences->toStored(), [UserPreferences::DETECTED_TIMEZONE]));

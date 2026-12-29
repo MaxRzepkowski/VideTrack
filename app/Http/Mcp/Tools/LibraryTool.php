@@ -4,6 +4,7 @@ namespace App\Http\Mcp\Tools;
 
 use App\Accounts\TokenAbility;
 use App\Catalog\MediaRef;
+use App\Catalog\MediaTypeDefinition;
 use App\Catalog\MediaTypeRegistry;
 use App\Http\Mcp\ApiAnswer;
 use App\Http\Mcp\ApiV1;
@@ -60,6 +61,16 @@ abstract class LibraryTool extends Tool
         $request->validate(ValidationRules::for(Schema::object($this->schema(...))));
 
         return $this->answer($request, $http);
+    }
+
+    protected function supportsIssues(): bool
+    {
+        return array_any($this->types->all(), fn (MediaTypeDefinition $type): bool => $type->hasIssues());
+    }
+
+    protected function cycleId(JsonSchema $schema): Type
+    {
+        return $schema->integer()->min(1)->description('Send the confirmed state’s cycleId with its cycle number when available. This protects a replacement cycle with the same number.');
     }
 
     /**

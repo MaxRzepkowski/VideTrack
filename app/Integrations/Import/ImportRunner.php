@@ -7,6 +7,7 @@ use App\Actions\Library\BackfillCreatorFollow;
 use App\Actions\Library\BackfillCycle;
 use App\Actions\Library\BackfillDrop;
 use App\Actions\Library\BackfillFollow;
+use App\Actions\Library\BackfillIssueReads;
 use App\Actions\Library\BackfillPlay;
 use App\Actions\Library\BackfillRating;
 use App\Actions\Library\BackfillStatus;
@@ -17,19 +18,12 @@ use App\Catalog\Creators\CreatorPages;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\Creators\Creators;
 use App\Catalog\Creators\UnknownCreator;
-use App\Catalog\Data\ResolvedMedia;
-use App\Catalog\ExternalIdResolver;
-use App\Catalog\HierarchyPath;
-use App\Catalog\MediaKind;
-use App\Catalog\MediaTypeRegistry;
-use App\Catalog\TitleStore;
 use App\Enums\PlayOutcome;
 use App\Integrations\Import\Contracts\ImportSource;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportListRef;
 use App\Integrations\Import\Data\ImportOutcome;
 use App\Integrations\Import\Data\ImportSelection;
-use App\Integrations\Import\Data\MediaSubject;
 use App\Integrations\Import\Rows\CompanyListRow;
 use App\Integrations\Import\Rows\CreatorFollowRow;
 use App\Integrations\Import\Rows\EpisodeRunRow;
@@ -43,12 +37,12 @@ use App\Integrations\Import\Rows\ProfileRow;
 use App\Integrations\Import\Rows\SkipRow;
 use App\Library\BackfillBatch;
 use App\Library\BackfillOutcome;
+use App\Library\Data\IssueReadMapping;
 use App\Library\Data\ListTarget;
 use App\Library\LibraryProjector;
 use App\Library\RatingScale;
 use App\Library\RecordKind;
 use App\Library\ScrobbleDedup;
-use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\TaskRun;
 use App\Models\User;
@@ -68,16 +62,17 @@ final readonly class ImportRunner
 {
     use Localizable;
 
+    /** Bound the buffer even when a file contains only undated readings. */
+    private const READING_BATCH = 1000;
+
     public function __construct(
-        private MediaTypeRegistry $types,
-        private TitleStore $persist,
-        private ExternalIdResolver $resolver,
-        private TitleMatcher $titles,
-        private HierarchyPath $hierarchy,
+        private ImportCatalog $catalog,
+        private ImportIssueHistory $readings,
         private Creators $creators,
         private CreatorPages $pages,
         private ScrobbleDedup $dedup,
         private BackfillCycle $cycle,
+        private BackfillIssueReads $issueReads,
         private BackfillPlay $play,
         private ImportPlays $plays,
         private BackfillDrop $drop,
@@ -114,15 +109,36 @@ final readonly class ImportRunner
         }
 
         $progress = new ProgressReporter($task);
-        $run = new ImportRun($user, $user->preferredLocale(), BackfillBatch::begin($user, $task), $this->types, $this->persist);
+        // A retry starts with empty lookups, even when the runner is reused.
+        $run = new ImportRun($user, $user->preferredLocale(), BackfillBatch::begin($user, $task), clone $this->catalog, clone $this->readings);
         $total = $manifest->total($selection);
         $processed = 0;
         $rows = $source->rows($input, $selection);
 
+        $undated = [];
         try {
             foreach ($rows as $row) {
+                $reading = $row instanceof MediaRow && $row->undatedIssueRead;
+                if ($undated !== [] && (! $reading || count($undated) === self::READING_BATCH)) {
+                    $this->restoreUndatedIssues($run, $undated);
+                    $processed += count($undated);
+                    $undated = [];
+                    $progress->report(fn (): string => $run->progress($processed, $total, $input));
+                }
+                if ($reading) {
+                    $undated[] = $row;
+
+                    continue;
+                }
+
                 $this->apply($run, $row);
                 $processed++;
+                $progress->report(fn (): string => $run->progress($processed, $total, $input));
+            }
+
+            if ($undated !== []) {
+                $this->restoreUndatedIssues($run, $undated);
+                $processed += count($undated);
                 $progress->report(fn (): string => $run->progress($processed, $total, $input));
             }
 
@@ -156,7 +172,7 @@ final readonly class ImportRunner
 
     private function media(ImportRun $run, MediaRow $row): void
     {
-        $item = $this->resolve($run, $row->subject);
+        $item = $run->place($row->subject);
 
         if ($item === null) {
             return;
@@ -166,8 +182,14 @@ final readonly class ImportRunner
 
         foreach ($row->cycles as $cycle) {
             // A run the library held already stands; a title without runs takes none.
-            $held = $this->cycle->execute($user, $item, $cycle->number, $cycle->startedAt);
-            $run->record(ImportedKind::Cycles, $held === null ? BackfillOutcome::Refused : BackfillOutcome::ofChange($held->wasRecentlyCreated));
+            $outcome = $run->restoreReading($item, function () use ($user, $item, $cycle): BackfillOutcome {
+                $held = $this->cycle->execute($user, $item, $cycle->number, $cycle->startedAt);
+
+                return $held === null ? BackfillOutcome::Refused : BackfillOutcome::ofChange($held->wasRecentlyCreated);
+            });
+            if ($outcome !== null) {
+                $run->record(ImportedKind::Cycles, $outcome);
+            }
         }
 
         $this->plays->write($run, $item, $row->subject->label, $row->plays);
@@ -212,6 +234,42 @@ final readonly class ImportRunner
         }
     }
 
+    /** @param list<MediaRow> $rows */
+    private function restoreUndatedIssues(ImportRun $run, array $rows): void
+    {
+        $volumes = $parts = $pending = [];
+        foreach ($rows as $row) {
+            $subject = $row->subject;
+            $series = $run->issueSeries($subject);
+            if ($series === null || $subject->ref === null) {
+                continue;
+            }
+
+            $mapping = $run->placeIssues($series, [$subject->ref]);
+            if ($mapping === null) {
+                continue;
+            }
+            $issue = $mapping->issues[0] ?? null;
+            if ($issue !== null && $subject->sourceId !== null && $issue->source_id !== $subject->sourceId) {
+                $run->unrecognized('import.skip_no_match', ['label' => $subject->label, 'ids' => $subject->ref]);
+
+                continue;
+            }
+
+            $volumes[$series->id] = $series;
+            if ($issue !== null) {
+                $parts[$series->id][] = $issue;
+            } else {
+                $pending[$series->id][] = $subject->ref;
+            }
+        }
+
+        foreach ($volumes as $id => $series) {
+            $reading = new IssueReadMapping($parts[$id] ?? [], $pending[$id] ?? []);
+            $run->restoreReading($series, fn () => $this->issueReads->execute($run->user, $series, $reading, batch: $run->batch));
+        }
+    }
+
     /**
      * The bell on a creator. A collection the provider no longer serves, or
      * one this instance has no provider for, is reported like a title.
@@ -236,116 +294,14 @@ final readonly class ImportRunner
     private function episodes(ImportRun $run, EpisodeRunRow $row): void
     {
         for ($number = $row->first; $number <= $row->last; $number++) {
-            try {
-                $resolved = $run->waitingOutBusy(fn (): ?ResolvedMedia => $this->resolver->resolve([], MediaKind::Episode, $run->locale, $row->season, $number, $row->seriesExternalIds));
-            } catch (ExternalServiceException $e) {
-                $run->notPlaced($row->label, $e);
-
-                return;
-            }
-            $item = $resolved === null
-                ? null
-                : $run->resolve($resolved->type, $this->types->get($resolved->type)->provider, $resolved->ref, $row->label);
-
+            $item = $run->placeEpisode($row, $number);
             if ($item === null) {
-                if ($resolved === null) {
-                    $run->unrecognized('import.skip_no_match', ['label' => $row->label, 'ids' => $this->idList([$row->seriesExternalIds], $run)]);
-                }
-
                 return;
             }
 
             $run->record(ImportedKind::Plays, $this->dedup->heldOutcome($run->user, $item, $row->at, $row->dating, $row->precision, PlayOutcome::Completed, RecordKind::History)
                 ?? $this->play->execute($run->user, $item, $row->at, dating: $row->dating, precision: $row->precision, batch: $run->batch));
         }
-    }
-
-    /**
-     * Direct coordinates go straight to the catalog; foreign ids are
-     * translated first, then — when the source allows it — the title is
-     * searched by name. A title nobody can place is skipped with what was
-     * tried, so the report reads "missing" and "unknown" apart.
-     */
-    private function resolve(ImportRun $run, MediaSubject $subject): ?MediaItem
-    {
-        if ($subject->isDirect() && $subject->path !== []) {
-            $below = $this->hierarchy->descend((string) $subject->type, (string) $subject->ref, $subject->path);
-
-            if ($below === null) {
-                $run->unrecognized('import.skip_no_such_place', ['label' => $subject->label, 'provider' => (string) $subject->provider, 'type' => (string) $subject->type, 'ref' => (string) $subject->ref]);
-
-                return null;
-            }
-
-            return $run->resolve($below->type, (string) $subject->provider, $below->ref, $subject->label);
-        }
-
-        if ($subject->isDirect()) {
-            return $run->resolve((string) $subject->type, (string) $subject->provider, (string) $subject->ref, $subject->label, $subject->sourceId);
-        }
-
-        // Not direct, so external: a kind always travels with foreign ids.
-        $kind = $subject->kind ?? throw new LogicException("{$subject->label}: an external subject without a kind.");
-
-        try {
-            $resolved = $run->waitingOutBusy(fn (): ?ResolvedMedia => $this->resolver->resolve(
-                $subject->externalIds,
-                $kind,
-                $run->locale,
-                $subject->season,
-                $subject->episode,
-                $subject->seriesExternalIds,
-            ));
-        } catch (ExternalServiceException $e) {
-            // The provider could not be asked: this entry is lost, not the run.
-            $run->notPlaced($subject->label, $e);
-
-            return null;
-        }
-
-        if ($resolved === null && $subject->byTitle !== null) {
-            try {
-                $resolved = $run->waitingOutBusy(fn (): ?ResolvedMedia => $this->titles->match($kind, $subject->byTitle, $run->locale, $subject->season, $subject->episode, $subject->episodeTitle));
-            } catch (ExternalServiceException $e) {
-                $run->notPlaced($subject->label, $e);
-
-                return null;
-            }
-
-            if ($resolved !== null) {
-                $run->matchedByTitle("{$resolved->type}:{$resolved->ref}");
-            }
-        }
-
-        if ($resolved === null) {
-            $ids = $this->idList([$subject->externalIds, $subject->seriesExternalIds], $run);
-
-            $subject->byTitle === null
-                ? $run->unrecognized('import.skip_no_match', ['label' => $subject->label, 'ids' => $ids])
-                : $run->unrecognized('import.skip_no_match_nor_by_name', ['label' => $subject->label, 'ids' => $ids]);
-
-            return null;
-        }
-
-        return $run->resolve($resolved->type, $this->types->get($resolved->type)->provider, $resolved->ref, $subject->label, $resolved->sourceId);
-    }
-
-    /**
-     * @param  list<array<string, string>>  $bags
-     */
-    private function idList(array $bags, ImportRun $run): string
-    {
-        $ids = [];
-
-        foreach ($bags as $bag) {
-            foreach ($bag as $source => $id) {
-                if (trim($id) !== '') {
-                    $ids[] = "{$source} {$id}";
-                }
-            }
-        }
-
-        return $ids === [] ? __('import.skip_no_ids', [], $run->locale) : implode(', ', $ids);
     }
 
     /**

@@ -145,3 +145,34 @@ function panel(playLink: PlayLink | null) {
 
     return mount(MediaStatusPanel, { props: { media: mediaSummary({ type: 'movie', ref: '1' }), playLink } });
 }
+
+describe('comic series and issue actions', () => {
+    it('does not show an empty bar on a fresh series, but counts from zero in a new cycle', () => {
+        const counters = { watchedEpisodes: 0, airedEpisodes: 716 };
+        const empty = card('comic', counters);
+        expect(empty.text()).toContain('Start reading');
+        expect(empty.text()).not.toContain('0 of 716');
+
+        const restarted = card('comic', { ...counters, cycle: 2, inProgress: true });
+        expect(restarted.text()).toContain('In progress');
+        expect(restarted.text()).toContain('Cycle 2');
+        expect(restarted.text()).toContain('Read 0 of 716 issues');
+    });
+});
+
+it.each(['on_hold', 'dropped'] as const)('shows a single series counter while %s, even with a legacy amount', (status) => {
+    const panel = card('comic', { status, watchedEpisodes: 1, airedEpisodes: 6, skippedEpisodes: 1, progress: 1, droppedAmount: 1 });
+    expect(panel.text()).toContain('Read 1 of 6 issues');
+    expect(panel.find('button').text()).not.toContain('1 issue');
+});
+
+it('keeps status controls available but offers no quick reading for an unreleased comic', async () => {
+    const panel = card('comic', { airedEpisodes: 0, watchedEpisodes: 0, remainingEpisodes: 0, nextEpisode: null });
+    expect(panel.text()).toContain('Change status');
+    expect(panel.text()).not.toContain('Start reading');
+    await panel.get('button').trigger('contextmenu');
+    await flushPromises();
+    expect(sent).toHaveLength(0);
+    await panel.get('button').trigger('click');
+    expect(useMediaModals().modals.watched?.type).toBe('comic');
+});

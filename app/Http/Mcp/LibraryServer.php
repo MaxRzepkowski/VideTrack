@@ -130,7 +130,7 @@ final class LibraryServer extends Server
             A media tracker: the user's history, ratings, lists and releases of the titles they follow. Media types on
             this instance: {$types}.
 
-            Every title, season and episode is addressed by a `type` and a `ref`. Take both from a tool's answer and
+            Every title and each of its parts is addressed by a `type` and a `ref`. Take both from a tool's answer and
             never guess a ref: `search` and `check_titles` find titles, `get_up_next`, `get_library` and `get_list` list
             what the user has. To learn which of many titles the user knows, call `check_titles` once rather than
             `search` many times.

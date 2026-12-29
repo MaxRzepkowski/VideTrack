@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
  * PUT /api/v1/media/{type}/{ref}/favorite.
  */
 #[Name('set_favorite')]
-#[Description('Mark a title, season or episode as one of the user\'s favorites, or take it off them.')]
+#[Description('Mark a title or part as one of the user\'s favorites, or take it off them.')]
 #[IsIdempotent]
 final class SetFavorite extends LibraryTool
 {

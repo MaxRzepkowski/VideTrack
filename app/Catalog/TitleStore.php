@@ -3,7 +3,9 @@
 namespace App\Catalog;
 
 use App\Catalog\Contracts\SupportsHierarchy;
+use App\Catalog\Contracts\SupportsIssues;
 use App\Catalog\Creators\CreditRecords;
+use App\Catalog\Data\IssueUpdate;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\Data\PartBranch;
@@ -16,11 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 /**
- * Persists provider data on first user interaction. Hierarchical
- * types are stored as the FULL tree of their root (show + every season +
- * every episode), so derived watched status, Up Next and the calendar read
- * the database alone. Already-persisted items short-circuit without any
- * provider call.
+ * Persists a title on first interaction. A TV series stores its full tree
+ * so the next episode and calendar can be read from the database alone.
  */
 final readonly class TitleStore
 {
@@ -30,6 +29,7 @@ final readonly class TitleStore
         private CreditRecords $credits,
         private PartIdentity $parts,
         private StoredPositions $positions,
+        private IssueCatalog $issues,
     ) {}
 
     public function persist(string $type, string $ref, string $locale, ?string $sourceId = null): MediaItem
@@ -39,14 +39,27 @@ final readonly class TitleStore
         $sourceId = $definition->hasSourceId ? $sourceId : null;
         $existing = $this->find($definition, $ref, $sourceId);
 
-        if ($existing !== null) {
+        if ($existing !== null && ! $this->types->isIssue($type)) {
             return $existing;
+        }
+        if ($existing?->refreshed_at !== null) {
+            return $this->issues->existing($existing);
         }
 
         [$rootDefinition, $rootRef] = $this->rootOf($definition, $ref);
 
         try {
-            [$withdrawn, $listed] = $this->persistTree($rootDefinition, $rootRef, $locale);
+            // A page of issue covers is never a complete tree.
+            if ($definition->parentType !== null && ($provider = $this->providers->forType($definition)) instanceof SupportsIssues) {
+                $summary = $provider->details($type, $ref, $locale)->summary;
+                $parent = $this->persist($definition->parentType, $provider->issueParent($ref), $locale);
+
+                $this->issues->ensure($parent);
+
+                return $this->issues->hydrate($parent, $summary);
+            }
+
+            [$withdrawn, $listed, $readers] = $this->persistTree($rootDefinition, $rootRef, $locale);
         } catch (UniqueConstraintViolationException $exception) {
             // Only a concurrent save of the requested item can stand in for ours.
             return $this->find($definition, $ref, $sourceId) ?? throw $exception;
@@ -55,7 +68,7 @@ final readonly class TitleStore
         $root = $this->find($rootDefinition, $rootRef);
 
         if ($root !== null) {
-            Event::dispatch(new TitlePersisted($root->id, $root->type, $withdrawn));
+            Event::dispatch(new TitlePersisted($root->id, $root->type, $withdrawn, readers: $readers));
         }
 
         $item = $definition === $rootDefinition && $root !== null ? $root : $this->find($definition, $ref, $sourceId);
@@ -72,20 +85,14 @@ final readonly class TitleStore
         return $item ?? throw ItemNotFoundException::at($this->providers->serviceName($definition->provider), "{$type}:{$ref}");
     }
 
-    /**
-     * Re-persists an already stored root from the provider (metadata refresh
-     * job) — no short-circuit, new children (fresh episodes) get rows.
-     * Freshness is bounded by the provider's own response cache TTL.
-     *
-     * @return list<int> parts newly withdrawn by the provider
-     */
-    public function refresh(MediaItem $root, string $locale): array
+    /** @return list<int> */
+    public function refresh(MediaItem $root, string $locale, ?IssueUpdate $issues = null): array
     {
         $definition = $this->types->get($root->type);
 
-        [$withdrawn] = $this->persistTree($definition, $root->provider_ref, $locale);
+        [$withdrawn, , $readers] = $this->persistTree($definition, $root->provider_ref, $locale, $issues);
 
-        Event::dispatch(new TitleRefreshed($root->id));
+        Event::dispatch(new TitleRefreshed($root->id, readers: $readers));
 
         return $withdrawn;
     }
@@ -135,20 +142,18 @@ final readonly class TitleStore
     }
 
     /**
-     * Two phases on purpose: all provider fetches (slow and rate-limited)
-     * happen BEFORE the transaction, so the write transaction itself is short. SQLite has a single writer; holding a
-     * write transaction across provider calls would lock every other
-     * connection (sessions, cache) out of the database for its whole duration.
+     * Fetch before locking SQLite's single writer.
      *
-     * @return array{list<int>, array<string, MediaItem>} newly withdrawn ids and parts in this listing
+     * @return array{list<int>, array<string, MediaItem>, list<int>} withdrawn ids, listed parts and readers affected by a reorder
      */
-    private function persistTree(MediaTypeDefinition $definition, string $ref, string $locale): array
+    private function persistTree(MediaTypeDefinition $definition, string $ref, string $locale, ?IssueUpdate $issues = null): array
     {
-        $details = $this->providers->forType($definition)->details($definition->code, $ref, $locale);
-
+        $provider = $this->providers->forType($definition);
+        $details = $provider->details($definition->code, $ref, $locale);
         $branches = $this->fetchBranches($definition, $details, $locale);
+        $index = $issues->index ?? ($provider instanceof SupportsIssues ? $provider->issueIndex($ref) : []);
 
-        return DB::transaction(function () use ($definition, $details, $branches): array {
+        return DB::transaction(function () use ($definition, $details, $branches, $index): array {
             // The root's total is its subtree's; a childless type (movie, game)
             // falls back to its own runtime.
             $root = $this->upsertDetails($definition, $details, $this->sumTotals($branches, $definition) ?? $details->runtime);
@@ -158,10 +163,11 @@ final readonly class TitleStore
                 $root->forceFill(['gone_at' => null])->save();
             }
 
+            $readers = $definition->hasIssues() ? $this->issues->sync($root, $index, $details->summary->progressTotal) ?? [] : [];
             $this->credits->store($root, $details->cast, $details->crew);
 
             if ($branches === []) {
-                return [[], []];
+                return [[], [], $readers];
             }
 
             $changes = $this->parts->prepare($root, $branches);
@@ -174,16 +180,11 @@ final readonly class TitleStore
                 Event::dispatch(new PartsVanished($changes->vanished, $changes->previouslyGone));
             }
 
-            return [$changes->withdrawn, $matched];
+            return [$changes->withdrawn, $matched, $readers];
         });
     }
 
     /**
-     * Collects the full subtree from the provider without touching the
-     * database: the root's children from its details, their children from
-     * the provider's leaves — a batched answer, not a request per child. A
-     * tree is root → child → leaf (show → season → episode).
-     *
      * @return list<PartBranch>
      */
     private function fetchBranches(MediaTypeDefinition $rootDefinition, MediaDetails $details, string $locale): array
@@ -295,8 +296,13 @@ final readonly class TitleStore
         $summary = $details->summary;
         $itemMetadata = ItemMetadata::fromDetails($details);
         $metadata = $itemMetadata->toStored();
+        $item = MediaItem::query()->firstOrNew($this->identity($definition, $summary->ref));
+        // Keep the original length available until the incoming order is checked.
+        if ($definition->hasIssues() && $item->exists) {
+            $metadata = $this->issues->retainLength($item, $metadata);
+        }
 
-        return $this->persistItem(MediaItem::query()->firstOrNew($this->identity($definition, $summary->ref)), [
+        return $this->persistItem($item, [
             'number' => $summary->number,
             'title' => $summary->title,
             'year' => $summary->year,
@@ -353,12 +359,8 @@ final readonly class TitleStore
     }
 
     /**
-     * Writes an item only when it is new or its data actually changed — a
-     * refresh over thousands of unchanged titles then issues no UPDATE at all,
-     * sparing the DB churn and the write-lock contention a blanket rewrite
-     * would cause. `refreshed_at` moves only on a real change (nothing gates on
-     * it, so it reads as "last changed"). The provider maps every field in a
-     * deterministic order, so an unchanged row is never falsely dirty:
+     * Only changes move refreshed_at. Stable field ordering keeps a refresh
+     * of thousands of unchanged titles free of writes:
      * two consecutive persists produce byte-identical metadata.
      *
      * @param  MediaItem  $item  the stored row, or a new one carrying the identity

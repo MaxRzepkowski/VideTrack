@@ -19,6 +19,10 @@ use Carbon\CarbonImmutable;
  */
 final readonly class BackupPlay implements BackupEntry
 {
+    /**
+     * @param  list<string>|null  $undatedIssueRefs  null before mapping, [] when no mapped issues remain
+     * @param  list<string>  $pendingIssueRefs  unavailable in the index when this attempt was restored
+     */
     public function __construct(
         public BackupPosition $position,
         public CarbonImmutable $watchedAt,
@@ -27,7 +31,16 @@ final readonly class BackupPlay implements BackupEntry
         public int $cycle,
         public ?MutationSource $source = null,
         public PlayDatePrecision $precision = PlayDatePrecision::Exact,
+        public ?array $undatedIssueRefs = null,
+        public array $pendingIssueRefs = [],
+        public bool $priorAttempt = false,
     ) {}
+
+    /** @return list<string>|null */
+    public function issueRefs(): ?array
+    {
+        return $this->undatedIssueRefs === null ? null : [...$this->undatedIssueRefs, ...$this->pendingIssueRefs];
+    }
 
     public function toArray(): array
     {
@@ -39,6 +52,9 @@ final readonly class BackupPlay implements BackupEntry
             ...($this->cycle >= 2 ? ['cycle' => $this->cycle] : []),
             ...($this->source === null ? [] : ['source' => $this->source->value()]),
             ...($this->precision === PlayDatePrecision::Exact ? [] : ['date_precision' => $this->precision->value]),
+            ...($this->undatedIssueRefs === null ? [] : ['undated_issue_refs' => $this->undatedIssueRefs]),
+            ...($this->pendingIssueRefs === [] ? [] : ['pending_issue_refs' => $this->pendingIssueRefs]),
+            ...($this->priorAttempt ? ['prior_attempt' => true] : []),
         ];
     }
 
@@ -48,6 +64,26 @@ final readonly class BackupPlay implements BackupEntry
     public static function fromArray(array $entry): self
     {
         $position = BackupPosition::fromArray($entry);
+        $refs = null;
+        if (array_key_exists('undated_issue_refs', $entry)) {
+            $refs = Payload::texts($entry['undated_issue_refs']);
+            if ($position->type !== 'comic' || $entry['undated_issue_refs'] !== $refs
+                || (array_key_exists('cycle', $entry) && Payload::positiveInt($entry, 'cycle') !== 1)) {
+                throw InvalidBackupEntry::because('import.skip_backup_issue_refs', $entry);
+            }
+        }
+        $pending = [];
+        if (array_key_exists('pending_issue_refs', $entry)) {
+            $pending = Payload::texts($entry['pending_issue_refs']);
+            if ($refs === null || $entry['pending_issue_refs'] !== $pending) {
+                throw InvalidBackupEntry::because('import.skip_backup_issue_refs', $entry);
+            }
+        }
+        $outcome = Payload::enum($entry, 'outcome', PlayOutcome::class);
+        $prior = array_key_exists('prior_attempt', $entry);
+        if ($prior && ($entry['prior_attempt'] !== true || $outcome !== PlayOutcome::Dropped || $refs !== [] || $pending !== [])) {
+            throw InvalidBackupEntry::because('import.skip_backup_issue_refs', $entry);
+        }
         $precision = Payload::enum($entry, 'date_precision', PlayDatePrecision::class) ?? PlayDatePrecision::Exact;
         $date = $entry['watched_at'] ?? null;
         $watchedAt = match ($precision) {
@@ -58,13 +94,15 @@ final readonly class BackupPlay implements BackupEntry
         return new self(
             $position,
             $watchedAt ?? throw InvalidBackupEntry::because('import.skip_no_watched_at', $entry),
-            Payload::enum($entry, 'outcome', PlayOutcome::class)
-                ?? throw InvalidBackupEntry::because('import.skip_backup_no_outcome', $entry),
+            $outcome ?? throw InvalidBackupEntry::because('import.skip_backup_no_outcome', $entry),
             Payload::positiveInt($entry, 'amount'),
             Payload::positiveInt($entry, 'cycle') ?? 1,
             // One this version cannot read restores as the backup's own.
             MutationSource::tryFromValue(Payload::string($entry, 'source')),
             $precision,
+            $refs,
+            $pending,
+            $prior,
         );
     }
 }

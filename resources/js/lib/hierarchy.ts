@@ -19,3 +19,10 @@ export function placeOf(ref: string): HierarchyPlace {
 export function showRefOf(ref: string): string {
     return placeOf(ref).show;
 }
+
+/** The stable issue id follows its series id, independently of the printed number. */
+export function issuePlace(ref: string): { comic: string; issue: string } | null {
+    const [comic, issue, extra] = ref.split(':');
+
+    return comic && issue && extra === undefined ? { comic, issue } : null;
+}

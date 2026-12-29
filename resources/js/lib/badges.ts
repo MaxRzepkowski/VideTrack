@@ -1,13 +1,15 @@
 import { episodeCode } from '@/lib/format';
+import { isIssue, mediaTypeDefinition } from '@/lib/mediaTypes';
 import type { BookKind, EpisodeBadge as EpisodeMilestone, GameKind, UserMediaState } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
 
-/**
- * Card corner code of a hierarchical leaf: "S02E09" for episodes; null for
- * everything else.
- */
+/** A printed issue number may include a suffix and differs from the reading order. */
 export function leafCode(media: MediaSummary): string | null {
+    if (isIssue(media.type) && typeof media.extra.issueNumber === 'string') {
+        return '#' + media.extra.issueNumber;
+    }
+
     if (media.type === 'episode') {
         return episodeCode(Number(media.extra.seasonNumber ?? 0), media.number ?? 0);
     }
@@ -15,9 +17,9 @@ export function leafCode(media: MediaSummary): string | null {
     return null;
 }
 
-/** The show a season or an episode belongs to; null for anything else. */
+/** The series a part belongs to. */
 export function showTitleOf(media: MediaSummary): string | null {
-    return media.type === 'episode' || media.type === 'season' ? (media.extra.showTitle ?? null) : null;
+    return mediaTypeDefinition(media.type).parentType !== null ? (media.extra.showTitle ?? null) : null;
 }
 
 /**

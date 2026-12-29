@@ -9,7 +9,9 @@ import { computed } from 'vue';
  * How far a show, a season or one cycle of a show got: episodes watched of those
  * out, as a count and a bar in the colour of where it stands.
  */
-const props = withDefaults(defineProps<{ watched: number; aired: number; color?: string }>(), { color: STATUS_VISUALS.inProgress.color });
+const props = withDefaults(defineProps<{ watched: number; aired: number; issues?: boolean; color?: string }>(), {
+    color: STATUS_VISUALS.inProgress.color,
+});
 
 const percent = computed(() => episodeShare(props.watched, props.aired));
 </script>
@@ -18,7 +20,9 @@ const percent = computed(() => episodeShare(props.watched, props.aired));
     <div class="flex flex-col gap-2">
         <div class="flex items-baseline justify-between gap-3 text-sm">
             <span class="text-ink-secondary tabular-nums">{{
-                transChoice('media.watched_of_aired_episodes', aired, { watched: formatNumber(watched), aired: formatNumber(aired) })
+                issues
+                    ? transChoice('media.issues_read', aired, { current: formatNumber(watched), total: formatNumber(aired) })
+                    : transChoice('media.watched_of_aired_episodes', aired, { watched: formatNumber(watched), aired: formatNumber(aired) })
             }}</span>
             <span class="text-ink-muted tabular-nums">{{ percent }}%</span>
         </div>

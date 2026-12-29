@@ -93,7 +93,7 @@ final readonly class BuildListStatistics
 
             if ($completed) {
                 $completedCount++;
-            } elseif (! MediaItem::airedBy($summary->releaseDate, $summary->releaseTime === null ? null : CarbonImmutable::parse($summary->releaseTime), $today)) {
+            } elseif (! MediaItem::airedBy($summary->releaseDate, $summary->releaseTime === null ? null : CarbonImmutable::parse($summary->releaseTime), $today, $summary->issueNumber)) {
                 // Nobody can have finished what is not out: it stays off the
                 // progress until it is, so a saga with a sequel announced is
                 // not "unfinished" for it.

@@ -231,3 +231,14 @@ test('marking season 0 explicitly creates plays for its episodes', function () {
     expect($created)->toBe(2)
         ->and(Play::count())->toBe(2);
 });
+
+test('release date uses the viewer’s day when a broadcast slot crosses midnight', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-03-02 04:00:00', 'UTC'));
+    $user = User::factory()->create(['preferences' => ['timezone' => 'America/Los_Angeles']]);
+    $episode = MediaItem::factory()->make(['type' => 'episode', 'release_date' => '2026-03-02', 'release_time' => '2026-03-02 01:00:00']);
+
+    $time = WatchedAt::releaseDate()->of($episode, $user);
+
+    expect($time->utc()->toDateTimeString())->toBe('2026-03-01 08:00:00')
+        ->and($time->lessThanOrEqualTo(now()))->toBeTrue();
+});

@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Support\TitleOrder;
 use App\Users\Data\ProgressFilters;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 
@@ -61,7 +62,11 @@ final readonly class BuildProgressPanel
             ->map(fn (MediaItem $root) => MediaItemSummaries::summary($root))
             ->values();
 
-        $profileStates = $this->states->resolve($user, $summaries);
+        $playing = collect($this->nowPlaying->execute($user));
+        $series = $playing
+            ->filter(fn (PlayingEntry $entry): bool => $this->types->get($entry->media->type)->childType !== null)
+            ->map(fn (PlayingEntry $entry): MediaSummary => $entry->media);
+        $profileStates = $this->states->resolve($user, $summaries->concat($series));
 
         $held = $this->heldStates($user);
 
@@ -86,21 +91,12 @@ final readonly class BuildProgressPanel
                     'media' => $summary,
                     'section' => MediaUserStatus::InProgress->value,
                     'upNext' => $episodes[$summary->key()] ?? null,
-                    'watchedEpisodes' => $state->watchedEpisodes,
-                    'airedEpisodes' => $state->airedEpisodes,
-                    'remainingEpisodes' => $state->remainingEpisodes,
-                    'position' => $state->position,
-                    'nextEpisode' => $state->nextEpisode,
-                    'skippedEpisodes' => $state->skippedEpisodes,
-                    'remainingMinutes' => $state->remainingMinutes,
-                    'watchedMinutes' => $state->watchedMinutes,
+                    ...self::parts($state),
                 ];
             })
             ->filter();
 
-        // Games (flat progress types) with the "playing" status join the
-        // shows; their progress is the session hour counter.
-        $playing = collect($this->nowPlaying->execute($user))
+        $counted = $playing
             ->map(fn (PlayingEntry $entry): array => [
                 'id' => null,
                 'at' => $entry->at,
@@ -108,9 +104,10 @@ final readonly class BuildProgressPanel
                 'section' => MediaUserStatus::InProgress->value,
                 'progress' => $entry->progress,
                 'remainingShare' => $entry->remainingShare,
+                ...self::parts($profileStates[$entry->media->key()] ?? null),
             ]);
 
-        $all = $entries->concat($playing)->sortByDesc(fn (array $entry): ?int => $this->moment($entry['at']))->values()
+        $all = $entries->concat($counted)->sortByDesc(fn (array $entry): ?int => $this->moment($entry['at']))->values()
             ->concat($this->onHoldEntries($user, $held, $episodes))
             ->all();
 
@@ -151,6 +148,25 @@ final readonly class BuildProgressPanel
                 $viewer,
                 [...array_map(fn (array $entry) => $entry['media'], $filtered), ...array_values($shown)],
             ),
+        ];
+    }
+
+    /**
+     * The profile owner's counters and first gap for a show or a comic.
+     *
+     * @return array{watchedEpisodes: int|null, airedEpisodes: int|null, remainingEpisodes: int|null, position: int|null, nextEpisode: EpisodePointer|null, skippedEpisodes: int|null, remainingMinutes: int|null, watchedMinutes: int|null}|array{}
+     */
+    private static function parts(?UserMediaState $state): array
+    {
+        return $state === null ? [] : [
+            'watchedEpisodes' => $state->watchedEpisodes,
+            'airedEpisodes' => $state->airedEpisodes,
+            'remainingEpisodes' => $state->remainingEpisodes,
+            'position' => $state->position,
+            'nextEpisode' => $state->nextEpisode,
+            'skippedEpisodes' => $state->skippedEpisodes,
+            'remainingMinutes' => $state->remainingMinutes,
+            'watchedMinutes' => $state->watchedMinutes,
         ];
     }
 
@@ -244,6 +260,7 @@ final readonly class BuildProgressPanel
         return MediaUserState::query()
             ->where('user_id', $user->id)
             ->where('status', MediaUserStatus::OnHold)
+            ->whereHas('mediaItem', fn (Builder $query) => $query->whereIn('type', $this->types->rootCodes()))
             ->with('mediaItem')
             ->latest('updated_at')
             ->get()
@@ -275,16 +292,9 @@ final readonly class BuildProgressPanel
                 'media' => $summary,
                 'section' => MediaUserStatus::OnHold->value,
                 'upNext' => $episodes[$summary->key()] ?? null,
-                'watchedEpisodes' => $resolved->watchedEpisodes,
-                'airedEpisodes' => $resolved->airedEpisodes,
-                'remainingEpisodes' => $resolved->remainingEpisodes,
-                'position' => $resolved->position,
-                'nextEpisode' => $resolved->nextEpisode,
+                ...self::parts($resolved),
                 'progress' => $resolved->progress,
                 'remainingShare' => $this->totals->remainingShare($state->mediaItem, $resolved->progress),
-                'skippedEpisodes' => $resolved->skippedEpisodes,
-                'remainingMinutes' => $resolved->remainingMinutes,
-                'watchedMinutes' => $resolved->watchedMinutes,
             ];
         }
 

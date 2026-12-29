@@ -11,7 +11,7 @@ const DUNE = mediaSummary({ type: 'book', ref: 'b1', title: 'Dune', progressTota
 const NOTES = mediaSummary({ type: 'book', ref: 'b2', title: 'Notes', progressTotal: null });
 const HADES = mediaSummary({ type: 'game', ref: 'g1', title: 'Hades' });
 
-const entry = (media: MediaSummary): PlayingEntry => ({ media, progress: null, remainingShare: null, at: null });
+const entry = (media: MediaSummary): PlayingEntry => ({ media, progress: null, nextPart: null, remainingShare: null, at: null });
 const key = (media: MediaSummary) => `${media.type}:${media.ref}`;
 let known: UserStatesMap = {};
 const states = (map: UserStatesMap) => {
@@ -145,4 +145,14 @@ describe('useFinishedPlaying', () => {
 
         expect(finished.value).toEqual([]);
     });
+});
+
+it('counts finished cycles for a comic even if the last issue was skipped', () => {
+    const media = mediaSummary({ type: 'comic', ref: '42', progressTotal: 4 });
+    states({ [key(media)]: userState({ watchedEpisodes: 3, airedEpisodes: 4, plays: 4, completedCycles: 0 }) });
+    const { source, finished } = track([media]);
+    const issues = { watchedEpisodes: 3, airedEpisodes: 4, skippedEpisodes: 1 };
+    states({ [key(media)]: userState({ ...issues, plays: 4, watched: true, completedCycles: 1 }) });
+    source.value = [];
+    expect(finished.value).toEqual([{ media, amount: null }]);
 });

@@ -1,5 +1,5 @@
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
-import { confirm } from '@/composables/useConfirm';
+import { choose, confirm } from '@/composables/useConfirm';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { screen } from '@/test/dom';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -49,4 +49,19 @@ describe('ConfirmDialog', () => {
 
         wrapper.unmount();
     });
+});
+
+it('distinguishes keeping earlier issues unread from dismissing the question', async () => {
+    const wrapper = mount(ConfirmDialog, { attachTo: document.body });
+    const request = { title: 'Starting here?', message: 'Save the reading?', confirmLabel: 'Drop earlier issues', declineLabel: 'Keep unread' };
+    const first = choose(request);
+    await flushPromises();
+    button('Keep unread').click();
+    expect(await first).toBe(false);
+    await flushPromises();
+    const second = choose(request);
+    await flushPromises();
+    await screen().get('[role="dialog"] button[aria-label="Close"]').trigger('click');
+    expect(await second).toBeNull();
+    wrapper.unmount();
 });

@@ -4,7 +4,7 @@ import { mediaSummary, notificationEntry, useMediaTypes } from '@/test/factories
 import { appLayoutStub } from '@/test/stubs';
 import type { NotificationEntry } from '@/types/notifications';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const removed = notificationEntry({
     event: 'titles_removed',
@@ -33,6 +33,8 @@ function details(notification: NotificationEntry, available: boolean[]) {
 }
 
 describe('NotificationDetails', () => {
+    beforeEach(() => useMediaTypes());
+
     it('heads the page with what the server wrote and counts the titles deleted since', () => {
         const wrapper = details(removed, [true, false]);
 
@@ -73,7 +75,6 @@ describe('NotificationDetails', () => {
     });
 
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
-        useMediaTypes();
         const wrapper = mount(NotificationDetails, {
             props: {
                 notification: removed,

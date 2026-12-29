@@ -4,12 +4,14 @@ namespace App\Actions\Library;
 
 use App\Accounts\UserCalendar;
 use App\Catalog\Hierarchy;
+use App\Catalog\IssueCatalog;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProgressTotals;
 use App\Enums\PlayOutcome;
 use App\Library\AttemptPolicy;
 use App\Library\Attempts;
 use App\Library\Events\PlayRecorded;
+use App\Library\IssueReadings;
 use App\Library\MutationContext;
 use App\Library\WatchCycleResolver;
 use App\Library\WatchedAt;
@@ -18,6 +20,7 @@ use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\User;
 use App\Support\Numbers;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -35,13 +38,20 @@ use Illuminate\Support\Facades\Event;
  */
 final readonly class MarkWatched
 {
+    /** Nine bound values per entry, including the default precision and timestamps. */
+    private const INSERT_BATCH = 100;
+
     public function __construct(
+        private RememberUndoneDrops $remember,
+        private CaptureIssueReads $capture,
         private MediaTypeRegistry $types,
         private Hierarchy $hierarchy,
         private WatchCycleResolver $cycles,
         private Attempts $attempts,
         private ProgressTotals $totals,
         private MutationContext $mutations,
+        private IssueReadings $issues,
+        private IssueCatalog $catalog,
     ) {}
 
     /**
@@ -58,13 +68,24 @@ final readonly class MarkWatched
         WatchedAt $watchedAt,
         ?int $amount = null,
         AttemptPolicy $policy = AttemptPolicy::ReopenDropped,
+        int $dropEarlier = 0,
     ): int {
+        $cards = $this->types->hasIssues($item->type) ? $this->catalog->complete($item) : [];
+
+        if ($dropEarlier > 0 && $this->issues->prepareOpeningGap($user, $item) !== $dropEarlier) {
+            $dropEarlier = 0;
+        }
+
         // The read of the latest attempt, the play write, and the up-chain
         // resume are one unit — a mid-sequence failure must not leave a play
         // without its state/drop cleanup.
-        return DB::transaction(
-            fn (): int => $this->run($user, $item, $watchedAt, $amount, $policy)
-        );
+        return DB::transaction(function () use ($user, $item, $watchedAt, $amount, $policy, $dropEarlier, $cards): int {
+            if ($cards !== []) {
+                $this->catalog->refresh($item, $cards);
+            }
+
+            return $this->run($user, $item, $watchedAt, $amount, $policy, $dropEarlier);
+        });
     }
 
     private function run(
@@ -73,14 +94,22 @@ final readonly class MarkWatched
         WatchedAt $watchedAt,
         ?int $amount,
         AttemptPolicy $policy,
+        int $dropEarlier,
     ): int {
         $chain = $this->hierarchy->ancestry($item);
         $root = $chain[count($chain) - 1];
         $cycleId = $this->cycles->activeFor($user, $root)?->id;
         $definition = $this->types->get($item->type);
 
+        $this->capture->execute($user, $root, $cycleId);
+
         if ($definition->playable) {
-            $at = $watchedAt->of($item);
+            $at = $watchedAt->of($item, $user);
+
+            $earlier = $dropEarlier > 0 ? $this->issues->openingGap($user, $item) : [];
+            $skips = count($earlier) === $dropEarlier
+                ? $this->recordParts($user, $cycleId, PlayOutcome::Dropped, array_fill_keys($earlier, $at))
+                : [];
 
             $latest = $this->attempts->latest($user, $item, $cycleId);
 
@@ -93,6 +122,7 @@ final readonly class MarkWatched
                 // this attempt, not a fact of its own. Nothing is open on top
                 // of it, so its frozen hours are the attempt's unless an
                 // explicit total is given or the counter starts fresh.
+                $this->remember->execute($user, [$latest]);
                 $latest->update([
                     'outcome' => PlayOutcome::Completed,
                     // The completion is what this traffic reports; the drop it
@@ -121,7 +151,7 @@ final readonly class MarkWatched
 
             $this->resumeAttempts($user, $item, $chain, $cycleId);
 
-            $this->announce($user, $item, $root, [$play]);
+            $this->announce($user, $item, $root, [...$skips, $play]);
 
             return 1;
         }
@@ -135,31 +165,56 @@ final readonly class MarkWatched
         // season or show is marked watched — and so do skipped seasons
         // between the item and its leaves. Marking a skipped season itself is
         // the explicit override: its own drop no longer holds.
-        $settlement = $this->attempts->settlement($user, Attempts::parents($aired), $cycleId)->withoutDropOf($item->id);
+        $settlement = $this->attempts->settlement($user, Attempts::parents($aired), $cycleId, $root)->withoutDropOf($item->id);
 
-        // Row by row rather than one bulk insert: the event has to carry the
-        // created plays with their ids, and re-selecting after an insert is
-        // brittle when every row shares a timestamp. The loop runs inside the
-        // transaction that is open anyway.
-        $plays = $aired
-            ->reject(fn (MediaItem $leaf) => $settlement->settles($leaf->id, $leaf->parent_id))
-            ->map(fn (MediaItem $leaf): Play => Play::query()->create([
-                'user_id' => $user->id,
-                'media_item_id' => $leaf->id,
-                'watch_cycle_id' => $cycleId,
-                'watched_at' => $watchedAt->of($leaf),
-                'outcome' => PlayOutcome::Completed,
-                'source' => $this->mutations->current()->value(),
-            ]))
-            ->values();
-
-        if ($plays->isNotEmpty()) {
-            $this->resumeAttempts($user, $item, $chain, $cycleId);
-
-            $this->announce($user, $item, $root, array_values($plays->all()));
+        $moments = [];
+        foreach ($aired as $leaf) {
+            if (! $settlement->settles($leaf->id, $leaf->parent_id)) {
+                $moments[$leaf->id] = $watchedAt->of($leaf, $user);
+            }
         }
 
-        return $plays->count();
+        $plays = $this->recordParts($user, $cycleId, PlayOutcome::Completed, $moments);
+        if ($plays !== []) {
+            $this->resumeAttempts($user, $item, $chain, $cycleId);
+            $this->announce($user, $item, $root, $plays);
+        }
+
+        return count($plays);
+    }
+
+    /**
+     * RETURNING identifies the exact rows even when several readings share
+     * a timestamp. Preserve traversal order for consumers of the one event.
+     *
+     * @param  array<int, CarbonImmutable>  $moments  item id => time
+     * @return list<Play>
+     */
+    private function recordParts(User $user, ?int $cycleId, PlayOutcome $outcome, array $moments): array
+    {
+        $plays = [];
+        foreach (array_chunk($moments, self::INSERT_BATCH, true) as $batch) {
+            $rows = [];
+            foreach ($batch as $id => $at) {
+                $rows[] = [
+                    'user_id' => $user->id,
+                    'media_item_id' => $id,
+                    'watch_cycle_id' => $cycleId,
+                    'watched_at' => $at,
+                    'outcome' => $outcome,
+                    'source' => $this->mutations->current()->value(),
+                ];
+            }
+
+            $query = Play::query();
+            $inserted = $query->toBase()->insertReturning($query->fillForInsert($rows));
+            $byItem = $query->hydrate($inserted->all())->keyBy('media_item_id')->all();
+            foreach (array_keys($batch) as $id) {
+                $plays[] = $byItem[$id];
+            }
+        }
+
+        return $plays;
     }
 
     /**
@@ -209,29 +264,30 @@ final readonly class MarkWatched
             fn (MediaItem $node) => ! $this->types->get($node->type)->playable
         );
 
-        $withDrops = Play::query()
+        $drops = Play::query()
             ->where('user_id', $user->id)
             ->where('outcome', PlayOutcome::Dropped->value)
             ->whereIn('media_item_id', $containers->pluck('id'))
+            ->forCurrentAttempt()
             ->inCycle($cycleId)
-            ->distinct()
-            ->pluck('media_item_id');
+            ->get();
 
-        foreach ($containers as $container) {
-            if (! $withDrops->contains($container->id)) {
-                continue;
+        if ($drops->isEmpty()) {
+            return;
+        }
+
+        $lifted = [$item->id, $root->id];
+        $between = $containers->whereNotIn('id', $lifted)->whereIn('id', $drops->pluck('media_item_id'));
+        foreach ($between as $container) {
+            if ($this->attempts->fullyWatched($user, $container, $cycleId)) {
+                $lifted[] = $container->id;
             }
+        }
 
-            $explicit = $container->id === $item->id || $container->id === $root->id;
-
-            if ($explicit || $this->attempts->fullyWatched($user, $container, $cycleId)) {
-                Play::query()
-                    ->where('user_id', $user->id)
-                    ->where('media_item_id', $container->id)
-                    ->where('outcome', PlayOutcome::Dropped->value)
-                    ->inCycle($cycleId)
-                    ->delete();
-            }
+        $removed = $drops->whereIn('media_item_id', $lifted);
+        if ($removed->isNotEmpty()) {
+            $this->remember->execute($user, $removed, $root);
+            Play::query()->whereKey($removed->modelKeys())->delete();
         }
     }
 }

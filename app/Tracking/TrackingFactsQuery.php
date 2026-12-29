@@ -193,10 +193,10 @@ final readonly class TrackingFactsQuery
             ->distinct()
             ->select('user_id', 'media_item_id')
             ->selectRaw(
-                'case when outcome = ? '
+                'case when outcome = ? and plays.prior_attempt = 0 '
                 .'and coalesce(watch_cycle_id, 0) = '.WatchCycleResolver::activeCycleSql('plays.user_id', 'plays.media_item_id').' '
                 .'and not exists (select 1 from plays as later where later.user_id = plays.user_id '
-                .'and later.media_item_id = plays.media_item_id and later.outcome = ? '
+                .'and later.media_item_id = plays.media_item_id and later.outcome = ? and later.issues_mapped = 0 '
                 .'and coalesce(later.watch_cycle_id, 0) = coalesce(plays.watch_cycle_id, 0) '
                 .'and (later.watched_at > plays.watched_at or (later.watched_at = plays.watched_at and later.id > plays.id))) '
                 .'and not exists (select 1 from media_user_states as open where open.user_id = plays.user_id '
@@ -209,11 +209,7 @@ final readonly class TrackingFactsQuery
             ->select('user_id', 'media_item_id')
             ->selectRaw('case when status = ? then ? else ? end as trace', [MediaUserStatus::OnHold->value, Trace::OnHold->value, Trace::Activity->value]);
 
-        $ratings = $narrow(DB::table('ratings'), 'user_id', 'media_item_id')
-            ->select('user_id', 'media_item_id')
-            ->selectRaw('? as trace', [Trace::Activity->value]);
-
-        $favorites = $narrow(DB::table('favorites'), 'user_id', 'media_item_id')
+        $activity = fn (string $table): Builder => $narrow(DB::table($table), 'user_id', 'media_item_id')
             ->select('user_id', 'media_item_id')
             ->selectRaw('? as trace', [Trace::Activity->value]);
 
@@ -238,7 +234,11 @@ final readonly class TrackingFactsQuery
                 [FollowMode::Mute->value, Trace::Mute->value, Trace::CreatorFollow->value, Trace::ManualFollow->value],
             );
 
-        $rows = $plays->unionAll($states)->unionAll($ratings)->unionAll($favorites)->unionAll($backlog)->unionAll($follows)->get();
+        $rows = $plays->unionAll($states)
+            ->unionAll($activity('ratings'))
+            ->unionAll($activity('favorites'))
+            ->unionAll($activity('undated_issue_reads'))
+            ->unionAll($backlog)->unionAll($follows)->get();
 
         $traces = [];
 

@@ -6,14 +6,17 @@ use App\Catalog\MediaRef;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\TitleStore;
 use App\Http\Requests\Concerns\ReadsViewerCalendar;
+use App\Library\Data\ExpectedCycle;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
+use App\Models\WatchCycle;
 use App\Support\StoredTime;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use LogicException;
 
 /**
@@ -22,7 +25,7 @@ use LogicException;
  * serve (unknown, or a module whose keys are not configured) into a resource
  * that does not exist — 404, not an error on a field the client never sent.
  *
- * Used as is where the target is all there is (reading, unmarking, clearing a
+ * Used as is where the target is all there is (reading, clearing a
  * rating); the writes that take fields extend it. Timestamp fields share the
  * 'now' | 'release' | explicit-date convention of logging a play.
  */
@@ -74,6 +77,30 @@ class MediaRequest extends FormRequest
     public function storedItem(): ?MediaItem
     {
         return app(TitleStore::class)->stored($this->mediaType(), $this->mediaRef());
+    }
+
+    public function hasIssues(): bool
+    {
+        return app(MediaTypeRegistry::class)->hasIssues($this->mediaType());
+    }
+
+    public function isIssue(): bool
+    {
+        return app(MediaTypeRegistry::class)->isIssue($this->mediaType());
+    }
+
+    /** The cycle the client saw before confirming a destructive change. */
+    public function expectedCycle(): ?ExpectedCycle
+    {
+        return $this->filled('cycle')
+            ? new ExpectedCycle($this->integer('cycle'), $this->filled('cycle_id') ? $this->integer('cycle_id') : null)
+            : null;
+    }
+
+    /** @return list<mixed> */
+    protected function cycleIdRule(): array
+    {
+        return ['sometimes', 'integer', 'min:1', Rule::prohibitedIf($this->integer('cycle') < WatchCycle::FIRST_REWATCH)];
     }
 
     /**

@@ -39,6 +39,7 @@ final readonly class PositionMarks
             droppedAt: $history->droppedAt?->toIso8601String(),
             plays: $history->plays,
             cycle: $history->cycle,
+            cycleId: $history->cycleId,
             completedCycles: $history->completedCycles,
             rating: $this->ratings[$itemId] ?? null,
             favorite: isset($this->favorites[$itemId]),

@@ -45,8 +45,19 @@ final readonly class PeriodMarks
         /** @var array<int, array{type: string, mark: TitleMark, at: int}> $titles */
         $titles = [];
 
-        foreach ($scope->counted as $entry) {
-            $titles[$entry->rootId] ??= ['type' => $entry->rootType, 'mark' => TitleMark::InProgress, 'at' => PHP_INT_MIN];
+        $lastMarks = [];
+        foreach ($scope->shown as $entry) {
+            if ($entry->countsTitle) {
+                $titles[$entry->rootId] ??= ['type' => $entry->rootType, 'mark' => TitleMark::InProgress, 'at' => PHP_INT_MIN];
+            }
+
+            if ($entry->itemId === $entry->rootId) {
+                $lastMarks[$entry->rootId] = $entry;
+            } elseif ($entry->completed && ($lastMarks[$entry->rootId] ?? null)?->priorReading) {
+                // Only a migrated reading gives way to a later part. An
+                // episode or issue cannot reopen a title on its own.
+                unset($lastMarks[$entry->rootId]);
+            }
         }
 
         $mark = function (int $rootId, string $type, TitleMark $mark, CarbonImmutable $at) use (&$titles): void {
@@ -55,13 +66,11 @@ final readonly class PeriodMarks
             }
         };
 
-        foreach ($scope->shown as $entry) {
-            if ($entry->itemId === $entry->rootId) {
-                $mark($entry->rootId, $entry->rootType, match ($entry->outcome) {
-                    PlayOutcome::Completed => TitleMark::Completed,
-                    PlayOutcome::Dropped => TitleMark::Dropped,
-                }, $entry->at);
-            }
+        foreach ($lastMarks as $entry) {
+            $mark($entry->rootId, $entry->rootType, match ($entry->outcome) {
+                PlayOutcome::Completed => TitleMark::Completed,
+                PlayOutcome::Dropped => TitleMark::Dropped,
+            }, $entry->at);
         }
 
         $calendar = UserCalendar::of($viewer);

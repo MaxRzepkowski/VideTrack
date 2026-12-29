@@ -35,6 +35,7 @@ use LogicException;
 final readonly class SetMediaStatus
 {
     public function __construct(
+        private CaptureIssueReads $capture,
         private MediaTypeRegistry $types,
         private Attempts $attempts,
         private UndoDrop $undoDrop,
@@ -93,6 +94,9 @@ final readonly class SetMediaStatus
             $closed = $previous === null ? $this->attempts->current($user, $item) : null;
             $completion = $this->attempts->completionForStatus($item, $closed, $playId);
 
+            if ($closed?->outcome === PlayOutcome::Completed) {
+                $this->capture->execute($user, $item, $closed->watch_cycle_id);
+            }
             if ($closed?->outcome === PlayOutcome::Dropped) {
                 $this->undoDrop->execute($user, $item);
                 $previous = $this->currentStatus($user, $item);

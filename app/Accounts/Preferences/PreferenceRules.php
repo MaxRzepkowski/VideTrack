@@ -111,6 +111,7 @@ final readonly class PreferenceRules
             'up_next_keep_finished' => ['sometimes', 'boolean'],
             // How the dashboard's in-progress sections are ordered.
             'up_next_sort' => ['sometimes', 'string', Rule::enum(UpNextSort::class)],
+            'reading_cover' => ['sometimes', 'string', Rule::enum(ReadingCover::class)],
             // The app the play button opens titles in; empty = the button is off.
             UserPreferences::WATCH_APP => ['sometimes', 'nullable', 'string', Rule::in($this->watchApps->codes())],
             // How many of each unit the user reads in an hour, for the estimated reading time.

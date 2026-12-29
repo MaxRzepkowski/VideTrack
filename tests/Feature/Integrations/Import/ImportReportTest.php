@@ -1,7 +1,7 @@
 <?php
 
-use App\Catalog\MediaTypeRegistry;
-use App\Catalog\TitleStore;
+use App\Integrations\Import\ImportCatalog;
+use App\Integrations\Import\ImportIssueHistory;
 use App\Integrations\Import\ImportRun;
 use App\Library\BackfillBatch;
 use App\Models\User;
@@ -10,7 +10,7 @@ use App\Models\User;
 function importReport(string $locale, int $rows = 12): string
 {
     $user = User::factory()->create();
-    $run = new ImportRun($user, $locale, BackfillBatch::begin($user), app(MediaTypeRegistry::class), app(TitleStore::class));
+    $run = new ImportRun($user, $locale, BackfillBatch::begin($user), app(ImportCatalog::class), app(ImportIssueHistory::class));
     $run->matchedByTitle('one');
     $run->matchedByTitle('two');
 

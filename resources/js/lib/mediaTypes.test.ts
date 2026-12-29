@@ -1,4 +1,5 @@
 import {
+    hasCycles,
     hasUserStatus,
     inPersonPageOrder,
     inRegistryOrder,
@@ -9,6 +10,8 @@ import {
     mediaTypeDefinition,
     mediaTypeMeta,
     rootMediaTypes,
+    rootType,
+    usesIssues,
 } from '@/lib/mediaTypes';
 import { MEDIA_TYPES, mediaSummary, useMediaTypes } from '@/test/factories';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -38,7 +41,28 @@ describe('mediaTypeMeta', () => {
 });
 
 describe('definitions from the registry', () => {
+    it('recognises a reading hierarchy by its unit, including its individually playable leaves', () => {
+        expect(usesIssues('comic')).toBe(true);
+        expect(usesIssues('issue')).toBe(true);
+        expect(usesIssues('book')).toBe(false);
+        expect(usesIssues('episode')).toBe(false);
+        useMediaTypes([
+            { ...mediaTypeDefinition('comic'), code: 'serial', childType: 'part' },
+            { ...mediaTypeDefinition('issue'), code: 'part', parentType: 'serial' },
+        ]);
+        expect(usesIssues('part')).toBe(true);
+        expect(usesIssues('serial')).toBe(true);
+        expect(usesIssues('comic')).toBe(false);
+    });
+
     it('reads what a type can do', () => {
+        expect(hasCycles('movie')).toBe(false);
+        expect(hasCycles('comic')).toBe(true);
+        expect(hasCycles('issue')).toBe(true);
+        expect(hasCycles('season')).toBe(true);
+        expect(rootType('episode')).toBe('show');
+        expect(rootType('issue')).toBe('comic');
+        expect(rootType('game')).toBe('game');
         expect(mediaTypeDefinition('game').progressUnit).toBe('minutes');
         expect(mediaTypeDefinition('season').parentType).toBe('show');
         expect(hasUserStatus(mediaSummary({ type: 'show' }))).toBe(true);

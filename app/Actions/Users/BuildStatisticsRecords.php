@@ -4,7 +4,9 @@ namespace App\Actions\Users;
 
 use App\Accounts\UserCalendar;
 use App\Catalog\Hierarchy;
+use App\Catalog\ItemMetadata;
 use App\Catalog\MediaItemSummaries;
+use App\Catalog\MediaTypeRegistry;
 use App\Http\Data\StatisticsRecords;
 use App\Library\ReadingTime;
 use App\Models\MediaItem;
@@ -35,7 +37,10 @@ final readonly class BuildStatisticsRecords
     /** Days shown on either side of the streak. */
     public const STREAK_MARGIN_DAYS = 14;
 
-    public function __construct(private TitleLookups $lookups) {}
+    public function __construct(
+        private TitleLookups $lookups,
+        private MediaTypeRegistry $types,
+    ) {}
 
     public function execute(User $viewer, StatisticsScope $scope): StatisticsRecords
     {
@@ -161,7 +166,7 @@ final readonly class BuildStatisticsRecords
             return null;
         }
 
-        $numbers = $this->partNumbers(array_keys($best['parts']));
+        $numbers = $this->partNumbers($title, array_keys($best['parts']));
 
         return new Marathon(
             media: MediaItemSummaries::summary($title),
@@ -174,13 +179,25 @@ final readonly class BuildStatisticsRecords
     }
 
     /**
-     * The parts' numbers, lowest first: by season, then by number.
+     * The endpoints follow the catalog's order. A printed issue number
+     * such as 500A is a label, independent of the issue's position.
      *
      * @param  non-empty-list<int>  $ids
      * @return non-empty-list<PartNumber>
      */
-    private function partNumbers(array $ids): array
+    private function partNumbers(MediaItem $title, array $ids): array
     {
+        if ($this->types->get($title->type)->hasIssues()) {
+            $issues = $this->lookups->items($ids, ['number', 'metadata'])->sortBy('number');
+            $numbers = array_values($issues->map(fn (MediaItem $issue): PartNumber => new PartNumber(null, ItemMetadata::issueNumber($issue)))->all());
+
+            if ($numbers === [] || count($numbers) !== count($ids)) {
+                throw new LogicException('A finished issue was not read.');
+            }
+
+            return $numbers;
+        }
+
         $parts = $this->lookups->items($ids, ['number', 'parent_id']);
         $parentIds = array_values(array_unique(array_filter($parts->map(fn (MediaItem $part): ?int => $part->parent_id)->values()->all())));
         $parents = $this->lookups->items($parentIds, ['number', 'parent_id']);

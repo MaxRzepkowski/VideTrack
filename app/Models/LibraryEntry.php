@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * Where a user stands with one position of a title they have history on, as
@@ -45,6 +46,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $last_played_at
  * @property-read MediaItem $mediaItem
  * @property-read MediaItem $root
+ * @property-read MediaItem|null $nextPart
  */
 class LibraryEntry extends Model
 {
@@ -89,6 +91,12 @@ class LibraryEntry extends Model
         return $this->belongsTo(MediaItem::class, 'root_id');
     }
 
+    /** @return BelongsTo<MediaItem, $this> */
+    public function nextPart(): BelongsTo
+    {
+        return $this->belongsTo(MediaItem::class, 'next_episode_id');
+    }
+
     /**
      * The entries of the roots themselves: one per title.
      *
@@ -97,6 +105,43 @@ class LibraryEntry extends Model
     public function scopeOfRoots(Builder $query): void
     {
         $query->whereColumn('media_item_id', 'root_id');
+    }
+
+    /**
+     * Manual counters and pauses have an attempt. A series can be in
+     * progress solely through its episodes or issues, once per root.
+     * The progress tab includes pauses, the continuation shelf does not.
+     *
+     * @param  Builder<LibraryEntry>  $query
+     */
+    public function scopeProgressOf(Builder $query, User $user): void
+    {
+        $this->progressFor($query, $user, [PositionStatus::InProgress]);
+    }
+
+    /** @param Builder<LibraryEntry> $query */
+    public function scopeProgressIncludingPaused(Builder $query, User $user): void
+    {
+        $this->progressFor($query, $user, [PositionStatus::InProgress, PositionStatus::OnHold]);
+    }
+
+    /**
+     * @param  Builder<LibraryEntry>  $query
+     * @param  list<PositionStatus>  $statuses
+     */
+    private function progressFor(Builder $query, User $user, array $statuses): void
+    {
+        $query
+            ->where('library_entries.user_id', $user->id)
+            ->whereColumn('library_entries.media_item_id', 'library_entries.root_id')
+            ->where(fn (Builder $query) => $query
+                ->whereNull('library_entries.status')->where('in_progress', true)
+                ->orWhereIn('library_entries.status', $statuses))
+            ->leftJoin('media_user_states as attempt', fn (JoinClause $join) => $join
+                ->on('attempt.media_item_id', 'library_entries.media_item_id')
+                ->on('attempt.user_id', 'library_entries.user_id'))
+            ->select('library_entries.media_item_id')
+            ->selectRaw('coalesce(attempt.updated_at, library_entries.last_played_at) as last_played_at');
     }
 
     /**

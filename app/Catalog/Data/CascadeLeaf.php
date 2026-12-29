@@ -2,6 +2,7 @@
 
 namespace App\Catalog\Data;
 
+use App\Catalog\ItemMetadata;
 use App\Models\MediaItem;
 use App\Support\QueryRow;
 use stdClass;
@@ -26,6 +27,7 @@ final readonly class CascadeLeaf
         public ?int $runtime,
         public bool $aired,
         public array $path,
+        public ?string $issueNumber = null,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final readonly class CascadeLeaf
             title: $item->title,
             number: $item->number,
             runtime: $item->runtime,
+            issueNumber: ItemMetadata::issueNumber($item),
             aired: $aired,
             path: $path,
         );
@@ -63,6 +66,7 @@ final readonly class CascadeLeaf
             title: QueryRow::text($row, 'title'),
             number: QueryRow::intOrNull($row, 'number'),
             runtime: QueryRow::intOrNull($row, 'runtime'),
+            issueNumber: QueryRow::textOrNull($row, 'issue_number'),
             aired: $aired,
             path: $path,
         );

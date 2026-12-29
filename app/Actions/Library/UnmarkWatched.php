@@ -3,10 +3,17 @@
 namespace App\Actions\Library;
 
 use App\Catalog\Hierarchy;
+use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProgressTotals;
+use App\Enums\PlayOutcome;
+use App\Library\Data\ExpectedCycle;
+use App\Library\Events\IssueReadsRemoved;
 use App\Library\Events\MediaStatusChanged;
 use App\Library\Events\PlayRemoved;
+use App\Library\IssueReadReferenceState;
 use App\Library\LibraryProjector;
 use App\Library\MutationContext;
+use App\Library\UndatedIssueReads;
 use App\Library\WatchCycleResolver;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
@@ -27,7 +34,16 @@ use Illuminate\Support\Facades\Event;
  */
 final readonly class UnmarkWatched
 {
+    /** Keep each upsert below SQLite's parameter limit, including complete play rows. */
+    private const REFERENCE_BATCH = 200;
+
+    private const PLAY_BATCH = 40;
+
     public function __construct(
+        private RememberUndoneDrops $remember,
+        private CaptureIssueReads $capture,
+        private MediaTypeRegistry $types,
+        private ProgressTotals $totals,
         private Hierarchy $hierarchy,
         private WatchCycleResolver $cycles,
         private MutationContext $mutations,
@@ -37,15 +53,22 @@ final readonly class UnmarkWatched
     /**
      * @return int number of plays deleted
      */
-    public function execute(User $user, MediaItem $item): int
+    public function execute(User $user, MediaItem $item, ?ExpectedCycle $expectedCycle = null): int
     {
         $root = $this->hierarchy->rootOf($item);
-        $ids = $this->hierarchy->cascadeIds($item);
+        $ids = array_values($this->hierarchy->cascadeIds($item)->all());
 
         // One click, one projection: the status and play events it announces
         // all move the same title.
-        return $this->projector->deferring($user, fn (): int => DB::transaction(function () use ($user, $item, $root, $ids): int {
-            $cycleId = $this->cycles->activeFor($user, $root)?->id;
+        return $this->projector->deferring($user, fn (): int => DB::transaction(function () use ($user, $item, $root, $ids, $expectedCycle): int {
+            $cycleId = $this->cycles->activeFor($user, $root, $expectedCycle)?->id;
+
+            if ($item->id !== $root->id) {
+                $this->capture->execute($user, $root, $cycleId);
+            }
+            if ($cycleId === null && $this->types->hasIssues($root->type) && $this->clearUndated($user, $item, $root, $ids)) {
+                Event::dispatch(new IssueReadsRemoved($user->id, $this->mutations->current(), $root->id));
+            }
 
             // Symmetric to marking: unmarking resets THIS item to a clean
             // slate, so its own open-attempt state (on_hold / in-progress
@@ -70,16 +93,15 @@ final readonly class UnmarkWatched
 
             // Collected before the delete: the event names the entries that
             // disappeared, and afterwards there is nothing left to name.
-            $playIds = collect(Numbers::ints(Play::query()
-                ->where('user_id', $user->id)
-                ->whereIn('media_item_id', $ids)
-                ->inCycle($cycleId)
-                ->pluck('id')));
+            $entries = Play::query()->where('user_id', $user->id)
+                ->whereIn('media_item_id', $ids)->inCycle($cycleId);
+            $playIds = collect(Numbers::ints((clone $entries)->pluck('id')));
 
             if ($playIds->isEmpty()) {
                 return 0;
             }
 
+            $this->remember->execute($user, $entries->where('outcome', PlayOutcome::Dropped)->get());
             Play::query()->whereKey($playIds)->delete();
 
             Event::dispatch(new PlayRemoved(
@@ -92,5 +114,79 @@ final readonly class UnmarkWatched
 
             return $playIds->count();
         }));
+    }
+
+    /**
+     * A repeated restore must respect this correction, including any parts that
+     * were missing from the catalog when a whole series was cleared.
+     *
+     * @param  list<int>  $ids
+     */
+    private function clearUndated(User $user, MediaItem $item, MediaItem $root, array $ids): bool
+    {
+        $pending = UndatedIssueReads::pending()->where('user_id', $user->id)->where('media_item_id', $root->id);
+        if ($item->id !== $root->id) {
+            $pending->where('provider_ref', $item->provider_ref);
+        }
+
+        $removed = $pending->update(['state' => IssueReadReferenceState::Removed->value]);
+        $reads = DB::table('undated_issue_reads')->where('user_id', $user->id)->whereIntegerInRaw('media_item_id', $ids);
+        $parts = MediaItem::query()->whereIn('id', (clone $reads)->select('media_item_id'))->get(['id', 'provider_ref']);
+        $refs = $this->withdrawPending($user, $item, $root);
+        foreach ($parts as $part) {
+            $refs[$part->provider_ref] = true;
+        }
+
+        $withdrawn = array_keys($refs);
+        if ($item->is($root)) {
+            $withdrawn = array_unique([...$withdrawn, ...UndatedIssueReads::referencesForReset($user, $root, $this->totals->of($root))]);
+        }
+
+        foreach (array_chunk($withdrawn, self::REFERENCE_BATCH) as $batch) {
+            DB::table('issue_read_references')->upsert(array_map(fn (string $ref) => [
+                'user_id' => $user->id, 'media_item_id' => $root->id, 'provider_ref' => $ref,
+                'state' => IssueReadReferenceState::Removed->value,
+            ], $batch), ['user_id', 'media_item_id', 'provider_ref'], ['state']);
+        }
+
+        $reads->delete();
+
+        return $withdrawn !== [] || $removed > 0;
+    }
+
+    /**
+     * A pending read on a closed attempt can return to the catalog before
+     * another import. Removing it must also remove it from the next export.
+     *
+     * @return array<string, true>
+     */
+    private function withdrawPending(User $user, MediaItem $item, MediaItem $root): array
+    {
+        $series = $item->is($root);
+        $attempts = Play::query()->where('user_id', $user->id)->where('media_item_id', $root->id)
+            ->inCycle(null)->whereNotNull('pending_issue_refs')->get();
+        $refs = $changed = [];
+        foreach ($attempts as $play) {
+            $remaining = [];
+            foreach ($play->pending_issue_refs ?? [] as $ref) {
+                if ($series || $ref === $item->provider_ref) {
+                    $refs[$ref] = true;
+                } else {
+                    $remaining[] = $ref;
+                }
+            }
+
+            // Clearing the entire series deletes these attempts in this transaction.
+            if (! $series && $remaining !== $play->pending_issue_refs) {
+                $play->pending_issue_refs = $remaining ?: null;
+                $changed[] = $play->getAttributes();
+            }
+        }
+
+        foreach (array_chunk($changed, self::PLAY_BATCH) as $batch) {
+            Play::query()->toBase()->upsert($batch, ['id'], ['pending_issue_refs']);
+        }
+
+        return $refs;
     }
 }

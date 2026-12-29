@@ -2,7 +2,9 @@
 
 use App\Catalog\MediaTypeDefinition;
 use App\Enums\PositionStatus;
+use App\Library\Data\EpisodePointer;
 use App\Library\Data\HistoryState;
+use App\Library\Data\ReadingProgress;
 use Carbon\CarbonImmutable;
 
 $show = new MediaTypeDefinition(code: 'show', provider: 'tmdb', userStatus: true, childType: 'season');
@@ -25,3 +27,22 @@ test('whether a new attempt can open beside the history', function (MediaTypeDef
     'a show dropped untouched' => [$show, new HistoryState(status: PositionStatus::Dropped, watchedEpisodes: 0), false],
     'a season dropped with its show' => [$season, new HistoryState(status: PositionStatus::Dropped, statusInherited: true, watchedEpisodes: 3), false],
 ]);
+
+test('a preview carries the gap and cycle identity without changing the saved history', function () {
+    $stored = new HistoryState(cycle: 2, cycleId: 7, completedCycles: 1, status: PositionStatus::InProgress, inProgress: true);
+    $next = new EpisodePointer('issue', '42:103', 'Signal', 4, null, '3');
+    $visible = $stored->withReading(new ReadingProgress(1, 3, $next, skipped: 1, position: 3, nextId: 81));
+    expect($visible->nextEpisode)->toBe($next)->and($visible->nextEpisodeId)->toBe(81)
+        ->and($visible->position)->toBe(3)->and($visible->remainingEpisodes)->toBe(1)
+        ->and($visible->cycleId)->toBe(7)->and($visible->completedCycles)->toBe(1);
+    $complete = $visible->withReading(new ReadingProgress(1, 2, skipped: 1));
+    expect($complete->nextEpisodeId)->toBeNull()->and($complete->nextEpisode)->toBeNull()
+        ->and($complete->completedCycles)->toBe(2)->and($complete->status)->toBeNull()
+        ->and($complete->withReading(new ReadingProgress(1, 2, skipped: 1))->completedCycles)->toBe(2)
+        ->and($stored->status)->toBe(PositionStatus::InProgress)->and($stored->nextEpisodeId)->toBeNull();
+});
+
+test('a series skipped from start to finish does not count as a read', function () {
+    $state = (new HistoryState)->withReading(new ReadingProgress(0, 3, skipped: 3));
+    expect($state->watched)->toBeFalse()->and($state->completedCycles)->toBe(0)->and($state->progress)->toBeNull();
+});

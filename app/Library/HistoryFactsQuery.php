@@ -31,9 +31,48 @@ final readonly class HistoryFactsQuery
     ) {}
 
     /**
-     * @param  array<int, MediaItem>  $items  by id
+     * The preview already knows the released issues. A reread starts only
+     * after the first cycle's counter has been anchored to issue identities.
+     *
+     * @param  array<int, array<int, int|null>>  $released  series id to released leaf parents
+     * @return array<int, int> completed cycles by series id
      */
-    public function of(User $user, array $items): HistoryFacts
+    public function completedIssueCycles(User $user, array $released): array
+    {
+        $series = [];
+        foreach ($released as $root => $parents) {
+            $series += array_fill_keys(array_keys($parents), $root);
+        }
+
+        $cycles = [];
+        if ($series !== []) {
+            $rows = Play::query()->where('user_id', $user->id)->whereIntegerInRaw('media_item_id', array_keys($series))
+                ->groupBy('media_item_id', 'watch_cycle_id')->select('media_item_id', 'watch_cycle_id')
+                ->selectRaw('max(case when outcome = ? then 1 else 0 end) as watched', [PlayOutcome::Completed->value])
+                ->toBase()->get();
+            foreach ($rows as $row) {
+                $id = QueryRow::int($row, 'media_item_id');
+                $cycle = WatchCycleResolver::key(QueryRow::intOrNull($row, 'watch_cycle_id'));
+                $cycles[$series[$id]][$cycle][$id] = QueryRow::int($row, 'watched');
+            }
+            foreach (UndatedIssueReads::among($user, array_keys($series)) as $id) {
+                $cycles[$series[$id]][WatchCycleResolver::key(null)][$id] ??= 1;
+            }
+        }
+
+        $completed = [];
+        foreach ($released as $root => $parents) {
+            $completed[$root] = count(array_filter($cycles[$root] ?? [], fn (array $reads): bool => (new Settlement($reads, []))->completes($parents)));
+        }
+
+        return $completed;
+    }
+
+    /**
+     * @param  array<int, MediaItem>  $items  by id
+     * @param  list<int>  $counterOnly  issue counts without a reliable reading order
+     */
+    public function of(User $user, array $items, array $counterOnly): HistoryFacts
     {
         $isPlayable = fn (MediaItem $item): bool => $this->types->get($item->type)->playable;
         $isRoot = fn (MediaItem $item): bool => $this->types->get($item->type)->isRoot();
@@ -74,6 +113,23 @@ final readonly class HistoryFactsQuery
             [...$playable->map(fn (MediaItem $item): int => $item->id)->values(), ...$allLeaves->map(fn (CascadeLeaf $leaf): int => $leaf->id)],
             $cycleIdOf,
         );
+
+        $series = [];
+        foreach ($roots as $root) {
+            if ($this->types->hasIssues($root->type)) {
+                $series[$root->id] = array_column($leaves[$root->id] ?? [], 'id');
+            }
+        }
+
+        // A legacy counter settles the base cycle without inventing a dated
+        // history entry. An explicit reading or skip takes precedence.
+        foreach (UndatedIssueReads::resolved($user, $series, $counterOnly) as $id) {
+            $tally = new PlayTally(0, 1, null, null, null, null, null, null);
+            $byCycle[WatchCycleResolver::key(null)][$id] ??= $tally;
+            if (($cycleIdOf[$id] ?? null) === null) {
+                $current[$id] ??= $tally;
+            }
+        }
 
         // Drops on container nodes: a skipped season settles its episodes, a
         // dropped show or season shows the drop as its status.
@@ -128,6 +184,9 @@ final readonly class HistoryFactsQuery
      */
     private function sideTrips(User $user, Collection $roots, array $leaves, array $activeCycles): array
     {
+        // A legacy completion on a series or a withdrawn issue can sit
+        // outside the reading order. Neither starts a new reading attempt.
+        $roots = $roots->filter(fn (MediaItem $root): bool => $this->types->get($root->type)->specialsChildNumber !== null);
         if ($roots->isEmpty()) {
             return [];
         }
@@ -311,10 +370,13 @@ final readonly class HistoryFactsQuery
     {
         $rows = Play::query()
             ->where('user_id', $user->id)
-            ->where('outcome', PlayOutcome::Dropped)
+            ->forCurrentAttempt()
             ->whereIn('media_item_id', $containerIds)
+            // A volume could have several dated attempts before it had children.
+            // Compare time and id just as Play::newestFirst does.
             ->groupBy('media_item_id', 'watch_cycle_id')
             ->selectRaw('media_item_id, watch_cycle_id, max(watched_at) as dropped_at')
+            ->havingRaw("max(case when outcome = ? then watched_at || printf('%020d', id) end) = max(watched_at || printf('%020d', id))", [PlayOutcome::Dropped->value])
             ->toBase()
             ->get();
 

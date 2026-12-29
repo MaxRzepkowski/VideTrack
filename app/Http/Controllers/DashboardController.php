@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Actions\Media\BuildWatchStats;
 use App\Actions\Media\ResolveNowPlaying;
 use App\Actions\Media\ResolveUpNext;
-use App\Library\Data\PlayingEntry;
 use App\Library\Data\UpNextEntry;
 use App\Library\LibraryStates;
 use App\Models\User;
@@ -33,7 +32,6 @@ class DashboardController extends Controller
         $playing = $nowPlaying->execute($viewer);
 
         $episodes = array_map(fn (UpNextEntry $entry) => $entry->episode, $entries);
-        $playingMedia = array_map(fn (PlayingEntry $entry) => $entry->media, $playing);
 
         // Shows one episode away from running out: settling that finale swaps
         // their card for a completion card offering a rating, and the state
@@ -50,7 +48,7 @@ class DashboardController extends Controller
             'playing' => $playing,
             'calendar' => $calendar->nearest($viewer),
             'calendarSlots' => CalendarDays::MAX_DAYS,
-            'userStates' => $states->resolve($viewer, [...$playingMedia, ...$episodes, ...$closing]),
+            'userStates' => $states->forDashboard($viewer, $playing, [...$episodes, ...$closing]),
             // The admin's one word about the instance: the problems only. A
             // warning may stand on purpose and waits on the Instance page.
             'attention' => $viewer->isAdmin() ? $attention->problemCount(new PageVisit($request->root())) : 0,

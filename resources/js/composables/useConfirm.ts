@@ -10,7 +10,8 @@ export interface ConfirmRequest {
 }
 
 interface PendingConfirm extends ConfirmRequest {
-    resolve: (confirmed: boolean) => void;
+    declineLabel?: string;
+    resolve: (confirmed: boolean | null) => void;
 }
 
 // One dialog for the whole app: ConfirmDialog in the app layout renders
@@ -22,8 +23,12 @@ const pending = shallowRef<PendingConfirm | null>(null);
  * goes ahead, false when they cancel or dismiss the dialog.
  */
 export function confirm(request: ConfirmRequest): Promise<boolean> {
-    // A second request while one is open answers the first with "no".
-    pending.value?.resolve(false);
+    return choose(request).then((answer) => answer === true);
+}
+
+/** A distinct dismissal lets a two-way choice cancel without writing either answer. */
+export function choose(request: ConfirmRequest & { declineLabel?: string }): Promise<boolean | null> {
+    pending.value?.resolve(null);
 
     return new Promise((resolve) => {
         pending.value = { ...request, resolve };
@@ -32,7 +37,7 @@ export function confirm(request: ConfirmRequest): Promise<boolean> {
 
 /** For the dialog host only: the open request and how to answer it. */
 export function useConfirmHost() {
-    function answer(confirmed: boolean): void {
+    function answer(confirmed: boolean | null): void {
         const current = pending.value;
 
         if (current === null) {
@@ -48,5 +53,5 @@ export function useConfirmHost() {
 
 /** The page is changing: an open question is answered "no", it belonged to the page left. */
 export function dismissConfirm(): void {
-    useConfirmHost().answer(false);
+    useConfirmHost().answer(null);
 }

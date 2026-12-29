@@ -58,11 +58,12 @@ export function usePlayHistory(media: () => MediaSummary | null, state: () => Us
 
     const loadPlays = () => read('ui.media.plays.index', plays);
 
-    // Refresh on a status change too: the entries can change with it.
+    // A replacement cycle can reuse the displayed number with a different history.
     watch(
-        [media, () => state()?.status],
-        ([opened], [previous]) => {
-            if (opened !== previous) {
+        [media, () => state()?.status, () => state()?.cycle, () => state()?.cycleId],
+        ([opened, , cycle, id], [previous, , oldCycle, oldId]) => {
+            const changed = opened !== previous || cycle !== oldCycle || id !== oldId;
+            if (changed) {
                 ++request;
                 plays.value = [];
                 cycles.value = [];
@@ -72,7 +73,7 @@ export function usePlayHistory(media: () => MediaSummary | null, state: () => Us
 
             if (opened && isPlayable(opened)) {
                 void loadPlays();
-            } else if (opened && opened !== previous && windowKind(opened) === 'series' && (state()?.cycle ?? 1) > 1) {
+            } else if (opened && changed && windowKind(opened) === 'series' && (cycle ?? 1) > 1) {
                 void read('ui.media.cycles.index', cycles);
             }
         },

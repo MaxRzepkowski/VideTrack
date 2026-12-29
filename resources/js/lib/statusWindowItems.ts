@@ -10,9 +10,9 @@ import {
     type WindowRow,
     type WindowStep,
 } from '@/lib/statusWindow';
-import { addLabel, attemptText, choiceText, rowText, type HistorySummary, type WindowText } from '@/lib/statusWindowText';
+import { addLabel, attemptText, choiceText, cycleLabel, rowText, type HistorySummary, type WindowText } from '@/lib/statusWindowText';
 import { showUrlOf } from '@/lib/urls';
-import { TONE_LOOK, type ActionTone } from '@/lib/watchedModal';
+import { TONE_LOOK, type ActionTone, type WhenMode } from '@/lib/watchedModal';
 import type { AttemptStatus, UserMediaState } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import type { LucideIcon } from '@lucide/vue';
@@ -126,10 +126,11 @@ export function rowItems(
     state: UserMediaState,
     has: { history: boolean; cycles: boolean },
     history: HistorySummary,
+    mode: WhenMode = 'now',
 ): StatusRowItem<WindowRow>[] {
     return windowRows(media, state, has).map((row) => ({
         id: row,
-        ...rowText(row, media, state, history),
+        ...rowText(row, media, state, history, mode),
         look: row === 'change' ? changeLook(media, state) : ROW_LOOK[row],
         leads: LEADS[row],
         // The show's status changes on the show's page.
@@ -177,6 +178,6 @@ export function stepTitle(step: WindowStep, media: MediaSummary, state: UserMedi
         case 'correct':
             return { text: trans('media.correct_the_total'), color: lookColor(ROW_LOOK.correctTotal) };
         case 'cycles':
-            return { text: trans('media.watch_cycles'), color: lookColor(ROW_LOOK.cycles) };
+            return { text: cycleLabel(media), color: lookColor(ROW_LOOK.cycles) };
     }
 }

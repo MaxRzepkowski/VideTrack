@@ -3,12 +3,14 @@
 namespace App\Actions\Media;
 
 use App\Catalog\Data\CreditData;
+use App\Catalog\Data\IssueCredits;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\Department;
 use App\Catalog\Hierarchy;
 use App\Catalog\ItemMetadata;
 use App\Catalog\MediaItemSummaries;
+use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderException;
 use App\Models\Credit;
 use App\Models\MediaItem;
@@ -29,16 +31,23 @@ use LogicException;
  */
 final readonly class DetailsFromLibrary
 {
-    public function __construct(private Hierarchy $hierarchy) {}
+    public function __construct(
+        private Hierarchy $hierarchy,
+        private MediaTypeRegistry $types,
+        private MediaItemSummaries $summaries,
+    ) {}
 
     public function execute(MediaItem $item): MediaDetails
     {
         $metadata = ItemMetadata::fromStored($item->metadata);
 
         [$cast, $crew] = $this->credits($item);
+        $hasIssues = $this->types->hasIssues($item->type);
 
         return new MediaDetails(
-            summary: MediaItemSummaries::summary($item, episodeType: $metadata->episodeType, authors: $metadata->authors, episodeBadge: $metadata->episodeBadge),
+            summary: $hasIssues
+                ? $this->summaries->withProgress($item)
+                : MediaItemSummaries::summary($item, episodeType: $metadata->episodeType, authors: $metadata->authors, episodeBadge: $metadata->episodeBadge),
             tagline: $metadata->tagline,
             overview: $item->overview,
             runtime: $item->runtime,
@@ -52,10 +61,11 @@ final readonly class DetailsFromLibrary
             keywords: $metadata->keywords,
             externalLinks: $metadata->externalLinks,
             extra: [...MediaSummary::extraFromStored($metadata->extra), ...$this->treeContext($item)],
-            // Withdrawn parts still carry history but no longer count towards progress.
-            children: array_values($item->listedChildren
+            // Comics page their issues separately, including when served from the library.
+            children: $hasIssues ? [] : array_values($item->listedChildren
                 ->map(fn (MediaItem $child): MediaSummary => MediaItemSummaries::child($child, $item))
                 ->all()),
+            posters: $hasIssues && $item->poster_path !== null ? [$item->poster_path] : [],
             cast: $cast,
             crew: $crew,
             wikidataId: $metadata->wikidataId,
@@ -74,6 +84,18 @@ final readonly class DetailsFromLibrary
      */
     private function treeContext(MediaItem $item): array
     {
+        if ($this->types->isIssue($item->type)) {
+            $number = ItemMetadata::issueNumber($item);
+            $publication = ItemMetadata::issuePublication($item);
+
+            return $number === null ? [] : ['credits' => new IssueCredits(
+                issueNumber: $number,
+                coverDate: $publication->coverDate,
+                saleDate: $publication->saleDate,
+                roles: [], characters: [], arcs: [], teams: [], locations: [], objects: [], concepts: [],
+            )];
+        }
+
         $parent = $item->parent;
 
         if ($parent === null) {

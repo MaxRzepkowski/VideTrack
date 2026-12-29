@@ -44,8 +44,8 @@ const when = computed(() => {
         return formatShortDay(new Date(props.recordedAt));
     }
 
-    if (mode.value === 'release' && props.releaseDate !== null) {
-        return formatShortReleaseDate(props.releaseDate, props.releasePrecision);
+    if (mode.value === 'release') {
+        return props.releaseDate ? formatShortReleaseDate(props.releaseDate, props.releasePrecision) : trans('common.release_date');
     }
 
     if (mode.value === 'custom') {

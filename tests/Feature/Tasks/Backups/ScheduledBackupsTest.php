@@ -1,8 +1,14 @@
 <?php
 
+use App\Catalog\Data\IssueEntry;
+use App\Catalog\IssueCatalog;
 use App\Integrations\VideTrack\Backup\BackupWriter;
+use App\Library\LibraryStates;
+use App\Library\MutationSource;
+use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\User;
+use App\Models\WatchCycle;
 use App\Support\Database\BackupManifest;
 use App\Support\Database\SqliteFile;
 use App\Support\DiskSpace;
@@ -16,6 +22,8 @@ use App\Tasks\Maintenance\Checks\ScheduledBackups;
 use App\Tasks\Maintenance\Data\CheckLine;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\Fakes\FakeDiskSpace;
 
 // A database of its own, on a file in WAL mode like an instance's: the test database is in memory, where nothing is to copy.
@@ -92,6 +100,75 @@ test('a nightly backup is a compressed copy of the database, with a manifest, th
         ->and(backupLine($report, BackupRow::Last)->state?->moments)->toEqual(['time' => now()->toImmutable()])
         ->and(backupLine($report, BackupRow::Disk)->state?->wording())->toBe('the same as the database')
         ->and(glob("{$this->volume}/backups/database/*.part"))->toBe([]);
+});
+
+test('a restored nightly database exports the same issue identities, old attempts and cycles as the nightly account backup', function () {
+    enableComicsModule();
+    [$copy, $cycleId] = DB::usingConnection('instance', function () {
+        $reader = User::query()->oldest('id')->firstOrFail();
+        $series = MediaItem::factory()->comic()->create(['provider_ref' => '42', 'metadata' => ['issues' => 3]]);
+        app(IssueCatalog::class)->refresh($series, [
+            new IssueEntry('93', '0', 'Opening', 0),
+            new IssueEntry('77', '1', 'A new day', 1),
+            new IssueEntry('200', '500', 'A later story', 2),
+        ]);
+        $ids = $series->children()->pluck('id', 'provider_ref');
+        $root = ['user_id' => $reader->id, 'media_item_id' => $series->id];
+        $play = [...$root, 'source' => MutationSource::ui()->value(), 'issues_mapped' => true];
+        Play::factory()->dropped()->create([...$play, 'amount' => 1, 'watched_at' => '2025-01-01', 'prior_attempt' => true]);
+        $completion = Play::factory()->create([...$play, 'amount' => 3, 'watched_at' => '2025-02-01', 'pending_issue_refs' => ['42:999']]);
+        DB::table('undated_issue_reads')->insert(['user_id' => $reader->id, 'media_item_id' => $ids['42:77'], 'play_id' => $completion->id]);
+        $cycle = WatchCycle::factory()->create([...$root, 'started_at' => '2025-03-01']);
+        $next = ['user_id' => $reader->id, 'watch_cycle_id' => $cycle->id, 'source' => MutationSource::api()->value()];
+        Play::factory()->dropped()->create([...$next, 'media_item_id' => $ids['42:93'], 'watched_at' => '2025-03-02']);
+        Play::factory()->create([...$next, 'media_item_id' => $ids['42:200'], 'watched_at' => '2025-03-03']);
+        projectLibrary($reader);
+        $expected = backupOf($reader);
+        expect(backupLine(backUp(), BackupRow::Database)->level)->toBe(CheckLevel::Ok);
+        [$path] = accountBackups()->newest($reader);
+        expect(json_decode((string) file_get_contents("compress.zlib://{$path}"), true, flags: JSON_THROW_ON_ERROR))->toBe($expected);
+
+        // A later edit must disappear only from the copy restored from last night.
+        $completion->update(['pending_issue_refs' => null]);
+        $cycle->delete();
+
+        return [$expected, $cycle->id];
+    });
+
+    $backup = array_key_first($this->series->all());
+    $this->artisan('vide:backup:restore', ['backup' => $backup, '--database' => 'instance'])->assertSuccessful();
+
+    DB::usingConnection('instance', function () use ($copy, $cycleId) {
+        [$reader, $other] = User::query()->oldest('id')->get()->all();
+        $series = MediaItem::query()->where('type', 'comic')->sole();
+        $state = app(LibraryStates::class)->resolveItem($reader, $series);
+        expect(DB::select('PRAGMA foreign_key_check'))->toBe([])
+            ->and(WatchCycle::query()->sole()->id)->toBe($cycleId)
+            ->and($state->cycle)->toBe(2)
+            ->and($state->watchedEpisodes)->toBe(1)
+            ->and($state->skippedEpisodes)->toBe(1)
+            ->and($state->nextEpisode?->ref)->toBe('42:77')
+            ->and(backupOf($reader))->toBe($copy)
+            ->and(backupOf($other)['plays'])->toBe([]);
+        Http::assertNothingSent();
+
+        Http::fake(['*/volume/4050-42/*' => Http::response(['status_code' => 1, 'results' => [
+            'id' => 42, 'count_of_issues' => 3,
+            'issues' => [['id' => 93, 'issue_number' => '0'], ['id' => 77, 'issue_number' => '1'], ['id' => 200, 'issue_number' => '500']],
+        ]])]);
+        Storage::fake('local');
+        Storage::disk('local')->put('imports/restored.json', json_encode(backupOf($reader), JSON_THROW_ON_ERROR));
+        $run = runImportFile($other, 'videtrack', 'imports/restored.json');
+        $imported = backupOf($other);
+        expect($run->errors)->not->toBeEmpty()
+            ->and($imported['cycles'])->toBe($copy['cycles'])
+            ->and($imported['plays'])->toBe($copy['plays'])
+            ->and($imported['plays'][0]['prior_attempt'])->toBeTrue()
+            ->and($imported['plays'][1]['undated_issue_refs'])->toBe(['42:77'])
+            ->and($imported['plays'][1]['pending_issue_refs'])->toBe(['42:999'])
+            ->and(backupOf($reader))->toBe($copy);
+        Http::assertSentCount(1);
+    });
 });
 
 test('the oldest backups go only once a new one is written, and a night that cannot write one keeps them all', function () {

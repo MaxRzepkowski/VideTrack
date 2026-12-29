@@ -304,10 +304,14 @@ export function rankGenres<T extends { titles: number; amount: number; averageRa
         .sort((a, b) => b.value - a.value);
 }
 
-/** One part as its title numbers it: "S02E11" for an episode, the bare number without a season. */
+/** The episode code or the printed issue number, including any suffix. */
 export function partLabel(part: PartNumber): string | null {
     if (part.number === null) {
         return null;
+    }
+
+    if (typeof part.number === 'string') {
+        return '#' + part.number;
     }
 
     return part.season === null ? formatNumber(part.number) : episodeCode(part.season, part.number);

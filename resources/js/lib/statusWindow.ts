@@ -1,7 +1,7 @@
 import { hasUserStatus, isPlayable } from '@/lib/mediaTypes';
 import { hasProgress, isPositionCounter, progressFromInput, progressInputMax, progressToInput } from '@/lib/progress';
 import { shownStatus } from '@/lib/status';
-import type { AttemptStatus, PositionStatus, UserMediaState } from '@/types/generated';
+import type { AttemptStatus, PositionStatus, UserMediaState, WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary, PlayEntry } from '@/types/media';
 
 /*
@@ -19,6 +19,17 @@ export type Standing = 'none' | 'progress' | 'hold' | 'dropped' | 'done';
 
 /** The natural next thing to do, the window's one big button. */
 export type Primary = 'mark' | 'session' | 'nextEpisode';
+
+export type CycleTarget = Pick<UserMediaState, 'cycle' | 'cycleId'>;
+
+/** Undoing a reset frees its number for reuse. Keep the identity shown when the question opened. */
+export function cycleSnapshot(source: UserMediaState | WatchCycleSummary): CycleTarget {
+    return { cycle: 'cycle' in source ? source.cycle : source.number, cycleId: source.cycleId };
+}
+
+export function sameCycle(target: CycleTarget, current: CycleTarget | null): boolean {
+    return current !== null && target.cycle === current.cycle && target.cycleId === current.cycleId;
+}
 
 /** A status the current attempt can take; `clear` takes a hold or a drop off without giving another. */
 export type StatusChoice = 'progress' | 'done' | 'hold' | 'drop' | 'clear';
@@ -87,13 +98,18 @@ export function skippedSeason(media: MediaSummary, state: UserMediaState): boole
     return windowKind(media) === 'season' && state.status === 'dropped' && !state.statusInherited;
 }
 
+/** A missing release count is unknown. A confirmed zero rules out marking a part. */
+export function noReleasedParts(state: UserMediaState): boolean {
+    return state.airedEpisodes === 0 && state.nextEpisode === null;
+}
+
 /**
  * An episode left to watch in a show or a season. A show nobody touched carries
  * no tree yet (nothing is stored before the first write), so it has no pointer,
  * and its first episode is exactly what the button is for.
  */
 export function episodeLeft(state: UserMediaState): boolean {
-    return !state.watched && (state.nextEpisode !== null || (state.watchedEpisodes ?? 0) === 0);
+    return !noReleasedParts(state) && !state.watched && (state.nextEpisode !== null || !(state.watchedEpisodes || state.skippedEpisodes));
 }
 
 /** What the window leads with; a finished title has no next thing to do. */
@@ -142,7 +158,7 @@ export function windowRows(media: MediaSummary, state: UserMediaState, has: { hi
             offer('removeProgress', state.status === 'in_progress');
             break;
         case 'series':
-            offer('wholeRun', !state.watched);
+            offer('wholeRun', !noReleasedParts(state) && !state.watched && !(state.skippedEpisodes && !state.remainingEpisodes));
             offer('hold', at === 'none');
             offer('drop', at === 'none');
             offer('change', at !== 'none');
@@ -151,7 +167,7 @@ export function windowRows(media: MediaSummary, state: UserMediaState, has: { hi
             offer('cycles', has.cycles);
             break;
         case 'season':
-            offer('wholeRun', !state.watched);
+            offer('wholeRun', !noReleasedParts(state) && !state.watched);
             offer('skip', !state.watched && state.status === null);
             offer('unskip', skippedSeason(media, state));
             // The show's status changes on the show's page.
@@ -298,12 +314,15 @@ export function attemptChoices(media: MediaSummary, state: UserMediaState): Atte
 }
 
 /**
- * How many episodes marking a show or a season unwatched empties: those
- * watched in the current cycle; a container without episode counters (a
- * specials season) counts its plays. An episode is the one.
+ * A series reset clears reads and skips in the active cycle. A season
+ * without counters (specials) counts its plays. A single part stays one
+ * even if its history contains several readings.
  */
 export function unmarkCount(media: MediaSummary, state: UserMediaState): number {
-    return isPlayable(media) ? 1 : (state.watchedEpisodes ?? state.plays);
+    if (isPlayable(media)) return 1;
+
+    const watched = state.watchedEpisodes ?? state.plays;
+    return windowKind(media) === 'series' ? watched + (state.skippedEpisodes ?? 0) : watched;
 }
 
 /**

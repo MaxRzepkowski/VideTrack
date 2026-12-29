@@ -34,6 +34,7 @@ final class PreferenceDefaults
         // would mean rewriting every saved preference.
         'up_next_keep_finished' => true,
         'up_next_sort' => UpNextSort::Remaining,
+        'reading_cover' => ReadingCover::Issue,
         UserPreferences::WATCH_APP => null,
 
         // The tracking matrix: rows × surfaces, plus each surface's own

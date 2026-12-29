@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useMediaActions } from '@/composables/useMediaActions';
-import { episodeCode } from '@/lib/format';
+import { nextPartCode } from '@/lib/watchedModal';
+import { usesIssues } from '@/lib/mediaTypes';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
 import { CircleCheck } from '@lucide/vue';
@@ -23,9 +24,7 @@ const visible = computed(() => nextEpisode.value !== null && (state.value.watche
 
 // Inside a season the gap's path carries no season segment — the season
 // number comes from the page context.
-const nextCode = computed(() =>
-    nextEpisode.value ? episodeCode(nextEpisode.value.seasonNumber ?? props.media.number ?? 0, nextEpisode.value.number ?? 0) : null,
-);
+const nextCode = computed(() => (nextEpisode.value ? nextPartCode(nextEpisode.value, props.media.number) : null));
 
 // One-click "watch next": logs a play for the first gap right away. The server
 // picks the episode when the request goes out — the one on screen may be the
@@ -45,8 +44,10 @@ function watchNext(): void {
             @click="watchNext"
         >
             <CircleCheck class="text-action-watched size-6 shrink-0" :stroke-width="2.2" />
-            <span class="min-w-0 flex-1 truncate text-left">{{ trans('media.mark_next_as_watched') }}</span>
-            <span class="text-ink-secondary bg-scrim/30 rounded-md px-2 py-0.5 text-sm font-extrabold">{{ nextCode }}</span>
+            <span class="min-w-0 flex-1 truncate text-left">{{
+                trans(usesIssues(media.type) ? 'media.mark_next_issue' : 'media.mark_next_as_watched')
+            }}</span>
+            <span v-if="nextCode" class="text-ink-secondary bg-scrim/30 rounded-md px-2 py-0.5 text-sm font-extrabold">{{ nextCode }}</span>
         </button>
     </div>
 </template>

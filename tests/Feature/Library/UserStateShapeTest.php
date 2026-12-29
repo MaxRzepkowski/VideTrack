@@ -29,12 +29,13 @@ use Carbon\CarbonImmutable;
  * comparison covers every key.
  */
 
-const UNTOUCHED_STATE = [
+const STATE_SHAPE = [
     'watched' => false,
     'watchedAt' => null,
     'droppedAt' => null,
     'plays' => 0,
     'cycle' => 1,
+    'cycleId' => null,
     'completedCycles' => 0,
     'rating' => null,
     'favorite' => false,
@@ -66,9 +67,14 @@ const UNTOUCHED_STATE = [
  * @param  array<string, mixed>  $differences
  * @return array<string, mixed>
  */
-function stateWith(array $differences): array
+function stateWith(array $differences = []): array
 {
-    return array_merge(UNTOUCHED_STATE, $differences);
+    $state = array_merge(STATE_SHAPE, $differences);
+    if ($state['cycleId'] === null) {
+        unset($state['cycleId']);
+    }
+
+    return $state;
 }
 
 /** @return array<string, array<string, mixed>> */
@@ -144,8 +150,8 @@ test('a title the user never touched, persisted or not, reads the default state'
     ]);
 
     expect(json_decode(json_encode($states), true))->toBe([
-        'movie:603' => UNTOUCHED_STATE,
-        "movie:{$movie->provider_ref}" => UNTOUCHED_STATE,
+        'movie:603' => stateWith(),
+        "movie:{$movie->provider_ref}" => stateWith(),
     ]);
 });
 
@@ -422,7 +428,7 @@ test('a show watched again: counters read the second cycle, plays the whole hist
     $show = pricedShow([1 => [['2020-01-01', 30], ['2020-01-08', 30]]]);
 
     app(MarkWatched::class)->execute($user, $show, WatchedAt::at(momentAt('2025-01-01 20:00')));
-    app(StartRewatch::class)->execute($user, $show);
+    $cycle = app(StartRewatch::class)->execute($user, $show);
     app(MarkWatched::class)->execute($user, episodeOf($show, 1, 1), WatchedAt::at(momentAt('2026-01-01 20:00')));
 
     $episode = episodeOf($show, 1, 1);
@@ -432,6 +438,7 @@ test('a show watched again: counters read the second cycle, plays the whole hist
             'watchedAt' => isoAt('2026-01-01 20:00'),
             'plays' => 3,
             'cycle' => 2,
+            'cycleId' => $cycle->id,
             'completedCycles' => 1,
             'followSource' => 'activity',
             'watchedEpisodes' => 1,
@@ -448,6 +455,7 @@ test('a show watched again: counters read the second cycle, plays the whole hist
             'watchedAt' => isoAt('2026-01-01 20:00'),
             'plays' => 3,
             'cycle' => 2,
+            'cycleId' => $cycle->id,
             'completedCycles' => 1,
             'watchedEpisodes' => 1,
             'airedEpisodes' => 2,
@@ -464,6 +472,7 @@ test('a show watched again: counters read the second cycle, plays the whole hist
             'watchedAt' => isoAt('2026-01-01 20:00'),
             'plays' => 2,
             'cycle' => 2,
+            'cycleId' => $cycle->id,
             'completedCycles' => 2,
         ]),
     ]);

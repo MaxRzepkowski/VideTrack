@@ -45,7 +45,7 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
     ) {}
 
     /**
-     * A title released in parts has a status and seasons to come; a game
+     * A show has a status and seasons to come; a game
      * whose provider lists its DLC, remakes and remasters has those to be
      * announced. A moved date is news for every kind of title, so it is not
      * a type's own.
@@ -54,7 +54,7 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
     {
         $options = [];
 
-        if ($type->childType !== null) {
+        if ($type->hasSeasons()) {
             $options[] = TypeOption::on(
                 key: 'status',
                 label: 'settings.show_status_and_new_seasons',
@@ -231,14 +231,14 @@ final readonly class MetadataChanges implements DeclaresTypeOptions
 
     private function status(MediaItem $root): ?string
     {
-        return $root->status?->value;
+        return $this->types->get($root->type)->hasSeasons() ? $root->status?->value : null;
     }
 
     /** @return list<int> regular seasons, highest number first */
     private function seasons(MediaItem $root): array
     {
         $type = $this->types->get($root->type);
-        if ($type->childType === null) {
+        if (! $type->hasSeasons()) {
             return [];
         }
 

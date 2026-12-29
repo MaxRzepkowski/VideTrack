@@ -1,5 +1,7 @@
 <?php
 
+use App\Catalog\Data\IssueEntry;
+use App\Catalog\IssueCatalog;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\MediaUserStatus;
 use App\Enums\TaskRunStatus;
@@ -8,7 +10,10 @@ use App\Integrations\Connections\ConnectMethod;
 use App\Integrations\Import\ImportSourceRegistry;
 use App\Integrations\Kavita\KavitaClient;
 use App\Integrations\Kavita\KavitaPublicationStatus;
+use App\Library\LibraryStates;
 use App\Models\MediaItem;
+use App\Models\MediaUserState;
+use App\Models\Play;
 use App\Models\ServiceConnection;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
@@ -62,6 +67,42 @@ function kavitaFakes(?array $begun = null): void
             : ($begun ?? jsonFixture('transfer/kavita/series'))),
     ]);
 }
+
+test('Kavita imports whole comic series without mistaking pages for issues or replacing an individual reading', function (bool $finished) {
+    enableComicsModule();
+    $volume = [
+        'id' => 11, 'libraryId' => 2, 'name' => 'The Signal', 'comicVineId' => '4050-42',
+        'pagesRead' => $finished ? 300 : 75, 'pages' => 300, 'latestReadDate' => '2026-03-12T12:00:00',
+        'hasUserRated' => true, 'userRating' => 4.5,
+    ];
+    Http::fake([
+        'kavita.lan:5000/api/Library/libraries' => Http::response([['id' => 2, 'type' => 5, 'name' => 'Comics']]),
+        'kavita.lan:5000/api/Series/all-v2*' => Http::response([$volume]),
+    ]);
+    $series = MediaItem::factory()->comic()->create(['provider_ref' => '42', 'metadata' => ['issues' => 2]]);
+    app(IssueCatalog::class)->refresh($series, [
+        new IssueEntry('93', '0', 'Opening', 0),
+        new IssueEntry('200', '500', 'A later story', 1),
+    ]);
+    $reader = User::factory()->create();
+    $other = User::factory()->create();
+    Play::factory()->create(['user_id' => $other->id, 'media_item_id' => $series->children()->where('provider_ref', '42:200')->sole()->id, 'watched_at' => '2026-01-02']);
+    projectLibrary($other);
+    $connection = kavitaConnection($reader);
+    runConnectionImport($connection, 'kavita');
+    runConnectionImport($connection, 'kavita');
+    $held = runConnectionImport(kavitaConnection($other), 'kavita');
+    $first = backupOf($reader);
+    $second = backupOf($other);
+    expect(array_column($first['plays'], 'ref'))->toBe($finished ? ['42'] : [])
+        ->and(array_column($first['statuses'], 'status'))->toBe($finished ? [] : ['in_progress'])
+        ->and($first['statuses'][0]['progress'] ?? null)->toBeNull()
+        ->and(app(LibraryStates::class)->resolveItem($reader, $series)->watchedEpisodes)->toBe($finished ? 2 : 0)
+        ->and(array_column($second['plays'], 'ref'))->toBe(['42:200'])
+        ->and($second['statuses'])->toBe([])
+        ->and($second['ratings'][0]['rating'])->toBe(9)
+        ->and($held->summary)->toContain('Different from yours');
+})->with([false, true]);
 
 test('the integrations page offers Kavita with an address and auth key form', function () {
     enableMangaModule();
@@ -226,3 +267,35 @@ test('a revoked key expires the connection and is not retried', function () {
         ->and($connection->refresh()->status)->toBe(ConnectionStatus::Expired)
         ->and(requestsTo('/api/Library/libraries'))->toBe(1);
 });
+
+test('a Kavita completion freezes the volume size on its date even after a shorter local pause', function (bool $paused) {
+    enableComicsModule();
+    Http::fake([
+        'kavita.lan:5000/api/Library/libraries' => Http::response([['id' => 2, 'type' => 5, 'name' => 'Comics']]),
+        'kavita.lan:5000/api/Series/all-v2*' => Http::response([[
+            'id' => 11, 'libraryId' => 2, 'name' => 'The Signal', 'comicVineId' => '4050-42',
+            'pagesRead' => 300, 'pages' => 300, 'latestReadDate' => '2026-03-12T12:00:00',
+        ]]),
+    ]);
+    $series = MediaItem::factory()->comic()->create(['provider_ref' => '42', 'metadata' => ['issues' => 4]]);
+    $catalog = app(IssueCatalog::class);
+    $index = array_map(fn (int $id) => new IssueEntry((string) $id, (string) $id, '#'.$id, $id - 1), range(1, 4));
+    $catalog->refresh($series, $index);
+    $reader = User::factory()->create();
+    if ($paused) {
+        MediaUserState::factory()->for($reader)->for($series, 'mediaItem')->create([
+            'progress' => 1, 'status' => MediaUserStatus::OnHold, 'updated_at' => '2025-01-01',
+        ]);
+        projectLibrary($reader);
+    }
+    $connection = kavitaConnection($reader);
+    runConnectionImport($connection, 'kavita');
+    expect($reader->plays()->sole()->amount)->toBe(4)
+        ->and($reader->mediaStates()->exists())->toBeFalse();
+    $catalog->refresh($series, [...$index, new IssueEntry('5', '5', '#5', 4)]);
+    runConnectionImport($connection, 'kavita');
+    $state = app(LibraryStates::class)->resolveItem($reader, $series->refresh());
+    expect($reader->plays()->sole()->amount)->toBe(4)
+        ->and($state->watchedEpisodes)->toBe(4)
+        ->and($state->nextEpisode?->ref)->toBe('42:5');
+})->with([false, true]);

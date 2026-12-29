@@ -3,6 +3,7 @@ import UserRatingBadge from '@/components/media/UserRatingBadge.vue';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { onListsText } from '@/lib/lists';
+import { mediaTypeDefinition } from '@/lib/mediaTypes';
 import { trackedBecause } from '@/lib/tracking';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -26,7 +27,7 @@ const state = stateOf(() => props.media);
 const inList = computed(() => state.value.listIds.length > 0);
 
 // The bell lives on hierarchy roots alone — season/episode events roll up.
-const followable = computed(() => !['season', 'episode'].includes(props.media.type));
+const followable = computed(() => mediaTypeDefinition(props.media.type).parentType === null);
 
 // Why the tracking matrix covers the title on its own, as the server read it.
 const trackedAs = computed(() => trackedBecause(state.value.followSource));

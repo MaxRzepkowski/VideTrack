@@ -1,4 +1,5 @@
 import { reloadWholePage } from '@/stores/pageReloads';
+import type { PlayingEntry, UserStatesMap } from '@/types/media';
 import { router } from '@inertiajs/vue3';
 
 /*
@@ -21,6 +22,36 @@ function writesSoFar(): number {
 
 function stampEntry(writes: number): void {
     router.remember(writes, ENTRY_STAMP);
+}
+
+type Readings = Record<string, { entry: PlayingEntry | null; states: UserStatesMap }>;
+
+/** Reading previews belong to this viewer's history entry, until the next library write. */
+export function restoredReadings(viewer: number): Readings {
+    const saved = router.restore<{ writes: number; readings: Readings }>(`reading:${viewer}`);
+
+    return saved?.writes === writesSoFar() ? saved.readings : {};
+}
+
+export function rememberReading(viewer: number, series: string, entry: PlayingEntry | null, states: UserStatesMap): void {
+    // A write after the dashboard was served takes the regular reload path.
+    // A fresh visit already has the server's whole shelf.
+    if (router.restore(ENTRY_STAMP) !== writesSoFar()) return;
+
+    const readings = { ...restoredReadings(viewer), [series]: { entry, states } };
+    router.remember({ writes: writesSoFar(), readings }, `reading:${viewer}`);
+}
+
+function countWrite(): number {
+    const writes = writesSoFar() + 1;
+    window.sessionStorage.setItem(WRITES_SENT, String(writes));
+
+    return writes;
+}
+
+/** The preferences redirect already has the saved values. Earlier pages still have the old choices. */
+export function preferencesSaved(): void {
+    stampEntry(countWrite());
 }
 
 // Writes on their way: a page brought back while one is out is read once it
@@ -55,7 +86,7 @@ function pageBack(stamp: unknown): void {
 /** Sends a write, counted, once a page Back brought back has settled; straight away otherwise, in the click that made it. */
 export function sendWrite(send: () => Promise<boolean>): Promise<boolean> {
     const go = () => {
-        window.sessionStorage.setItem(WRITES_SENT, String(writesSoFar() + 1));
+        countWrite();
 
         return send();
     };

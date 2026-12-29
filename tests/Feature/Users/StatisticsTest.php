@@ -103,6 +103,24 @@ test('a show watched across years is finished in the year of its last episode', 
             ->where('page.titles.completed.byType', [['type' => 'show', 'count' => 1], ['type' => 'movie', 'count' => 1]]));
 });
 
+test('a later special leaves the show finished and a backdated drop still closes its show', function () {
+    $user = statisticsUser();
+    $finished = makeShowTree([0 => ['2020-02-01'], 1 => ['2020-01-01']]);
+    $dropped = makeShowTree([1 => ['2020-01-01', '2020-01-02']]);
+    Play::factory()->for($user)->for(episodeOf($finished, 1, 1), 'mediaItem')->onDay('2025-01-01')->create();
+    Play::factory()->for($user)->for(episodeOf($finished, 0, 1), 'mediaItem')->onDay('2025-01-02')->create();
+    Play::factory()->for($user)->for(episodeOf($dropped, 1, 1), 'mediaItem')->onDay('2025-01-02')->create();
+    Play::factory()->for($user)->for($dropped, 'mediaItem')->dropped()->onDay('2025-01-01')->create();
+    projectLibrary($user);
+
+    $this->actingAs($user)
+        ->get(route('statistics', ['period' => 2025, 'type' => 'show']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('page.titles.inProgress.total', 0)
+            ->where('page.titles.completed.total', 1)
+            ->where('page.titles.dropped.total', 1));
+});
+
 test('each title of the period ends it as its last mark, a show once and on hold from its state', function () {
     $user = statisticsUser();
     $show = MediaItem::factory()->show()->create();

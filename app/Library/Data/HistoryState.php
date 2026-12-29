@@ -25,6 +25,8 @@ final readonly class HistoryState
         public ?CarbonImmutable $droppedAt = null,
         public int $plays = 0,
         public int $cycle = 1,
+        /** Read alongside the projection. Only the cycle number is stored on the entry. */
+        public ?int $cycleId = null,
         public int $completedCycles = 0,
         public ?PositionStatus $status = null,
         public ?PositionStatus $rootStatus = null,
@@ -46,6 +48,29 @@ final readonly class HistoryState
         public bool $progression = true,
         public ?array $segments = null,
     ) {}
+
+    public function withReading(ReadingProgress $reading): self
+    {
+        $done = $reading->available === null ? $this->watched : $reading->read > 0 && $reading->remaining() === 0;
+        $status = $done && $this->status === PositionStatus::InProgress ? null : $this->status;
+        $progress = $this->segments === null ? ($this->progress ?? ($reading->read ?: null)) : ($reading->read ?: null);
+
+        return clone($this, [
+            'watched' => $done,
+            'completedCycles' => $reading->completedCycles ?? (max(0, $this->completedCycles - (int) $this->watched) + (int) $done),
+            'status' => $status,
+            'progress' => $progress,
+            'droppedAmount' => $status === PositionStatus::Dropped ? $progress : null,
+            'watchedEpisodes' => $reading->read,
+            'airedEpisodes' => $reading->available,
+            'remainingEpisodes' => $reading->remaining(),
+            'skippedEpisodes' => $reading->skipped,
+            'position' => $reading->next === null ? null : ($reading->position ?? $reading->read + 1),
+            'nextEpisode' => $reading->next,
+            'nextEpisodeId' => $reading->nextId,
+            'inProgress' => ! $done && ($reading->read > 0 || ($this->inProgress && $reading->next !== null)),
+        ]);
+    }
 
     /**
      * Whether a new attempt can open beside the history: a title of its own
@@ -79,7 +104,7 @@ final readonly class HistoryState
      * The state as stored in `library_entries`; the pointer to the next
      * episode is not a column of its own, the reader rebuilds it from the id.
      */
-    public static function fromEntry(LibraryEntry $entry, ?EpisodePointer $nextEpisode): self
+    public static function fromEntry(LibraryEntry $entry, ?EpisodePointer $nextEpisode, ?int $cycleId): self
     {
         return new self(
             watched: $entry->watched,
@@ -87,6 +112,7 @@ final readonly class HistoryState
             droppedAt: $entry->dropped_at,
             plays: $entry->plays,
             cycle: $entry->cycle,
+            cycleId: $cycleId,
             completedCycles: $entry->completed_cycles,
             status: $entry->status,
             rootStatus: $entry->root_status,
@@ -106,10 +132,16 @@ final readonly class HistoryState
             nextEpisode: $nextEpisode,
             inProgress: $entry->in_progress,
             progression: $entry->progression,
-            segments: $entry->segments === null ? null : array_map(
-                fn (array $segment): array => ['state' => EpisodeState::from($segment['state']), 'episodes' => $segment['episodes']],
-                $entry->segments,
-            ),
+            segments: self::segmentsOf($entry),
+        );
+    }
+
+    /** @return list<array{state: EpisodeState, episodes: int}>|null */
+    public static function segmentsOf(LibraryEntry $entry): ?array
+    {
+        return $entry->segments === null ? null : array_map(
+            fn (array $segment): array => ['state' => EpisodeState::from($segment['state']), 'episodes' => $segment['episodes']],
+            $entry->segments,
         );
     }
 

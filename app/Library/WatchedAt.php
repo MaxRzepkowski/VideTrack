@@ -2,8 +2,11 @@
 
 namespace App\Library;
 
+use App\Accounts\UserCalendar;
 use App\Exceptions\NoReleaseDate;
 use App\Models\MediaItem;
+use App\Models\User;
+use App\Support\StoredTime;
 use Carbon\CarbonImmutable;
 
 /**
@@ -41,10 +44,21 @@ final readonly class WatchedAt
         return new self(null, true);
     }
 
-    public function of(MediaItem $item): CarbonImmutable
+    public function of(MediaItem $item, User $user): CarbonImmutable
     {
-        return $this->moment
-            ?? $item->release_date?->toImmutable()
-            ?? ($this->releaseOrNow ? CarbonImmutable::now() : throw new NoReleaseDate("Item [{$item->id}] has no release date to stamp."));
+        if ($this->moment !== null) {
+            return $this->moment;
+        }
+
+        $calendar = UserCalendar::of($user);
+        $today = $calendar->today();
+        // An airing slot can fall on a different day on the viewer's clock.
+        $day = $item->release_time?->toImmutable()->setTimezone($today->getTimezone())->toDateString()
+            ?? $item->release_date?->toDateString();
+        if ($day !== null && $item->hasAired($today)) {
+            return StoredTime::of($calendar->startOf($day));
+        }
+
+        return $this->releaseOrNow ? CarbonImmutable::now() : throw new NoReleaseDate("Item [{$item->id}] has no release date to stamp.");
     }
 }

@@ -125,7 +125,7 @@ final readonly class StartOver
             'user_id' => $user->id,
             'media_item_id' => $title->id,
             'watch_cycle_id' => $this->cycles->activeFor($user, $title)?->id,
-            'watched_at' => $at->of($title),
+            'watched_at' => $at->of($title, $user),
             'outcome' => $outcome,
             'source' => $this->mutations->current()->value(),
             'amount' => match (true) {

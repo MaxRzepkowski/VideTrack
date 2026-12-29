@@ -4,13 +4,14 @@ namespace App\Actions\Library;
 
 use App\Catalog\MediaTypeRegistry;
 use App\Exceptions\NoRewatchToCancel;
+use App\Library\Data\ExpectedCycle;
 use App\Library\Events\PlayRemoved;
 use App\Library\Events\RewatchCancelled;
 use App\Library\MutationContext;
+use App\Library\WatchCycleResolver;
 use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\User;
-use App\Models\WatchCycle;
 use App\Support\Numbers;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -34,15 +35,15 @@ final readonly class CancelRewatch
 {
     public function __construct(
         private MediaTypeRegistry $types,
+        private WatchCycleResolver $cycles,
         private MutationContext $mutations,
         private DiscardAttempt $discard,
     ) {}
 
     /**
-     * @param  int|null  $expected  the number of the cycle the caller saw as the newest; null cancels whichever is
      * @return int number of plays deleted
      */
-    public function execute(User $user, MediaItem $root, ?int $expected = null): int
+    public function execute(User $user, MediaItem $root, ?ExpectedCycle $expected = null): int
     {
         $definition = $this->types->get($root->type);
 
@@ -51,18 +52,10 @@ final readonly class CancelRewatch
         }
 
         return DB::transaction(function () use ($user, $root, $expected): int {
-            $active = WatchCycle::query()
-                ->where('user_id', $user->id)
-                ->where('media_item_id', $root->id)
-                ->orderByDesc('number')
-                ->first();
+            $active = $this->cycles->activeFor($user, $root, $expected);
 
             if ($active === null) {
                 throw new NoRewatchToCancel("Item [{$root->id}] has no rewatch to cancel.");
-            }
-
-            if ($expected !== null && $active->number !== $expected) {
-                throw new NoRewatchToCancel("Item [{$root->id}] is in cycle [{$active->number}], not [{$expected}].");
             }
 
             // Every play carrying this cycle belongs to the root's subtree by

@@ -7,6 +7,8 @@ import { countLabel } from '@/lib/counts';
 import { formatTimestampDate, formatTimestampRange } from '@/lib/format';
 import { STATUS_VISUALS } from '@/lib/status';
 import { rowTint } from '@/lib/ui';
+import { usesIssues } from '@/lib/mediaTypes';
+import { cycleSnapshot, sameCycle } from '@/lib/statusWindow';
 import type { WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -22,7 +24,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{ undone: [] }>();
 
-const { cancelRewatch } = useMediaActions();
+const issues = computed(() => usesIssues(props.media.type));
+const { cancelRewatch, stateOf } = useMediaActions();
+const state = stateOf(() => props.media);
 
 /** Where a cycle stands, in the colour of that state: finished, the one under way, or left unfinished. */
 function stage(row: WatchCycleSummary): { text: string; color: string } {
@@ -49,7 +53,7 @@ function when(row: WatchCycleSummary): string | null {
 }
 
 // The newest reset, the one cycle that can be taken back.
-const cancellable = computed(() => props.cycles.find((row) => row.canCancel) ?? null);
+const cancellable = computed(() => props.cycles.find((row) => row.canCancel && sameCycle(cycleSnapshot(row), state.value)) ?? null);
 
 /**
  * Take the newest reset back: the viewings it collected are deleted and the
@@ -57,13 +61,18 @@ const cancellable = computed(() => props.cycles.find((row) => row.canCancel) ?? 
  * than a single entry, so the question says how many plays go.
  */
 async function undo(row: WatchCycleSummary): Promise<void> {
+    const media = props.media;
+    const cycle = cycleSnapshot(row);
     const confirmed = await confirm({
-        message: row.plays > 0 ? countLabel('media.this_deletes_count_play_of_this', row.plays) : trans('media.undo_the_reset_no_plays'),
+        message:
+            row.plays > 0
+                ? countLabel(issues.value ? 'media.undo_reading_cycle' : 'media.this_deletes_count_play_of_this', row.plays)
+                : trans(issues.value ? 'media.undo_empty_reading_cycle' : 'media.undo_the_reset_no_plays'),
         confirmLabel: trans('media.undo_the_reset'),
     });
 
-    if (confirmed) {
-        cancelRewatch(props.media);
+    if (confirmed && media === props.media && row === cancellable.value && sameCycle(cycle, state.value)) {
+        cancelRewatch(media, cycle);
         emit('undone');
     }
 }
@@ -78,7 +87,13 @@ async function undo(row: WatchCycleSummary): Promise<void> {
                 <span class="text-sm font-medium" :style="{ color: stage(row).color }">{{ stage(row).text }}</span>
             </div>
 
-            <EpisodeProgress v-if="row.airedEpisodes > 0" :watched="row.watchedEpisodes" :aired="row.airedEpisodes" :color="stage(row).color" />
+            <EpisodeProgress
+                v-if="row.airedEpisodes > 0"
+                :issues="issues"
+                :watched="row.watchedEpisodes"
+                :aired="row.airedEpisodes"
+                :color="stage(row).color"
+            />
 
             <span v-if="when(row)" class="text-ink-muted text-sm">{{ when(row) }}</span>
         </li>
@@ -92,7 +107,7 @@ async function undo(row: WatchCycleSummary): Promise<void> {
                 inset="dialog"
                 :icon="Undo2"
                 :label="trans('media.undo_the_reset')"
-                :description="trans('media.deletes_the_plays_of_this_cycle')"
+                :description="trans(issues ? 'media.deletes_reading_cycle' : 'media.deletes_the_plays_of_this_cycle')"
                 @click="undo(cancellable)"
             />
         </div>

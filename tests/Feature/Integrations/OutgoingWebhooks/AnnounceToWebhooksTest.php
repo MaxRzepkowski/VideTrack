@@ -1,7 +1,9 @@
 <?php
 
 use App\Actions\Library\AddToList;
+use App\Actions\Library\BackfillIssueReads;
 use App\Actions\Library\DeletePlay;
+use App\Actions\Library\DropAttempt;
 use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
@@ -10,6 +12,7 @@ use App\Actions\Library\RemoveRating;
 use App\Actions\Library\SetFavorite;
 use App\Actions\Library\SetMediaStatus;
 use App\Actions\Library\StartRewatch;
+use App\Actions\Library\UnmarkWatched;
 use App\Actions\Media\SendMediaNotification;
 use App\Actions\Users\RecordOutgoingWebhookAnswer;
 use App\Catalog\Data\LocalizedTitle;
@@ -20,6 +23,7 @@ use App\Integrations\OutgoingWebhooks\DeliverOutgoingWebhook;
 use App\Integrations\OutgoingWebhooks\WebhookClient;
 use App\Integrations\OutgoingWebhooks\WebhookEventGroup;
 use App\Integrations\OutgoingWebhooks\WebhookMessages;
+use App\Library\Data\IssueReadMapping;
 use App\Library\Data\ListTarget;
 use App\Library\MutationContext;
 use App\Library\MutationSource;
@@ -58,6 +62,13 @@ function webhookMessages(): array
 function fakeReceiver(int $status = 204): void
 {
     Http::fake([OutgoingWebhookFactory::URL => Http::response(null, $status)]);
+}
+
+function deliverQueuedWebhookEvents(): void
+{
+    foreach (Queue::pushed(CallQueuedListener::class, fn (CallQueuedListener $job): bool => $job->class === AnnounceToWebhooks::class) as $job) {
+        $job->withFakeQueueInteractions()->handle(app());
+    }
 }
 
 test('a rating reaches a webhook that ticked ratings, signed, with the card the API shows', function () {
@@ -109,6 +120,98 @@ test('a title added to a list names the list and the title', function () {
         ->and($message['data']['list'])->toBe(['id' => $list->id, 'title' => 'Weekend'])
         ->and($message['data']['media']['title'])->toBe('Arrival')
         ->and($message['data']['person'])->toBeNull();
+});
+
+test('a late first issue and its intentional skips travel in one webhook with printed numbers and cycles', function () {
+    enableComicsModule();
+    fakeReceiver();
+    $webhook = OutgoingWebhook::factory()->create();
+    $series = MediaItem::factory()->comic()->create(['title' => 'Signal', 'provider_ref' => '42', 'metadata' => ['issues' => 3]]);
+    $issues = [];
+    foreach (['0', '1', '500A'] as $index => $printed) {
+        $issues[] = MediaItem::factory()->comic()->create([
+            'type' => 'issue', 'parent_id' => $series->id, 'provider_ref' => '42:'.(100 + $index),
+            'number' => $index + 1, 'metadata' => ['issueNumber' => $printed], 'release_date' => '2025-01-01',
+        ]);
+    }
+
+    $mark = app(MarkWatched::class);
+    $mark->execute($webhook->user, $issues[2], WatchedAt::now(), dropEarlier: 2);
+    Http::assertSentCount(1);
+    [$message] = webhookMessages();
+    $plays = $message['data']['plays'];
+    expect($message['type'])->toBe('play.recorded')
+        ->and($message['data']['media']['ref'])->toBe('42:102')
+        ->and(array_column($plays, 'outcome'))->toBe(['dropped', 'dropped', 'completed'])
+        ->and(array_column($plays, 'cycle'))->toBe([1, 1, 1])
+        ->and(array_map(fn (array $play): string => $play['media']['extra']['issueNumber'], $plays))->toBe(['0', '1', '500A'])
+        ->and($webhook->user->notifications()->exists())->toBeFalse();
+
+    app(StartRewatch::class)->execute($webhook->user, $series);
+    $mark->execute($webhook->user, $issues[2], WatchedAt::now());
+    app(UnmarkWatched::class)->execute($webhook->user, $issues[2]);
+    $messages = webhookMessages();
+    expect($messages)->toHaveCount(4)
+        ->and($messages[2]['data']['plays'])->toHaveCount(1)
+        ->and($messages[2]['data']['plays'][0]['cycle'])->toBe(2)
+        ->and($messages[3]['type'])->toBe('play.removed')
+        ->and($messages[3]['data']['playIds'])->toBe([$messages[2]['data']['plays'][0]['id']]);
+});
+
+test('mapping and clearing undated issue reads send neither a play webhook nor a bell notification', function () {
+    enableComicsModule();
+    fakeReceiver();
+    $webhook = OutgoingWebhook::factory()->create();
+    $series = MediaItem::factory()->comic()->create(['metadata' => ['issues' => 1]]);
+    $issue = MediaItem::factory()->comic()->create([
+        'type' => 'issue', 'parent_id' => $series->id, 'provider_ref' => $series->provider_ref.':100',
+        'number' => 1, 'metadata' => ['issueNumber' => '0'],
+    ]);
+
+    app(BackfillIssueReads::class)->execute($webhook->user, $series, new IssueReadMapping([$issue]));
+    expect($webhook->user->plays()->exists())->toBeFalse();
+    app(UnmarkWatched::class)->execute($webhook->user, $issue);
+
+    expect($webhook->user->notifications()->exists())->toBeFalse();
+    Http::assertNothingSent();
+});
+
+test('delayed webhooks preserve a skip completed in place before delivery', function () {
+    enableComicsModule();
+    fakeReceiver();
+    Queue::fake([CallQueuedListener::class]);
+    $reader = OutgoingWebhook::factory()->create()->user;
+    $series = MediaItem::factory()->comic()->create(['metadata' => ['issues' => 1]]);
+    $issue = MediaItem::factory()->comic()->create([
+        'type' => 'issue', 'parent_id' => $series->id, 'provider_ref' => $series->provider_ref.':100',
+        'number' => 1, 'metadata' => ['issueNumber' => '0'],
+    ]);
+
+    $skipped = CarbonImmutable::parse('2026-10-08 12:00');
+    app(DropAttempt::class)->execute($reader, $issue, WatchedAt::at($skipped));
+    app(MutationContext::class)->run(MutationSource::api(), fn () => app(MarkWatched::class)->execute($reader, $issue, WatchedAt::now()));
+    deliverQueuedWebhookEvents();
+
+    Http::assertSentCount(2);
+    [$skip, $read] = webhookMessages();
+    expect($skip['data']['plays'][0]['outcome'])->toBe('dropped')
+        ->and($skip['data']['plays'][0]['source'])->toBe('ui')
+        ->and($skip['data']['plays'][0]['watchedAt'])->toBe($skipped->toIso8601String())
+        ->and($read['data']['plays'][0]['outcome'])->toBe('completed')
+        ->and($read['data']['plays'][0]['source'])->toBe('api')
+        ->and($read['data']['plays'][0]['id'])->toBe($skip['data']['plays'][0]['id']);
+});
+
+test('a play cleared before the worker reads it never sends an empty recorded batch', function () {
+    fakeReceiver();
+    Queue::fake([CallQueuedListener::class]);
+    $viewer = OutgoingWebhook::factory()->create()->user;
+    $movie = MediaItem::factory()->movie()->create();
+    app(MarkWatched::class)->execute($viewer, $movie, WatchedAt::now());
+    app(UnmarkWatched::class)->execute($viewer, $movie);
+    deliverQueuedWebhookEvents();
+
+    expect(array_column(webhookMessages(), 'type'))->toBe(['play.removed']);
 });
 
 test('a notification reaches a webhook under the id the API gives it, as the API lists it', function () {
@@ -202,7 +305,7 @@ test('a receiver that is down is tried again later with the same message, a refu
 });
 
 test('every change the library announces either reaches webhooks or is named as staying inside', function () {
-    $staysInside = ['CreatorBackingWithdrawn', 'CreatorTitlesBacked', 'FollowChanged', 'LibraryCleared', 'LibraryProjected', 'ListCreated', 'ListDeleted', 'ListItemsReordered', 'ListsReordered', 'ListUpdated', 'PartHistoryMoved', 'PlayAmountChanged', 'RewatchCancelled'];
+    $staysInside = ['CreatorBackingWithdrawn', 'CreatorTitlesBacked', 'DropsUndone', 'FollowChanged', 'IssueReadsRemoved', 'IssueReadsRestored', 'LibraryCleared', 'LibraryProjected', 'ListCreated', 'ListDeleted', 'ListItemsReordered', 'ListsReordered', 'ListUpdated', 'PartHistoryMoved', 'PlayAmountChanged', 'RewatchCancelled'];
     $announced = array_map(class_basename(...), array_keys(WebhookMessages::TYPES));
     $events = array_map(fn (string $file): string => basename($file, '.php'), glob(app_path('Library/Events/*.php')) ?: []);
     $named = [...$announced, ...$staysInside];

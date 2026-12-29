@@ -24,7 +24,7 @@ test('unmarking a playable deletes all of its plays', function () {
         app(MarkWatched::class)->execute($user, $movie, WatchedAt::at(CarbonImmutable::parse($date)));
     }
 
-    expect(unmarkWatched()->execute($user, $movie, WatchedAt::releaseDate()))->toBe(3)
+    expect(unmarkWatched()->execute($user, $movie))->toBe(3)
         ->and(Play::count())->toBe(0);
 });
 
@@ -42,7 +42,7 @@ test('unmarking an item also clears that item\'s own leftover open state', funct
         'status' => MediaUserStatus::OnHold,
     ]);
 
-    unmarkWatched()->execute($user, $movie, WatchedAt::releaseDate());
+    unmarkWatched()->execute($user, $movie);
 
     expect(Play::count())->toBe(0)
         ->and(MediaUserState::count())->toBe(0);
@@ -55,7 +55,7 @@ test('unmarking a season deletes plays of its episodes only', function () {
 
     app(MarkWatched::class)->execute($user, $show, WatchedAt::at(CarbonImmutable::parse('2026-07-11')));
 
-    expect(unmarkWatched()->execute($user, $season1, WatchedAt::releaseDate()))->toBe(2)
+    expect(unmarkWatched()->execute($user, $season1))->toBe(2)
         ->and(Play::whereIn('media_item_id', $season2->children()->pluck('id'))->count())->toBe(1);
 });
 
@@ -67,7 +67,7 @@ test('unmarking a show deletes seasons 1..N and leaves season 0 untouched', func
     app(MarkWatched::class)->execute($user, $show, WatchedAt::at(CarbonImmutable::parse('2026-07-11')));
     app(MarkWatched::class)->execute($user, $specials, WatchedAt::at(CarbonImmutable::parse('2026-07-11')));
 
-    expect(unmarkWatched()->execute($user, $show, WatchedAt::releaseDate()))->toBe(2)
+    expect(unmarkWatched()->execute($user, $show))->toBe(2)
         ->and(Play::count())->toBe(1)
         ->and(Play::whereIn('media_item_id', $specials->children()->pluck('id'))->count())->toBe(1);
 });
@@ -80,7 +80,7 @@ test('unmarking never touches other users plays', function () {
     app(MarkWatched::class)->execute($user, $movie, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
     app(MarkWatched::class)->execute($other, $movie, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
 
-    unmarkWatched()->execute($user, $movie, WatchedAt::releaseDate());
+    unmarkWatched()->execute($user, $movie);
 
     expect(Play::where('user_id', $other->id)->count())->toBe(1);
 });

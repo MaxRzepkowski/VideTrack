@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
  * DELETE /api/v1/media/{type}/{ref}/rating.
  */
 #[Name('remove_rating')]
-#[Description('Take away the user\'s rating of a title, season or episode.')]
+#[Description('Take away the user\'s rating of a title or part.')]
 #[IsIdempotent]
 final class RemoveRating extends LibraryTool
 {

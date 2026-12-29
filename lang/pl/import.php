@@ -9,6 +9,8 @@ return [
     'the_instance_backs_your_account_up' => 'Instancja kopiuje też Twoje konto co noc; ostatnia kopia jest z :time.',
     'download_the_nightly_copy' => 'Pobierz nocną kopię',
     'backup_statuses' => 'Statusy',
+    'backup_undated_issue_reads' => 'Przeczytane zeszyty bez daty lektury',
+    'skip_backup_issue_refs' => ':label: nieprawidłowa lista wcześniej przeczytanych zeszytów.',
     'backup_cycles' => 'Podejścia',
     'backup_follows' => 'Śledzone i wyciszone',
     'skip_follow_of_a_part' => ':label: śledzić można tylko cały tytuł, nie sezon ani odcinek.',
@@ -452,5 +454,6 @@ return [
     'go_to_integrations' => 'Przejdź do Integracji',
     'backup_hidden_events' => 'Ukryte wydarzenia',
     'run_hidden_events_restored' => 'Przywrócone ukryte wydarzenia: :count.',
+    'run_undated_issue_reads_restored' => 'Przywrócono :count zeszyt bez daty lektury.|Przywrócono :count zeszyty bez daty lektury.|Przywrócono :count zeszytów bez daty lektury.',
     'skip_backup_event_incomplete' => ':label: brak dostawcy albo ref wydarzenia.',
 ];

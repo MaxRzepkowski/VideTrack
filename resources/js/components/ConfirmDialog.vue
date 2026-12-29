@@ -14,7 +14,7 @@ const BUTTON = 'flex h-11 cursor-pointer items-center justify-center rounded-[10
         :open="pending !== null"
         :title="pending ? (pending.title ?? pending.message) : ''"
         size="confirm"
-        @update:open="(open: boolean) => !open && answer(false)"
+        @update:open="(open: boolean) => !open && answer(null)"
     >
         <template v-if="pending?.title" #meta>
             <span class="text-ink-muted">{{ pending.message }}</span>
@@ -24,7 +24,7 @@ const BUTTON = 'flex h-11 cursor-pointer items-center justify-center rounded-[10
              where the thumb is. -->
         <div v-if="pending" class="flex flex-col-reverse gap-2 px-5 pt-1 pb-4 md:flex-row">
             <button type="button" :class="BUTTON" class="bg-surface-overlay text-ink hover:bg-line-strong" @click="answer(false)">
-                {{ trans('common.cancel') }}
+                {{ pending.declineLabel ?? trans('common.cancel') }}
             </button>
             <button type="button" :class="BUTTON" class="bg-remove text-on-remove hover:opacity-90" @click="answer(true)">
                 {{ pending.confirmLabel }}

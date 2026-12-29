@@ -574,6 +574,8 @@ test('a finished show is started again and the rewatch cancelled', function () {
     // Back in the first cycle, which goes without saying.
     expect(mcpTool('cancel_rewatch', ['type' => 'show', 'ref' => $show->provider_ref])->json('result.structuredContent.data.state'))
         ->not->toHaveKey('cycle');
+    expect(mcpRefusal(mcpTool('cancel_rewatch', ['type' => 'show', 'ref' => $show->provider_ref])))
+        ->toBe(__('media.there_is_no_rewatch_to_undo'));
 });
 
 test('cancel_rewatch given the cycle it saw cancels that one and no other', function () {
@@ -588,7 +590,7 @@ test('cancel_rewatch given the cycle it saw cancels that one and no other', func
         ->assertJsonPath('result.structuredContent.data.state.cycle', 2);
 
     expect(mcpRefusal(mcpTool('cancel_rewatch', ['type' => 'show', 'ref' => $show->provider_ref, 'cycle' => 3])))
-        ->toBe(__('media.there_is_no_rewatch_to_undo'))
+        ->toBe(__('media.history_changed_reload'))
         ->and(WatchCycle::query()->where('media_item_id', $show->id)->count())->toBe(1);
 });
 

@@ -18,7 +18,13 @@ final readonly class ProgressTotals
     {
         $unit = $this->unit($item);
 
-        return $unit === null ? null : ItemMetadata::fromStored($item->metadata)->progressTotal($unit);
+        return $unit === null ? null : self::forUnit($item, $unit);
+    }
+
+    /** A backup can know the stored counter's unit even while its module is disabled. */
+    public static function forUnit(MediaItem $item, ProgressUnit $unit): ?int
+    {
+        return ItemMetadata::fromStored($item->metadata)->progressTotal($unit);
     }
 
     /**

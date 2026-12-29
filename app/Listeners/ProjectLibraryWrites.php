@@ -5,6 +5,8 @@ namespace App\Listeners;
 use App\Events\Media\EpisodesRetimed;
 use App\Events\Media\TitlePersisted;
 use App\Events\Media\TitleRefreshed;
+use App\Library\Events\IssueReadsRemoved;
+use App\Library\Events\IssueReadsRestored;
 use App\Library\Events\MediaStatusChanged;
 use App\Library\Events\PartHistoryMoved;
 use App\Library\Events\PlayAmountChanged;
@@ -28,11 +30,17 @@ final readonly class ProjectLibraryWrites
     public function __construct(private LibraryProjector $projector) {}
 
     public function handle(
-        PlayRecorded|PlayRemoved|PlayAmountChanged|PartHistoryMoved|RewatchStarted|RewatchCancelled|ProgressLogged|MediaStatusChanged|TitlePersisted|TitleRefreshed|EpisodesRetimed $event,
+        PlayRecorded|PlayRemoved|PlayAmountChanged|PartHistoryMoved|RewatchStarted|RewatchCancelled|ProgressLogged|MediaStatusChanged|IssueReadsRestored|IssueReadsRemoved|TitlePersisted|TitleRefreshed|EpisodesRetimed $event,
     ): void {
         if ($event instanceof TitlePersisted || $event instanceof TitleRefreshed || $event instanceof EpisodesRetimed) {
-            $this->projectTitle($event->itemId);
+            $this->projectTitle($event->itemId, $event->readers ?? []);
 
+            return;
+        }
+
+        // The title event includes these readers, even if they had no projection.
+        // A nested transaction can deliver the individual events after the title.
+        if (($event instanceof IssueReadsRestored || $event instanceof PlayAmountChanged) && $event->duringIssueReorder) {
             return;
         }
 
@@ -49,13 +57,17 @@ final readonly class ProjectLibraryWrites
         };
     }
 
-    /** The title's tree changed: everyone with history on it sees it anew. */
-    private function projectTitle(int $rootId): void
+    /**
+     * The title's tree changed: everyone with history on it sees it anew.
+     *
+     * @param  list<int>  $readers
+     */
+    private function projectTitle(int $rootId, array $readers): void
     {
         $userIds = LibraryEntry::query()
             ->where('root_id', $rootId)
             ->distinct()
-            ->pluck('user_id');
+            ->pluck('user_id')->concat($readers)->unique();
 
         foreach (User::query()->whereIn('id', $userIds)->get() as $user) {
             $this->projector->projectRoots($user, [$rootId]);

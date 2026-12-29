@@ -6,6 +6,7 @@ use App\Accounts\UserCalendar;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
+use App\Library\Data\HistoryState;
 use App\Library\Data\WatchCycleSummary;
 use App\Models\MediaItem;
 use App\Models\Play;
@@ -25,6 +26,9 @@ final readonly class WatchCycleSummaryResolver
     public function __construct(
         private MediaTypeRegistry $types,
         private Hierarchy $hierarchy,
+        private IssueReadings $readings,
+        private IssuePreview $preview,
+        private LibraryStateCalculator $calculator,
     ) {}
 
     /**
@@ -41,7 +45,7 @@ final readonly class WatchCycleSummaryResolver
             ->get();
 
         $activeCycleId = $cycles->last()?->id;
-        [$subtreeIds, $airedParents] = $this->progression($user, $root);
+        [$subtreeIds, $airedParents, $issues] = $this->progression($user, $root);
 
         $stats = Play::query()
             ->where('user_id', $user->id)
@@ -62,8 +66,7 @@ final readonly class WatchCycleSummaryResolver
 
         $rows = array_values($cycles
             ->map(fn (WatchCycle $cycle): WatchCycleSummary => $this->summary(
-                number: $cycle->number,
-                startedAt: $cycle->started_at->toIso8601String(),
+                cycle: $cycle,
                 airedParents: $airedParents,
                 stats: $stats[WatchCycleResolver::key($cycle->id)] ?? new Collection,
                 active: $cycle->id === $activeCycleId,
@@ -71,12 +74,15 @@ final readonly class WatchCycleSummaryResolver
             ->reverse()
             ->all());
 
+        $counters = $this->types->hasIssues($root->type) ? $this->readings->unindexed($user, [$root->id]) : [];
+
         $rows[] = $this->summary(
-            number: 1,
-            startedAt: null,
+            cycle: null,
             airedParents: $airedParents,
             stats: $stats[WatchCycleResolver::key(null)] ?? new Collection,
             active: $activeCycleId === null,
+            legacy: $this->calculator->counterStates($counters)[$root->id] ?? null,
+            undated: $issues === [] ? [] : UndatedIssueReads::resolved($user, [$root->id => $issues], array_keys($counters)),
         );
 
         return $rows;
@@ -85,15 +91,17 @@ final readonly class WatchCycleSummaryResolver
     /**
      * @param  array<int, int|null>  $airedParents
      * @param  Collection<int, stdClass>  $stats
+     * @param  list<int>  $undated
      */
     private function summary(
-        int $number,
-        ?string $startedAt,
+        ?WatchCycle $cycle,
         array $airedParents,
         Collection $stats,
         bool $active,
+        array $undated = [],
+        ?HistoryState $legacy = null,
     ): WatchCycleSummary {
-        $completions = [];
+        $completions = array_fill_keys($undated, 1);
         $drops = [];
         $plays = 0;
         $firstPlayAt = null;
@@ -122,14 +130,21 @@ final readonly class WatchCycleSummaryResolver
         $watchedEpisodes = count(array_filter(array_keys($airedParents), fn (int $id): bool => $settlement->watched($id)));
 
         $airedEpisodes = count($airedParents);
+        $completed = $settlement->completes($airedParents);
+        if ($legacy !== null) {
+            $airedEpisodes = $legacy->airedEpisodes ?? 0;
+            $watchedEpisodes = $legacy->watchedEpisodes ?? 0;
+            $completed = $legacy->watched;
+        }
 
         return new WatchCycleSummary(
-            number: $number,
-            startedAt: $startedAt,
+            number: $cycle->number ?? 1,
+            cycleId: $cycle?->id,
+            startedAt: $cycle?->started_at->toIso8601String(),
             watchedEpisodes: $watchedEpisodes,
             airedEpisodes: $airedEpisodes,
             plays: $plays,
-            completed: $settlement->completes($airedParents),
+            completed: $completed,
             firstPlayAt: $this->iso($firstPlayAt),
             lastPlayAt: $this->iso($lastPlayAt),
             isActive: $active,
@@ -141,22 +156,33 @@ final readonly class WatchCycleSummaryResolver
      * while aired parents contain only progression leaves (special branches
      * are deliberately excluded).
      *
-     * @return array{list<int>, array<int, int|null>}
+     * @return array{list<int>, array<int, int|null>, list<int>}
      */
     private function progression(User $user, MediaItem $root): array
     {
         $ids = [];
         $airedParents = [];
+        $issues = [];
 
-        foreach ($this->hierarchy->subtree($root, UserCalendar::of($user)->today()) as $node) {
+        $today = UserCalendar::of($user)->today();
+        $availability = $this->types->hasIssues($root->type) ? $this->preview->availability($root, $today) : [];
+        foreach ($this->hierarchy->subtree($root, $today) as $node) {
             $ids[] = $node->id;
 
-            if ($node->inCascade && $node->aired && $this->types->get($node->type)->playable) {
-                $airedParents[$node->id] = $node->parentId;
+            // Legacy counters used reading order, including numbers later
+            // given a future date. Availability affects only what counts.
+            if ($node->inCascade && $this->types->isIssue($node->type)) {
+                $issues[$node->id] = $node->number;
+            }
+
+            if ($node->inCascade && ($availability[$node->id] ?? $node->aired) && $this->types->get($node->type)->playable) {
+                $airedParents[$node->id] = $node->parentId === $root->id ? null : $node->parentId;
             }
         }
 
-        return [$ids, $airedParents];
+        asort($issues);
+
+        return [$ids, $airedParents, array_keys($issues)];
     }
 
     private function iso(?string $value): ?string

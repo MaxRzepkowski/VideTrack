@@ -5,8 +5,10 @@ namespace App\Actions\Library;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Library\Attempts;
+use App\Library\Data\ExpectedCycle;
 use App\Library\LibraryProjector;
 use App\Library\LoggedSessions;
+use App\Library\WatchCycleResolver;
 use App\Models\LibraryEntry;
 use App\Models\MediaItem;
 use App\Models\User;
@@ -43,14 +45,25 @@ final readonly class ResumeAttempt
         private Hierarchy $hierarchy,
         private SetMediaStatus $status,
         private DiscardAttempt $discard,
+        private UnmarkWatched $unmark,
         private UndoDrop $undoDrop,
         private Attempts $attempts,
+        private WatchCycleResolver $cycles,
         private LibraryProjector $projector,
     ) {}
 
-    public function execute(User $user, MediaItem $item, LoggedSessions $sessions = LoggedSessions::Keep): void
+    public function execute(User $user, MediaItem $item, LoggedSessions $sessions = LoggedSessions::Keep, ?ExpectedCycle $expectedCycle = null): void
     {
-        $this->projector->deferring($user, fn () => DB::transaction(function () use ($user, $item, $sessions): void {
+        if ($sessions === LoggedSessions::Discard && $this->types->get($item->type)->hasIssues()) {
+            $this->unmark->execute($user, $item, $expectedCycle);
+
+            return;
+        }
+        $this->projector->deferring($user, fn () => DB::transaction(function () use ($user, $item, $sessions, $expectedCycle): void {
+            if ($expectedCycle !== null) {
+                $this->cycles->activeFor($user, $this->hierarchy->rootOf($item), $expectedCycle);
+            }
+
             $root = $this->rootOf($item);
 
             $inherited = $root !== null && LibraryEntry::query()
@@ -78,7 +91,7 @@ final readonly class ResumeAttempt
 
         match ($sessions) {
             LoggedSessions::Discard => $this->discard->execute($user, $item),
-            LoggedSessions::Keep => $this->status->execute($user, $item, null),
+            LoggedSessions::Keep, LoggedSessions::KeepCounter => $this->status->execute($user, $item, null),
         };
 
         if ($dropped) {

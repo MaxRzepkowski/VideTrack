@@ -101,7 +101,7 @@ final readonly class ReleaseFeed
     public function sourcesOf(MediaTypeDefinition $type): array
     {
         $own = match (true) {
-            $type->childType !== null => $this->episodes,
+            $type->hasSeasons() => $this->episodes,
             $type->progressUnit !== null => $this->progress,
             $type->releasesWhole() => $this->films,
             default => null,

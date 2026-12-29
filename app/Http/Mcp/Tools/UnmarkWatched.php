@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * DELETE /api/v1/media/{type}/{ref}/plays.
  */
 #[Name('unmark_watched')]
-#[Description('Take back that a title, season or episode was watched: every entry of the current viewing goes, down to its episodes, a drop in it too. To remove one viewing only, use `delete_history_entry`.')]
+#[Description('Remove every entry in the current cycle for a title or part, including its episodes or issues and any drop. To remove one viewing only, use `delete_history_entry`.')]
 #[IsDestructive]
 final class UnmarkWatched extends LibraryTool
 {
@@ -32,11 +32,13 @@ final class UnmarkWatched extends LibraryTool
     {
         return [
             ...$this->position($schema),
+            'cycle' => $schema->integer()->min(1)->description('The cycle the user confirmed. A different active cycle will be left untouched. The initial cycle is 1.'),
+            'cycle_id' => $this->cycleId($schema),
         ];
     }
 
     protected function answer(Request $request, HttpRequest $http): ResponseFactory|Response
     {
-        return $this->relay($this->api->call($http, 'DELETE', 'media.plays.destroy', self::at($request)));
+        return $this->relay($this->api->call($http, 'DELETE', 'media.plays.destroy', self::at($request), $request->only(['cycle', 'cycle_id'])));
     }
 }

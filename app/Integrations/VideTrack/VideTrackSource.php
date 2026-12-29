@@ -37,6 +37,7 @@ use App\Integrations\VideTrack\Backup\BackupHiddenEvent;
 use App\Integrations\VideTrack\Backup\BackupList;
 use App\Integrations\VideTrack\Backup\BackupListItem;
 use App\Integrations\VideTrack\Backup\BackupPlay;
+use App\Integrations\VideTrack\Backup\BackupPosition;
 use App\Integrations\VideTrack\Backup\BackupRating;
 use App\Integrations\VideTrack\Backup\BackupSection;
 use App\Integrations\VideTrack\Backup\BackupSetting;
@@ -162,6 +163,7 @@ final class VideTrackSource implements ReadsFile
             BackupSection::Profile => [$this->profileField(BackupSetting::fromArray($entry))],
             BackupSection::Preferences => $this->preferences($entry),
             BackupSection::Cycles => [$this->cycle(BackupCycle::fromArray($entry))],
+            BackupSection::UndatedIssueReads => [$this->undatedIssueRead($entry)],
             BackupSection::Follows => [$this->follow(BackupFollow::fromArray($entry))],
             BackupSection::Plays => [$this->play(BackupPlay::fromArray($entry))],
             BackupSection::Ratings => [$this->rating(BackupRating::fromArray($entry))],
@@ -269,7 +271,22 @@ final class VideTrackSource implements ReadsFile
 
     private function play(BackupPlay $play): MediaRow
     {
-        return new MediaRow($play->position->subject(), plays: [new ImportPlay($play->watchedAt, $play->outcome, $play->amount, $play->cycle, source: $play->source, record: RecordKind::Backup, precision: $play->precision)]);
+        return new MediaRow($play->position->subject(), plays: [new ImportPlay(
+            $play->watchedAt, $play->outcome, $play->amount, $play->cycle,
+            source: $play->source, record: RecordKind::Backup, precision: $play->precision,
+            undatedIssueRefs: $play->issueRefs(), priorAttempt: $play->priorAttempt,
+        )]);
+    }
+
+    /** @param array<mixed> $entry */
+    private function undatedIssueRead(array $entry): MediaRow
+    {
+        $position = BackupPosition::fromArray($entry);
+        if ($position->type !== 'issue' || (array_key_exists('cycle', $entry) && Payload::positiveInt($entry, 'cycle') !== 1)) {
+            throw InvalidBackupEntry::because('import.skip_backup_issue_refs', $entry);
+        }
+
+        return new MediaRow($position->subject(), undatedIssueRead: true);
     }
 
     private function rating(BackupRating $rating): MediaRow

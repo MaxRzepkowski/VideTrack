@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Library\CancelRewatch;
 use App\Actions\Library\StartRewatch;
+use App\Actions\Media\PrepareHistoryItem;
 use App\Exceptions\CannotStartRewatch;
 use App\Exceptions\NoRewatchToCancel;
 use App\Http\Controllers\Controller;
@@ -42,10 +43,11 @@ class WatchCycleController extends Controller
     public function store(
         #[CurrentUser] User $viewer,
         WatchCyclesRequest $request,
+        PrepareHistoryItem $prepare,
         StartRewatch $start,
         PositionWrites $written,
     ): PositionWritten {
-        $root = $request->storedItem()
+        $root = $prepare->execute($viewer, $request->mediaType(), $request->mediaRef())
             ?? throw new CannotStartRewatch('No root for this type and ref.');
 
         $start->execute($viewer, $root);

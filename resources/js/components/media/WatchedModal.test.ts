@@ -4,17 +4,17 @@ import { useMediaModals } from '@/composables/useMediaModals';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
 import { answerConfirm } from '@/test/confirm';
 import { buttonNamed, buttonTexts, screen } from '@/test/dom';
-import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
+import { episodePointer, mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { answerWith, sent } from '@/test/http';
 import { nth } from '@/test/lists';
 import { setPageProps } from '@/test/page';
-import type { UserMediaState } from '@/types/generated';
+import type { UserMediaState, WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'vue-sonner';
 
-const history: { plays: unknown[]; cycles: unknown[] } = { plays: [], cycles: [] };
+const history: { plays: unknown[]; cycles: WatchCycleSummary[] } = { plays: [], cycles: [] };
 
 vi.mock('@/lib/http', () => import('@/test/http'));
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
@@ -357,7 +357,7 @@ describe('what asks first', () => {
         await row('Mark as unwatched').trigger('click');
         await flushPromises();
 
-        expect(writes()).toEqual([{ url: '/ui.media.plays.destroy/show/s1', method: 'DELETE', body: undefined }]);
+        expect(writes()).toEqual([{ url: '/ui.media.plays.destroy/show/s1', method: 'DELETE', body: { cycle: 1 } }]);
     });
 
     it('removes a history entry once confirmed, and reads the history again', async () => {
@@ -393,10 +393,10 @@ describe('the history', () => {
         const cycle = { startedAt: null, watchedEpisodes: 3, airedEpisodes: 9, completed: false, firstPlayAt: null, lastPlayAt: null };
 
         history.cycles = [
-            { ...cycle, number: 2, plays: 3, isActive: true, canCancel: true },
+            { ...cycle, number: 2, cycleId: 22, plays: 3, isActive: true, canCancel: true },
             { ...cycle, number: 1, plays: 9, isActive: false, canCancel: false },
         ];
-        await open(show, { watchedEpisodes: 3, airedEpisodes: 9, plays: 12, cycle: 2 });
+        await open(show, { watchedEpisodes: 3, airedEpisodes: 9, plays: 12, cycle: 2, cycleId: 22 });
 
         await row('Watch cycles').trigger('click');
         await row('Undo the reset').trigger('click');
@@ -405,7 +405,7 @@ describe('the history', () => {
         expect(answerConfirm).toHaveBeenCalledWith(
             expect.objectContaining({ message: 'This deletes 3 plays of this cycle; the previous one stays untouched.' }),
         );
-        expect(writes()).toEqual([{ url: '/ui.media.cycles.destroy/show/s1', method: 'DELETE', body: { cycle: 2 } }]);
+        expect(writes()).toEqual([{ url: '/ui.media.cycles.destroy/show/s1', method: 'DELETE', body: { cycle: 2, cycle_id: 22 } }]);
         expect(useMediaModals().modals.watched).toBeNull();
     });
 });
@@ -797,4 +797,295 @@ describe('mounted already open', () => {
 
         expect(reads('plays.index')).toHaveLength(1);
     });
+});
+
+describe('comic issues', () => {
+    it('offers the first issue and the full series with the same icons as a show', async () => {
+        await open(mediaSummary({ type: 'comic', ref: '42', progressTotal: 716 }), { airedEpisodes: 716 });
+        expect(row('Read all 716 issues').find('svg').exists()).toBe(true);
+        expect(screen().text()).not.toContain('Read the next issue');
+        await pickWhen('Release date');
+        await button('Read the first issue').trigger('click');
+        expect(writes()[0]?.body).toMatchObject({ watched_at: 'release', next_issue: true });
+    });
+
+    it('offers the whole comic without guessing the number already released from the catalog total', async () => {
+        await open(mediaSummary({ type: 'comic', ref: '42', progressTotal: 716 }));
+        expect(screen().text()).not.toContain('716 issues');
+        await row('Read the whole comic').trigger('click');
+        expect(writes()[0]?.body).toMatchObject({ watched_at: 'now', all_issues: true });
+    });
+
+    it('marks the next issue without a manual counter or percent field', async () => {
+        await open(mediaSummary({ type: 'comic', ref: '42', progressTotal: 716 }), {
+            watchedEpisodes: 1,
+            airedEpisodes: 716,
+            remainingEpisodes: 715,
+            nextEpisode: episodePointer({ type: 'issue', ref: '42:99', seasonNumber: null, number: 2, issueNumber: '1A' }),
+        });
+        expect(screen().find('input[type="number"]').exists()).toBe(false);
+        expect(screen().text()).not.toContain('Percent');
+        expect(row('Read the remaining 715 issues').exists()).toBe(true);
+        await button('Read #1A').trigger('click');
+        await flushPromises();
+        expect(writes()).toEqual([{ url: '/ui.media.plays.store/comic/42', method: 'POST', body: { watched_at: 'now', next_issue: true } }]);
+    });
+});
+
+it('uses reading actions on the issue and keeps legacy reads without a fake history', async () => {
+    const issue = mediaSummary({ type: 'issue', ref: '42:99' });
+    await open(issue);
+    expect(row('Skip the issue').exists()).toBe(true);
+    expect(button('Mark as read').exists()).toBe(true);
+    await open(issue, { watched: true, plays: 0 });
+    expect(screen().text()).toContain('Read again');
+    expect(screen().text()).toContain('Mark as unread');
+    await open(issue, { watched: true, plays: 2 });
+    expect(screen().text()).toContain('Mark as unread');
+});
+
+describe('comic status writes', () => {
+    const comic = mediaSummary({ type: 'comic', ref: '42', progressTotal: 716 });
+    const issue = mediaSummary({ type: 'issue', ref: '42:99', number: 501, extra: { issueNumber: '500' }, releaseDate: '1993-08-19' });
+    const started = {
+        watchedEpisodes: 3,
+        skippedEpisodes: 5,
+        remainingEpisodes: 708,
+        airedEpisodes: 716,
+        nextEpisode: episodePointer({ type: 'issue', ref: '42:98', seasonNumber: null, number: 1, issueNumber: '0' }),
+    };
+
+    it('can skip an issue and remove the skip without starting a reading', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+        await open(issue);
+        await row('Skip the issue').trigger('click');
+        await vi.advanceTimersByTimeAsync(500);
+
+        await open(issue, { status: 'dropped' });
+        expect(button('Mark as read').exists()).toBe(true);
+        await row('Remove the skip').trigger('click');
+        await flushPromises();
+
+        expect(writes()).toEqual(
+            ['dropped', null].map((status) => ({
+                url: '/ui.media.status.update/issue/42:99',
+                method: 'PUT',
+                body: { status, amount: null, dropped_at: null },
+            })),
+        );
+    });
+
+    it('can date a reading of a skipped issue to its own release', async () => {
+        await open(issue, { status: 'dropped' });
+        await pickWhen('Release date');
+        await button('Mark as read').trigger('click');
+        expect(writes()).toEqual([
+            { url: '/ui.media.plays.store/issue/42:99', method: 'POST', body: { watched_at: 'release', ask_earlier: true, amount: null } },
+        ]);
+    });
+
+    it('adds a repeat in the same cycle and never offers to skip a read issue', async () => {
+        await open(issue, { watched: true, plays: 1, cycle: 2 });
+        expect(screen().text()).not.toContain('Skip');
+        await row('Read again').trigger('click');
+        await button('Mark as read').trigger('click');
+        expect(writes()[0]).toMatchObject({ url: '/ui.media.plays.store/issue/42:99', body: { watched_at: 'now' } });
+    });
+
+    it('can remove one reading separately from all readings', async () => {
+        history.plays = [2, 1].map((id) => ({ id, watchedAt: '2026-09-10T12:00:00Z', outcome: 'completed', amount: null, cycle: 1 }));
+        await open(issue, { watched: true, plays: 2 });
+        expect(row('History').text()).toContain('2 entries');
+        await row('History').trigger('click');
+        await screen().get('button[aria-label="Remove this entry"]').trigger('click');
+        await flushPromises();
+        expect(writes()[0]).toMatchObject({ url: '/ui.plays.destroy/2', method: 'DELETE' });
+        expect(reads('plays.index')).toHaveLength(2);
+        await row('Mark as unread').trigger('click');
+        await flushPromises();
+        expect(writes()[1]).toMatchObject({ url: '/ui.media.plays.destroy/issue/42:99', method: 'DELETE', body: { cycle: 1 } });
+    });
+
+    it('marks only remaining issues at their release dates, without relying on the series date', async () => {
+        await open(comic, started);
+        expect(button('Read #0').exists()).toBe(true);
+        expect(row('Read the remaining 708 issues').text()).toContain('With the same date');
+        await pickWhen('Release date');
+        expect(row('Read the remaining 708 issues').text()).toContain('Each on its release date');
+        await row('Read the remaining 708 issues').trigger('click');
+        expect(writes()[0]?.body).toEqual({ watched_at: 'release', all_issues: true });
+    });
+
+    it('updates the date explanation when resuming a paused reading', async () => {
+        await open(comic, { ...started, status: 'on_hold' });
+        const action = () => row('Read the remaining 708 issues').text();
+        expect(action()).toContain('Resumes, with the same date');
+        await pickWhen('Release date');
+        expect(action()).toContain('Resumes, using each release date');
+        await pickWhen('Now');
+        expect(action()).toContain('Resumes, with the same date');
+    });
+
+    it.each(['issue', 'episode'])('keeps the active cycle on a confirmed deletion of one %s', async (type) => {
+        await open(mediaSummary({ type, ref: '42:99' }), { watched: true, cycle: 3, cycleId: 37, plays: 4 });
+        await row(type === 'issue' ? 'Mark as unread' : 'Mark as unwatched').trigger('click');
+        await flushPromises();
+        expect(writes()).toEqual([{ url: '/ui.media.plays.destroy/' + type + '/42:99', method: 'DELETE', body: { cycle: 3, cycle_id: 37 } }]);
+    });
+
+    it('sends nothing if the active cycle changes while confirmation is open', async () => {
+        await open(comic, { ...started, cycle: 2 });
+        answerConfirm.mockImplementationOnce(async () => {
+            absorbUserStates({ 'comic:42': userState({ ...started, cycle: 1 }) });
+            return true;
+        });
+        await row('Mark as unread').trigger('click');
+        await flushPromises();
+        expect(writes()).toHaveLength(0);
+    });
+
+    it.each(['dropped', 'on_hold'] as const)('resumes a series from %s by clearing the status', async (status) => {
+        await open(comic, { ...started, status });
+        await row('Change status').trigger('click');
+        await row('In progress').trigger('click');
+        expect(writes()[0]).toMatchObject({
+            url: '/ui.media.status.update/comic/42',
+            method: 'PUT',
+            body: { status: null, amount: null, dropped_at: null },
+        });
+    });
+
+    it('takes a hold and a dated drop on the series, without an amount', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+        await open(comic);
+        await row('Put on hold').trigger('click');
+        await vi.advanceTimersByTimeAsync(500);
+        expect(writes()[0]?.body).toEqual({ status: 'on_hold', amount: null, dropped_at: null });
+
+        await open(comic, { ...started, status: 'on_hold' });
+        await row('Change status').trigger('click');
+        await row('Dropped').trigger('click');
+        expect(screen().find('input[type="number"]').exists()).toBe(false);
+        await button('Drop this title').trigger('click');
+        await flushPromises();
+        expect(writes()[1]?.body).toEqual({ status: 'dropped', amount: null, dropped_at: 'now' });
+    });
+
+    it('confirms clearing the active cycle, including skips', async () => {
+        await open(comic, { ...started, cycle: 2, cycleId: 27 });
+        expect(screen().text()).not.toContain('Remove progress');
+        answerConfirm.mockResolvedValueOnce(false);
+        await row('Mark as unread').trigger('click');
+        await flushPromises();
+        expect(answerConfirm).toHaveBeenCalledWith(
+            expect.objectContaining({ message: 'This removes all readings and skips for 8 issues in this cycle. Earlier cycles stay.' }),
+        );
+        expect(writes()).toEqual([]);
+        await row('Mark as unread').trigger('click');
+        await flushPromises();
+        expect(writes()).toEqual([{ url: '/ui.media.plays.destroy/comic/42', method: 'DELETE', body: { cycle: 2, cycle_id: 27 } }]);
+    });
+
+    it('starts a new reading cycle beside the history', async () => {
+        await open(comic, { ...started, status: 'dropped', canStartOver: true });
+        await row('Read from the start').trigger('click');
+        expect(writes()).toEqual([{ url: '/ui.media.attempts.store/comic/42', method: 'POST', body: {} }]);
+    });
+
+    it('keeps the cancellation bound to the displayed cycle, including every reading and skip', async () => {
+        const cycle = { startedAt: null, airedEpisodes: 716, firstPlayAt: null, lastPlayAt: null };
+        history.cycles = [
+            { ...cycle, number: 2, cycleId: 41, watchedEpisodes: 3, completed: false, plays: 9, isActive: true, canCancel: true },
+            { ...cycle, number: 1, watchedEpisodes: 716, completed: true, plays: 718, isActive: false, canCancel: false },
+        ];
+        await open(comic, { ...started, cycle: 2, cycleId: 41 });
+        await row('Reading cycles').trigger('click');
+        expect(screen().text()).toContain('Read 3 of 716 issues');
+        expect(screen().text()).toContain('Read 716 of 716 issues');
+        await row('Undo the reset').trigger('click');
+        await flushPromises();
+        expect(answerConfirm).toHaveBeenCalledWith(
+            expect.objectContaining({ message: 'This deletes 9 entries from this cycle. The previous cycle stays untouched.' }),
+        );
+        expect(writes()).toEqual([{ url: '/ui.media.cycles.destroy/comic/42', method: 'DELETE', body: { cycle: 2, cycle_id: 41 } }]);
+    });
+});
+
+describe.each(['show', 'comic'])('a replacement cycle with the same number on a %s', (type) => {
+    const media = mediaSummary({ type, ref: '42' });
+    const state = { cycle: 2, cycleId: 57, watchedEpisodes: 3, airedEpisodes: 9, plays: 12 };
+    const cyclesLabel = type === 'show' ? 'Watch cycles' : 'Reading cycles';
+    const clearLabel = type === 'show' ? 'Mark as unwatched' : 'Mark as unread';
+    const cycle = { startedAt: null, firstPlayAt: null, lastPlayAt: null, airedEpisodes: 9 };
+    const list = (cycleId: number): WatchCycleSummary[] => [
+        { ...cycle, number: 2, cycleId, watchedEpisodes: 3, plays: 3, completed: false, isActive: true, canCancel: true },
+        { ...cycle, number: 1, watchedEpisodes: 9, plays: 9, completed: true, isActive: false, canCancel: false },
+    ];
+
+    it.each(['clear', 'undo'])('refuses to %s if a reset is undone and restarted during confirmation', async (operation) => {
+        history.cycles = list(57);
+        await open(media, state);
+        if (operation === 'undo') await row(cyclesLabel).trigger('click');
+        answerConfirm.mockImplementationOnce(async () => {
+            absorbUserStates({ [type + ':42']: userState({ cycle: 1 }) });
+            history.cycles = list(58);
+            absorbUserStates({ [type + ':42']: userState({ ...state, cycleId: 58 }) });
+            return true;
+        });
+        await row(operation === 'undo' ? 'Undo the reset' : clearLabel).trigger('click');
+        await flushPromises();
+        expect(writes()).toHaveLength(0);
+        expect(row(cyclesLabel).exists()).toBe(true);
+    });
+
+    it('does not retarget an older history row to the active cycle', async () => {
+        history.cycles = list(56);
+        await open(media, state);
+        await row(cyclesLabel).trigger('click');
+        await flushPromises();
+        expect(screen().text()).not.toContain('Undo the reset');
+        expect(writes()).toHaveLength(0);
+    });
+});
+
+it.each(['issue', 'episode'])('keeps a future %s release unavailable without blocking a reading today', async (type) => {
+    await open(mediaSummary({ type, ref: '42:99', releaseDate: '2030-01-01' }));
+    await screen().get('button[aria-label="Change the date"]').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    const menu = screen().findAll('[role=menuitem]');
+    expect(menu.find((item) => item.text() === 'Release date')?.attributes('aria-disabled')).toBe('true');
+    expect(menu.find((item) => item.text() === 'Now')?.attributes('aria-disabled')).not.toBe('true');
+    await menu.find((item) => item.text() === 'Specific date')!.trigger('click');
+    await flushPromises();
+    await screen().get('input[type="datetime-local"]').setValue('2030-01-01T10:00');
+    expect(button(type === 'issue' ? 'Mark as read' : 'Mark as watched').attributes('disabled')).toBeDefined();
+    expect(writes()).toHaveLength(0);
+});
+
+it('does not stamp the series launch on a later reading and blocks a future manual date on both actions', async () => {
+    await open(mediaSummary({ type: 'comic', ref: '42', releaseDate: '1940-01-01', progressTotal: 716 }), { airedEpisodes: 716 });
+    await pickWhen('Release date');
+    expect(screen().get('button[aria-label="Change the date"]').text()).toBe('Release date');
+    await pickWhen('Specific date');
+    await screen().get('input[type="datetime-local"]').setValue('2030-01-01T10:00');
+    expect(button('Read the first issue').attributes('disabled')).toBeDefined();
+    expect(row('Read all 716 issues').attributes('disabled')).toBeDefined();
+    expect(writes()).toHaveLength(0);
+});
+
+it.each(['show', 'comic'])('offers only a hold or drop when every part of a %s is still ahead', async (type) => {
+    await open(mediaSummary({ type, ref: '42', progressTotal: 6 }), {
+        watchedEpisodes: 0,
+        airedEpisodes: 0,
+        remainingEpisodes: 0,
+        nextEpisode: null,
+    });
+    expect(screen().text()).not.toContain('Read the first issue');
+    expect(screen().text()).not.toContain('Read the whole comic');
+    expect(screen().text()).not.toContain('Read all');
+    expect(screen().text()).not.toContain('Watch the whole show');
+    expect(screen().find('button[aria-label="Change the date"]').exists()).toBe(false);
+    expect(row('Put on hold').exists()).toBe(true);
+    expect(row('Drop').exists()).toBe(true);
+    expect(writes()).toHaveLength(0);
 });

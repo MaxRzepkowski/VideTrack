@@ -11,6 +11,14 @@ describe('mediaUrl', () => {
         expect(mediaUrl({ type: 'manga', ref: '42', provider: 'x' })).toBe('/title.details/manga/42');
     });
 
+    it('opens the supplied issue id even when the printed number differs', () => {
+        expect(mediaUrl({ type: 'issue', ref: '42:93', provider: 'x', extra: { issueNumber: '0' } })).toBe('/issue.details/42/93');
+    });
+
+    it('falls back to search for a malformed issue position', () => {
+        expect(mediaUrl({ type: 'issue', ref: '42', provider: 'x' })).toBe('/search');
+    });
+
     it('splits hierarchical refs into show, season and episode', () => {
         expect(mediaUrl({ type: 'season', ref: '10:2', provider: 'tmdb' })).toBe('/season.details/10/2');
         expect(mediaUrl({ type: 'episode', ref: '10:2:5', provider: 'tmdb' })).toBe('/episode.details/10/2/5');
@@ -100,4 +108,10 @@ describe('webcalUrl', () => {
         expect(webcalUrl('https://example.com/calendar/abc.ics?types=movie')).toBe('webcal://example.com/calendar/abc.ics?types=movie');
         expect(webcalUrl('http://localhost:8080/calendar/abc.ics')).toBe('webcal://localhost:8080/calendar/abc.ics');
     });
+});
+
+it('links a published issue by id, a withdrawn issue by the series that kept its history', () => {
+    const issue = { type: 'issue', ref: '10:123', provider: 'comicvine' };
+    expect(mediaUrl(issue)).toBe('/issue.details/10/123');
+    expect(mediaUrl({ ...issue, extra: { removedFromShow: '10' } })).toBe('/title.details/comic/10');
 });

@@ -11,6 +11,7 @@ use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
 use App\Library\Events\MediaStatusChanged;
 use App\Library\Events\ProgressLogged;
+use App\Library\IssueReadings;
 use App\Library\MutationContext;
 use App\Library\RecordKind;
 use App\Models\MediaItem;
@@ -36,6 +37,7 @@ final readonly class BackfillStatus
         private BackfillRules $rules,
         private Attempts $attempts,
         private MutationContext $mutations,
+        private IssueReadings $issues,
     ) {}
 
     /**
@@ -51,7 +53,8 @@ final readonly class BackfillStatus
         ?CarbonImmutable $updatedAt = null,
         RecordKind $record = RecordKind::History,
     ): BackfillOutcome {
-        if (! $this->types->get($item->type)->takesOpenStatus()) {
+        $type = $this->types->get($item->type);
+        if (! $type->takesOpenStatus()) {
             return BackfillOutcome::Refused;
         }
 
@@ -62,6 +65,16 @@ final readonly class BackfillStatus
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
             ->first();
+
+        // A converted pause no longer has a counter, even when the reader
+        // removed the last issue. A legacy backup must not recreate its prefix.
+        $fillsCounter = $type->hasIssues() && $kept !== null && $state?->progress === null;
+        if ($fillsCounter && $state !== null) {
+            return BackfillOutcome::Differs;
+        }
+        if (($fillsCounter || $record !== RecordKind::Backup) && $this->issues->hasIndividualHistory($user, $item)) {
+            return BackfillOutcome::Differs;
+        }
 
         if ($state !== null) {
             if ($state->status !== $status || ($record === RecordKind::Backup && $state->progress !== null && $kept !== null && $state->progress !== $kept)) {

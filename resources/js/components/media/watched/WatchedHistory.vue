@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { confirm } from '@/composables/useConfirm';
 import { useMediaActions } from '@/composables/useMediaActions';
+import { historyRemoval } from '@/lib/statusWindowText';
 import { formatDateTime } from '@/lib/format';
 import { formatProgress, positionText, progressFromInput, progressInputMax, progressInputStep, progressToInput } from '@/lib/progress';
 import type { MediaSummary, PlayEntry } from '@/types/media';
@@ -53,8 +54,10 @@ async function saveEdit(play: PlayEntry): Promise<void> {
     }
 }
 
+const removal = computed(() => historyRemoval(props.media));
+
 async function remove(play: PlayEntry): Promise<void> {
-    const confirmed = await confirm({ message: trans('media.remove_play_confirm'), confirmLabel: trans('common.remove_this_play') });
+    const confirmed = await confirm(removal.value);
 
     // Removing the last entry leaves nothing of the title's history to show —
     // the modal closes instead of collapsing the list under the cursor.
@@ -132,7 +135,7 @@ async function remove(play: PlayEntry): Promise<void> {
                         <Pencil class="size-4" />
                     </button>
                     <button
-                        v-tooltip="trans('common.remove_this_play')"
+                        v-tooltip="removal.confirmLabel"
                         type="button"
                         class="text-ink-faint hover:bg-surface-raised hover:text-danger flex size-7 items-center justify-center rounded-lg transition-colors duration-150"
                         @click="remove(play)"

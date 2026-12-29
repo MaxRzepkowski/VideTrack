@@ -38,7 +38,7 @@ const CARDS: [string, () => VueWrapper, string][] = [
     ['an Up Next entry', () => mount(UpNextCard, { props: { entry: upNextEntry() }, global }), '/season.details/95396/1'],
     [
         'a title in progress',
-        () => mount(PlayingCard, { props: { entry: { media: DUNE, progress: null, remainingShare: null, at: null } }, global }),
+        () => mount(PlayingCard, { props: { entry: { media: DUNE, progress: null, nextPart: null, remainingShare: null, at: null } }, global }),
         '/movie.details/438631',
     ],
     [

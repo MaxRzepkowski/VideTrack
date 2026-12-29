@@ -34,6 +34,7 @@ use Carbon\CarbonImmutable;
  */
 final readonly class ImportPlay
 {
+    /** @param list<string>|null $undatedIssueRefs issue identities already mapped to a legacy counter in the backup */
     public function __construct(
         public ?CarbonImmutable $at = null,
         public PlayOutcome $outcome = PlayOutcome::Completed,
@@ -45,6 +46,8 @@ final readonly class ImportPlay
         public ?MutationSource $source = null,
         public RecordKind $record = RecordKind::History,
         public PlayDatePrecision $precision = PlayDatePrecision::Exact,
+        public ?array $undatedIssueRefs = null,
+        public bool $priorAttempt = false,
     ) {}
 
     /** A viewing the source dates by its day alone ({@see Payload::day()}), with no hour. */

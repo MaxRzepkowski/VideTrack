@@ -1,32 +1,27 @@
 import { countLabel } from '@/lib/counts';
 import { amountTerm, type AmountTerm, durationTerms, formatNumber, formatShortHours, formatTimestampDate, formatWatchTime } from '@/lib/format';
-import { leafType, mediaTypeDefinition, mediaTypeMeta, readUnitOf, typeCountingIn } from '@/lib/mediaTypes';
+import { leafType, mediaTypeDefinition, mediaTypeMeta, readUnitOf, rootType, typeCountingIn, usesIssues } from '@/lib/mediaTypes';
 import type { TooltipRow } from '@/lib/tooltip';
 import type { UserMediaState } from '@/types/generated';
 import type { MediaSummary, ProgressEntry, ProgressUnit, WatchStats } from '@/types/media';
 import type { LucideIcon } from '@lucide/vue';
 import { trans, transChoice } from 'laravel-vue-i18n';
 
-/**
- * Wording of the play action, from what the type counts: time played reads
- * as a game ("completed"), a position as reading ("read"), nothing as
- * watching ("watched").
- *
- * `start` is the action a type with a progress counter leads with while it
- * is untouched — nobody opens a fresh book to declare it read, they open it
- * to start reading. Null on types that only ever get marked in one go.
- */
+/** A fresh book opens with "Start reading". A single issue can be read in one go. */
 export function playActionLabels(media: MediaSummary): { done: string; mark: string; start: string | null } {
-    switch (progressUnit(media)) {
-        case 'minutes':
-            return { done: trans('common.completed'), mark: trans('media.mark_as_completed'), start: trans('media.start_playing') };
-        case 'pages':
-        case 'chapters':
-        case 'issues':
-            return { done: trans('media.read'), mark: trans('media.mark_as_read'), start: trans('media.start_reading') };
-        default:
-            return { done: trans('media.watched'), mark: trans('media.mark_as_watched'), start: null };
+    const type = mediaTypeDefinition(media.type);
+    if (type.progressUnit === 'minutes') {
+        return { done: trans('common.completed'), mark: trans('media.mark_as_completed'), start: trans('media.start_playing') };
     }
+    if (readUnitOf(rootType(media.type)) !== null) {
+        return {
+            done: trans('media.read'),
+            mark: trans('media.mark_as_read'),
+            start: type.parentType === null ? trans('media.start_reading') : null,
+        };
+    }
+
+    return { done: trans('media.watched'), mark: trans('media.mark_as_watched'), start: null };
 }
 
 /**
@@ -52,16 +47,11 @@ export function finishedOn(media: MediaSummary, state: Pick<UserMediaState, 'wat
 
     const times = timesFinished(media, state);
 
-    switch (progressUnit(media)) {
-        case 'minutes':
-            return countLabel('media.completed_on_date', times, { date });
-        case 'pages':
-        case 'chapters':
-        case 'issues':
-            return countLabel('media.read_on_date', times, { date });
-        default:
-            return countLabel('media.watched_on_date', times, { date });
+    if (progressUnit(media) === 'minutes') {
+        return countLabel('media.completed_on_date', times, { date });
     }
+
+    return countLabel(readUnitOf(rootType(media.type)) !== null ? 'media.read_on_date' : 'media.watched_on_date', times, { date });
 }
 
 /** Unit of user-recorded progress (sessions), from the type's definition; null when there is none. */
@@ -71,7 +61,7 @@ export function progressUnit(media: MediaSummary): ProgressUnit | null {
 
 /** Flat types with user-recorded progress (sessions). */
 export function hasProgress(media: MediaSummary): boolean {
-    return progressUnit(media) !== null;
+    return mediaTypeDefinition(media.type).playable && progressUnit(media) !== null;
 }
 
 /**
@@ -225,7 +215,7 @@ export function episodeShare(watched: number, aired: number): number {
 }
 
 /** The In Progress strip shows a counter or the next episode. A paused film has no strip. */
-export function activityProgress(entry: ProgressEntry): ProgressView | null {
+export function activityProgress(entry: Omit<ProgressEntry, 'id' | 'at'>): ProgressView | null {
     if (hasProgress(entry.media)) {
         return counterView(entry.media, entry.progress ?? 0);
     }
@@ -236,15 +226,18 @@ export function activityProgress(entry: ProgressEntry): ProgressView | null {
         return null;
     }
 
+    const issues = usesIssues(entry.media.type);
+    const position = issues ? null : entry.position;
     const watched = entry.watchedEpisodes ?? 0;
+    const counts = { current: formatNumber(position ?? watched), total: formatNumber(aired) };
 
     return {
         percent: episodeShare(watched, aired),
         caption:
-            entry.position != null
-                ? trans('common.episode_current_of_total', { current: formatNumber(entry.position), total: formatNumber(aired) })
-                : transChoice('common.current_of_total_episodes_watched', aired, { current: formatNumber(watched), total: formatNumber(aired) }),
-        mobileCaption: trans('common.current_of_total', { current: formatNumber(entry.position ?? watched), total: formatNumber(aired) }),
+            position != null
+                ? trans('common.episode_current_of_total', counts)
+                : transChoice(issues ? 'media.issues_read' : 'common.current_of_total_episodes_watched', aired, counts),
+        mobileCaption: trans('common.current_of_total', counts),
         remaining: entry.remainingEpisodes ?? null,
     };
 }
@@ -335,7 +328,7 @@ function countKey(unit: ReadUnit): string {
 export function formatProgress(media: MediaSummary, amount: number | null): string | null {
     const unit = progressUnit(media);
 
-    if (!amount || unit === null) {
+    if (!amount || unit === null || !mediaTypeDefinition(media.type).playable) {
         return null;
     }
 
@@ -367,7 +360,7 @@ export type EpisodeProgress = {
  * the only explanation the grey holes ever get. Null where there is nothing to
  * report (no aired episodes), which is also how a caller drops the hint.
  */
-export function episodeProgressRows(progress: EpisodeProgress): TooltipRow[] | null {
+export function episodeProgressRows(progress: EpisodeProgress, issues = false): TooltipRow[] | null {
     const aired = progress.airedEpisodes ?? 0;
 
     if (aired <= 0) {
@@ -381,7 +374,7 @@ export function episodeProgressRows(progress: EpisodeProgress): TooltipRow[] | n
 
     const rows: TooltipRow[] = [
         {
-            label: trans('media.watched'),
+            label: trans(issues ? 'media.read' : 'media.watched'),
             value: trans('common.current_of_total_percent', {
                 current: formatNumber(watched),
                 total: formatNumber(aired),
