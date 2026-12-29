@@ -179,5 +179,6 @@
     "adult": false,
     "rankings": [],
     "ties": [],
-    "relatedReleases": null
+    "relatedReleases": null,
+    "issueCredits": null
 }

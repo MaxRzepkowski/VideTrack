@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Media;
 
 use App\Actions\Media\RefreshCollection;
+use App\Actions\Media\RefreshComic;
 use App\Actions\Media\RefreshCreator;
 use App\Actions\Media\RefreshIssue;
 use App\Actions\Media\RefreshTitle;
@@ -17,10 +18,15 @@ use App\Catalog\TitleStore;
 use App\Catalog\Wikidata\TitleItems;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Media\RefreshMediaRequest;
+use App\Http\Responses\IssuePage;
+use App\Http\Responses\TitlePage;
 use App\Jobs\RefreshTitleTies;
+use App\Models\User;
 use App\Tracking\EpisodeTimes;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
+use Inertia\Response;
 
 /**
  * On-demand refresh triggered from an entity page — the same provider fetch the
@@ -42,11 +48,26 @@ class RefreshController extends Controller
         TitleItems $items,
         MediaTypeRegistry $types,
         RefreshIssue $issue,
-    ): RedirectResponse {
+        IssuePage $page,
+        TitlePage $titles,
+        RefreshComic $comic,
+        #[CurrentUser] User $viewer,
+    ): RedirectResponse|Response {
         if ($types->isIssue($request->mediaType())) {
-            $cache->fresh(fn () => $issue->execute($types->get($request->mediaType()), $request->mediaRef(), App::getLocale()));
+            $ref = $cache->fresh(fn () => $issue->execute($types->get($request->mediaType()), $request->mediaRef(), App::getLocale()));
 
-            return back()->with('refreshedIssue', $request->mediaRef());
+            [$volume, $id] = explode(':', $ref, 2);
+
+            return $page->render($viewer, $volume, $id);
+        }
+
+        $type = $request->mediaType();
+        if ($types->hasIssues($type)) {
+            $ref = $request->mediaRef();
+            $query = $request->gallery();
+            $range = $cache->fresh(fn () => $comic->execute($types->get($type), $ref, App::getLocale(), $query->issueQuery()));
+
+            return $titles->render($viewer, $query, $type, $ref, $range);
         }
 
         // Resolve the (already persisted) target, then climb to its root:

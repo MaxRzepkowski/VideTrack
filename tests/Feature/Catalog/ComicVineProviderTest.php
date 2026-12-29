@@ -302,6 +302,8 @@ test('opening another issue or a cached detail does not extend an earlier sale d
     expect(array_column($provider->datedIndex('42'), 'releaseDate'))->toBe(['2099-01-01', '2099-01-02']);
 
     $this->travel(11)->seconds();
+    app()->forgetScopedInstances();
+    $provider = comicVineProvider();
     $provider->issueIndex('42');
     expect(array_column($provider->datedIndex('42'), 'releaseDate'))->toBe([null, '2099-01-02']);
     Http::assertSentCount(4);

@@ -3,6 +3,7 @@
 namespace App\Actions\Media;
 
 use App\Accounts\UserCalendar;
+use App\Catalog\Data\IssueEntry;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\IssueCardCache;
 use App\Catalog\MediaItemSummaries;
@@ -34,9 +35,10 @@ final readonly class ResolveNowPlaying
     ) {}
 
     /**
+     * @param  list<IssueEntry>  $index  Complete order on a single volume or issue page.
      * @return list<PlayingEntry>
      */
-    public function execute(User $user, ?MediaSummary $only = null): array
+    public function execute(User $user, ?MediaSummary $only = null, array $index = []): array
     {
         $codes = $issueSeries = [];
 
@@ -72,7 +74,7 @@ final readonly class ResolveNowPlaying
                 ->whereColumn('library_entries.media_item_id', 'library_entries.root_id')
                 ->whereNull('library_entries.status')->where('library_entries.watched', true)
                 ->whereHas('mediaItem', fn (Builder $query) => $query->whereIn('type', $issueSeries)->where($matches)
-                    ->whereHas('listedChildren', fn (Builder $query) => $query->notYetAired($today)))))
+                    ->when($index === [], fn (Builder $query) => $query->whereHas('listedChildren', fn (Builder $query) => $query->notYetAired($today))))))
             ->addSelect(['library_entries.progress', 'in_progress', 'aired_episodes', 'remaining_episodes', 'next_episode_id', 'segments', 'watched'])
             ->with('mediaItem')
             ->orderByDesc('last_played_at')
@@ -86,7 +88,10 @@ final readonly class ResolveNowPlaying
         }
 
         $known = $this->issues->many(array_map(fn (MediaItem $item): array => [$item->provider, $item->provider_ref], $series));
-        $previews = $this->preview->many($user, $series, $known, $today);
+        $volume = $only !== null && $index !== [] ? reset($series) : false;
+        $previews = $volume === false
+            ? $this->preview->many($user, $series, $known, $today)
+            : [$volume->id => $this->preview->projected($user, $volume, $index, $today)];
         foreach ($shelf as $key => $entry) {
             $visible = $previews[$entry->media_item_id] ?? null;
             if ($visible === null) {
@@ -96,7 +101,7 @@ final readonly class ResolveNowPlaying
 
                 continue;
             }
-            if ($visible->nextId === null) {
+            if ($visible->next === null) {
                 $shelf->forget($key);
 
                 continue;
@@ -116,6 +121,16 @@ final readonly class ResolveNowPlaying
             $next = $part === null ? null : MediaItemSummaries::summary(
                 $part, posterPath: $part->poster_path ?? $card?->posterPath, releaseDate: $card?->releaseDate($part),
             );
+            $pointer = $previews[$item->id]->next ?? null;
+            if ($next === null && $pointer !== null) {
+                // A just-listed issue has no database id until the first write.
+                $publication = $known[$item->id][$pointer->ref] ?? null;
+                $next = new MediaSummary(
+                    type: $pointer->type, ref: $pointer->ref, provider: $item->provider, title: $pointer->title,
+                    number: $pointer->number, issueNumber: $pointer->issueNumber, posterPath: $publication?->posterPath,
+                    releaseDate: $publication?->releaseDate(), publication: $publication,
+                );
+            }
             $share = $state->in_progress && $state->aired_episodes > 0 && $state->remaining_episodes !== null
                 ? $state->remaining_episodes / $state->aired_episodes
                 : $this->totals->remainingShare($item, $state->progress);

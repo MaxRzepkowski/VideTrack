@@ -72,6 +72,7 @@ class MediaController extends Controller
                 $ids->of($details->summary->type, $details->summary->ref, ItemMetadata::fromDetails($details)),
                 $request->includesCredits() ? TitleCredits::head($details->cast, $details->crew, TitleCredits::CAST_SHOWN) : null,
             ),
+            /** @var array{fromLibrary: bool, issues?: list<array{type: string, ref: string, issueNumber: string, title: string}>} */
             'meta' => $meta,
         ]);
     }

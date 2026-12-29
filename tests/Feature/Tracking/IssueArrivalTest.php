@@ -21,9 +21,11 @@ use App\Models\User;
 use App\Tasks\TaskName;
 use App\Tracking\Surfaces\TodaysReleases;
 use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     enableComicsModule();
@@ -32,7 +34,7 @@ beforeEach(function () {
 function readFirstIssue(User $reader): MediaItem
 {
     $series = MediaItem::factory()->comic()->create(['title' => 'Signal', 'provider_ref' => '42', 'metadata' => ['issues' => 1]]);
-    app(IssueCatalog::class)->refresh($series, [new IssueEntry('100', '0', 'Prelude', 0)]);
+    app(IssueCatalog::class)->refresh($series, [new IssueEntry('100', '0', 'Prelude', 0, '2000-01-01')]);
     app(MarkWatched::class)->execute($reader, $series->children()->sole(), WatchedAt::now());
 
     return $series;
@@ -154,11 +156,14 @@ test('upgrading a legacy count never announces the existing archive', function (
     $reader = User::factory()->create();
     $series = MediaItem::factory()->comic()->create(['title' => 'Signal', 'provider_ref' => '42', 'metadata' => ['issues' => 3]]);
     app(SetFollow::class)->execute($reader, $series, FollowMode::Follow);
-    Http::fake(['*/volume/*' => Http::response(listedIssues([100 => 0, 101 => 1, 102 => 2]))]);
+    Http::fake([
+        '*/volume/*' => Http::response(listedIssues([100 => 0, 101 => 1, 102 => 2])),
+        '*/issues/*' => Http::response(arrivalPage([100 => '2000-01-01', 101 => '2000-01-02', 102 => '2000-01-03'])),
+    ]);
     expect(refreshIssueArrivals($series))->toBe(0)
         ->and($reader->notifications()->exists())->toBeFalse()
-        ->and($series->children()->count())->toBe(3);
-    Http::assertSentCount(1);
+        ->and($series->children()->whereNotNull('release_date')->count())->toBe(3);
+    Http::assertSentCount(2);
 });
 
 test('a conflicting issue identity cannot transfer history to a different series or leave a partial update', function () {
@@ -207,7 +212,7 @@ test('a count before the full index preserves old reads and a corrected earlier 
         '*/volume/*' => Http::sequence()->push($partial)->push($full)->push($full)->push($full),
         '*/issues/*' => Http::sequence()
             ->push(arrivalPage([101 => today()->addDay()->toDateString()]))
-            ->push(arrivalPage([101 => today()->subDay()->toDateString()])),
+            ->push(arrivalPage([100 => '2000-01-01', 101 => today()->subDay()->toDateString()])),
     ]);
     $shelf = app(ResolveNowPlaying::class);
     expect(refreshIssueArrivals($series))->toBe(0)
@@ -403,7 +408,7 @@ test('an issue withdrawn during the morning run still reaches the second reader 
     Event::listen(MediaEventDetected::class, function () use ($series, &$interrupted) {
         if (! $interrupted) {
             $interrupted = true;
-            app(IssueCatalog::class)->refresh($series, [new IssueEntry('100', '0', 'Prelude', 0)]);
+            app(IssueCatalog::class)->refresh($series, [new IssueEntry('100', '0', 'Prelude', 0, '2000-01-01')]);
         }
     });
     $this->travel(1)->days();
@@ -415,3 +420,49 @@ test('an issue withdrawn during the morning run still reaches the second reader 
         ->and($reader->notifications()->sole()->data['media']['ref'])->toBe('42:101')
         ->and($other->notifications()->sole()->data['media']['ref'])->toBe('42:101');
 });
+
+test('following a volume without opening it discovers an upcoming issue beyond the first page', function () {
+    $reader = User::factory()->create();
+    $tomorrow = today()->addDay()->toDateString();
+    $numbers = array_combine(range(100, 200), range(0, 100));
+    $dates = array_fill_keys(range(101, 199), '2000-01-01') + [200 => $tomorrow];
+    Http::fake([
+        '*/volume/*' => Http::response(listedIssues($numbers)),
+        '*/issues/*' => Http::sequence()->push(arrivalPage($dates))->push(arrivalPage([100 => '2000-01-01'])),
+    ]);
+    $this->actingAs($reader)->putJson(route('ui.media.follow.update', ['type' => 'comic', 'ref' => '42']), ['mode' => 'follow'])->assertOk();
+    $series = MediaItem::query()->where('type', 'comic')->sole();
+    app()->forgetScopedInstances();
+    expect(refreshIssueArrivals($series))->toBe(0)
+        ->and($series->children()->where('source_id', '200')->sole()->release_date->toDateString())->toBe($tomorrow)
+        ->and($reader->notifications()->count())->toBe(0);
+    $this->travel(1)->days();
+    app()->forgetScopedInstances();
+    expect(refreshIssueArrivals($series))->toBe(0)
+        ->and(app(TodaysReleases::class)->announce($reader, $tomorrow))->toBe(1)
+        ->and(app(TodaysReleases::class)->announce($reader, $tomorrow))->toBe(0)
+        ->and($reader->notifications()->sole()->data['media']['ref'])->toBe('42:200');
+    Http::assertSentCount(5);
+});
+
+test('manual volume refresh loads only the selected gallery and keeps other arrivals pending', function (int $ttl, bool $stored) {
+    config(['tracker.comicvine.cache.details' => $ttl]);
+    $reader = User::factory()->create();
+    if ($stored) {
+        readFirstIssue($reader);
+    }
+    $numbers = array_combine(range(100, 301), range(0, 201));
+    Http::fake([
+        '*/volume/*' => Http::response(listedIssues($numbers)),
+        '*/issues/*' => Http::response(arrivalPage([301 => '2000-01-01', 300 => '2000-01-01'])),
+    ]);
+    $target = ['type' => 'comic', 'ref' => '42'];
+    $this->actingAs($reader)->from(route('title.details', $target + ['number' => '201']))
+        ->post(route('media.refresh'), $target)->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->url(route('title.details', $target + ['number' => '201'], absolute: false))
+            ->where('issuePage.cards.1.ref', '42:301')->where('issuePage.cards.1.releaseDate', '2000-01-01'));
+    Http::assertSentCount(2);
+    expect(MediaItem::query()->where('type', 'issue')->count())->toBe(202)
+        ->and($reader->notifications()->exists())->toBeFalse()
+        ->and(DB::table('issue_release_checks')->exists())->toBe($stored);
+})->with([0, 3600])->with([true, false]);

@@ -9,12 +9,22 @@ use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\User;
 use App\Support\Numbers;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /** Old issue counters identify the first N issues in cycle one, without a reading date. */
 final class UndatedIssueReads
 {
+    /** @return array{issues_mapped: true, prior_attempt: Expression} */
+    public static function historicalFields(): array
+    {
+        return [
+            'issues_mapped' => true,
+            'prior_attempt' => DB::raw("case when outcome = '".PlayOutcome::Dropped->value."' then 1 else 0 end"),
+        ];
+    }
+
     /** Restoring an incomplete backup must keep these references available for a retry. */
     public static function pending(): Builder
     {

@@ -1118,7 +1118,7 @@ test('clearing seven reads from a four issue index keeps the correction when the
     Http::assertNothingSent();
 })->with([false, true]);
 
-test('clearing a volume offline also removes the old completion underneath a later drop', function () {
+test('clearing a volume offline keeps the prior completion without reviving progress on restore', function () {
     $reader = User::factory()->create();
     $series = MediaItem::factory()->comic()->create(['provider_ref' => '42', 'metadata' => ['issues' => 4]]);
     $position = ['user_id' => $reader->id, 'media_item_id' => $series->id];
@@ -1129,8 +1129,10 @@ test('clearing a volume offline also removes the old completion underneath a lat
 
     app(UnmarkWatched::class)->execute($reader, $series);
     restoreComicBackup($reader, $copy);
-    expect($reader->plays()->exists())->toBeFalse()
-        ->and($series->children()->exists())->toBeFalse();
+    expect($reader->plays()->sole()->amount)->toBe(2)
+        ->and($reader->plays()->sole()->issues_mapped)->toBeTrue()
+        ->and($series->children()->exists())->toBeFalse()
+        ->and(backupOf($reader)['plays'][0]['amount'])->toBe(2);
     Http::assertNothingSent();
 });
 

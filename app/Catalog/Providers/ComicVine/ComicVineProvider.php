@@ -4,6 +4,7 @@ namespace App\Catalog\Providers\ComicVine;
 
 use App\Catalog\Contracts\MetadataProvider;
 use App\Catalog\Contracts\SupportsChangeFeed;
+use App\Catalog\Contracts\SupportsComicCharacters;
 use App\Catalog\Contracts\SupportsHealthProbe;
 use App\Catalog\Contracts\SupportsIssues;
 use App\Catalog\Data\ChangeReport;
@@ -26,7 +27,7 @@ use LogicException;
  * signal, so the provider stops at search + details. Covers are absolute
  * ComicVine CDN URLs (`mediaImage` passes `http…` through).
  */
-class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, SupportsHealthProbe, SupportsIssues
+class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, SupportsComicCharacters, SupportsHealthProbe, SupportsIssues
 {
     public const CODE = 'comicvine';
 
@@ -56,8 +57,6 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
 
     /** @var array<array-key, mixed> The volume can expire in the shared cache while its covers load. */
     private array $currentVolume = [];
-
-    private int $beforeIssue = 0;
 
     public function __construct(private readonly ComicVineClient $client, private readonly ComicVineIssues $issues, private readonly ComicVineCharacters $characters, private readonly ComicVinePortraits $portraits) {}
 
@@ -104,7 +103,6 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
     public function details(string $type, string $ref, string $locale, ?string $region = null): MediaDetails
     {
         if ($type === 'issue') {
-            $this->beforeIssue = $this->client->requests;
             $volume = $this->issueParent($ref);
             $data = $this->volume($volume);
             $entries = ComicVineIssues::index($data);
@@ -218,10 +216,9 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         return $this->characters->details($ref, $page);
     }
 
-    public function characterPortraits(array $characters, bool $justRefreshed = false): array
+    public function characterPortraits(array $characters): array
     {
-        // A manual refresh has already spent both reads before the redirect.
-        return $this->portraits->forCharacters($characters, ! $justRefreshed && $this->client->requests - $this->beforeIssue < self::ISSUE_PAGE_REQUESTS);
+        return $this->portraits->forCharacters($characters, $this->client->requests < self::ISSUE_PAGE_REQUESTS);
     }
 
     public function characterCards(string $ref, int $page): array
@@ -229,7 +226,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         return $this->characters->cards($ref, $page);
     }
 
-    public function canDeferCharacterCards(): bool
+    public function sharesCharacterIndex(): bool
     {
         return $this->characters->canDeferCards();
     }

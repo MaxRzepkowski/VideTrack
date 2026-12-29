@@ -475,3 +475,42 @@ test('a first jump asks about a newly available earlier issue even if both detai
     expect(Play::query()->where('outcome', 'dropped')->sole()->media_item_id)->toBe($first->id);
     Http::assertSentCount(2);
 });
+
+test('the first gap follows the newly displayed order before the scheduled refresh', function (bool $replace, int $ttl) {
+    $reader = fakeIssueAvailability(issueAvailabilityPage());
+    config(['tracker.comicvine.cache.details' => $ttl]);
+    $series = MediaItem::factory()->comic()->create(['provider_ref' => '42', 'metadata' => ['issues' => $replace ? 4 : 3]]);
+    $order = [
+        new IssueEntry('100', '0', 'Prelude', 0, '2038-01-01'),
+        new IssueEntry('101', '1', 'A', 1),
+        new IssueEntry('102', '2', 'B', 2),
+    ];
+    if ($replace) {
+        $order[] = new IssueEntry('999', '3', 'Old', 3);
+    }
+    app(IssueCatalog::class)->refresh($series, $order);
+    foreach ($series->children as $part) {
+        if (in_array($part->source_id, ['101', '102'], true)) {
+            Play::factory()->for($reader)->for($part, 'mediaItem')->create();
+        }
+    }
+    $series->children()->update(['refreshed_at' => now()]);
+    projectLibrary($reader);
+    $target = ['type' => 'comic', 'ref' => '42'];
+    Sanctum::actingAs($reader, ['read', 'write']);
+    $this->getJson(route('api.v1.media.show', $target))->assertOk()
+        ->assertJsonPath('data.state.watchedEpisodes', 2)
+        ->assertJsonPath('data.state.airedEpisodes', 3)
+        ->assertJsonPath('data.state.nextEpisode.ref', '42:103');
+    app()->forgetScopedInstances();
+    $this->actingAs($reader, 'web')->get(route('title.details', $target))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('readingEntry.nextPart.ref', '42:103')
+        ->where('userStates.comic:42.watchedEpisodes', 2)
+        ->where('userStates.comic:42.airedEpisodes', 3)
+        ->where('userStates.comic:42.nextEpisode.ref', '42:103'));
+    expect($series->children()->where('source_id', '103')->exists())->toBeFalse();
+    app()->forgetScopedInstances();
+    $this->postJson(route('ui.media.plays.store', $target), ['next_issue' => true, 'watched_at' => 'now'])->assertCreated();
+    expect($series->listedChildren()->where('source_id', '103')->sole()->plays()->count())->toBe(1)
+        ->and($reader->plays()->count())->toBe(3);
+})->with([true, false])->with([0, 3600]);

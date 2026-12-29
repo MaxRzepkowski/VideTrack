@@ -2,8 +2,8 @@
 
 namespace App\Actions\Media;
 
+use App\Catalog\Contracts\SupportsComicCharacters;
 use App\Catalog\Contracts\SupportsIssues;
-use App\Catalog\Data\IssueCredits;
 use App\Catalog\MediaKind;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderRegistry;
@@ -23,7 +23,7 @@ final readonly class BuildIssueDetails
     ) {}
 
     /** @return array<string, mixed>|null */
-    public function execute(User $viewer, string $ref, string $issue, string $locale, bool $justRefreshed = false): ?array
+    public function execute(User $viewer, string $ref, string $issue, string $locale): ?array
     {
         if (! $this->types->hasIssues(MediaKind::Comic->value)) {
             return null;
@@ -51,16 +51,16 @@ final readonly class BuildIssueDetails
         }
 
         $position = array_search($issue, array_column($index, 'id'), true);
-        $credits = $title->details->extra['credits'] ?? null;
+        $credits = $title->details->issueCredits;
 
-        $reading = fn (): ?PlayingEntry => once(fn () => $this->playing->execute($viewer, $comic)[0] ?? null);
+        $reading = fn (): ?PlayingEntry => once(fn () => $this->playing->execute($viewer, $comic, $index)[0] ?? null);
 
         return [
             'readingEntry' => $reading,
             'comic' => $comic,
             'issue' => $title->details,
-            'characterPortraits' => fn (): array => ! $title->fromLibrary && $credits instanceof IssueCredits
-                ? $provider->characterPortraits($credits->characters, $justRefreshed)
+            'characterPortraits' => fn (): array => ! $title->fromLibrary && $credits !== null && $provider instanceof SupportsComicCharacters
+                ? $provider->characterPortraits($credits->characters)
                 : [],
             'fromLibrary' => $title->fromLibrary,
             'removedAtSource' => $title->removedAtSource,

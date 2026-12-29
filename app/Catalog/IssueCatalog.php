@@ -62,6 +62,22 @@ final readonly class IssueCatalog
         }
     }
 
+    /** Reconcile the complete order already seen on the page before choosing the next issue. */
+    public function prepareNext(MediaItem $comic): void
+    {
+        $provider = $this->providers->forType($this->types->get($comic->type));
+        $index = $provider instanceof SupportsIssues ? $provider->datedIndex($comic->provider_ref) : [];
+        if ($index === [] && $provider instanceof SupportsIssues) {
+            $index = $provider->issueIndex($comic->provider_ref);
+        }
+        if ($index !== [] && ! IssueOrder::matches($comic, $index)) {
+            $this->refresh($comic, $index);
+        } else {
+            $this->ensure($comic);
+            $this->applyKnown($comic);
+        }
+    }
+
     /** Apply dates learned since the last write before choosing a part to mark. */
     public function applyKnown(MediaItem $comic): void
     {

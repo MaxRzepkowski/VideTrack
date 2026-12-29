@@ -32,8 +32,7 @@ final readonly class MarkNextPart
     {
         $comic = $this->types->get($container->type)->hasIssues();
         if ($comic) {
-            $this->issues->ensure($container);
-            $this->issues->applyKnown($container);
+            $this->issues->prepareNext($container);
         }
 
         for ($attempt = 0; $attempt < self::MAX_SELECTIONS; $attempt++) {

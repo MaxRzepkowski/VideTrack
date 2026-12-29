@@ -632,3 +632,27 @@ test('a page fetched for missing dates also confirms an earlier sale on the same
         ->assertJsonPath('states.comic:42.skippedEpisodes', 3);
     Http::assertSentCount(3);
 });
+
+test('resetting an open legacy counter twice preserves earlier completions and drops', function (bool $discard) {
+    $reader = legacyReadingSeries(null, 1);
+    $comic = MediaItem::query()->where('type', 'comic')->sole();
+    $position = ['user_id' => $reader->id, 'media_item_id' => $comic->id];
+    $finished = Play::factory()->create($position + ['watched_at' => '2020-05-01', 'amount' => 4]);
+    $dropped = Play::factory()->dropped()->create($position + ['watched_at' => '2021-05-01', 'amount' => 2]);
+    projectLibrary($reader);
+
+    $target = ['type' => 'comic', 'ref' => '42'];
+    foreach (range(1, 2) as $attempt) {
+        if ($discard) {
+            $this->putJson(route('ui.media.status.update', $target), ['status' => null, 'discard_progress' => true])->assertOk();
+        } else {
+            $this->deleteJson(route('ui.media.plays.destroy', $target))->assertOk();
+        }
+        projectLibrary($reader);
+        expect($reader->plays()->count())->toBe(2)
+            ->and($finished->fresh()->issues_mapped)->toBeTrue()
+            ->and($dropped->fresh()->prior_attempt)->toBeTrue()
+            ->and($reader->plays()->forCurrentAttempt()->exists())->toBeFalse()
+            ->and(MediaUserState::query()->where('media_item_id', $comic->id)->exists())->toBeFalse();
+    }
+})->with([true, false]);

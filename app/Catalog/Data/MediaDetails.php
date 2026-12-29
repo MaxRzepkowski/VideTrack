@@ -11,6 +11,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * @phpstan-import-type CardExtra from MediaSummary
  *
  * @phpstan-type DetailsExtra CardExtra&array{
+ *     credits?: IssueCredits,
  *     wikidataId?: string,
  *     collection?: CollectionLink,
  *     lastEpisodeToAir?: MediaSummary|null,
@@ -103,6 +104,7 @@ final readonly class MediaDetails implements JsonSerializable
          * @var list<RelatedRelease>|null
          */
         public ?array $relatedReleases = null,
+        public ?IssueCredits $issueCredits = null,
     ) {}
 
     /**
@@ -154,6 +156,7 @@ final readonly class MediaDetails implements JsonSerializable
             ...$this->summary->wireExtra(),
             ...$this->extra,
             ...array_filter([
+                'credits' => $this->issueCredits,
                 'wikidataId' => $this->wikidataId,
                 'collection' => $this->collection,
             ], fn (mixed $value): bool => $value !== null),

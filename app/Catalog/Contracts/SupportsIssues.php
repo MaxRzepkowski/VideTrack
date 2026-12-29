@@ -2,9 +2,6 @@
 
 namespace App\Catalog\Contracts;
 
-use App\Catalog\Data\CharacterPortrait;
-use App\Catalog\Data\ComicCharacter;
-use App\Catalog\Data\IssueCredit;
 use App\Catalog\Data\IssueEntry;
 use App\Catalog\Data\MediaSummary;
 
@@ -30,19 +27,6 @@ interface SupportsIssues
 
     /** Resolve an editorial link that names only the issue, without a series ref. */
     public function seriesForIssue(string $id): string;
-
-    public function character(string $ref, int $page): ComicCharacter;
-
-    /**
-     * @param  list<IssueCredit>  $characters
-     * @return array<int, CharacterPortrait> By character ID.
-     */
-    public function characterPortraits(array $characters, bool $justRefreshed = false): array;
-
-    /** @return array<string, MediaSummary> One batch, using the existing character index only. */
-    public function characterCards(string $ref, int $page): array;
-
-    public function canDeferCharacterCards(): bool;
 
     public function issueParent(string $ref): string;
 }

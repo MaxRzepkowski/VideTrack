@@ -24,6 +24,11 @@ class RefreshMediaRequest extends FormRequest
         ];
     }
 
+    public function gallery(): TitleDetailsRequest
+    {
+        return TitleDetailsRequest::create('/?'.parse_url(url()->previous(), PHP_URL_QUERY));
+    }
+
     public function mediaType(): string
     {
         return (string) $this->string('type');

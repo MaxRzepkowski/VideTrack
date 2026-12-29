@@ -60,6 +60,7 @@ final readonly class DetailsFromLibrary
             platformReleases: $metadata->platformReleases,
             keywords: $metadata->keywords,
             externalLinks: $metadata->externalLinks,
+            issueCredits: $this->issueCredits($item),
             extra: [...MediaSummary::extraFromStored($metadata->extra), ...$this->treeContext($item)],
             // Comics page their issues separately, including when served from the library.
             children: $hasIssues ? [] : array_values($item->listedChildren
@@ -74,6 +75,22 @@ final readonly class DetailsFromLibrary
         );
     }
 
+    private function issueCredits(MediaItem $item): ?IssueCredits
+    {
+        if (! $this->types->isIssue($item->type)) {
+            return null;
+        }
+        $number = ItemMetadata::issueNumber($item);
+        $publication = ItemMetadata::issuePublication($item);
+
+        return $number === null ? null : new IssueCredits(
+            issueNumber: $number,
+            coverDate: $publication->coverDate,
+            saleDate: $publication->saleDate,
+            roles: [], characters: [], arcs: [], teams: [], locations: [], objects: [], concepts: [],
+        );
+    }
+
     /**
      * What a page inside a hierarchy links with: back to its root, and to the
      * neighbours either side. The provider sends the same keys with its own
@@ -85,17 +102,8 @@ final readonly class DetailsFromLibrary
     private function treeContext(MediaItem $item): array
     {
         if ($this->types->isIssue($item->type)) {
-            $number = ItemMetadata::issueNumber($item);
-            $publication = ItemMetadata::issuePublication($item);
-
-            return $number === null ? [] : ['credits' => new IssueCredits(
-                issueNumber: $number,
-                coverDate: $publication->coverDate,
-                saleDate: $publication->saleDate,
-                roles: [], characters: [], arcs: [], teams: [], locations: [], objects: [], concepts: [],
-            )];
+            return [];
         }
-
         $parent = $item->parent;
 
         if ($parent === null) {

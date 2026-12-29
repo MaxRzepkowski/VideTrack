@@ -56,8 +56,11 @@ class ComicVineClient
     /** "Rate limit exceeded": the hour's quota is gone at ComicVine's end. */
     private const RATE_LIMITED = 107;
 
-    /** @var array<string, array<array-key, mixed>> Responses for this request only when caching is disabled. */
+    /** @var array<string, array<array-key, mixed>> Responses shared by the parts of a single page. */
     private array $local = [];
+
+    /** @var array<string, string> Keep only the latest issue and volume when a worker visits many series. */
+    private array $latest = [];
 
     public private(set) int $requests = 0;
 
@@ -107,7 +110,15 @@ class ComicVineClient
         if ($asked && $onFetched !== null) {
             $onFetched($data);
         }
-        if (($path === '/issues/' || str_starts_with($path, '/volume/') || str_starts_with($path, '/character/')) && ($ttl <= 0 || Cache::getStore() instanceof NullStore)) {
+        // A slow second request can outlive the first response's shared TTL.
+        $resource = explode('/', ltrim($path, '/'), 2)[0];
+        if (in_array($resource, ['issue', 'volume', 'character'], true)) {
+            if (isset($this->latest[$resource])) {
+                unset($this->local[$this->latest[$resource]]);
+            }
+            $this->latest[$resource] = $key;
+        }
+        if (($this->latest[$resource] ?? null) === $key || ($path === '/issues/' && ($ttl <= 0 || Cache::getStore() instanceof NullStore))) {
             unset($this->local[$key]);
             if ($data !== []) {
                 $this->local[$key] = $data;

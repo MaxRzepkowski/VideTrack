@@ -63,8 +63,11 @@ final readonly class UnmarkWatched
         return $this->projector->deferring($user, fn (): int => DB::transaction(function () use ($user, $item, $root, $ids, $expectedCycle): int {
             $cycleId = $this->cycles->activeFor($user, $root, $expectedCycle)?->id;
 
+            $preserved = [];
             if ($item->id !== $root->id) {
                 $this->capture->execute($user, $root, $cycleId);
+            } elseif ($cycleId === null && $this->types->hasIssues($root->type)) {
+                $preserved = $this->preserveEarlierAttempts($user, $root);
             }
             if ($cycleId === null && $this->types->hasIssues($root->type) && $this->clearUndated($user, $item, $root, $ids)) {
                 Event::dispatch(new IssueReadsRemoved($user->id, $this->mutations->current(), $root->id));
@@ -94,7 +97,7 @@ final readonly class UnmarkWatched
             // Collected before the delete: the event names the entries that
             // disappeared, and afterwards there is nothing left to name.
             $entries = Play::query()->where('user_id', $user->id)
-                ->whereIn('media_item_id', $ids)->inCycle($cycleId);
+                ->whereIn('media_item_id', $ids)->inCycle($cycleId)->whereNotIn('id', $preserved);
             $playIds = collect(Numbers::ints((clone $entries)->pluck('id')));
 
             if ($playIds->isEmpty()) {
@@ -114,6 +117,41 @@ final readonly class UnmarkWatched
 
             return $playIds->count();
         }));
+    }
+
+    /**
+     * Legacy rereads shared the first cycle. Keep their dated history when
+     * clearing the active attempt, even if the issue index is unavailable.
+     *
+     * @return list<int> play ids outside the reset
+     */
+    private function preserveEarlierAttempts(User $user, MediaItem $series): array
+    {
+        $attempts = Play::query()->historyOf($user, $series)->inCycle(null)->get();
+        if ($attempts->isEmpty()) {
+            return [];
+        }
+
+        $open = MediaUserState::query()->where('user_id', $user->id)->where('media_item_id', $series->id)->exists();
+        $linked = array_flip(Numbers::ints(DB::table('undated_issue_reads')
+            ->whereIntegerInRaw('play_id', $attempts->modelKeys())->distinct()->pluck('play_id')));
+        $earlier = $preserved = [];
+        foreach ($attempts as $play) {
+            if ($play->prior_attempt || ($play->issues_mapped && $play->outcome === PlayOutcome::Completed)) {
+                if (! isset($linked[$play->id]) && empty($play->pending_issue_refs)) {
+                    $preserved[] = $play->id;
+                }
+            } elseif (! $open) {
+                $open = true;
+            } else {
+                $earlier[] = $play->id;
+            }
+        }
+        if ($earlier !== []) {
+            Play::query()->whereKey($earlier)->toBase()->update(UndatedIssueReads::historicalFields());
+        }
+
+        return [...$preserved, ...$earlier];
     }
 
     /**
@@ -176,7 +214,6 @@ final readonly class UnmarkWatched
                 }
             }
 
-            // Clearing the entire series deletes these attempts in this transaction.
             if (! $series && $remaining !== $play->pending_issue_refs) {
                 $play->pending_issue_refs = $remaining ?: null;
                 $changed[] = $play->getAttributes();

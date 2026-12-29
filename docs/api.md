@@ -106,6 +106,22 @@ amounts or neither returns 422 and leaves the attempt untouched. Reaching the la
 finishes the title once. On a finished title with no attempt open, reaching the end again records nothing.
 A reread starts below the end.
 
+### Comic issues
+
+Use `GET media/comic/{ref}?issue_number=500` to look up a printed number. Only this query adds
+`meta.issues`. It can contain several matches, including variants. Use the returned `ref` with
+`media/issue/{ref}`. Printed numbers can include letters or start at zero.
+
+- Send `{"watched_at":"now","next_issue":true}` to `POST media/comic/{ref}/plays` for the first available issue that has
+  neither been read nor skipped. Send `{"watched_at":"now","all_issues":true}` to record the remaining issues separately.
+- To read one specific issue, send a `watched_at` timestamp to `POST media/issue/{ref}/plays`. On the first read, `ask_earlier: true`
+  can return HTTP 409 with `meta.earlierIssues` and leave the library unchanged. Retry without that flag.
+  Include `drop_earlier` with the exact returned count only if the reader chose to skip those issues.
+  Otherwise they remain unread. Repeating a read adds another dated entry.
+- An older position of N issues represents the first N in reading order. Those reads have no invented
+  dates. Once the library tracks individual issues, `PUT media/comic/{ref}/progress` cannot replace
+  that history with a counter. Use issue actions or start a new reading cycle on the series.
+
 ## Shape of the answers
 
 - Answers are JSON in camelCase, always under `data` (a resource or a list of them), with `meta`
