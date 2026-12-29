@@ -18,6 +18,7 @@ use App\Support\Numbers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Who keeps a title in their library. One answer for every question that
@@ -34,6 +35,17 @@ final readonly class LibraryHolders
 
     public function __construct(private Hierarchy $hierarchy) {}
 
+    /** A reading without a known date protects its issue just as a dated play does. */
+    private function history(): QueryBuilder
+    {
+        $columns = ['user_id', 'media_item_id'];
+        $history = Play::query()->select($columns)->toBase()
+            ->unionAll(DB::table('undated_issue_reads')->select($columns))
+            ->unionAll(UndatedIssueReads::pending()->select($columns));
+
+        return DB::query()->fromSub($history, 'history');
+    }
+
     /**
      * Users holding anything on these items: a play, rating, favorite, open
      * state, rewatch cycle, a bell or mute of their own, or an entry on one
@@ -46,7 +58,7 @@ final readonly class LibraryHolders
     public function userIds(Collection $ids): Collection
     {
         $held = collect([
-            Play::query()->whereIn('media_item_id', $ids)->distinct()->pluck('user_id'),
+            $this->history()->whereIn('media_item_id', $ids)->distinct()->pluck('user_id'),
             Rating::query()->whereIn('media_item_id', $ids)->distinct()->pluck('user_id'),
             Favorite::query()->whereIn('media_item_id', $ids)->distinct()->pluck('user_id'),
             MediaUserState::query()->whereIn('media_item_id', $ids)->distinct()->pluck('user_id'),
@@ -72,7 +84,7 @@ final readonly class LibraryHolders
      */
     public function heldBy(int $userId, Collection $ids): Collection
     {
-        $played = Numbers::ints(Play::query()->where('user_id', $userId)->whereIn('media_item_id', $ids)->distinct()->pluck('media_item_id'));
+        $played = Numbers::ints($this->history()->where('user_id', $userId)->whereIn('media_item_id', $ids)->distinct()->pluck('media_item_id'));
 
         return $this->heldBesidesHistory($userId, $ids)
             ->merge($played)
@@ -84,7 +96,7 @@ final readonly class LibraryHolders
     public function itemsHeldBy(int $userId): QueryBuilder
     {
         return $this->union([
-            Play::query()->where('user_id', $userId)->select('media_item_id')->toBase(),
+            $this->history()->where('user_id', $userId)->select('media_item_id'),
             ...$this->holdingsBesidesHistory($userId, null),
         ]);
     }
@@ -212,8 +224,13 @@ final readonly class LibraryHolders
                 ? Numbers::ints(Follow::query()->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id'))
                 : [];
 
+            // A withdrawn reading must survive maintenance for the next import,
+            // without putting the title back on a shelf or ringing its bell.
+            $corrections = DB::table('issue_read_references')->where('state', IssueReadReferenceState::Removed)
+                ->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id');
             foreach ([
-                ...Numbers::ints(Play::query()->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id')),
+                ...Numbers::ints($corrections),
+                ...Numbers::ints($this->history()->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id')),
                 ...Numbers::ints(ListItem::query()->whereIn('media_item_id', $chunk)->distinct()->pluck('media_item_id')),
                 ...$bells,
                 ...$this->heldBesidesHistory(null, $ids)->all(),

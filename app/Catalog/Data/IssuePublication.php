@@ -2,6 +2,8 @@
 
 namespace App\Catalog\Data;
 
+use App\Catalog\ItemMetadata;
+use App\Models\MediaItem;
 use App\Support\Payload;
 
 /** Prefer the actual day of sale even when it came from the less detailed answer. */
@@ -47,8 +49,10 @@ final readonly class IssuePublication
         );
     }
 
-    public function releaseDate(): ?string
+    public function releaseDate(?MediaItem $stored = null): ?string
     {
-        return $this->saleDate ?? $this->coverDate;
+        $sale = $stored === null ? null : ItemMetadata::issuePublication($stored)->saleDate;
+
+        return $this->saleDate ?? $sale ?? $this->coverDate ?? $stored?->release_date?->toDateString();
     }
 }

@@ -105,6 +105,7 @@ test('each settings page saves its complete form without overwriting the other p
         'time_format' => '24',
         'region' => 'PL',
         'up_next_target' => 'show',
+        'reading_cover' => 'series',
         'up_next_keep_finished' => false,
         'up_next_sort' => 'remaining',
     ];
@@ -448,4 +449,15 @@ test('a stored level the provider no longer tells apart is offered as no choice'
     $this->actingAs(User::factory()->create(['preferences' => ['mature_content' => ['tmdb' => 'safe']]]))
         ->get(route('settings.preferences.edit'))
         ->assertInertia(fn (Assert $page) => $page->where('matureContent.0.level', MatureChoices::shared()->for('tmdb')->value));
+});
+
+test('the reading shelf defaults to issue covers and remembers the chosen artwork per account', function () {
+    $reader = User::factory()->create();
+    $url = route('settings.preferences.update');
+    $this->actingAs($reader)->patch($url, ['reading_cover' => 'series'])->assertSessionHasNoErrors();
+    $this->patch($url, ['reading_cover' => 'episode'])->assertSessionHasErrors('reading_cover');
+    expect($reader->refresh()->preferences->toStored()['reading_cover'])->toBe('series');
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('auth.user.preferences.reading_cover', 'series'));
+    $this->actingAs(User::factory()->create())->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.user.preferences.reading_cover', 'issue'));
 });

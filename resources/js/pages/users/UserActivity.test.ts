@@ -149,3 +149,44 @@ describe('UserActivity', () => {
         await expectAccessible(wrapper);
     });
 });
+
+it('keeps printed issue numbers and removes only the selected entry when a reading repeats', async () => {
+    const media = mediaSummary({
+        type: 'issue',
+        ref: '42:99',
+        number: 501,
+        title: 'The Signal',
+        extra: { issueNumber: '500A', showTitle: 'The Coast' },
+    });
+    const first = { ...entry, media, id: 8 };
+    const again = { ...entry, media, id: 9 };
+    const wrapper = mount(UserActivity, {
+        props: {
+            panel: 'history',
+            profile: profile(),
+            isOwner: true,
+            entries: [first, again],
+            pagination: null,
+            filters,
+            genreOptions: [],
+            typeOptions: ['issue'],
+            sortOptions: ['activity'],
+            ownerRatingsShown: false,
+        },
+        global: { stubs: { AppLayout: appLayoutStub } },
+    });
+    try {
+        expect(wrapper.text()).toContain('#500A');
+        expect(wrapper.text()).toContain('The Coast');
+        expect(wrapper.text()).not.toContain('501');
+        const remove = wrapper.findAll('button[aria-label*="Remove this entry"]');
+        expect(remove).toHaveLength(2);
+        await remove[1]?.trigger('click');
+        await flushPromises();
+        expect(answerConfirm.mock.lastCall?.[0].message).toContain('This entry will be removed');
+        expect(actions.deletePlay).toHaveBeenCalledTimes(1);
+        expect(actions.deletePlay).toHaveBeenCalledWith(media, 9);
+    } finally {
+        wrapper.unmount();
+    }
+});

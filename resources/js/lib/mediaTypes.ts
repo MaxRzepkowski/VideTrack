@@ -116,6 +116,14 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         color: 'var(--color-media-manga)',
         release: () => trans('calendar.manga_release'),
     },
+    issue: {
+        label: () => trans('media.issue'),
+        plural: () => trans('media.issues'),
+        count: (count) => countLabel('common.count_issue', count),
+        icon: BookImage,
+        background: 'bg-media-comic',
+        color: 'var(--color-media-comic)',
+    },
     comic: {
         label: () => trans('media.comic'),
         plural: () => trans('common.comics'),
@@ -260,11 +268,39 @@ export function leafType(type: string): string {
     return code;
 }
 
+/** The series that owns a part's cycle, or the type itself for a root. */
+export function rootType(type: string): string {
+    let node = mediaTypeDefinition(type);
+    while (node.parentType !== null) {
+        node = mediaTypeDefinition(node.parentType);
+    }
+
+    return node.code;
+}
+
 /** The unit a type is read in (pages, chapters, issues); null for what is watched or played, counted in time. */
 export function readUnitOf(type: string): Exclude<ProgressUnit, 'minutes'> | null {
     const unit = mediaTypeDefinition(type).progressUnit;
 
     return unit === 'minutes' ? null : unit;
+}
+
+/** Reading actions and labels belong to both the series and its individual issues. */
+export function usesIssues(type: string): boolean {
+    const series = mediaTypeDefinition(rootType(type));
+
+    return series.childType !== null && series.progressUnit === 'issues';
+}
+
+/** A numbered reading part inherits its series' unit. */
+export function isIssue(type: string): boolean {
+    return mediaTypeDefinition(type).parentType !== null && usesIssues(type);
+}
+
+/** A series and its parts share a cycle. Standalone titles have individual attempts. */
+export function hasCycles(type: string): boolean {
+    const { parentType, childType } = mediaTypeDefinition(type);
+    return parentType !== null || childType !== null;
 }
 
 /** The type whose progress counts in this unit — the medium a counter of pages, chapters or hours belongs to. */

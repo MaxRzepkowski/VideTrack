@@ -33,7 +33,27 @@ final readonly class Attempts
     /** The newest entry of the position in the cycle; a tie of moments goes to the later write. */
     public function latest(User $user, MediaItem $item, ?int $cycleId): ?Play
     {
-        return Play::query()->historyOf($user, $item)->inCycle($cycleId)->first();
+        return Play::query()->historyOf($user, $item)->inCycle($cycleId)->forCurrentAttempt()->first();
+    }
+
+    /** A reading without a date still closes the part in its original cycle. */
+    public function canDrop(User $user, MediaItem $item, ?Play $latest, ?int $cycleId): bool
+    {
+        if ($latest !== null) {
+            return $latest->outcome === PlayOutcome::Dropped;
+        }
+
+        return $cycleId !== null || ! $this->types->isIssue($item->type)
+            || UndatedIssueReads::among($user, [$item->id]) === [];
+    }
+
+    /** Any interaction in a cycle counts, including a skip or a special. */
+    public function hasHistory(User $user, MediaItem $root, ?int $cycleId): bool
+    {
+        $ids = $this->hierarchy->subtreeIds($root);
+
+        return Play::query()->where('user_id', $user->id)->whereIn('media_item_id', $ids)->inCycle($cycleId)->exists()
+            || ($cycleId === null && $this->types->hasIssues($root->type) && UndatedIssueReads::among($user, $ids) !== []);
     }
 
     /**
@@ -121,7 +141,7 @@ final readonly class Attempts
      *
      * @param  array<int, int|null>  $parents  leaf id => its parent's id ({@see parents()})
      */
-    public function settlement(User $user, array $parents, ?int $cycleId): Settlement
+    public function settlement(User $user, array $parents, ?int $cycleId, ?MediaItem $root = null): Settlement
     {
         $completions = Play::query()
             ->where('user_id', $user->id)
@@ -141,7 +161,10 @@ final readonly class Attempts
             ->distinct()
             ->pluck('media_item_id'));
 
-        return new Settlement($completions->all(), array_fill_keys($drops, true));
+        $undated = $cycleId === null && $root !== null && $this->types->hasIssues($root->type)
+            ? UndatedIssueReads::among($user, array_keys($parents)) : [];
+
+        return new Settlement($completions->all() + array_fill_keys($undated, 1), array_fill_keys($drops, true));
     }
 
     /**

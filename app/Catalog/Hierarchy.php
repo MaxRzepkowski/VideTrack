@@ -300,14 +300,13 @@ final readonly class Hierarchy
             $unfetched = array_diff(array_keys($parents), array_keys($childrenByParent));
 
             if ($unfetched !== []) {
-                foreach ($unfetched as $parentId) {
-                    $childrenByParent[$parentId] = [];
-                }
+                $childrenByParent += array_fill_keys($unfetched, []);
 
                 $rows = MediaItem::query()
                     ->whereIn('parent_id', $unfetched)
                     ->whereNull('gone_at')
                     ->select('id', 'parent_id', 'type', 'provider_ref', 'title', 'number', 'runtime')
+                    ->selectRaw(ItemMetadata::ISSUE_NUMBER.' as issue_number')
                     ->withAiredFlag($today)
                     ->toBase()
                     ->get();

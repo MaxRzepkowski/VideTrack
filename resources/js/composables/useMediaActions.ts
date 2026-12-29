@@ -1,14 +1,17 @@
+import { choose } from '@/composables/useConfirm';
+import { countLabel } from '@/lib/counts';
 import { jsonFetch, type JsonFetchOptions } from '@/lib/http';
 import { backlogOf, createListWithEntry } from '@/lib/lists';
-import { isPlayable, mediaTypeDefinition } from '@/lib/mediaTypes';
+import { hasCycles, isPlayable, mediaTypeDefinition, usesIssues } from '@/lib/mediaTypes';
 import { shownStatus } from '@/lib/status';
-import { episodeLeft } from '@/lib/statusWindow';
+import { episodeLeft, type CycleTarget } from '@/lib/statusWindow';
 import { nextFollowMode } from '@/lib/tracking';
 import { absorbUserStates, displayedState, isBusyKey, settledState, stateKey, writeState } from '@/stores/library';
 import type { SharedData } from '@/types';
 import type { AttemptStatus, EpisodeChoice, UserMediaState } from '@/types/generated';
 import type { MediaPosition, MediaSummary, UserStatesMap, WatchedAtChoice } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { watch, type ComputedRef, type MaybeRefOrGetter } from 'vue';
 
 export { absorbUserStates, shownState, stateKey, useCardBusy } from '@/stores/library';
@@ -36,30 +39,56 @@ export function useMediaActions() {
     const send = (media: MediaPosition, name: string, options: JsonFetchOptions): Promise<boolean> =>
         writeState(media, () => jsonFetch(route(name, target(media)), options));
 
-    /** @param options.amount what the completion took: a game's hours, the position a reading reached */
-    const markWatched = (media: MediaPosition, watchedAt: WatchedAtChoice, { amount = null }: { amount?: number | null } = {}): void => {
-        void send(media, 'ui.media.plays.store', { method: 'POST', body: { watched_at: watchedAt, amount } });
+    const postPlay = async (media: MediaPosition, body: object, stillHere: () => boolean): Promise<Response | null> => {
+        const url = route('ui.media.plays.store', target(media));
+        if (!usesIssues(media.type) || !mediaTypeDefinition(media.type).playable) {
+            return jsonFetch(url, { method: 'POST', body });
+        }
+
+        const response = await jsonFetch(url, { method: 'POST', body: { ...body, ask_earlier: true } });
+        if (response.status !== 409) return response;
+        const gap = (await response.clone().json()).meta?.earlierIssues;
+        if (!Number.isInteger(gap) || gap < 1) return response;
+        if (!stillHere()) return null;
+
+        const drop = await choose({
+            title: trans('media.drop_earlier_title'),
+            message: countLabel('media.drop_earlier_message', gap),
+            confirmLabel: trans('media.drop_earlier'),
+            declineLabel: trans('media.keep_earlier'),
+        });
+        if (drop === null || !stillHere()) return null;
+
+        return jsonFetch(url, { method: 'POST', body: drop ? { ...body, drop_earlier: gap } : body });
     };
 
-    /**
-     * What the right-click shortcut writes for the title as the server last
-     * saw it: nothing once it is watched or carries a status; the next
-     * episode of a show or a season under way, since marking the whole of it
-     * would also settle every episode the user skipped; the whole title
-     * otherwise.
-     */
-    const shortcutMark = (media: MediaPosition): { watched_at: 'now'; amount: null } | { watched_at: 'now'; next_episode: true } | null => {
+    const wholeTitle = (media: MediaPosition, watchedAt: WatchedAtChoice, amount: number | null = null) =>
+        mediaTypeDefinition(media.type).childType !== null && usesIssues(media.type)
+            ? { watched_at: watchedAt, all_issues: true }
+            : { watched_at: watchedAt, amount };
+
+    const nextPart = (media: MediaPosition, watchedAt: WatchedAtChoice) =>
+        usesIssues(media.type) ? { watched_at: watchedAt, next_issue: true } : { watched_at: watchedAt, next_episode: true };
+
+    /** @param options.amount what the completion took: a game's hours, the position a reading reached */
+    const markWatched = (media: MediaPosition, watchedAt: WatchedAtChoice, { amount = null }: { amount?: number | null } = {}): void => {
+        void writeState(media, (stillHere) => postPlay(media, wholeTitle(media, watchedAt, amount), stillHere));
+    };
+
+    /** An untouched series takes the whole run. After the first part, advance one gap at a time. */
+    const shortcutMark = (media: MediaPosition) => {
         const state = settledState(stateKey(media));
 
         if (state.status !== null || state.watched) {
             return null;
         }
 
-        if (!mediaTypeDefinition(media.type).playable && shownStatus(state, true) === 'underWay') {
-            return episodeLeft(state) ? { watched_at: 'now', next_episode: true } : null;
+        if (!mediaTypeDefinition(media.type).playable) {
+            if (!episodeLeft(state)) return null;
+            if (shownStatus(state, true) === 'underWay') return nextPart(media, 'now');
         }
 
-        return { watched_at: 'now', amount: null };
+        return wholeTitle(media, 'now');
     };
 
     /**
@@ -74,10 +103,10 @@ export function useMediaActions() {
             return;
         }
 
-        void writeState(media, async () => {
+        void writeState(media, async (stillHere) => {
             const body = shortcutMark(media);
 
-            return body === null ? null : jsonFetch(route('ui.media.plays.store', target(media)), { method: 'POST', body });
+            return body === null ? null : postPlay(media, body, stillHere);
         });
     };
 
@@ -89,7 +118,7 @@ export function useMediaActions() {
      * clicks must log two episodes, not the same one twice.
      */
     const markNextEpisodeWatched = (media: MediaSummary, watchedAt: WatchedAtChoice): void => {
-        void send(media, 'ui.media.plays.store', { method: 'POST', body: { watched_at: watchedAt, next_episode: true } });
+        void send(media, 'ui.media.plays.store', { method: 'POST', body: nextPart(media, watchedAt) });
     };
 
     /**
@@ -100,8 +129,13 @@ export function useMediaActions() {
         void send(media, 'ui.media.progress.update', { method: 'PUT', body: change });
     };
 
-    const unmarkWatched = (media: MediaSummary): void => {
-        void send(media, 'ui.media.plays.destroy', { method: 'DELETE' });
+    const cycleTarget = (media: MediaSummary, { cycle, cycleId }: CycleTarget) => {
+        if (!hasCycles(media.type)) return undefined;
+        return cycle > 1 && cycleId !== undefined ? { cycle, cycle_id: cycleId } : { cycle };
+    };
+
+    const unmarkWatched = (media: MediaSummary, cycle: CycleTarget): void => {
+        void send(media, 'ui.media.plays.destroy', { method: 'DELETE', body: cycleTarget(media, cycle) });
     };
 
     /** Start a container over: nothing is deleted, the counters start from zero. */
@@ -131,10 +165,8 @@ export function useMediaActions() {
      * the click, not when the request goes out: a second click queued behind
      * the first must be refused, not cancel the cycle under it.
      */
-    const cancelRewatch = (media: MediaSummary): void => {
-        const cycle = settledState(stateKey(media)).cycle;
-
-        void send(media, 'ui.media.cycles.destroy', { method: 'DELETE', body: { cycle } });
+    const cancelRewatch = (media: MediaSummary, cycle: CycleTarget = settledState(stateKey(media))): void => {
+        void send(media, 'ui.media.cycles.destroy', { method: 'DELETE', body: cycleTarget(media, cycle) });
     };
 
     /** Correct the recorded cost of one history entry (games: minutes). */
@@ -251,10 +283,10 @@ export function useMediaActions() {
      * Throw the open attempt away — the status and every session logged into
      * it. Distinct from clearing the status, which keeps them.
      */
-    const discardProgress = (media: MediaSummary): void => {
+    const discardProgress = (media: MediaSummary, cycle: CycleTarget): void => {
         void send(media, 'ui.media.status.update', {
             method: 'PUT',
-            body: { status: null, amount: null, dropped_at: null, discard_progress: true },
+            body: { status: null, amount: null, dropped_at: null, discard_progress: true, ...cycleTarget(media, cycle) },
         });
     };
 

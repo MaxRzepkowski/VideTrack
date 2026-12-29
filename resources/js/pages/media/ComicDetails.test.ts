@@ -1,13 +1,26 @@
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import MediaActionBar from '@/components/media/MediaActionBar.vue';
+import MediaStatusPanel from '@/components/media/MediaStatusPanel.vue';
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
 import OverviewSection from '@/components/media/OverviewSection.vue';
+import WatchNextPanel from '@/components/media/WatchNextPanel.vue';
+import WatchedModal from '@/components/media/WatchedModal.vue';
+import { useMediaActions } from '@/composables/useMediaActions';
+import { useMediaModals } from '@/composables/useMediaModals';
 import ComicDetails from '@/pages/media/ComicDetails.vue';
 import { AXE_TIMEOUT, expectAccessible } from '@/test/axe';
-import { mediaDetails, mediaSummary, useMediaTypes, type MediaDetailsFields } from '@/test/factories';
+import { buttonNamed, screen } from '@/test/dom';
+import { episodePointer, mediaDetails, mediaSummary, useMediaTypes, userState, type MediaDetailsFields } from '@/test/factories';
+import { answerWith, sent } from '@/test/http';
+import { reloadProps, setPageProps } from '@/test/page';
 import { titlePageStubs } from '@/test/stubs';
 import type { ComicExtra } from '@/types/extras';
 import type { MediaDetails } from '@/types/media';
+import { router } from '@inertiajs/vue3';
 import { mount, shallowMount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/http', () => import('@/test/http'));
 
 beforeEach(() => useMediaTypes());
 
@@ -68,4 +81,87 @@ describe('ComicDetails', () => {
             ['Issues', null],
         ]);
     });
+});
+
+it('clears all displayed marks and restarts the count at four distinct issues without remounting', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-10T12:00:00Z'), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    const series = comic({ ref: '1', progressTotal: 716 });
+    const issues = ['0', '1', '500', '500A'].map((number, index) =>
+        mediaSummary({ type: 'issue', ref: '1:' + (index + 10), number: index + 1, extra: { issueNumber: number } }),
+    );
+    const childKeys = issues.map((issue) => 'issue:' + issue.ref);
+    const nextEpisode = episodePointer({ type: 'issue', ref: '1:15', issueNumber: '501', number: 5, seasonNumber: null });
+    const root = (count: number) =>
+        userState({
+            watchedEpisodes: count,
+            airedEpisodes: 716,
+            remainingEpisodes: 716 - count,
+            nextEpisode,
+            rating: 7,
+            favorite: true,
+            listIds: [9],
+        });
+    const current = (count: number) => ({
+        'comic:1': root(count),
+        ...Object.fromEntries(childKeys.map((key, index) => [key, userState({ watched: index < count, plays: index < count ? 1 : 0 })])),
+    });
+    setPageProps({ userLists: [], userStates: current(4) });
+    const issuePage = { cards: issues, page: 1, pages: 36, selected: null, missing: false };
+    const wrapper = mount(ComicDetails, { props: { comic: series, issuePage }, global: { stubs: titlePageStubs } });
+    const modal = mount(WatchedModal);
+    const confirm = mount(ConfirmDialog);
+    const panel = wrapper.getComponent(MediaStatusPanel);
+    const next = wrapper.getComponent(WatchNextPanel);
+    const bars = wrapper.findAllComponents(MediaActionBar);
+    const green = () => bars.filter((bar) => bar.find('button').attributes('style')?.includes('--color-action-watched'));
+    const actions = useMediaActions();
+    let count = 0;
+    // A series write answers with the series only. The partial Inertia reload
+    // is what clears the already mounted children after a cascade.
+    answerWith((url) => new Response(JSON.stringify(url.includes('plays.index') ? { data: [] } : { data: {}, states: { 'comic:1': root(count) } })));
+    const reload = vi.spyOn(router, 'reload').mockImplementation(((options: { only: string[]; onFinish: () => void }) => {
+        if (options.only.includes('userStates')) reloadProps({ userStates: current(count) });
+        options.onFinish();
+    }) as never);
+    try {
+        expect(green()).toHaveLength(4);
+        expect(panel.text()).toContain('Read 4 of 716 issues');
+        expect(next.text()).toContain('#501');
+        await panel.get('button').trigger('click');
+        await vi.advanceTimersByTimeAsync(0);
+        const unmark = screen()
+            .findAll('button')
+            .find((item) => item.text().startsWith('Mark as unread'));
+        expect(unmark).toBeDefined();
+        await unmark?.trigger('click');
+        await vi.advanceTimersByTimeAsync(0);
+        await buttonNamed(screen(), 'Mark as unread').trigger('click');
+        await vi.advanceTimersByTimeAsync(500);
+        expect(reload).toHaveBeenCalledWith(expect.objectContaining({ only: ['userStates'] }));
+        expect(sent[0]).toMatchObject({ url: '/ui.media.plays.destroy/comic/1', method: 'DELETE' });
+        expect(green()).toHaveLength(0);
+        expect(next.find('button').exists()).toBe(false);
+        expect(panel.text()).toContain('Start reading');
+        expect(panel.text()).not.toContain('0 of 716');
+        for (const bar of bars) {
+            count++;
+            await bar.get('button[aria-label="Mark as read"]').trigger('click');
+            const target = useMediaModals().modals.watched;
+            expect(target?.ref).toBe(issues[count - 1]?.ref);
+            await vi.advanceTimersByTimeAsync(0);
+            await buttonNamed(screen(), 'Mark as read').trigger('click');
+            await vi.advanceTimersByTimeAsync(500);
+            expect(green()).toHaveLength(count);
+            expect(panel.text()).toContain('Read ' + count + ' of 716 issues');
+        }
+        expect(actions.stateOf(series).value).toMatchObject({ favorite: true, rating: 7, listIds: [9] });
+        expect(next.text()).toContain('#501');
+    } finally {
+        useMediaModals().close();
+        reload.mockRestore();
+        wrapper.unmount();
+        modal.unmount();
+        confirm.unmount();
+        vi.useRealTimers();
+    }
 });

@@ -38,3 +38,15 @@ describe('CompletedPlayingCard', () => {
         expect(useMediaModals().modals.rate).toEqual(DUNE);
     });
 });
+
+it('offers a rating for the finished series without a book counter', async () => {
+    const media = mediaSummary({ type: 'comic', ref: '42', progressTotal: 4 });
+    const wrapper = mount(CompletedPlayingCard, {
+        props: { entry: { media, amount: null } },
+        global: { stubs: { CardBusyOverlay: true } },
+    });
+    expect(wrapper.text()).toContain('Completed');
+    expect(wrapper.find('[style*="width"]').exists()).toBe(false);
+    await wrapper.get('button').trigger('click');
+    expect(useMediaModals().modals.rate).toEqual(media);
+});

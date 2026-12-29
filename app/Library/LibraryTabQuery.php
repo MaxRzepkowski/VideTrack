@@ -7,8 +7,8 @@ use App\Catalog\MediaTypeRegistry;
 use App\Enums\LibraryTab;
 use App\Enums\PlayOutcome;
 use App\Models\Favorite;
+use App\Models\LibraryEntry;
 use App\Models\MediaItem;
-use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\Rating;
 use App\Models\User;
@@ -66,13 +66,11 @@ final readonly class LibraryTabQuery
                     ->whereColumn('favorites.media_item_id', 'media_items.id')
                     ->where('favorites.user_id', $userId)
                     ->select('favorites.created_at')),
-            // Open attempts: paused or actively played, the counter included.
             LibraryTab::Progress => $query
-                ->whereIn('id', MediaUserState::query()->where('user_id', $userId)->select('media_item_id'))
-                ->orderByDesc(MediaUserState::query()
-                    ->whereColumn('media_user_states.media_item_id', 'media_items.id')
-                    ->where('media_user_states.user_id', $userId)
-                    ->select('media_user_states.updated_at')),
+                ->joinSub(LibraryEntry::query()->progressIncludingPaused($viewer), 'progress', 'progress.media_item_id', '=', 'media_items.id')
+                ->select('media_items.*')
+                ->orderByDesc('progress.last_played_at')
+                ->orderByDesc('media_items.id'),
         };
     }
 

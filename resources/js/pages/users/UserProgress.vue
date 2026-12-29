@@ -15,9 +15,10 @@ import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { countLabel } from '@/lib/counts';
 import { emptyResults } from '@/lib/emptyResults';
-import { episodeCode } from '@/lib/format';
+import { nextPartCode } from '@/lib/watchedModal';
 import { activityProgress } from '@/lib/progress';
 import { pickedOption, SELECT_CLASS } from '@/lib/ui';
+import { usesIssues } from '@/lib/mediaTypes';
 import type { MediaUserStatus, ProgressSort, SortDirection, TypeCount } from '@/types/generated';
 import type { ProgressEntry, ProfileData } from '@/types/media';
 import { Head, router } from '@inertiajs/vue3';
@@ -100,7 +101,7 @@ const shelves = computed(() => {
 function nextEpisodeLabel(entry: ProgressEntry): string[] {
     const next = entry.nextEpisode;
 
-    return next ? [episodeCode(next.seasonNumber ?? 0, next.number ?? 0), next.title] : [];
+    return next ? [nextPartCode(next), next.title].filter((part): part is string => part !== null) : [];
 }
 </script>
 
@@ -167,10 +168,7 @@ function nextEpisodeLabel(entry: ProgressEntry): string[] {
                         <div v-else class="flex flex-col">
                             <MediaCard :media="entry.media" :subtitle="nextEpisodeLabel(entry)" />
                             <div class="mt-3">
-                                <!-- A reading type has no episodes to report,
-                                     so its bar stays silent (the rows come
-                                     back null) — only shows get the hint. -->
-                                <ProgressHint :progress="entry">
+                                <ProgressHint :progress="entry" :issues="usesIssues(entry.media.type)">
                                     <div
                                         v-if="progress?.percent != null"
                                         class="bg-line h-1.5 w-full overflow-hidden rounded-full"

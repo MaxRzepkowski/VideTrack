@@ -227,6 +227,22 @@ test("a channel message links a title to its page and paints it in its type colo
         ->and($copy->plainDetail($episode, 'en'))->toBe('S02E05 – The Return');
 });
 
+test('stored issue cards use the issue id in bell and channel links', function () {
+    enableComicsModule();
+    $copy = app(NotificationCopy::class);
+    $series = MediaEventPayload::fromStored(['event' => 'premiere', 'media' => notifiedMedia(['type' => 'comic', 'ref' => '42'])]);
+    $issue = MediaEventPayload::fromStored(['event' => 'premiere', 'media' => notifiedMedia([
+        'type' => 'issue', 'ref' => '42:99', 'number' => 3, 'extra' => ['issueNumber' => '500A'],
+    ])]);
+    $expected = route('issue.details', ['ref' => '42', 'issue' => '99']);
+    $missing = MediaEventPayload::fromStored(['event' => 'premiere', 'media' => notifiedMedia(['type' => 'issue', 'ref' => '42'])]);
+
+    expect($copy->href('notification', $issue))->toBe($expected)
+        ->and($copy->url($issue))->toBe($expected)
+        ->and($copy->url($missing))->toBe(route('search'))
+        ->and($copy->color($issue))->toBe($copy->color($series));
+});
+
 test("the digest counts a show's episodes out together and links the first of them", function () {
     $copy = app(NotificationCopy::class);
     $episode = notifiedMedia(['type' => 'episode', 'ref' => '10:2:5', 'title' => 'The Return', 'number' => 5, 'extra' => ['seasonNumber' => 2]]);

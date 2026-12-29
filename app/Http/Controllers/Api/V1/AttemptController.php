@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Library\StartOver;
+use App\Actions\Media\PrepareHistoryItem;
 use App\Exceptions\CannotStartOver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StartOverRequest;
@@ -20,10 +21,11 @@ class AttemptController extends Controller
     public function store(
         #[CurrentUser] User $viewer,
         StartOverRequest $request,
+        PrepareHistoryItem $prepare,
         StartOver $startOver,
         PositionWrites $written,
     ): PositionWritten {
-        $item = $request->storedItem()
+        $item = $prepare->execute($viewer, $request->mediaType(), $request->mediaRef())
             ?? throw new CannotStartOver('No title for this type and ref.');
 
         $startOver->execute($viewer, $item, $request->status(), $request->watchedAt(), $request->amount());

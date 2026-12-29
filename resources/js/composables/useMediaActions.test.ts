@@ -1,3 +1,4 @@
+import { choose, useConfirmHost } from '@/composables/useConfirm';
 import { absorbUserStates, stateKey, useCardBusy, useDeferredUserStates, useMediaActions } from '@/composables/useMediaActions';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import type { JsonFetchOptions } from '@/lib/http';
@@ -321,14 +322,14 @@ describe('the requests', () => {
     it('removes plays, starts and cancels a rewatch, starts a title over', () => {
         const actions = useMediaActions();
 
-        actions.unmarkWatched(show('s1'));
+        actions.unmarkWatched(show('s1'), { cycle: 1 });
         actions.startRewatch(show('s2'));
         actions.cancelRewatch(show('s3'));
         actions.startOver(show('s4'));
         actions.startOver(game('g1'), { status: 'dropped', watchedAt: 'release', amount: 90 });
 
         expect(calls.map((call) => [`${call.method} ${call.url}`, call.body])).toEqual([
-            ['DELETE /ui.media.plays.destroy/show/s1', undefined],
+            ['DELETE /ui.media.plays.destroy/show/s1', { cycle: 1 }],
             ['POST /ui.media.cycles.store/show/s2', undefined],
             ['DELETE /ui.media.cycles.destroy/show/s3', { cycle: 1 }],
             ['POST /ui.media.attempts.store/show/s4', {}],
@@ -338,13 +339,16 @@ describe('the requests', () => {
 
     it('cancels the rewatch on screen at the click, so a second quick click is refused rather than reaching the one before', async () => {
         const actions = useMediaActions();
-        absorbUserStates({ 'show:s1': userState({ cycle: 3 }) });
+        absorbUserStates({ 'show:s1': userState({ cycle: 3, cycleId: 31 }) });
 
         actions.cancelRewatch(show());
         actions.cancelRewatch(show());
         await land({ 'show:s1': userState({ cycle: 2 }) }, calls[0]);
 
-        expect(calls.map((call) => call.body)).toEqual([{ cycle: 3 }, { cycle: 3 }]);
+        expect(calls.map((call) => call.body)).toEqual([
+            { cycle: 3, cycle_id: 31 },
+            { cycle: 3, cycle_id: 31 },
+        ]);
     });
 
     it('corrects and removes one history entry by its own id', async () => {
@@ -380,7 +384,7 @@ describe('the requests', () => {
         actions.setFavorite(movie(), true);
         actions.setFollow(show(), 'mute');
         actions.setStatus(game(), 'dropped', { amount: 90, droppedAt: 'now' });
-        actions.discardProgress(game('g2'));
+        actions.discardProgress(game('g2'), { cycle: 1 });
 
         expect(calls.map((call) => [call.url, call.body])).toEqual([
             ['/ui.media.favorite.update/movie/m1', { favorite: true }],
@@ -470,7 +474,7 @@ describe('the requests', () => {
         setPageProps({ userStates: { 'movie:m1': userState({ watched: true }) } });
         const actions = useMediaActions();
 
-        actions.unmarkWatched(movie());
+        actions.unmarkWatched(movie(), { cycle: 1 });
         actions.markWatchedShortcut(movie());
         await nth(calls, 0).answer(200, { states: { 'movie:m1': userState() } });
 
@@ -690,4 +694,123 @@ describe('useCardBusy', () => {
         await land({});
         expect(busy.value).toBe(false);
     });
+});
+
+it.each([true, false, null])('waits for the first issue decision (%s) before recording a reading', async (answer) => {
+    const issue = mediaSummary({ type: 'issue', ref: '42:99' });
+    const host = useConfirmHost();
+    const actions = useMediaActions();
+    if (answer === false) actions.markWatchedShortcut(issue);
+    else actions.markWatched(issue, 'now');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls[0]?.body).toMatchObject({ ask_earlier: true });
+    await calls[0]?.answer(409, { meta: { earlierIssues: 500 } });
+    expect(host.pending.value?.message).toContain('500');
+    host.answer(answer);
+    await vi.advanceTimersByTimeAsync(0);
+    if (answer === null) {
+        expect(calls).toHaveLength(1);
+    } else {
+        expect(calls[1]?.body).toEqual({ watched_at: 'now', amount: null, ...(answer ? { drop_earlier: 500 } : {}) });
+        await calls[1]?.answer(201);
+    }
+});
+
+it('keeps a late question off another visit even after returning to the same URL', async () => {
+    const url = testPage.url;
+    const host = useConfirmHost();
+    useMediaActions().markWatchedShortcut(mediaSummary({ type: 'issue', ref: '42:99' }));
+    visitPage();
+    testPage.url = url;
+    const other = choose({ message: 'Keep this dialog', confirmLabel: 'OK' });
+    await nth(calls, 0).answer(409, { meta: { earlierIssues: 500 } });
+    expect(host.pending.value?.message).toBe('Keep this dialog');
+    host.answer(true);
+    expect(await other).toBe(true);
+    expect(calls).toHaveLength(1);
+});
+
+it.each(['show', 'season', 'episode', 'comic', 'issue'])(
+    'binds both destructive writes on %s to the cycle confirmed before a queued write lands',
+    async (type) => {
+        const media = mediaSummary({ type, ref: '42' });
+        const key = stateKey(media);
+        const actions = useMediaActions();
+        const displayed = { cycle: 2, cycleId: 88 };
+        absorbUserStates({ [key]: userState(displayed) });
+        actions.setFavorite(media, true);
+        actions.unmarkWatched(media, displayed);
+        actions.discardProgress(media, displayed);
+        await land({ [key]: userState({ cycle: 2, cycleId: 89 }) });
+        expect(nth(calls, 1)).toMatchObject({ method: 'DELETE', body: { cycle: 2, cycle_id: 88 } });
+        await nth(calls, 1).answer(422);
+        expect(nth(calls, 2)).toMatchObject({ method: 'PUT', body: { cycle: 2, cycle_id: 88, discard_progress: true } });
+    },
+);
+
+describe('comic right-click shortcuts', () => {
+    const comic = mediaSummary({ type: 'comic', ref: '42' });
+    const issue = mediaSummary({ type: 'issue', ref: '42:99' });
+    const pointer = episodePointer({ type: 'issue', ref: issue.ref, number: 1, issueNumber: '0', seasonNumber: null });
+
+    it('takes the whole untouched series like a show, then stops once it is complete', async () => {
+        const actions = useMediaActions();
+        actions.markWatchedShortcut(comic);
+        actions.markWatchedShortcut(comic);
+        expect(calls[0]?.body).toEqual({ watched_at: 'now', all_issues: true });
+        await land({ 'comic:42': userState({ watched: true, watchedEpisodes: 716 }) });
+        expect(calls).toHaveLength(1);
+    });
+
+    it('advances one issue at a time in a started cycle and checks the gap again after each answer', async () => {
+        absorbUserStates({ 'comic:42': userState({ cycle: 2, inProgress: true, watchedEpisodes: 0, nextEpisode: pointer }) });
+        const actions = useMediaActions();
+        actions.markWatchedShortcut(comic);
+        actions.markWatchedShortcut(comic);
+        expect(calls[0]?.body).toEqual({ watched_at: 'now', next_issue: true });
+        await land({ 'comic:42': userState({ cycle: 2, watchedEpisodes: 1, nextEpisode: { ...pointer, ref: '42:100', issueNumber: '1' } }) });
+        expect(calls[1]?.body).toEqual({ watched_at: 'now', next_issue: true });
+        await land({ 'comic:42': userState({ cycle: 2, watchedEpisodes: 2, watched: true }) });
+        actions.markWatchedShortcut(comic);
+        expect(calls).toHaveLength(2);
+    });
+
+    it.each(['dropped', 'on_hold'] as const)('leaves a %s comic and a skipped issue alone', (status) => {
+        absorbUserStates({
+            'comic:42': userState({ status, watchedEpisodes: 1, nextEpisode: pointer }),
+            'issue:42:99': userState({ status: 'dropped' }),
+        });
+        const actions = useMediaActions();
+        actions.markWatchedShortcut(comic);
+        actions.markWatchedShortcut(issue);
+        expect(calls).toHaveLength(0);
+    });
+
+    it('a second click while marking an issue does not record an accidental repeat', async () => {
+        const actions = useMediaActions();
+        actions.markWatchedShortcut(issue);
+        actions.markWatchedShortcut(issue);
+        await land({ 'issue:42:99': userState({ watched: true, plays: 1 }) });
+        expect(calls).toHaveLength(1);
+        expect(calls[0]?.body).toMatchObject({ ask_earlier: true });
+    });
+});
+
+it('leaves a migrated undated read alone on right-click and can unmark it explicitly', async () => {
+    const issue = mediaSummary({ type: 'issue', ref: '42:99' });
+    absorbUserStates({ 'issue:42:99': userState({ watched: true, plays: 0, watchedAt: null }) });
+    const actions = useMediaActions();
+    actions.markWatchedShortcut(issue);
+    expect(calls).toHaveLength(0);
+    actions.unmarkWatched(issue, { cycle: 1 });
+    expect(calls[0]).toMatchObject({ method: 'DELETE', url: '/ui.media.plays.destroy/issue/42:99', body: { cycle: 1 } });
+    await land({ 'issue:42:99': userState() });
+    expect(actions.stateOf(issue).value.watched).toBe(false);
+});
+
+it.each(['show', 'comic'])('does not send a right-click write after every part of a %s was skipped', (type) => {
+    const media = mediaSummary({ type, ref: '42' });
+    absorbUserStates({ [stateKey(media)]: userState({ watchedEpisodes: 0, skippedEpisodes: 4, airedEpisodes: 4, remainingEpisodes: 0 }) });
+    useMediaActions().markWatchedShortcut(media);
+    expect(calls).toHaveLength(0);
 });

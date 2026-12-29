@@ -18,12 +18,8 @@ class CancelRewatchRequest extends WatchCyclesRequest
     {
         return [
             'cycle' => ['sometimes', 'integer', 'min:'.WatchCycle::FIRST_REWATCH],
+            // With cycle, send its cycleId to protect a new run with the same number.
+            'cycle_id' => $this->cycleIdRule(),
         ];
-    }
-
-    /** The cycle the cancel is meant for; null when the client did not say. */
-    public function expectedCycle(): ?int
-    {
-        return $this->filled('cycle') ? $this->integer('cycle') : null;
     }
 }

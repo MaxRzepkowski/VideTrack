@@ -11,14 +11,14 @@ use Illuminate\Support\Facades\DB;
  */
 test('every key pointing at the catalog is asked by the orphan sweep or goes with the row', function () {
     $asked = [
-        'media_items' => ['plays', 'ratings', 'favorites', 'media_user_states', 'watch_cycles', 'follows', 'list_items', 'library_entries'],
+        'media_items' => ['plays', 'ratings', 'favorites', 'media_user_states', 'undated_issue_reads', 'issue_read_references', 'watch_cycles', 'follows', 'list_items', 'library_entries'],
         'people' => ['credits', 'follows', 'follow_person', 'list_items'],
         'companies' => ['follows', 'follow_company', 'list_items'],
         'lists' => ['list_items', 'follows', 'follow_list'],
     ];
     $goesWithTheRow = [
         // A drop taken back means nothing without its title, and holds none.
-        'media_items' => ['media_items', 'credits', 'title_refreshes', 'title_relations', 'title_relation_checks', 'title_franchises', 'playback_reports', 'undone_drops'],
+        'media_items' => ['media_items', 'credits', 'title_refreshes', 'issue_release_checks', 'title_relations', 'title_relation_checks', 'title_franchises', 'playback_reports', 'undone_drops'],
         'people' => [],
         'companies' => [],
         'lists' => [],

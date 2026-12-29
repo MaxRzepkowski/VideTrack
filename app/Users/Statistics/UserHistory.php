@@ -55,6 +55,7 @@ final readonly class UserHistory
             ->orderBy('plays.watched_at')
             ->orderBy('plays.id')
             ->selectRaw('plays.watched_at as watched_at, plays.outcome as outcome, plays.amount as amount')
+            ->addSelect('plays.prior_attempt', 'plays.issues_mapped')
             ->selectRaw('media_items.id as item_id, media_items.type as item_type, media_items.runtime as runtime')
             ->selectRaw('coalesce(roots.id, media_items.id) as root_id, coalesce(roots.type, media_items.type) as root_type, roots.runtime as title_runtime')
             ->get();
@@ -79,6 +80,10 @@ final readonly class UserHistory
                 QueryRow::intOrNull($row, 'runtime'),
                 QueryRow::intOrNull($row, 'title_runtime'),
             );
+            // A series can carry a closed reading attempt with its own
+            // counter. A status alone remains just a mark on the series.
+            $attempt = $definition->playable
+                || ($definition->countsEveryAttempt() && ($cost !== null || $outcome === PlayOutcome::Completed));
             $at = $calendar->moment(QueryRow::moment($row, 'watched_at'));
 
             $entries[] = new HistoryEntry(
@@ -87,8 +92,10 @@ final readonly class UserHistory
                 rootId: QueryRow::int($row, 'root_id'),
                 rootType: $rootType,
                 outcome: $outcome,
-                completed: $definition->playable && $outcome === PlayOutcome::Completed,
-                countsTitle: $definition->playable && ($definition->countsEveryAttempt() || $outcome === PlayOutcome::Completed),
+                completed: $attempt && $outcome === PlayOutcome::Completed,
+                countsTitle: $attempt && ($definition->countsEveryAttempt() || $outcome === PlayOutcome::Completed),
+                priorReading: $definition->hasIssues() && (QueryRow::int($row, 'prior_attempt') === 1
+                    || ($outcome === PlayOutcome::Completed && QueryRow::int($row, 'issues_mapped') === 1)),
                 cost: $cost,
                 at: $at,
                 day: $at->toDateString(),

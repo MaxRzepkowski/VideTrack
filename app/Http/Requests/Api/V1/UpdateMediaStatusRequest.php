@@ -35,13 +35,17 @@ class UpdateMediaStatusRequest extends MediaRequest
             'play_id' => ['sometimes', 'integer', 'min:1', Rule::prohibitedIf(! $this->filled('status'))],
             // Hours sunk into the dropped attempt (progress types) — the
             // drop freezes them into the play entry.
-            'amount' => $this->amountRule(),
+            'amount' => $this->hasIssues() || $this->isIssue() ? ['prohibited'] : $this->amountRule(),
             // The drop is a dated history entry — same 'now' | 'release' |
             // explicit date convention as logging a play.
             'dropped_at' => ['nullable', 'string', $this->timestampRule()],
             // Clearing the status resumes the attempt by default; this asks
             // to throw it away instead, logged sessions included.
             'discard_progress' => ['sometimes', 'boolean'],
+            // Only when clearing the status and its progress. Refuse a stale confirmation.
+            'cycle' => ['sometimes', 'integer', 'min:1', Rule::prohibitedIf(! $this->boolean('discard_progress') || $this->filled('status'))],
+            // With an explicit cycle, send its cycleId to protect a new run with the same number.
+            'cycle_id' => $this->cycleIdRule(),
         ];
     }
 
@@ -103,7 +107,7 @@ class UpdateMediaStatusRequest extends MediaRequest
                     return;
                 }
 
-                if ($this->input('status') === PositionStatus::InProgress->value && ! $definition->takesProgressStatus()) {
+                if ($this->input('status') === PositionStatus::InProgress->value && (! $definition->playable || ! $definition->takesProgressStatus())) {
                     $validator->errors()->add('status', __('media.this_title_type_has_no_progress_of_its_own'));
                 }
             },

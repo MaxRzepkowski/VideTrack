@@ -12,25 +12,35 @@ import { confirm } from '@/composables/useConfirm';
 import { shownState, stateKey, useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { usePlayHistory } from '@/composables/usePlayHistory';
-import { countLabel } from '@/lib/counts';
 import { localDateTimeInput } from '@/lib/format';
 import { hasProgress, parseDecimal, playActionLabels, positionText, progressFromInput, progressToInput } from '@/lib/progress';
 import {
     choiceStatus,
+    cycleSnapshot,
     dropAmount,
     fieldAmount,
     recordedMoment,
     primaryAction,
     removesCompletion,
+    sameCycle,
     stepOf,
-    unmarkCount,
     type StatusChoice,
     type WindowRow,
     type WindowStep,
 } from '@/lib/statusWindow';
 import { attemptItems, choiceItems, rowItems, stepTitle } from '@/lib/statusWindowItems';
-import { addLabel, attemptText, completionRemovalWarning, rowText } from '@/lib/statusWindowText';
-import { nextEpisodeAction, sessionLabel, statusCaption, statusFacts, watchedAtChoice, type ActionTone, type WhenMode } from '@/lib/watchedModal';
+import { addLabel, attemptText, completionRemovalWarning, unmarkConfirmation } from '@/lib/statusWindowText';
+import {
+    canUseReleaseDate,
+    nextPartAction,
+    sessionLabel,
+    statusCaption,
+    statusFacts,
+    watchedAtChoice,
+    type ActionTone,
+    type WhenMode,
+} from '@/lib/watchedModal';
+import { usesIssues } from '@/lib/mediaTypes';
 import type { AttemptStatus } from '@/types/generated';
 import type { PlayEntry, WatchedAtChoice } from '@/types/media';
 import type { LucideIcon } from '@lucide/vue';
@@ -38,14 +48,7 @@ import { ArrowLeft, Ban, Check, Plus } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
-// THE status window: one surface for everything that writes the user's
-// relationship with a title, built around one model on every type. Changing
-// the status changes the CURRENT attempt; adding one opens a NEW attempt
-// beside the history. The window leads with the natural next thing to do (a
-// session, a page, the next episode), the statuses and the tools stand under
-// it as rows, and a row that needs more (a date, a count, a list to choose
-// from) opens a view of its own with a way back. What it offers is decided
-// in `statusWindow`, how it is worded in `statusWindowText`; this draws it.
+// Status choices and labels are shared with the cards.
 const { modals, close } = useMediaModals();
 const { isPlayable, markWatched, markNextEpisodeWatched, unmarkWatched, startOver, logProgress, setStatus, discardProgress } = useMediaActions();
 
@@ -92,8 +95,8 @@ watch(view, enterView);
 
 // At once as well: the modal mounts the first time it is asked for, already open.
 watch(
-    media,
-    (opened) => {
+    [media, () => state.value?.cycle, () => state.value?.cycleId],
+    ([opened]) => {
         if (!opened || !state.value) {
             return;
         }
@@ -159,8 +162,15 @@ const primary = computed<{ label: string; icon: LucideIcon; tone: ActionTone; da
                 dated: false,
                 act: logSession,
             };
-        case 'nextEpisode':
-            return { label: nextEpisodeAction(shown), icon: Check, tone: 'watched', dated: true, act: watchNextEpisode };
+        case 'nextEpisode': {
+            return {
+                label: nextPartAction(current, shown),
+                icon: Check,
+                tone: 'watched',
+                dated: true,
+                act: () => writeDated((when) => markNextEpisodeWatched(current, when)),
+            };
+        }
         default:
             return null;
     }
@@ -183,7 +193,7 @@ const pickedMoment = computed(() => watchedAtChoice(mode.value, customDate.value
 
 const showEpisodes = computed(() => !isStep.value && media.value !== null && !isPlayable(media.value) && (state.value?.watchedEpisodes ?? 0) > 0);
 
-const releaseUnavailable = computed(() => media.value !== null && isPlayable(media.value) && !media.value.releaseDate);
+const releaseUnavailable = computed(() => media.value !== null && !canUseReleaseDate(media.value));
 
 const historySummary = computed(() => ({
     count: plays.value.length,
@@ -192,7 +202,7 @@ const historySummary = computed(() => ({
 
 const rows = computed(() =>
     media.value && state.value
-        ? rowItems(media.value, state.value, { history: plays.value.length > 0, cycles: cycles.value.length > 1 }, historySummary.value)
+        ? rowItems(media.value, state.value, { history: plays.value.length > 0, cycles: cycles.value.length > 1 }, historySummary.value, mode.value)
         : [],
 );
 const choices = computed(() => (media.value && state.value ? choiceItems(media.value, state.value) : []));
@@ -206,7 +216,8 @@ async function pressRow(row: WindowRow): Promise<void> {
         return;
     }
 
-    const note = rowText(row, current, shown, historySummary.value).description;
+    const note = rows.value.find((item) => item.id === row)?.description;
+    if (note === undefined) return;
 
     switch (row) {
         case 'wholeRun':
@@ -249,10 +260,8 @@ async function pressRow(row: WindowRow): Promise<void> {
             show({ name: 'correct' });
             break;
         case 'unmark':
-            void unmark();
-            break;
         case 'removeProgress':
-            void resetProgress();
+            void confirmRemoval(row);
             break;
         case 'cycles':
             show({ name: 'cycles' });
@@ -334,10 +343,6 @@ function writeDated(write: (when: WatchedAtChoice) => void): void {
     }
 }
 
-/**
- * Completing: the current attempt (a dropped one is finished, its drop
- * replaced, with the total the field shows), or a new one beside the history.
- */
 function complete(newAttempt: boolean): void {
     const current = media.value;
     const count = withProgress.value ? parseAmount(amount.value) : null;
@@ -384,30 +389,8 @@ function saveCounter(): void {
     close();
 }
 
-/** The episode the show or season stands at — the others stay untouched. */
-function watchNextEpisode(): void {
-    const current = media.value;
-
-    if (current) {
-        writeDated((when) => markNextEpisodeWatched(current, when));
-    }
-}
-
-/**
- * Undo an open attempt: the logged sessions and the "Playing" / "Reading"
- * status go away together, because they are one row server-side. Taking a
- * hold off is the other thing entirely and keeps them.
- */
-async function resetProgress(): Promise<void> {
-    const current = media.value;
-
-    if (current && (await confirm({ message: trans('media.remove_progress_confirm'), confirmLabel: trans('media.remove_progress') }))) {
-        writeAndClose(() => discardProgress(current));
-    }
-}
-
-/** Deletes the plays of every watched episode of the cycle, so it asks first, naming how many. */
-async function unmark(): Promise<void> {
+/** Commit only the cycle the confirmation described, even if a different tab has moved on. */
+async function confirmRemoval(row: 'unmark' | 'removeProgress'): Promise<void> {
     const current = media.value;
     const shown = state.value;
 
@@ -415,13 +398,16 @@ async function unmark(): Promise<void> {
         return;
     }
 
-    const confirmed = await confirm({
-        message: countLabel(shown.cycle > 1 ? 'media.unmark_cycle_confirm' : 'media.unmark_confirm', unmarkCount(current, shown)),
-        confirmLabel: trans('media.mark_as_unwatched'),
-    });
+    const cycle = cycleSnapshot(shown);
+    const confirmed = await confirm(
+        row === 'unmark'
+            ? unmarkConfirmation(current, shown)
+            : { message: trans('media.remove_progress_confirm'), confirmLabel: trans('media.remove_progress') },
+    );
 
-    if (confirmed) {
-        writeAndClose(() => unmarkWatched(current));
+    if (confirmed && current === media.value && sameCycle(cycle, state.value)) {
+        const remove = row === 'unmark' ? unmarkWatched : discardProgress;
+        writeAndClose(() => remove(current, cycle));
     }
 }
 </script>
@@ -462,7 +448,12 @@ async function unmark(): Promise<void> {
                     <!-- What the step does to this title, said before the button. -->
                     <p v-if="(view.name === 'complete' || view.name === 'drop') && view.note" class="text-ink-muted m-0 text-sm">{{ view.note }}</p>
 
-                    <EpisodeProgress v-if="showEpisodes" :watched="state.watchedEpisodes ?? 0" :aired="state.airedEpisodes ?? 0" />
+                    <EpisodeProgress
+                        v-if="showEpisodes"
+                        :issues="usesIssues(media.type)"
+                        :watched="state.watchedEpisodes ?? 0"
+                        :aired="state.airedEpisodes ?? 0"
+                    />
 
                     <WatchedCounter v-if="counterShown" v-model="amount" :media="media" :adding="adding" />
 
@@ -474,7 +465,7 @@ async function unmark(): Promise<void> {
                         :icon="primary.icon"
                         :tone="primary.tone"
                         :dated="primary.dated"
-                        :release-date="media.releaseDate"
+                        :release-date="view.name === 'main' && primaryKind === 'nextEpisode' ? null : media.releaseDate"
                         :release-precision="media.extra.releasePrecision"
                         :release-unavailable="releaseUnavailable"
                         :recorded-at="recordedAt"

@@ -1,11 +1,12 @@
 import { leafCode, showTitleOf } from '@/lib/badges';
 import { countLabel } from '@/lib/counts';
-import { dateTimeInputInstant, episodeCode, formatTimestampDate } from '@/lib/format';
-import { isPlayable } from '@/lib/mediaTypes';
+import { dateTimeInputInstant, episodeCode, formatTimestampDate, todayDateKey } from '@/lib/format';
+import { isPlayable, usesIssues } from '@/lib/mediaTypes';
 import { formatProgress, isPositionCounter, playActionLabels } from '@/lib/progress';
+import { releaseDayOf } from '@/lib/releases';
 import { shownStatus, shownStatusVisual } from '@/lib/status';
 import type { RowTint } from '@/lib/ui';
-import type { UserMediaState } from '@/types/generated';
+import type { EpisodePointer, UserMediaState } from '@/types/generated';
 import type { IsoInstant, MediaSummary, WatchedAtChoice } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
 
@@ -75,8 +76,16 @@ export function sessionLabel(media: MediaSummary, state: UserMediaState): string
     return isPositionCounter(media) ? trans('media.save_progress') : trans('media.add_session');
 }
 
-/** The first episode of a show nobody started, or the one it stands at. */
-export function nextEpisodeAction(state: UserMediaState): string {
+export function nextPartAction(media: MediaSummary, state: UserMediaState): string {
+    if (usesIssues(media.type)) {
+        if (!(state.watchedEpisodes || state.skippedEpisodes)) {
+            return trans('media.read_first_issue');
+        }
+        const code = state.nextEpisode ? nextPartCode(state.nextEpisode) : null;
+
+        return code ? trans('media.read_issue_code', { code }) : trans('media.read_next_issue');
+    }
+
     return state.nextEpisode === null && (state.watchedEpisodes ?? 0) === 0 ? trans('media.watch_the_first_episode') : nextEpisodeLabel(state);
 }
 
@@ -97,7 +106,15 @@ export function watchedAtChoice(mode: WhenMode, date: string, recorded: string |
 
     const picked = dateTimeInputInstant(date);
 
-    return picked === null ? null : (picked.toISOString() as IsoInstant);
+    return picked === null || picked.getTime() > Date.now() ? null : (picked.toISOString() as IsoInstant);
+}
+
+/** A series dates each part separately. A single reading needs a release day on the account calendar. */
+export function canUseReleaseDate(media: MediaSummary): boolean {
+    if (!isPlayable(media)) return true;
+
+    const day = releaseDayOf(media.releaseDate, media.releaseTime);
+    return media.releaseDate !== null && day !== null && day <= todayDateKey();
 }
 
 /** What kind of write the dialog's one action is, which its colour says: logging a play, logging progress, dropping, pausing. */
@@ -114,6 +131,14 @@ export const TONE_LOOK: Record<ActionTone, { fill: string; color: string; tint: 
     hold: { fill: 'bg-status-onhold text-on-bright', color: 'var(--color-status-onhold)', tint: 'hold' },
 };
 
+/** The issue's position in reading order is never its printed number. */
+export function nextPartCode(next: EpisodePointer, season: number | null = null): string | null {
+    if (usesIssues(next.type)) {
+        return next.issueNumber ? '#' + next.issueNumber : null;
+    }
+    return episodeCode(next.seasonNumber ?? season ?? 0, next.number ?? 0);
+}
+
 /** The episode a show or a season is at, as the button that watches it names it: "Watch S02E04". */
 export function nextEpisodeLabel(state: UserMediaState): string {
     const next = state.nextEpisode;
@@ -129,13 +154,15 @@ export function nextEpisodeLabel(state: UserMediaState): string {
  * title was dropped (when no amount says more).
  */
 export function statusFacts(media: MediaSummary, state: UserMediaState, withCaption: boolean): string[] {
-    const untouchedRun = !withCaption && !isPlayable(media) && (state.airedEpisodes ?? 0) > 0;
-    const droppedOn = state.status === 'dropped' && !state.droppedAmount ? formatTimestampDate(state.droppedAt) : null;
+    const issues = usesIssues(media.type);
+    const total = state.airedEpisodes ?? 0;
+    const untouchedRun = !withCaption && !isPlayable(media) && total > 0;
+    const droppedOn = state.status === 'dropped' && (!isPlayable(media) || !state.droppedAmount) ? formatTimestampDate(state.droppedAt) : null;
 
     return [
         leafCode(media),
         showTitleOf(media),
-        untouchedRun ? countLabel('common.count_episode', state.airedEpisodes ?? 0) : null,
+        untouchedRun ? countLabel(issues ? 'common.count_issue' : 'common.count_episode', total) : null,
         droppedOn,
     ].filter((fact): fact is string => fact !== null);
 }

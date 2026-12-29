@@ -72,11 +72,21 @@
     {
         "code": "comic",
         "parentType": null,
-        "childType": null,
-        "playable": true,
+        "childType": "issue",
+        "playable": false,
         "userStatus": true,
         "progressUnit": "issues",
         "ownPage": false,
+        "genreBrowsable": false
+    },
+    {
+        "code": "issue",
+        "parentType": "comic",
+        "childType": null,
+        "playable": true,
+        "userStatus": false,
+        "progressUnit": null,
+        "ownPage": true,
         "genreBrowsable": false
     }
 ]

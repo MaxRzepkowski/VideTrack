@@ -16,6 +16,7 @@ const props = withDefaults(
         media: MediaSummary;
         /** Extra line under the title (e.g. a person's role, episode count). */
         subtitle?: string | string[] | null;
+        subtitleHref?: string | null;
         showTypeBadge?: boolean;
         /** Replaces the year badge (e.g. an episode's SxxEyy code). */
         cornerBadge?: string | null;
@@ -26,7 +27,7 @@ const props = withDefaults(
          */
         withActions?: boolean;
     }>(),
-    { subtitle: null, showTypeBadge: true, cornerBadge: null, withActions: true },
+    { subtitle: null, subtitleHref: null, showTypeBadge: true, cornerBadge: null, withActions: true },
 );
 
 const { stateOf } = useMediaActions();
@@ -65,7 +66,7 @@ const markersVisible = computed(() => props.withActions && hasStateMarkers(state
                 <CardBusyOverlay :media="media" />
             </PosterArt>
             <MediaActionBar v-if="withActions" class="relative z-10" :media="media" />
-            <CardCaption :title="media.title" :subtitle="subtitle" :href="href" />
+            <CardCaption :title="media.title" :subtitle="subtitle" :subtitle-href="subtitleHref" :href="href" />
         </div>
     </div>
 </template>

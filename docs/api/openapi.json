@@ -584,7 +584,8 @@
                                 "game",
                                 "book",
                                 "manga",
-                                "comic"
+                                "comic",
+                                "issue"
                             ]
                         }
                     },
@@ -761,7 +762,8 @@
                                 "game",
                                 "book",
                                 "manga",
-                                "comic"
+                                "comic",
+                                "issue"
                             ]
                         }
                     },
@@ -938,7 +940,8 @@
                                 "game",
                                 "book",
                                 "manga",
-                                "comic"
+                                "comic",
+                                "issue"
                             ]
                         }
                     },
@@ -2892,7 +2895,8 @@
                                 "game",
                                 "book",
                                 "manga",
-                                "comic"
+                                "comic",
+                                "issue"
                             ]
                         }
                     },
@@ -3237,6 +3241,7 @@
                                 "book",
                                 "manga",
                                 "comic",
+                                "issue",
                                 "person",
                                 "company"
                             ]
@@ -4182,6 +4187,15 @@
                                 "credits"
                             ]
                         }
+                    },
+                    {
+                        "name": "issue_number",
+                        "in": "query",
+                        "description": "Printed issue number within this comic. Several editions can share it.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
                     }
                 ],
                 "responses": {
@@ -4200,10 +4214,40 @@
                                             "properties": {
                                                 "fromLibrary": {
                                                     "type": "boolean"
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "ref": {
+                                                                "type": "string"
+                                                            },
+                                                            "issueNumber": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "ref",
+                                                            "issueNumber",
+                                                            "title"
+                                                        ]
+                                                    }
                                                 }
                                             },
                                             "required": [
-                                                "fromLibrary"
+                                                "fromLibrary",
+                                                "issues"
                                             ]
                                         }
                                     },
@@ -4761,8 +4805,7 @@
         "/media/{type}/{ref}/status": {
             "put": {
                 "operationId": "v1.media.status.update",
-                "description": "`dropped` closes the current attempt. `on_hold` and `in_progress` set the open one.\nTo replace a completion, send its `play_id` from the title's history. A missing\nor stale id returns 422. Repeating a drop for the same entry leaves it in place.\nNull clears the visible status, keeping logged sessions unless `discard_progress` is true.\nOn a season, clearing an inherited status resumes the show. Check the resulting state\nbefore clearing again, as a different status may have become visible.",
-                "summary": "Change the current attempt's status",
+                "summary": "Change the current attempt's status. Replacing a completion requires its latest `play_id`.\nRepeating a drop on the same entry leaves it in place. Null clears the visible status,\nkeeping sessions unless `discard_progress` is true. Clearing an inherited status resumes\nthe show. Check the resulting state before clearing again",
                 "tags": [
                     "MediaState"
                 ],
@@ -4856,8 +4899,7 @@
         "/media/{type}/{ref}/progress": {
             "put": {
                 "operationId": "v1.media.progress.update",
-                "description": "Supply exactly one non-null amount in the title's unit. Sending both amounts\nor neither returns 422 without resuming the attempt.",
-                "summary": "Add a session or correct the total",
+                "summary": "Add a session or correct the total. Supply exactly one non-null amount in the title's unit",
                 "tags": [
                     "MediaState"
                 ],
@@ -5532,7 +5574,7 @@
             },
             "post": {
                 "operationId": "v1.media.plays.store",
-                "summary": "Logs a completion. On a container this settles every unwatched aired\ndescendant, so `meta.created` says how many entries that turned out\nto be. With `next_episode` the play lands on the one episode the\ncontainer stands at instead \u2014 which one is a server question",
+                "summary": "Logs a completion. On a container this settles every unwatched aired\ndescendant, so `meta.created` says how many entries that turned out\nto be. The server resolves `next_episode` and `next_issue` at write time",
                 "tags": [
                     "Play"
                 ],
@@ -5596,6 +5638,37 @@
                             }
                         }
                     },
+                    "409": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/MediaSummaryResource"
+                                        },
+                                        "states": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "$ref": "#/components/schemas/UserMediaState"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "integer"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "states"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests",
                         "content": {
@@ -5625,7 +5698,7 @@
             },
             "delete": {
                 "operationId": "v1.media.plays.destroy",
-                "summary": "Unmarks the whole position \u2014 every entry of the active cycle, down the\nhierarchy. Deleting one viewing is DELETE /plays/{play}. A position\nnobody stored has no history to unmark",
+                "summary": "Clear the active cycle down the hierarchy. For a single viewing use DELETE /plays/{play}",
                 "tags": [
                     "Play"
                 ],
@@ -5644,6 +5717,24 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cycle",
+                        "in": "query",
+                        "description": "Refuse to clear the history if the active cycle has changed.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "cycle_id",
+                        "in": "query",
+                        "description": "With an explicit cycle, send its cycleId to protect a new run with the same number.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
                         }
                     }
                 ],
@@ -5796,7 +5887,7 @@
             },
             "delete": {
                 "operationId": "v1.plays.destroy",
-                "summary": "Removes one viewing from the history, not the whole position. The\nplay is gone, so the answer is the position it belonged to",
+                "summary": "Removes one viewing and returns its updated position",
                 "tags": [
                     "Play"
                 ],
@@ -6838,6 +6929,15 @@
                             "type": "integer",
                             "minimum": 2
                         }
+                    },
+                    {
+                        "name": "cycle_id",
+                        "in": "query",
+                        "description": "With cycle, send its cycleId to protect a new run with the same number.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
                     }
                 ],
                 "responses": {
@@ -6939,7 +7039,8 @@
                                         "game",
                                         "book",
                                         "manga",
-                                        "comic"
+                                        "comic",
+                                        "issue"
                                     ]
                                 },
                                 "ref": {
@@ -7464,6 +7565,9 @@
                             "integer",
                             "null"
                         ]
+                    },
+                    "issueNumber": {
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -8855,8 +8959,10 @@
                     },
                     "number": {
                         "type": [
+                            "null",
+                            "string",
                             "integer",
-                            "null"
+                            "object"
                         ]
                     }
                 },
@@ -9724,6 +9830,33 @@
                     "next_episode": {
                         "type": "boolean",
                         "description": "Containers only: mark the one episode the container stands at\ninstead of every episode under it. Which episode that is gets resolved\nserver-side \u2014 the client knows the show it clicked, not its tree."
+                    },
+                    "ask_earlier": {
+                        "type": "boolean"
+                    },
+                    "drop_earlier": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "all_issues": {
+                        "enum": [
+                            "yes",
+                            "on",
+                            "1",
+                            1,
+                            "true",
+                            true
+                        ]
+                    },
+                    "next_issue": {
+                        "enum": [
+                            "yes",
+                            "on",
+                            "1",
+                            1,
+                            "true",
+                            true
+                        ]
                     }
                 },
                 "required": [
@@ -10259,6 +10392,16 @@
                     "discard_progress": {
                         "type": "boolean",
                         "description": "Clearing the status resumes the attempt by default; this asks\nto throw it away instead, logged sessions included."
+                    },
+                    "cycle": {
+                        "type": "integer",
+                        "description": "Only when clearing the status and its progress. Refuse a stale confirmation.",
+                        "minimum": 1
+                    },
+                    "cycle_id": {
+                        "type": "integer",
+                        "description": "With an explicit cycle, send its cycleId to protect a new run with the same number.",
+                        "minimum": 1
                     }
                 },
                 "title": "UpdateMediaStatusRequest"
@@ -10341,6 +10484,9 @@
                         "type": "integer"
                     },
                     "cycle": {
+                        "type": "integer"
+                    },
+                    "cycleId": {
                         "type": "integer"
                     },
                     "completedCycles": {
@@ -10599,6 +10745,9 @@
                 "type": "object",
                 "properties": {
                     "number": {
+                        "type": "integer"
+                    },
+                    "cycleId": {
                         "type": "integer"
                     },
                     "startedAt": {

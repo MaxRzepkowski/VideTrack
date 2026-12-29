@@ -8,7 +8,8 @@ import MediaTypeBadge from '@/components/media/MediaTypeBadge.vue';
 import ProgressCaption from '@/components/media/ProgressCaption.vue';
 import ProgressHint from '@/components/media/ProgressHint.vue';
 import UserRatingBadge from '@/components/media/UserRatingBadge.vue';
-import { useCardBusy, useMediaActions } from '@/composables/useMediaActions';
+import { useShelfEntry } from '@/composables/useShelfEntry';
+import { useMediaActions } from '@/composables/useMediaActions';
 import { usePreferences } from '@/composables/usePreferences';
 import { episodeBadgeView, hasStateMarkers, leafCode } from '@/lib/badges';
 import { formatNumber } from '@/lib/format';
@@ -17,7 +18,7 @@ import { POSTER_CARD_SIZES } from '@/lib/ui';
 import { mediaUrl, seasonUrlOf } from '@/lib/urls';
 import type { UpNextEntry } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
-import { computed, shallowRef, watchEffect } from 'vue';
+import { computed } from 'vue';
 
 const props = withDefaults(
     defineProps<{
@@ -37,19 +38,10 @@ const { stateOf } = useMediaActions();
 
 const preferences = usePreferences();
 
-const busy = useCardBusy(() => props.entry.episode);
-
-// The poster, the episode code and the progress are page props, not state read
-// through `stateOf`: the response that marks this episode watched hands the
-// card the NEXT episode outright. Held for as long as the loader is up, so the
-// card changes once — when the loader lifts — instead of halfway underneath it.
-const entry = shallowRef(props.entry);
-
-watchEffect(() => {
-    if (!busy.value) {
-        entry.value = props.entry;
-    }
-});
+const entry = useShelfEntry(
+    () => props.entry,
+    (row) => row.episode,
+);
 
 const state = stateOf(() => entry.value.episode);
 const markersVisible = computed(() => hasStateMarkers(state.value));

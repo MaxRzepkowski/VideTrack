@@ -15,6 +15,10 @@ class StorePlaysRequest extends MediaRequest
      */
     public function rules(): array
     {
+        $series = $this->hasIssues();
+        $issue = $this->isIssue();
+        $reading = $series || $issue;
+
         return [
             // 'now' | 'release' (each play stamped with the item's own
             // release date) | explicit date, optionally with time, not in
@@ -22,7 +26,7 @@ class StorePlaysRequest extends MediaRequest
             'watched_at' => ['required', 'string', $this->timestampRule()],
             // Real cost of the completion in the type's progress unit
             // (games: minutes played); ignored for types without one.
-            'amount' => $this->amountRule(),
+            'amount' => $reading ? ['prohibited'] : $this->amountRule(),
             // Keep a latest dropped attempt as its own history entry instead
             // of completing it in place (games: separate playthroughs).
             'new_attempt' => ['sometimes', 'boolean'],
@@ -32,7 +36,11 @@ class StorePlaysRequest extends MediaRequest
             // Containers only: mark the one episode the container stands at
             // instead of every episode under it. Which episode that is gets resolved
             // server-side — the client knows the show it clicked, not its tree.
-            'next_episode' => ['sometimes', 'boolean'],
+            'next_episode' => ['sometimes', 'boolean', ...($reading ? ['prohibited'] : [])],
+            'ask_earlier' => ['sometimes', 'boolean', $issue ? 'prohibits:drop_earlier' : 'prohibited'],
+            'drop_earlier' => ['sometimes', 'integer', 'min:1', $issue ? 'prohibits:ask_earlier' : 'prohibited'],
+            'all_issues' => ['sometimes', 'boolean', 'accepted', $series ? 'prohibits:next_issue,next_episode,amount' : 'prohibited'],
+            'next_issue' => ['sometimes', 'boolean', 'accepted', $series ? 'prohibits:next_episode,amount' : 'prohibited'],
         ];
     }
 

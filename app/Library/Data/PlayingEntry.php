@@ -21,5 +21,14 @@ final readonly class PlayingEntry
         public ?float $remainingShare,
         /** When the attempt last moved. */
         public ?string $at,
+        /** The next available part in this cycle. Flat counters have none. */
+        public ?MediaSummary $nextPart,
+        /** Internal only. The series actions share the shelf's release-date preview. */
+        private ?ReadingProgress $preview = null,
     ) {}
+
+    public function preview(): ?ReadingProgress
+    {
+        return $this->preview;
+    }
 }

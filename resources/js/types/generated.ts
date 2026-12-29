@@ -364,6 +364,7 @@ export type EpisodePointer = {
     readonly title: string;
     readonly number: number | null;
     readonly seasonNumber: number | null;
+    readonly issueNumber?: string;
 };
 export type EpisodeRating = {
     readonly episode: number;
@@ -517,6 +518,13 @@ export type IssueEntry = {
     readonly posterPath: string | null;
     readonly saleDate: string | null;
     readonly coverDate: string | null;
+};
+export type IssuePage = {
+    readonly cards: MediaSummary[];
+    readonly page: number;
+    readonly pages: number;
+    readonly selected: string | null;
+    readonly missing: boolean;
 };
 export type KeywordData = {
     readonly name: string;
@@ -869,7 +877,7 @@ export type PaletteList = {
 };
 export type PartNumber = {
     readonly season: number | null;
-    readonly number: number | null;
+    readonly number: string | number | null;
 };
 export type PeriodKind = 'year' | 'all' | 'range';
 export type PeriodSpan = {
@@ -963,6 +971,7 @@ export type PlayingEntry = {
     readonly progress: number | null;
     readonly remainingShare: number | null;
     readonly at: string | null;
+    readonly nextPart: MediaSummary | null;
 };
 export type PositionStatus = 'on_hold' | 'in_progress' | 'dropped';
 export type ProfileData = {
@@ -1011,6 +1020,7 @@ export type RatingPoint = {
     readonly community: number;
     readonly titles: number;
 };
+export type ReadingCover = 'issue' | 'series';
 export type ReleaseDateMode = 'both' | 'cinema' | 'digital' | 'none';
 export type ReleaseDot = {
     readonly year: number;
@@ -1284,6 +1294,7 @@ export type UserMediaState = {
     readonly droppedAt: string | null;
     readonly plays: number;
     readonly cycle: number;
+    readonly cycleId?: number;
     readonly completedCycles: number;
     readonly rating: number | null;
     readonly favorite: boolean;
@@ -1320,6 +1331,7 @@ export type UserPreferences = {
     readonly up_next_target: UpNextTarget;
     readonly up_next_keep_finished: boolean;
     readonly up_next_sort: UpNextSort;
+    readonly reading_cover: ReadingCover;
     readonly watch_app: string | null;
     readonly calendar_active: boolean;
     readonly calendar_dropped: boolean;
@@ -1406,6 +1418,7 @@ export type WatchAvailability = {
 };
 export type WatchCycleSummary = {
     readonly number: number;
+    readonly cycleId?: number;
     readonly startedAt: string | null;
     readonly watchedEpisodes: number;
     readonly airedEpisodes: number;

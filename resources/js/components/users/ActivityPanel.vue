@@ -64,7 +64,7 @@ const props = withDefaults(
         /** Whether to repeat the current/total page count below the numbered pagination. */
         showPaginationSummary?: boolean;
         /** Owner-only removal; null when the panel has nothing to remove. */
-        removeLabel?: string | null;
+        removeLabel?: string | ((entry: ActivityEntry) => string) | null;
     }>(),
     {
         sortLabel: null,
@@ -354,7 +354,7 @@ function subtitle(entry: ActivityEntry): string | null {
                             :owner-name="ownerName"
                             :is-owner="isOwner"
                             :owner-rating-shown="ownerRatingsShown"
-                            :remove-label="removeLabel"
+                            :remove-label="typeof removeLabel === 'function' ? removeLabel(entry) : removeLabel"
                             @remove="emit('remove', entry)"
                         />
                     </div>

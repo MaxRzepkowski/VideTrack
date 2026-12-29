@@ -2,15 +2,22 @@
 
 namespace App\Actions\Library;
 
+use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProgressTotals;
 use App\Enums\MediaUserStatus;
+use App\Enums\PlayOutcome;
+use App\Exceptions\IssueProgressConflict;
 use App\Library\Attempts;
+use App\Library\Events\PlayRecorded;
 use App\Library\Events\ProgressLogged;
+use App\Library\IssueReadings;
+use App\Library\LoggedSessions;
 use App\Library\MutationContext;
 use App\Library\ScrobbleDedup;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
+use App\Models\Play;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +45,8 @@ use Illuminate\Support\Facades\Event;
 final readonly class LogProgress
 {
     public function __construct(
+        private IssueReadings $issues,
+        private MediaTypeRegistry $types,
         private MarkWatched $markWatched,
         private UndoDrop $undoDrop,
         private MutationContext $mutations,
@@ -57,11 +66,16 @@ final readonly class LogProgress
         // `set=99999` can't overshoot and later inflate the frozen play amount.
         // Games (minutes) have no cap, so nothing clamps them.
         $cap = $this->totals->of($item);
+        $series = $this->types->hasIssues($item->type);
 
         // Read-modify-write is serialized in a transaction so concurrent
         // sessions don't lose an increment, and a racing first insert can't
         // trip the unique(user_id, media_item_id) constraint.
-        return DB::transaction(function () use ($user, $item, $add, $set, $cap, $occurredAt): bool {
+        return DB::transaction(function () use ($user, $item, $add, $set, $cap, $occurredAt, $series): bool {
+            if ($this->issues->hasIndividualHistory($user, $item)) {
+                throw new IssueProgressConflict('The volume already tracks individual issues.');
+            }
+
             // A second device can repeat the last page after a new attempt
             // has already started. Do not reopen a drop for such a duplicate.
             if ($occurredAt !== null && $cap !== null && $set !== null && $set >= $cap && $this->dedup->alreadyPlayed($user, $item, $occurredAt)) {
@@ -70,7 +84,7 @@ final readonly class LogProgress
 
             // A session on a dropped title carries the dropped attempt on: it
             // resumes at the counter the drop froze, and this one adds to it.
-            $this->undoDrop->execute($user, $item);
+            $this->undoDrop->execute($user, $item, LoggedSessions::KeepCounter);
 
             $state = MediaUserState::query()
                 ->where('user_id', $user->id)
@@ -99,8 +113,24 @@ final readonly class LogProgress
                     return false;
                 }
 
-                // Finishing is a play, not a session — MarkWatched announces
-                // it, and a second event for the same intent would be noise.
+                // A legacy device reports one volume completion. It has no
+                // individual dates, so preserve it exactly as on upgrade.
+                if ($series) {
+                    $play = Play::query()->create([
+                        'user_id' => $user->id,
+                        'media_item_id' => $item->id,
+                        'amount' => $cap,
+                        'source' => $this->mutations->current()->value(),
+                        'outcome' => PlayOutcome::Completed,
+                        'watched_at' => $occurredAt ?? now(),
+                    ]);
+                    $state->delete();
+                    Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $item, [$play]));
+
+                    return true;
+                }
+
+                // MarkWatched announces completion, so one intent sends one event.
                 $this->markWatched->execute($user, $item, $occurredAt === null ? WatchedAt::now() : WatchedAt::at($occurredAt), $cap);
 
                 return true;

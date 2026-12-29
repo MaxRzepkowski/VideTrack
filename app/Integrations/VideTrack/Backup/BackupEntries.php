@@ -4,16 +4,24 @@ namespace App\Integrations\VideTrack\Backup;
 
 use App\Accounts\Preferences\UserPreferences;
 use App\Accounts\ProfileField;
+use App\Catalog\MediaKind;
 use App\Enums\FollowMode;
+use App\Enums\MediaUserStatus;
+use App\Enums\PlayOutcome;
 use App\Library\MutationSource;
+use App\Library\UndatedIssueReads;
 use App\Models\Follow;
+use App\Models\MediaItem;
+use App\Models\MediaUserState;
 use App\Models\User;
 use App\Models\WatchCycle;
+use App\Support\QueryRow;
 use App\Tracking\Events\VisibleEvents;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Generator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A user's library read as backup entries, one section at a time and in
@@ -35,6 +43,7 @@ final readonly class BackupEntries
             BackupSection::Profile => $this->profile($user),
             BackupSection::Preferences => $this->preferences($user),
             BackupSection::Cycles => $this->cycles($user),
+            BackupSection::UndatedIssueReads => $this->undatedIssueReads($user),
             BackupSection::Follows => $this->follows($user),
             BackupSection::Plays => $this->plays($user),
             BackupSection::Ratings => $this->ratings($user),
@@ -89,18 +98,90 @@ final readonly class BackupEntries
             ->with(['mediaItem', 'watchCycle:id,number'])
             ->orderBy('watched_at')
             ->orderBy('id')
-            ->lazy(self::CHUNK);
+            ->lazy(self::CHUNK)->chunk(self::CHUNK);
 
-        foreach ($plays as $play) {
-            yield new BackupPlay(
-                BackupPosition::of($play->mediaItem),
-                CarbonImmutable::instance($play->watched_at),
-                $play->outcome,
-                $play->amount,
-                $play->cycleNumber(),
-                MutationSource::tryFromValue($play->source),
-                $play->date_precision,
-            );
+        foreach ($plays as $page) {
+            $ids = $page->where('issues_mapped', true)->pluck('id')->all();
+            $linked = [];
+            if ($ids !== []) {
+                $rows = DB::table('undated_issue_reads')
+                    ->join('media_items', 'media_items.id', '=', 'undated_issue_reads.media_item_id')
+                    ->where('user_id', $user->id)->whereIntegerInRaw('play_id', $ids)
+                    ->orderBy('provider_ref')->get(['play_id', 'provider_ref']);
+                foreach ($rows as $row) {
+                    $linked[QueryRow::int($row, 'play_id')][] = QueryRow::text($row, 'provider_ref');
+                }
+            }
+
+            $candidates = [];
+            foreach ($page as $play) {
+                if (! $play->issues_mapped && $play->watch_cycle_id === null) {
+                    $candidates[$play->id] = $play->mediaItem;
+                }
+            }
+            $counters = BackupIssueCounter::forVolumes($user, $candidates);
+            $closed = array_filter($counters, fn (BackupIssueCounter $counter): bool => $counter->playId !== null && isset($candidates[$counter->playId]));
+            $calculated = [];
+            foreach (BackupIssueCounter::positions($user, $closed, self::CHUNK) as $seriesId => $position) {
+                $calculated[$seriesId][] = $position->ref;
+            }
+
+            foreach ($page as $play) {
+                $counter = isset($candidates[$play->id]) ? ($counters[$play->media_item_id] ?? null) : null;
+                $earlier = $counter !== null && $counter->playId !== $play->id;
+                $refs = $play->issues_mapped ? ($linked[$play->id] ?? []) : null;
+                if ($counter !== null) {
+                    $refs = $earlier ? [] : ($calculated[$play->media_item_id] ?? []);
+                    sort($refs, SORT_STRING);
+                }
+                yield new BackupPlay(
+                    BackupPosition::of($play->mediaItem),
+                    CarbonImmutable::instance($play->watched_at),
+                    $play->outcome,
+                    $play->amount ?? ($earlier ? null : $counter?->count),
+                    $play->cycleNumber(),
+                    MutationSource::tryFromValue($play->source),
+                    $play->date_precision,
+                    $refs,
+                    $play->pending_issue_refs ?? [],
+                    $play->prior_attempt || ($earlier && $play->outcome === PlayOutcome::Dropped),
+                );
+            }
+        }
+    }
+
+    /** @return Generator<int, BackupPosition> Reads from open counters are independent of dated history. */
+    private function undatedIssueReads(User $user): Generator
+    {
+        $issues = MediaItem::query()->whereIn('id', DB::table('undated_issue_reads')
+            ->where('user_id', $user->id)->whereNull('play_id')->select('media_item_id'));
+
+        foreach ($issues->lazyById(self::CHUNK) as $issue) {
+            yield BackupPosition::of($issue);
+        }
+
+        $open = $user->mediaStates()->where('progress', '>', 0)
+            ->whereHas('mediaItem', fn (Builder $query) => $query->where('type', MediaKind::Comic))
+            ->with('mediaItem')->lazyById(self::CHUNK);
+        foreach ($open->chunk(self::CHUNK) as $page) {
+            $counters = BackupIssueCounter::forVolumes($user, $page->map(fn (MediaUserState $state): MediaItem => $state->mediaItem));
+            foreach (BackupIssueCounter::positions($user, $counters, self::CHUNK) as $position) {
+                yield $position;
+            }
+        }
+
+        // A resumed attempt may still be waiting for an issue to return.
+        // Only its stable identity is known, even with the module disabled.
+        $pending = UndatedIssueReads::pending()
+            ->join('media_items as series', 'series.id', '=', 'issue_read_references.media_item_id')
+            ->where('user_id', $user->id)->where('series.type', MediaKind::Comic)
+            ->orderBy('series.id')->orderBy('issue_read_references.provider_ref')
+            ->select(['series.provider', 'series.provider_ref as parent_ref', 'issue_read_references.provider_ref']);
+        foreach ($pending->lazy(self::CHUNK) as $row) {
+            $ref = QueryRow::text($row, 'provider_ref');
+            if (str_starts_with($ref, QueryRow::text($row, 'parent_ref').':')) {
+                yield new BackupPosition('issue', QueryRow::text($row, 'provider'), $ref);
+            }
         }
     }
 
@@ -129,14 +210,22 @@ final readonly class BackupEntries
      */
     public function statuses(User $user): Generator
     {
-        foreach ($user->mediaStates()->with('mediaItem')->lazyById(self::CHUNK) as $state) {
-            yield new BackupStatus(
-                BackupPosition::of($state->mediaItem),
-                $state->status,
-                $this->moment($state->created_at),
-                $state->progress,
-                $this->moment($state->updated_at),
-            );
+        $states = $user->mediaStates()->with('mediaItem')->lazyById(self::CHUNK);
+        foreach ($states->chunk(self::CHUNK) as $page) {
+            $counters = BackupIssueCounter::forVolumes($user, $page->map(fn (MediaUserState $state): MediaItem => $state->mediaItem));
+            foreach ($page as $state) {
+                $mapped = isset($counters[$state->media_item_id]);
+                if ($mapped && $state->status === MediaUserStatus::InProgress) {
+                    continue;
+                }
+                yield new BackupStatus(
+                    BackupPosition::of($state->mediaItem),
+                    $state->status,
+                    $this->moment($state->created_at),
+                    $mapped ? null : $state->progress,
+                    $this->moment($state->updated_at),
+                );
+            }
         }
     }
 

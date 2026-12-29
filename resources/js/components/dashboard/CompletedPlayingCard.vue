@@ -2,7 +2,7 @@
 import CompletedCard from '@/components/dashboard/CompletedCard.vue';
 import CounterProgress from '@/components/dashboard/CounterProgress.vue';
 import type { FinishedPlaying } from '@/composables/useFinishedPlaying';
-import { counterView } from '@/lib/progress';
+import { activityProgress } from '@/lib/progress';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
@@ -10,11 +10,11 @@ import { computed } from 'vue';
 // same caption and strip as the entry it replaces, at its finish.
 const props = defineProps<{ entry: FinishedPlaying }>();
 
-const progress = computed(() => counterView(props.entry.media, props.entry.amount));
+const progress = computed(() => (props.entry.amount === null ? null : activityProgress({ media: props.entry.media, progress: props.entry.amount })));
 </script>
 
 <template>
     <CompletedCard :media="entry.media" :subtitle="String(entry.media.year ?? trans('common.n_a'))">
-        <CounterProgress :view="progress" />
+        <CounterProgress v-if="progress" :view="progress" />
     </CompletedCard>
 </template>

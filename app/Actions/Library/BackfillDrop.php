@@ -10,6 +10,7 @@ use App\Library\BackfillOutcome;
 use App\Library\BackfillRules;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
+use App\Library\IssueReadings;
 use App\Library\MutationContext;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -44,6 +45,7 @@ final readonly class BackfillDrop
         private Hierarchy $hierarchy,
         private BackfillRules $rules,
         private Attempts $attempts,
+        private IssueReadings $issues,
         private MutationContext $mutations,
     ) {}
 
@@ -54,7 +56,11 @@ final readonly class BackfillDrop
     public function execute(User $user, MediaItem $item, ?CarbonImmutable $droppedAt, BackfillBatch $batch, ?int $amount = null): BackfillOutcome
     {
         return DB::transaction(function () use ($user, $item, $droppedAt, $batch, $amount): BackfillOutcome {
-            $at = $droppedAt ?? WatchedAt::releaseDateOrNow()->of($item);
+            if ($this->issues->hasIndividualHistory($user, $item)) {
+                return BackfillOutcome::Differs;
+            }
+
+            $at = $droppedAt ?? WatchedAt::releaseDateOrNow()->of($item, $user);
             $root = $this->hierarchy->rootOf($item);
             $cycleId = $this->rules->cycleAt($user, $root, $at);
             $kept = $this->rules->amount($item, $amount);

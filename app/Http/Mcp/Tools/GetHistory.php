@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
  * GET /api/v1/media/{type}/{ref}/history: one page, asked for by number.
  */
 #[Name('get_history')]
-#[Description('Every time the user watched (played, read) one title, season or episode, newest first. Each entry has an id for `delete_history_entry`. To change a completion with `set_status`, use the latest entry’s id as `play_id`. On a show or a season it lists every episode under it too, each with the `media` it was logged on (the episode, named), and a drop of the show itself.')]
+#[Description('Every time the user watched (played, read) one title or part, newest first. Each entry has an id for `delete_history_entry`. To change a completion with `set_status`, use the latest entry’s id as `play_id`. On a show, season or comic the history includes its episodes or issues. The `media` field identifies each one.')]
 #[IsReadOnly]
 final class GetHistory extends LibraryTool
 {

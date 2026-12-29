@@ -45,7 +45,7 @@ final class AnnounceToWebhooks implements ShouldQueue
      */
     public function handleChange(object $event): void
     {
-        $this->tell($event->userId, WebhookMessages::typeOf($event), fn (): WebhookMessage => $this->messages->change($event));
+        $this->tell($event->userId, WebhookMessages::typeOf($event), fn (): ?WebhookMessage => $this->messages->change($event));
     }
 
     /** The bell got a notification: the same one, under the same id. */
@@ -62,7 +62,7 @@ final class AnnounceToWebhooks implements ShouldQueue
     }
 
     /**
-     * @param  callable(User): WebhookMessage  $make
+     * @param  callable(User): ?WebhookMessage  $make
      */
     private function tell(int $userId, WebhookEventType $type, callable $make): void
     {
@@ -74,7 +74,10 @@ final class AnnounceToWebhooks implements ShouldQueue
         }
 
         // A card names its title in the app's language: the owner's.
-        $message = $this->withLocale($owner->preferredLocale(), fn (): WebhookMessage => $make($owner));
+        $message = $this->withLocale($owner->preferredLocale(), fn (): ?WebhookMessage => $make($owner));
+        if ($message === null) {
+            return;
+        }
 
         foreach ($webhooks as $webhook) {
             DeliverOutgoingWebhook::dispatch($webhook, $message);

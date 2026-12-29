@@ -5,6 +5,7 @@ import UserHeader from '@/components/users/UserHeader.vue';
 import { confirm } from '@/composables/useConfirm';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
+import { historyRemoval } from '@/lib/statusWindowText';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { ActivitySort } from '@/types/generated';
 import type { ActivityEntry, ActivityFilters, ProfileData } from '@/types/media';
@@ -45,8 +46,8 @@ const PANELS = {
         withStatus: true,
         withHideRated: true,
         showPaginationSummary: false,
-        removeLabel: () => trans('common.remove_this_play'),
-        removeConfirm: () => trans('media.remove_play_confirm'),
+        removeLabel: () => (entry: ActivityEntry) => historyRemoval(entry.media).confirmLabel,
+        removeConfirm: (entry: ActivityEntry) => historyRemoval(entry.media).message,
         // Every entry, the day totals and the cards' states follow the history.
         reload: ['entries', 'pagination', 'dayTotals', 'userStates'],
         // A rolled-up card (a whole show) has no single play to remove.
@@ -89,7 +90,7 @@ const config = PANELS[props.panel];
 useReloadAfterWrites([...config.reload]);
 
 async function remove(entry: ActivityEntry): Promise<void> {
-    if (await confirm({ message: config.removeConfirm(), confirmLabel: trans('users.remove') })) {
+    if (await confirm({ message: config.removeConfirm(entry), confirmLabel: trans('users.remove') })) {
         void config.remove(entry);
     }
 }

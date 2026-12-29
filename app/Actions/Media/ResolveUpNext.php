@@ -3,6 +3,7 @@
 namespace App\Actions\Media;
 
 use App\Catalog\MediaItemSummaries;
+use App\Catalog\MediaKind;
 use App\Library\Data\EpisodeSegment;
 use App\Library\Data\UpNextEntry;
 use App\Library\Data\UpNextOrderKeys;
@@ -55,6 +56,7 @@ final readonly class ResolveUpNext
         // season's poster, and what the catalog marks them with.
         $episodes = MediaItem::query()
             ->whereIn('id', $entries->pluck('next_episode_id'))
+            ->where('type', MediaKind::Episode->value)
             ->with('parent')
             ->get()
             ->keyBy('id');

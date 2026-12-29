@@ -16,7 +16,6 @@ use App\Library\WatchCycleResolver;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
-use App\Models\UndoneDrop;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +45,8 @@ use Illuminate\Support\Facades\Event;
 final readonly class UndoDrop
 {
     public function __construct(
+        private RememberUndoneDrops $remember,
+        private CaptureIssueReads $capture,
         private MediaTypeRegistry $types,
         private Hierarchy $hierarchy,
         private WatchCycleResolver $cycles,
@@ -62,11 +63,19 @@ final readonly class UndoDrop
 
             $root = $this->hierarchy->rootOf($item);
             $definition = $this->types->get($item->type);
-            $drops = $this->dropsToUndo($user, $item, $this->cycles->activeFor($user, $root)?->id, $definition);
+            $cycleId = $this->cycles->activeFor($user, $root)?->id;
+            if ($sessions === LoggedSessions::Keep) {
+                $this->capture->execute($user, $item, $cycleId);
+            }
+            $drops = $this->dropsToUndo($user, $item, $cycleId, $definition);
             $ids = array_values($drops->map(fn (Play $play): int => $play->id)->all());
 
+            if ($ids === []) {
+                return;
+            }
+
+            $this->remember->execute($user, $drops, $sessions === LoggedSessions::Discard ? null : $item);
             Play::query()->whereIn('id', $ids)->delete();
-            $this->remember($user, $drops);
 
             Event::dispatch(new PlayRemoved(
                 userId: $user->id,
@@ -76,7 +85,7 @@ final readonly class UndoDrop
                 playIds: $ids,
             ));
 
-            if ($sessions === LoggedSessions::Keep && $definition->progressUnit !== null && $definition->takesOpenStatus()) {
+            if ($sessions !== LoggedSessions::Discard && ($sessions === LoggedSessions::KeepCounter || $definition->playable) && $definition->progressUnit !== null && $definition->takesOpenStatus()) {
                 $this->reopen($user, $item, $drops->first()->amount ?? 0);
             }
         });
@@ -94,29 +103,13 @@ final readonly class UndoDrop
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
             ->inCycle($cycleId)
+            ->forCurrentAttempt()
             ->orderByDesc('watched_at')
             ->orderByDesc('id')
             ->get()
             ->takeWhile(fn (Play $play): bool => $play->outcome === PlayOutcome::Dropped);
 
         return $definition->playable && $definition->progressUnit === null ? $trailing : $trailing->take(1);
-    }
-
-    /**
-     * Keeps the drops taken back, so a source that still tells them (a
-     * service read whole every day, a file imported again) does not bring
-     * them back.
-     *
-     * @param  Collection<int, Play>  $drops
-     */
-    private function remember(User $user, Collection $drops): void
-    {
-        UndoneDrop::query()->insert(array_values($drops->map(fn (Play $drop): array => [
-            'user_id' => $user->id,
-            'media_item_id' => $drop->media_item_id,
-            'dropped_at' => $drop->watched_at,
-            'undone_at' => now(),
-        ])->all()));
     }
 
     /** The attempt open again at the counter its drop froze. */

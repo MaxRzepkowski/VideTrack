@@ -8,6 +8,8 @@ import { formatDateTime, formatNumber } from '@/lib/format';
 import { backlogOf } from '@/lib/lists';
 import { episodeShare, formatProgress, hasProgress, isPositionCounter, playActionLabels, timesFinished } from '@/lib/progress';
 import { shownStatus, shownStatusVisual, STATUS_VISUALS } from '@/lib/status';
+import { initialActionLabel } from '@/lib/statusWindowText';
+import { usesIssues } from '@/lib/mediaTypes';
 import type { SharedData } from '@/types';
 import type { PlayLink } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
@@ -53,6 +55,7 @@ const onWatchlist = computed(() => {
     return watchlist !== undefined && state.value.listIds.includes(watchlist.id);
 });
 
+const issues = computed(() => usesIssues(props.media.type));
 const container = computed(() => !isPlayable(props.media));
 const withSessions = computed(() => hasProgress(props.media));
 
@@ -103,7 +106,7 @@ const status = computed(() => {
             return { label: [trans('common.completed'), playedHours.value], ...look };
         }
 
-        return { label: [container.value ? trans('common.completed') : trans('media.watched')], ...look };
+        return { label: [container.value ? trans('common.completed') : playActionLabels(props.media).done], ...look };
     }
 
     if (shown.value === 'underWay' && look) {
@@ -118,9 +121,7 @@ const status = computed(() => {
     // plain label like the inactive action rows around it. Only the wording
     // differs per type: a title with a counter leads with starting it, not
     // with declaring it finished.
-    const labels = playActionLabels(props.media);
-
-    return { label: [labels.start ?? labels.mark], ...STATUS_VISUALS.watched, filled: false, plain: true };
+    return { label: [initialActionLabel(props.media, state.value)], ...STATUS_VISUALS.watched, filled: false, plain: true };
 });
 
 // A row describing an existing state invites a different action than it
@@ -140,7 +141,7 @@ const statusValue = computed<(string | null)[]>(() => {
     // carries, and the dates of each cycle live in the modal.
     const count = playable
         ? times > 0 && (times > 1 || state.value.status !== null)
-            ? countLabel('media.count_play', times)
+            ? countLabel(issues.value ? 'media.count_reading' : 'media.count_play', times)
             : null
         : times > 1
           ? trans('media.count', { count: formatNumber(times) })
@@ -251,13 +252,13 @@ function markWatchedNow(): void {
              are the season's own, so the hint counts what this page is about
              and nothing else. -->
         <div v-if="container && ((state.watchedEpisodes ?? 0) > 0 || shown === 'underWay')" class="pt-1 pb-1.5">
-            <ProgressHint :progress="state" class="flex flex-col gap-2">
+            <ProgressHint :progress="state" :issues="issues" class="flex flex-col gap-2">
                 <div class="bg-line h-1.5 overflow-hidden rounded-full">
                     <div class="bg-brand h-full rounded-full transition-[width] duration-300" :style="{ width: `${progress}%` }"></div>
                 </div>
                 <div class="text-ink-muted text-sm font-semibold">
                     {{
-                        transChoice('common.current_of_total_episodes_watched', state.airedEpisodes ?? 0, {
+                        transChoice(issues ? 'media.issues_read' : 'common.current_of_total_episodes_watched', state.airedEpisodes ?? 0, {
                             current: formatNumber(state.watchedEpisodes ?? 0),
                             total: formatNumber(state.airedEpisodes ?? 0),
                         })

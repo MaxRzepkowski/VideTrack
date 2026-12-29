@@ -2,6 +2,7 @@
 
 namespace App\Actions\Media;
 
+use App\Catalog\IssueUpdates;
 use App\Catalog\ItemNotFoundException;
 use App\Catalog\ScheduleFingerprint;
 use App\Catalog\TitleStore;
@@ -32,6 +33,7 @@ final readonly class RefreshTitle
         private OwnStances $stances,
         private EpisodeMoves $episodeMoves,
         private AnnounceArchivedEpisodes $archived,
+        private IssueUpdates $issues,
     ) {}
 
     /**
@@ -45,7 +47,8 @@ final readonly class RefreshTitle
         $before = $this->changes->snapshot($root);
         $schedule = $this->fingerprint->of($root);
 
-        $withdrawn = $this->titles->refresh($root, $locale);
+        $issues = $this->issues->prepare($root);
+        $withdrawn = $this->titles->refresh($root, $locale, $issues);
 
         $events = $this->changes->diff($root->refresh(), $before);
         $this->episodeMoves->noteUndated($root, $before->episodes);

@@ -30,6 +30,8 @@ final readonly class UserMediaState implements JsonSerializable
         public int $plays = 0,
         /** The viewing cycle the position is in now; 1 is the implicit first one. */
         public int $cycle = 1,
+        /** Distinguishes two explicit cycles given the same number after a cancellation. */
+        public ?int $cycleId = null,
         /** Cycles that settled every aired episode; a playable counts its completed plays. */
         public int $completedCycles = 0,
         public ?int $rating = null,
@@ -88,6 +90,7 @@ final readonly class UserMediaState implements JsonSerializable
      *     droppedAt: string|null,
      *     plays: int,
      *     cycle: int,
+     *     cycleId?: int,
      *     completedCycles: int,
      *     rating: int|null,
      *     favorite: bool,
@@ -123,6 +126,7 @@ final readonly class UserMediaState implements JsonSerializable
             'droppedAt' => $this->droppedAt,
             'plays' => $this->plays,
             'cycle' => $this->cycle,
+            ...($this->cycleId === null ? [] : ['cycleId' => $this->cycleId]),
             'completedCycles' => $this->completedCycles,
             'rating' => $this->rating,
             'favorite' => $this->favorite,

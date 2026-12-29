@@ -17,6 +17,7 @@ import ShowMoreToggle from '@/components/ShowMoreToggle.vue';
 import { Button } from '@/components/ui/button';
 import { useCompletedShows } from '@/composables/useCompletedShows';
 import { useFinishedPlaying } from '@/composables/useFinishedPlaying';
+import { useReadingShelf } from '@/composables/useIssueCovers';
 import { usePreferences } from '@/composables/usePreferences';
 import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import { useShelfLimit } from '@/composables/useShelfLimit';
@@ -75,8 +76,9 @@ const hiddenUpNextCount = computed(() => upNextRows.value.length - UP_NEXT_LIMIT
 // (books, manga and comics share the reading shelf).
 // A title finished there stays as a completion card, like a finished show in
 // Up Next, and leads its shelf the same way.
+const playing = useReadingShelf(() => props.playing);
 const finishedPlaying = useFinishedPlaying(
-    () => props.playing,
+    () => playing.value,
     () => preferences.value.up_next_keep_finished,
 );
 
@@ -84,7 +86,7 @@ const shelfRows = (reading: boolean) => [
     ...finishedPlaying.value
         .filter((finished) => isPositionCounter(finished.media) === reading)
         .map((finished) => ({ key: `finished-${finished.media.type}-${finished.media.ref}`, finished, entry: null })),
-    ...props.playing
+    ...playing.value
         .filter((entry) => isPositionCounter(entry.media) === reading)
         .map((entry) => ({ key: `${entry.media.type}-${entry.media.ref}`, finished: null, entry })),
 ];

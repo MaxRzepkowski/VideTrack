@@ -2,14 +2,20 @@
 
 namespace App\Library;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\Data\CascadeLeaf;
+use App\Catalog\Data\IssueEntry;
+use App\Catalog\Data\MediaSummary;
 use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
+use App\Enums\PlayOutcome;
 use App\Enums\PositionStatus;
 use App\Library\Data\EpisodePointer;
 use App\Library\Data\HistoryFacts;
 use App\Library\Data\HistoryState;
+use App\Library\Data\ReadingProgress;
 use App\Models\MediaItem;
+use App\Models\Play;
 use App\Models\User;
 use App\Support\StoredTime;
 use Carbon\CarbonImmutable;
@@ -25,6 +31,8 @@ final readonly class LibraryStateCalculator
     public function __construct(
         private MediaTypeRegistry $types,
         private HistoryFactsQuery $facts,
+        private IssueReadings $issues,
+        private IssuePreview $preview,
         private Hierarchy $hierarchy,
     ) {}
 
@@ -40,7 +48,9 @@ final readonly class LibraryStateCalculator
             $byId[$item->id] = $item;
         }
 
-        $facts = $this->facts->of($user, $byId);
+        $series = array_filter($byId, fn (MediaItem $item): bool => $this->types->hasIssues($item->type));
+        $counters = $this->issues->unindexed($user, array_keys($series));
+        $facts = $this->facts->of($user, $byId, array_keys($counters));
         $settlement = $facts->settlement();
 
         // Per container: its first gap. Per root besides: whether anything
@@ -51,20 +61,93 @@ final readonly class LibraryStateCalculator
         $started = [];
 
         foreach ($facts->leaves as $containerId => $leaves) {
-            $gaps[$containerId] = $this->firstGap($leaves, $settlement);
+            $gaps[$containerId] = $settlement->firstGap($leaves);
             $started[$containerId] = $facts->cycleOfRoot($containerId) > 1
                 || collect($leaves)->contains(fn (CascadeLeaf $leaf): bool => isset($facts->current[$leaf->id]));
         }
 
-        $states = [];
-
-        foreach ($byId as $id => $item) {
+        $states = $this->counterStates(array_diff_key($counters, $facts->cycles), $facts);
+        foreach (array_diff_key($byId, $states) as $id => $item) {
             $states[$id] = $this->types->get($item->type)->playable
                 ? $this->playableState($item, $facts)
                 : $this->containerState($item, $facts, $settlement, $gaps, $started);
         }
 
         return $states;
+    }
+
+    /**
+     * A legacy counter is also the first cycle's summary until a complete list exists.
+     *
+     * @param  array<int, array{read: int, total: ?int, play: ?Play}>  $counters
+     * @return array<int, HistoryState>
+     */
+    public function counterStates(array $counters, ?HistoryFacts $facts = null): array
+    {
+        $states = [];
+        foreach ($counters as $id => ['read' => $count, 'total' => $total, 'play' => $last]) {
+            $state = new HistoryState(
+                watched: $last?->outcome === PlayOutcome::Completed,
+                watchedAt: $last?->outcome === PlayOutcome::Completed ? $last->watched_at->toImmutable() : null,
+                droppedAt: $this->moment($facts->drops[$id] ?? null),
+                status: $facts === null ? null : $this->containerStatus($id, $facts),
+                progress: $count ?: null,
+            );
+            $states[$id] = $state->withReading(new ReadingProgress($total === null ? $count : min($count, $total), $total));
+        }
+
+        return $states;
+    }
+
+    /**
+     * Apply release dates to the projection when one exists. A prefix is
+     * meaningful only before the first complete reading order is stored.
+     *
+     * @param  list<IssueEntry>  $index
+     * @return array<string, HistoryState>
+     */
+    public function preview(User $user, MediaSummary $comic, array $index, HistoryState $state, ?MediaItem $series = null): array
+    {
+        $today = UserCalendar::of($user)->today();
+        if ($series !== null && $series->listedChildren()->exists()) {
+            $visible = $this->preview->projected($user, $series, $index, $state, $today);
+            if ($visible === null) {
+                return [];
+            }
+
+            return [$comic->key() => $state->withReading($visible)];
+        }
+
+        $available = $read = 0;
+        $next = null;
+        $preview = [];
+        $type = $this->types->get($comic->type)->childType;
+        if ($type === null) {
+            return [];
+        }
+
+        $prefix = $state->progress ?? ($state->watched ? count($index) : 0);
+        foreach ($index as $position => $issue) {
+            $ref = $comic->ref.':'.$issue->id;
+            $wasRead = $position < $prefix;
+            if ($wasRead) {
+                $preview[MediaSummary::keyOf($type, $ref)] = new HistoryState(watched: true);
+            }
+            if (! MediaItem::airedBy($issue->releaseDate, null, $today, $issue->number)) {
+                continue;
+            }
+
+            $available++;
+            if ($wasRead) {
+                $read++;
+            } else {
+                $next ??= new EpisodePointer($type, $ref, $issue->title, $position + 1, null, $issue->number);
+            }
+        }
+
+        $preview[$comic->key()] = $state->withReading(new ReadingProgress($read, $available, $next));
+
+        return $preview;
     }
 
     /**
@@ -124,7 +207,8 @@ final readonly class LibraryStateCalculator
         $watchedLeaves = array_values(array_filter($aired, $completed));
 
         $watchedEpisodes = count($watchedLeaves);
-        $watched = $settlement->completes(self::parents($aired));
+        $parents = self::parents($aired);
+        $watched = $settlement->completes($parents);
         $rootId = $facts->rootIdOf($item);
 
         // What the progress bar's hint reads, in the scope of THIS container:
@@ -158,6 +242,9 @@ final readonly class LibraryStateCalculator
         // Even a season with its own status needs the show's for the card
         // to explain which status a resume would clear.
         $status = $this->containerStatus($item->id, $facts);
+        if ($this->types->hasIssues($item->type) && $watched && $status === PositionStatus::InProgress) {
+            $status = null;
+        }
         $rootStatus = $rootId === $item->id ? null : $this->containerStatus($rootId, $facts);
         $statusInherited = false;
 
@@ -174,17 +261,20 @@ final readonly class LibraryStateCalculator
 
         $statusOwnerId = $statusInherited ? $rootId : $item->id;
 
+        $issueCount = $this->types->hasIssues($item->type) && $watchedEpisodes > 0 ? $watchedEpisodes : null;
+
         return new HistoryState(
             watched: $watched,
             watchedAt: $this->moment($this->latest(array_map(fn (CascadeLeaf $leaf): ?string => $facts->current[$leaf->id]->lastWatchedAt ?? null, $leaves))),
             droppedAt: $status === PositionStatus::Dropped ? $this->moment($facts->drops[$statusOwnerId] ?? null) : null,
             plays: array_sum(array_map(fn (CascadeLeaf $leaf): int => $facts->history[$leaf->id]->completions ?? 0, $leaves)),
             cycle: $facts->cycleOf($item),
-            completedCycles: $this->completedCycles($aired, $facts),
+            completedCycles: $facts->completedCycles($parents),
             status: $status,
             rootStatus: $rootStatus,
             statusInherited: $statusInherited,
-            progress: $facts->openStates[$item->id]->progress ?? null,
+            progress: $issueCount ?? $facts->openStates[$item->id]->progress ?? null,
+            droppedAmount: $status === PositionStatus::Dropped ? $issueCount : null,
             watchedEpisodes: $progression ? $watchedEpisodes : null,
             airedEpisodes: $progression ? count($aired) : null,
             remainingEpisodes: $progression ? count($unsettled) : null,
@@ -199,7 +289,7 @@ final readonly class LibraryStateCalculator
             nextEpisode: $gap === null ? null : EpisodePointer::to($gap['leaf']),
             inProgress: $inProgress,
             progression: $progression,
-            segments: $progression ? $this->segments($aired, $completed, $settled) : null,
+            segments: $progression ? $settlement->segments($aired) : null,
         );
     }
 
@@ -214,67 +304,6 @@ final readonly class LibraryStateCalculator
         $open = ($facts->openStates[$itemId] ?? null)?->status;
 
         return $open === null ? null : PositionStatus::ofOpen($open);
-    }
-
-    /**
-     * The first unsettled aired leaf in hierarchy order — the shared "first
-     * gap" behind nextEpisode and the in-progress pointer — and which aired
-     * leaf of the container it is, counted across seasons from 1: the
-     * numerator of "episode 100 of 143", which S06E02 alone cannot say.
-     * Any entry settles a leaf (a skipped episode is deliberately settled),
-     * and a skipped season settles all of its episodes.
-     *
-     * @param  list<CascadeLeaf>  $leaves  in hierarchy order
-     * @return array{leaf: CascadeLeaf, position: int}|null
-     */
-    private function firstGap(array $leaves, Settlement $settlement): ?array
-    {
-        $gap = null;
-        $position = 0;
-
-        foreach ($leaves as $leaf) {
-            if (! $leaf->aired) {
-                continue;
-            }
-
-            if ($gap === null) {
-                $position++;
-
-                if (! $settlement->settles($leaf->id, $leaf->parentId)) {
-                    $gap = $leaf;
-                }
-
-                continue;
-            }
-
-            // Leaves numbered alike (a provider leaving episode numbers out)
-            // stand level with the gap and count up to it.
-            if (CascadeLeaf::compare($leaf, $gap) !== 0) {
-                break;
-            }
-
-            $position++;
-        }
-
-        return $gap === null ? null : ['leaf' => $gap, 'position' => $position];
-    }
-
-    /**
-     * Number of cycles that complete the container as it stands today: every
-     * currently aired leaf settled, at least one really watched.
-     *
-     * @param  list<CascadeLeaf>  $aired
-     */
-    private function completedCycles(array $aired, HistoryFacts $facts): int
-    {
-        $parents = self::parents($aired);
-        $completed = 0;
-
-        foreach (array_unique([...array_keys($facts->byCycle), ...array_keys($facts->dropsByCycle)]) as $cycle) {
-            $completed += $facts->settlementIn((string) $cycle)->completes($parents) ? 1 : 0;
-        }
-
-        return $completed;
     }
 
     /**
@@ -311,40 +340,6 @@ final readonly class LibraryStateCalculator
         $moments = array_filter($moments);
 
         return $moments === [] ? null : max($moments);
-    }
-
-    /**
-     * The aired leaves as the progress bar draws them, run-length encoded so
-     * a 1213-episode show costs a handful of runs instead of 1213 entries.
-     *
-     * @param  list<CascadeLeaf>  $aired
-     * @param  callable(CascadeLeaf): bool  $completed
-     * @param  callable(CascadeLeaf): bool  $settled
-     * @return list<array{state: EpisodeState, episodes: int}>
-     */
-    private function segments(array $aired, callable $completed, callable $settled): array
-    {
-        $segments = [];
-
-        foreach ($aired as $leaf) {
-            // A skipped episode settles the gap without ever
-            // claiming to have been seen — the bar draws it as a hole.
-            $state = match (true) {
-                $completed($leaf) => EpisodeState::Watched,
-                $settled($leaf) => EpisodeState::Skipped,
-                default => EpisodeState::Pending,
-            };
-
-            $last = array_key_last($segments);
-
-            if ($last !== null && $segments[$last]['state'] === $state) {
-                $segments[$last]['episodes']++;
-            } else {
-                $segments[] = ['state' => $state, 'episodes' => 1];
-            }
-        }
-
-        return $segments;
     }
 
     /**

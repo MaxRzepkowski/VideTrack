@@ -17,6 +17,7 @@ use App\Actions\Library\SyncListMembership;
 use App\Actions\Scrobble\ApplyScrobbleEvent;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
+use App\Catalog\Hierarchy;
 use App\Catalog\MediaKind;
 use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
@@ -72,6 +73,9 @@ function librarySnapshot(User $user, array $items): array
     $key = fn (MediaItem $item): string => "{$item->type}:{$item->provider}:{$item->provider_ref}";
     $listTitles = $user->lists()->get()->mapWithKeys(fn (MediaList $list) => [$list->id => ListTitles::shown($list)]);
     $library = app(LibraryStates::class);
+    $hierarchy = app(Hierarchy::class);
+    $cycles = WatchCycle::query()->where('user_id', $user->id)->with('mediaItem')->orderBy('number')->get();
+    $active = $cycles->keyBy('media_item_id');
 
     $states = [];
 
@@ -79,6 +83,17 @@ function librarySnapshot(User $user, array $items): array
         // As the wire carries it: the next episode is a pointer object until encoded.
         $state = json_decode((string) json_encode($library->resolveItem($user, $item->fresh() ?? $item)), true);
         $state['listIds'] = collect($state['listIds'])->map(fn (int $id) => $listTitles[$id])->sort()->values()->all();
+
+        // The row id belongs to this account. Only the cycle number travels with a backup.
+        $cycle = $active->get($hierarchy->rootOf($item)->id);
+        expect($state['cycle'])->toBe($cycle->number ?? 1);
+        if ($cycle === null) {
+            expect($state)->not->toHaveKey('cycleId');
+        } else {
+            expect($state['cycleId'])->toBe($cycle->id);
+            unset($state['cycleId']);
+        }
+
         $states[$key($item)] = $state;
     }
 
@@ -130,7 +145,7 @@ function librarySnapshot(User $user, array $items): array
                 $follow->mode->value,
             ])
             ->sortBy(0)->values()->all(),
-        'cycles' => WatchCycle::query()->where('user_id', $user->id)->with('mediaItem')->get()
+        'cycles' => $cycles
             ->map(fn (WatchCycle $cycle) => [$key($cycle->mediaItem), $cycle->number, $cycle->started_at->toIso8601String()])
             ->sortBy(fn (array $row) => "{$row[0]}|{$row[1]}")->values()->all(),
     ];

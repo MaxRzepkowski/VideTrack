@@ -7,6 +7,7 @@ use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportPlayback;
 use App\Library\BackfillOutcome;
 use App\Library\CatalogRuntime;
+use App\Library\Data\IssueReadMapping;
 use App\Library\Data\RecordedPlayback;
 use App\Library\Data\ReportedPlayback;
 use App\Library\Playback;
@@ -145,13 +146,35 @@ final readonly class ImportPlays
 
     private function writePlay(ImportRun $run, MediaItem $item, ImportPlay $play): void
     {
+        // A later tie would take the unavailable attempt's place on retry.
+        if ($run->readingsInterrupted($item, $play)) {
+            $run->missedAgain(false);
+
+            return;
+        }
+
+        $issues = null;
+        if ($play->undatedIssueRefs !== null) {
+            $issues = $play->priorAttempt
+                ? new IssueReadMapping([], priorAttempt: true)
+                : $run->placeIssues($item, $play->undatedIssueRefs, $play);
+            if ($issues === null) {
+                return;
+            }
+        }
+
         $write = fn (): BackfillOutcome => $this->play->execute(
             $run->user, $item, $play->at, $play->outcome, $play->amount, $play->cycle,
             $play->dating, $play->source, $play->precision,
-            batch: $run->batch, record: $play->record,
+            batch: $run->batch, record: $play->record, undatedIssues: $issues,
         );
 
-        $outcome = $write();
+        $outcome = $play->record === RecordKind::Backup && ($item->parent_id !== null || $issues !== null || $play->cycle >= 2)
+            ? $run->restoreReading($item, $write)
+            : $write();
+        if ($outcome === null) {
+            return;
+        }
         if ($outcome === BackfillOutcome::Deferred) {
             // A later entry may claim the local attempt. Only the unpaired
             // entries can be local edits or gaps in the account's history.

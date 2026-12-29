@@ -37,6 +37,19 @@ final class MediaTypeRegistry
         return isset($this->definitions[$code]);
     }
 
+    /** Optional modules can be disabled while their items remain in a library. */
+    public function hasIssues(string $type): bool
+    {
+        return $this->has($type) && $this->get($type)->hasIssues();
+    }
+
+    public function isIssue(string $type): bool
+    {
+        $parent = $this->definitions[$type]->parentType ?? null;
+
+        return $parent !== null && $this->hasIssues($parent);
+    }
+
     public function get(string $code): MediaTypeDefinition
     {
         if (! $this->has($code)) {
@@ -150,6 +163,12 @@ final class MediaTypeRegistry
         return array_keys(
             array_filter($this->definitions, fn (MediaTypeDefinition $d): bool => $d->isRoot() && $d->childType !== null)
         );
+    }
+
+    /** @return list<string> roots with seasons and episodes */
+    public function showCodes(): array
+    {
+        return array_keys(array_filter($this->definitions, fn (MediaTypeDefinition $d): bool => $d->hasSeasons()));
     }
 
     /**

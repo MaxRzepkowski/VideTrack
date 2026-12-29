@@ -5,7 +5,7 @@ import { setPageProps } from '@/test/page';
 import { settingsPageStubs } from '@/test/stubs';
 import type { MatureContentOption } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 function page(timezone: string | null, matureContent: MatureContentOption[] = [], watchApp: string | null = null) {
@@ -81,6 +81,44 @@ describe('Preferences', () => {
         await wrapper.find('form').trigger('submit');
 
         expect(visit.mock.lastCall?.[1]).toMatchObject({ data: { calendar_episode_image: 'backdrop', countdown_episode_image: 'still' } });
+    });
+
+    it('shows issue covers by default and submits the choice of series covers', async () => {
+        useMediaTypes();
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
+        vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue(['Europe/Warsaw']);
+        const wrapper = page(null);
+        const choice = wrapper.get<HTMLSelectElement>('#reading-cover');
+        expect(choice.element.value).toBe('issue');
+        await choice.setValue('series');
+        await wrapper.find('form').trigger('submit');
+        expect(visit.mock.lastCall?.[1]).toMatchObject({ data: { reading_cover: 'series' } });
+    });
+
+    it('refreshes the earlier dashboard on Back after saving, and keeps the saved settings fresh on Forward', async () => {
+        useMediaTypes();
+        window.sessionStorage.clear();
+        const remember = vi.spyOn(router, 'remember').mockImplementation(() => undefined);
+        const reload = vi.spyOn(router, 'reload').mockImplementation((options) => options?.onFinish?.({} as never));
+        const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined);
+        const wrapper = page(null);
+        await wrapper.get('#reading-cover').setValue('series');
+        await wrapper.get('form').trigger('submit');
+        expect(remember).not.toHaveBeenCalled();
+        await visit.mock.lastCall?.[1]?.onSuccess?.({} as never);
+        expect(remember).toHaveBeenCalledWith(1, 'libraryWrites');
+
+        for (const libraryWrites of [0, 1]) {
+            const detail = { type: 'history', page: { rememberedState: { libraryWrites } } };
+            document.dispatchEvent(new CustomEvent('inertia:navigate', { detail }));
+            await flushPromises();
+        }
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves out the cover choice when no type has issues', () => {
+        useMediaTypes([]);
+        expect(page(null).find('#reading-cover').exists()).toBe(false);
     });
 
     it('asks the reading pace of each type that is read, starting from the saved one', () => {

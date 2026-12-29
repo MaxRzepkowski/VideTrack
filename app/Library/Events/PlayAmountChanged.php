@@ -19,5 +19,6 @@ final readonly class PlayAmountChanged implements ShouldDispatchAfterCommit
         public int $playId,
         public ?int $amount,
         public ?int $previous,
+        public bool $duringIssueReorder = false,
     ) {}
 }

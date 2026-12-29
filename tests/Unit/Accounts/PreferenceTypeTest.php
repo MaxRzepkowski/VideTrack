@@ -1,6 +1,6 @@
 <?php
 
-use App\Accounts\Preferences\EpisodeImage;
+use App\Accounts\Preferences\ReadingCover;
 use App\Accounts\Preferences\UserPreferences;
 use App\Support\TypeScript\PreferenceType;
 use Spatie\TypeScriptTransformer\PhpNodes\PhpClassNode;
@@ -23,7 +23,7 @@ test('the generated preferences cover exactly the settings the page receives', f
     }
 
     expect(array_keys($types))->toBe(array_keys(UserPreferences::fromStored([])->resolved()))
-        ->and($types['calendar_episode_image'])->toEqual(TypeScriptReference::referencingPhpClass(EpisodeImage::class))
+        ->and($types['reading_cover'])->toEqual(TypeScriptReference::referencingPhpClass(ReadingCover::class))
         ->and($types['timezone'])->toEqual(new TypeScriptUnion([new TypeScriptString, new TypeScriptNull]))
         ->and($types['spoiler_protection'])->toBeInstanceOf(TypeScriptBoolean::class)
         ->and($types['reading_pace_issues'])->toBeInstanceOf(TypeScriptNumber::class)

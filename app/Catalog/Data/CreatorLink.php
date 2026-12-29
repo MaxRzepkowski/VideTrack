@@ -3,6 +3,7 @@
 namespace App\Catalog\Data;
 
 use App\Catalog\Creators\CreatorKind;
+use App\Support\Payload;
 use JsonSerializable;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -24,6 +25,20 @@ final readonly class CreatorLink implements JsonSerializable
         /** Wordmark, where the entity has one (studios and networks); people are shown by name. */
         public ?string $logoPath = null,
     ) {}
+
+    /** @param array<array-key, mixed> $row */
+    public static function fromStored(array $row, CreatorKind $fallback): ?self
+    {
+        $name = Payload::string($row, 'name');
+
+        return $name === null ? null : new self(
+            name: $name,
+            kind: Payload::enum($row, 'kind', CreatorKind::class) ?? $fallback,
+            ref: Payload::string($row, 'ref'),
+            provider: Payload::string($row, 'provider'),
+            logoPath: Payload::string($row, 'logoPath'),
+        );
+    }
 
     /**
      * @return array{

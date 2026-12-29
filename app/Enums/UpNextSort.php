@@ -24,7 +24,7 @@ enum UpNextSort: string
      */
     case Remaining = 'remaining';
 
-    /** Freshest release first — the waiting episode's air date, or the title's own. */
+    /** Freshest release first — the next part's date, or the title's own. */
     case Released = 'released';
 
     /** Title, A→Z. */

@@ -45,3 +45,23 @@ describe('WatchNextPanel', () => {
         expect(sent[0]?.body).toMatchObject({ watched_at: 'now', next_episode: true });
     });
 });
+
+it('names the next printed issue and lets the server advance the series', async () => {
+    setPageProps({
+        userStates: {
+            'comic:42': userState({
+                watchedEpisodes: 1,
+                nextEpisode: episodePointer({ type: 'issue', seasonNumber: null, number: 2, ref: '42:98', issueNumber: '0' }),
+            }),
+        },
+    });
+    const wrapper = mount(WatchNextPanel, {
+        props: {
+            media: mediaSummary({ type: 'comic', ref: '42' }),
+        },
+    });
+    expect(wrapper.text()).toContain('#0');
+    await wrapper.find('button').trigger('click');
+    await flushPromises();
+    expect(sent[0]?.body).toEqual({ watched_at: 'now', next_issue: true });
+});

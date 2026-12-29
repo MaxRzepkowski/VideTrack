@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Media\ResolveIssueMatches;
+use App\Actions\Media\ResolveStoredIssues;
 use App\Actions\Media\ResolveTitleDetails;
+use App\Catalog\Contracts\SupportsIssues;
 use App\Catalog\Data\TitleCredits;
 use App\Catalog\ItemMetadata;
+use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProviderRegistry;
 use App\Catalog\TitleIds;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MediaRequest;
@@ -30,20 +35,44 @@ class MediaController extends Controller
         ResolveTitleDetails $resolve,
         LibraryStates $states,
         TitleIds $ids,
+        MediaTypeRegistry $types,
+        ProviderRegistry $providers,
+        ResolveIssueMatches $matches,
+        ResolveStoredIssues $stored,
     ): JsonResponse {
         // Same rule as the pages: a position already in the library survives
         // its provider going dark, and says so.
         $title = $resolve->execute($viewer, $request->mediaType(), $request->mediaRef(), App::getLocale());
         $details = $title->details;
+        $type = $types->get($request->mediaType());
+        $index = [];
+        if (! $title->fromLibrary && ($provider = $providers->forType($type)) instanceof SupportsIssues) {
+            $comic = $type->parentType !== null && $request->isIssue()
+                ? $provider->details($type->parentType, $provider->issueParent($details->summary->ref), App::getLocale())->summary
+                : $details->summary;
+            $index = $provider->datedIndex($comic->ref);
+            $resolved = $states->forIssues($viewer, $comic, [$comic, ...$details->cards()], $index);
+        } else {
+            $resolved = $states->resolveForDetails($viewer, $details);
+        }
+
+        $meta = ['fromLibrary' => $title->fromLibrary];
+        if ($request->has('issue_number') && $type->childType !== null) {
+            $ref = $details->summary->ref;
+            if ($index === []) {
+                $index = $stored->execute($type->code, $ref)?->indexFor($title) ?? [];
+            }
+            $meta['issues'] = $matches->execute($ref, $index, $request->string('issue_number')->toString(), $type->childType);
+        }
 
         return response()->json([
             'data' => new MediaDetailsResource(
                 $details,
-                $states->resolveForDetails($viewer, $details),
+                $resolved,
                 $ids->of($details->summary->type, $details->summary->ref, ItemMetadata::fromDetails($details)),
                 $request->includesCredits() ? TitleCredits::head($details->cast, $details->crew, TitleCredits::CAST_SHOWN) : null,
             ),
-            'meta' => ['fromLibrary' => $title->fromLibrary],
+            'meta' => $meta,
         ]);
     }
 

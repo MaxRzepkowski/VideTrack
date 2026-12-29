@@ -263,3 +263,19 @@ describe('finishedOn', () => {
         expect(finishedOn(show(), userState({ watched: true, watchedAt: null }))).toBeNull();
     });
 });
+
+it('uses a series tooltip and a count instead of a position for comics', () => {
+    const media = mediaSummary({ type: 'comic', progressTotal: 100 });
+    const counters = { watchedEpisodes: 2, airedEpisodes: 100, skippedEpisodes: 50, remainingEpisodes: 48 };
+    expect(hasProgress(media)).toBe(false);
+    expect(activityProgress({ media, ...counters, position: 53 })).toEqual({
+        percent: 2,
+        caption: 'Read 2 of 100 issues',
+        mobileCaption: '2 of 100',
+        remaining: 48,
+    });
+    expect(episodeProgressRows(counters, true)).toEqual([
+        { label: 'Read', value: '2 of 100 (2%)' },
+        { label: 'Skipped', value: '50' },
+    ]);
+});

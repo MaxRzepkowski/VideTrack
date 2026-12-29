@@ -1,5 +1,6 @@
 import { useFinishedOnVisit } from '@/composables/useFinishedOnVisit';
-import { isPositionCounter, progressInputMax } from '@/lib/progress';
+import { usesIssues } from '@/lib/mediaTypes';
+import { isPositionCounter, progressInputMax, timesFinished } from '@/lib/progress';
 import { settledState, stateKey } from '@/stores/library';
 import type { MediaSummary, PlayingEntry } from '@/types/media';
 import type { ComputedRef } from 'vue';
@@ -8,7 +9,7 @@ import type { ComputedRef } from 'vue';
 export type FinishedPlaying = {
     media: MediaSummary;
     /** Where its counter ends: the last page of a book, the hours a game took. */
-    amount: number;
+    amount: number | null;
 };
 
 /**
@@ -24,8 +25,14 @@ export function useFinishedPlaying(source: () => PlayingEntry[], enabled: () => 
         source,
         {
             title: (entry) => entry.media,
-            finished: (entry, before) => settledState(stateKey(entry.media)).plays > before.plays,
+            finished: (entry, before) => timesFinished(entry.media, settledState(stateKey(entry.media))) > timesFinished(entry.media, before),
             card: (entry, before) => {
+                const state = settledState(stateKey(entry.media));
+
+                if (usesIssues(entry.media.type)) {
+                    return { media: entry.media, amount: null };
+                }
+
                 const total = progressInputMax(entry.media);
 
                 // A position counter reads as read to the end. A game reads
@@ -33,7 +40,7 @@ export function useFinishedPlaying(source: () => PlayingEntry[], enabled: () => 
                 // the finish added to the title's played time, which takes in
                 // hours entered while finishing; with none recorded, the
                 // counter as it stood.
-                const added = (settledState(stateKey(entry.media)).playedAmount ?? 0) - (before.playedAmount ?? 0);
+                const added = (state.playedAmount ?? 0) - (before.playedAmount ?? 0);
                 const amount = isPositionCounter(entry.media) ? (total ?? before.progress ?? 0) : added > 0 ? added : (before.progress ?? 0);
 
                 return { media: entry.media, amount };

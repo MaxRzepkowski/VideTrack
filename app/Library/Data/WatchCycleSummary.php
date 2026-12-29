@@ -27,6 +27,7 @@ final readonly class WatchCycleSummary implements JsonSerializable
         public ?string $firstPlayAt,
         public ?string $lastPlayAt,
         public bool $isActive,
+        public ?int $cycleId = null,
     ) {
         $this->canCancel = $isActive && $number > 1;
     }
@@ -40,6 +41,7 @@ final readonly class WatchCycleSummary implements JsonSerializable
     /**
      * @return array{
      *     number: int,
+     *     cycleId?: int,
      *     startedAt: string|null,
      *     watchedEpisodes: int,
      *     airedEpisodes: int,
@@ -55,6 +57,7 @@ final readonly class WatchCycleSummary implements JsonSerializable
     {
         return [
             'number' => $this->number,
+            ...($this->cycleId === null ? [] : ['cycleId' => $this->cycleId]),
             'startedAt' => $this->startedAt,
             'watchedEpisodes' => $this->watchedEpisodes,
             'airedEpisodes' => $this->airedEpisodes,

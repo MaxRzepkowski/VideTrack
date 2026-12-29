@@ -1,11 +1,20 @@
-import { bookKindBadge, cardBadge, episodeBadge, gameTypeBadge, hasStateMarkers, leafCode } from '@/lib/badges';
-import { mediaSummary, userState } from '@/test/factories';
-import { describe, expect, it } from 'vitest';
+import { bookKindBadge, cardBadge, episodeBadge, gameTypeBadge, hasStateMarkers, leafCode, showTitleOf } from '@/lib/badges';
+import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+beforeEach(() => useMediaTypes());
 
 const episode = (extra: Record<string, unknown>, number = 1) => mediaSummary({ type: 'episode', number, extra });
 
 describe('leafCode', () => {
-    it('codes an episode by season and number, and nothing else', () => {
+    it('uses the printed issue number and series title in history', () => {
+        const card = mediaSummary({ type: 'issue', number: 501, extra: { issueNumber: '500a', showTitle: 'The Signal' } });
+        expect(leafCode(card)).toBe('#500a');
+        expect(showTitleOf(card)).toBe('The Signal');
+        expect(leafCode(mediaSummary({ type: 'issue', number: 501 }))).toBeNull();
+    });
+
+    it('codes an episode by season and number', () => {
         expect(leafCode(episode({ seasonNumber: 2 }, 9))).toBe('S02E09');
         expect(leafCode(mediaSummary({ type: 'movie' }))).toBeNull();
     });

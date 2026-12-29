@@ -1,7 +1,9 @@
 import { countLabel } from '@/lib/counts';
 import { formatDateTime } from '@/lib/format';
+import { hasCycles, usesIssues } from '@/lib/mediaTypes';
 import { formatProgress, hasProgress, isPositionCounter, playActionLabels, progressUnit } from '@/lib/progress';
-import { skippedSeason, standing, unmarkCount, windowKind, type StatusChoice, type WindowRow } from '@/lib/statusWindow';
+import { noReleasedParts, skippedSeason, standing, unmarkCount, windowKind, type StatusChoice, type WindowRow } from '@/lib/statusWindow';
+import type { WhenMode } from '@/lib/watchedModal';
 import type { AttemptStatus, UserMediaState } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -21,6 +23,15 @@ export interface WindowText {
 export interface HistorySummary {
     count: number;
     last: string | null;
+}
+
+/** The card and the side panel open the same dialog on an untouched title. */
+export function initialActionLabel(media: MediaSummary, state: UserMediaState): string {
+    if (noReleasedParts(state)) return trans('media.change_status');
+
+    const labels = playActionLabels(media);
+
+    return labels.start ?? labels.mark;
 }
 
 /** The row that adds an attempt, in the type's word: a viewing, a playthrough, a reading. */
@@ -66,7 +77,8 @@ export function completionRemovalWarning(media: MediaSummary): string {
 
 /** What dropping does, said before it happens. */
 export function dropDescription(media: MediaSummary): string {
-    return episodic(media) ? trans('media.you_stop_watching_it') : trans('media.saved_in_history_as_an_unfinished_attempt');
+    if (usesIssues(media.type)) return trans('media.stop_reading_comic');
+    return hasCycles(media.type) ? trans('media.you_stop_watching_it') : trans('media.saved_in_history_as_an_unfinished_attempt');
 }
 
 /** What pausing does: a title that counts its progress keeps it; a film is set aside for later. */
@@ -74,21 +86,12 @@ function holdDescription(media: MediaSummary): string {
     return hasProgress(media) ? trans('media.the_progress_stays') : trans('media.set_aside_for_later');
 }
 
-/**
- * A show, a season or an episode: its rows say what happens to the watching,
- * not where Up Next moves or which entries leave the history — the episodes
- * themselves show that, and said under every row it reads as noise.
- */
-function episodic(media: MediaSummary): boolean {
-    const kind = windowKind(media);
+export function rowText(row: WindowRow, media: MediaSummary, state: UserMediaState, history: HistorySummary, mode: WhenMode): WindowText {
+    const reading = usesIssues(media.type);
 
-    return kind === 'series' || kind === 'season' || kind === 'episode';
-}
-
-export function rowText(row: WindowRow, media: MediaSummary, state: UserMediaState, history: HistorySummary): WindowText {
     switch (row) {
         case 'wholeRun':
-            return wholeRunText(media, state);
+            return wholeRunText(media, state, mode);
         case 'complete':
             return { label: playActionLabels(media).mark, description: completeDescription(media, state) };
         case 'hold':
@@ -100,16 +103,25 @@ export function rowText(row: WindowRow, media: MediaSummary, state: UserMediaSta
         case 'add':
             return { label: addLabel(media), description: '' };
         case 'startOver':
+            if (reading) {
+                return { label: trans('media.read_from_the_start'), description: trans('media.reading_cycle_first_issue') };
+            }
             return { label: trans('media.watch_from_the_start'), description: trans('media.a_new_cycle_from_the_first_episode') };
         case 'skip':
             return skipText(media, state);
         case 'unskip':
+            if (reading) {
+                return { label: trans('media.remove_the_skip'), description: trans('media.issue_to_read_again') };
+            }
             return {
                 label: trans('media.remove_the_skip'),
                 description:
                     windowKind(media) === 'season' ? trans('media.its_episodes_are_to_watch_again') : trans('media.the_episode_is_to_watch_again'),
             };
         case 'watchAgain':
+            if (reading) {
+                return { label: trans('media.read_again'), description: trans('media.reread_issue') };
+            }
             return { label: trans('media.watch_again'), description: trans('media.another_viewing_progress_unchanged') };
         case 'toShow':
             return { label: trans('media.go_to_the_show'), description: trans('media.the_shows_status_changes_there') };
@@ -119,43 +131,48 @@ export function rowText(row: WindowRow, media: MediaSummary, state: UserMediaSta
                 description: trans('media.logged_so_far_time', { time: formatProgress(media, state.progress) ?? '' }),
             };
         case 'unmark':
-            return { label: trans('media.mark_as_unwatched'), description: unmarkDescription(media, state) };
+            return { label: unmarkLabel(media), description: unmarkDescription(media, state) };
         case 'removeProgress':
             return { label: trans('media.remove_progress'), description: trans('media.clears_the_progress_and_the_status') };
         case 'cycles':
             return {
-                label: trans('media.watch_cycles'),
+                label: cycleLabel(media),
                 description: countLabel('media.count_cycles_the_current_one_number', state.cycle, { number: String(state.cycle) }),
             };
         case 'history':
             return {
                 label: trans('common.history'),
-                description: countLabel('media.count_plays_last_on_date', history.count, { date: formatDateTime(history.last) ?? '' }),
+                description: countLabel(reading ? 'media.readings_last_on_date' : 'media.count_plays_last_on_date', history.count, {
+                    date: formatDateTime(history.last) ?? '',
+                }),
             };
     }
 }
 
 /** Everything left in a show or a season, under the one episode the action takes. */
-function wholeRunText(media: MediaSummary, state: UserMediaState): WindowText {
+function wholeRunText(media: MediaSummary, state: UserMediaState, mode: WhenMode): WindowText {
     const watched = state.watchedEpisodes ?? 0;
     const remaining = state.remainingEpisodes ?? 0;
+    const issues = usesIssues(media.type);
     const aired = state.airedEpisodes ?? 0;
     const season = windowKind(media) === 'season';
 
     let label: string;
 
-    if (watched > 0 && remaining > 0) {
-        label = countLabel('media.watch_the_remaining_count_episodes', remaining);
+    if ((watched > 0 || (state.skippedEpisodes ?? 0) > 0) && remaining > 0) {
+        label = countLabel(issues ? 'media.read_remaining_issues' : 'media.watch_the_remaining_count_episodes', remaining);
+    } else if (issues) {
+        label = aired > 0 ? countLabel('media.read_all_issues', aired) : trans('media.read_whole_comic');
     } else if (season) {
         label = trans('media.watch_the_whole_season');
     } else {
         label = aired > 0 ? countLabel('media.watch_all_count_episodes', aired) : trans('media.watch_the_whole_show');
     }
 
-    return { label, description: wholeRunDescription(media, state) };
+    return { label, description: wholeRunDescription(media, state, mode) };
 }
 
-function wholeRunDescription(media: MediaSummary, state: UserMediaState): string {
+function wholeRunDescription(media: MediaSummary, state: UserMediaState, mode: WhenMode): string {
     if (state.statusInherited) {
         return trans('media.resumes_the_show');
     }
@@ -166,10 +183,19 @@ function wholeRunDescription(media: MediaSummary, state: UserMediaState): string
 
     const at = standing(media, state);
 
-    return at === 'dropped' || at === 'hold' ? trans('media.resumes_with_the_same_date') : trans('media.with_the_same_date');
+    const resumes = at === 'dropped' || at === 'hold';
+    if (mode === 'release') {
+        return resumes ? trans('media.resumes_with_release_dates') : trans('media.with_release_dates');
+    }
+
+    return resumes ? trans('media.resumes_with_the_same_date') : trans('media.with_the_same_date');
 }
 
 function skipText(media: MediaSummary, state: UserMediaState): WindowText {
+    if (usesIssues(media.type)) {
+        return { label: trans('media.skip_the_issue'), description: trans('media.move_to_next_issue') };
+    }
+
     if (windowKind(media) === 'episode') {
         return { label: trans('media.skip_the_episode'), description: trans('media.you_move_on_to_the_next_episode') };
     }
@@ -180,7 +206,39 @@ function skipText(media: MediaSummary, state: UserMediaState): WindowText {
     };
 }
 
+export function cycleLabel(media: MediaSummary): string {
+    return trans(usesIssues(media.type) ? 'media.reading_cycles' : 'media.watch_cycles');
+}
+
+/** Removing a single entry has the same wording in the title dialog and the full history. */
+export function historyRemoval(media: MediaSummary): { message: string; confirmLabel: string } {
+    return usesIssues(media.type)
+        ? { message: trans('media.remove_reading_confirm'), confirmLabel: trans('media.remove_this_reading') }
+        : { message: trans('media.remove_play_confirm'), confirmLabel: trans('common.remove_this_play') };
+}
+
+function unmarkLabel(media: MediaSummary): string {
+    return trans(usesIssues(media.type) ? 'media.mark_unread' : 'media.mark_as_unwatched');
+}
+
+export function unmarkConfirmation(media: MediaSummary, state: UserMediaState): { message: string; confirmLabel: string } {
+    const reading = usesIssues(media.type);
+    const key = reading
+        ? state.cycle > 1
+            ? 'media.unread_cycle_confirm'
+            : 'media.unread_issue_confirm'
+        : state.cycle > 1
+          ? 'media.unmark_cycle_confirm'
+          : 'media.unmark_confirm';
+
+    return { message: countLabel(key, unmarkCount(media, state)), confirmLabel: unmarkLabel(media) };
+}
+
 function unmarkDescription(media: MediaSummary, state: UserMediaState): string {
+    if (usesIssues(media.type)) {
+        return countLabel('media.issues_become_unread', unmarkCount(media, state));
+    }
+
     if (windowKind(media) === 'episode') {
         return trans('media.the_episode_becomes_unwatched');
     }

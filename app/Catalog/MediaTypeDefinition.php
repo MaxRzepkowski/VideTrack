@@ -67,6 +67,18 @@ final readonly class MediaTypeDefinition
         return $this->parentType === null;
     }
 
+    /** A series with a printed number for each child and a count for the whole title. */
+    public function hasIssues(): bool
+    {
+        return $this->childType !== null && $this->progressUnit === ProgressUnit::Issues;
+    }
+
+    /** A show follows an episode schedule. A series of issues has no seasons. */
+    public function hasSeasons(): bool
+    {
+        return $this->isRoot() && $this->childType === MediaKind::Season->value;
+    }
+
     /**
      * The catalog whose id a title of this type is named by, its ref: its
      * provider's, for a type at the top of a hierarchy. A part below one (a
@@ -94,7 +106,7 @@ final readonly class MediaTypeDefinition
      */
     public function releasesWhole(): bool
     {
-        return $this->playable && $this->childType === null && $this->progressUnit === null;
+        return $this->isRoot() && $this->playable && $this->childType === null && $this->progressUnit === null;
     }
 
     /**

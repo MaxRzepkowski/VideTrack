@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 /** DELETE /api/v1/media/{type}/{ref}/lists/{list}. */
 #[Name('remove_from_list')]
-#[Description('Take a title, season or episode off one of the user\'s lists.')]
+#[Description('Take a title or part off one of the user\'s lists.')]
 #[IsIdempotent]
 final class RemoveFromList extends LibraryTool
 {

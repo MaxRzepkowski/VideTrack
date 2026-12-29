@@ -2,6 +2,7 @@
 
 namespace App\Library;
 
+use App\Library\Data\ExpectedCycle;
 use App\Models\MediaItem;
 use App\Models\User;
 use App\Models\WatchCycle;
@@ -36,13 +37,17 @@ final readonly class WatchCycleResolver
      * The latest explicit cycle for a root. Null represents the implicit
      * initial cycle.
      */
-    public function activeFor(User $user, MediaItem $root): ?WatchCycle
+    public function activeFor(User $user, MediaItem $root, ?ExpectedCycle $expected = null): ?WatchCycle
     {
-        return WatchCycle::query()
+        $active = WatchCycle::query()
             ->where('user_id', $user->id)
             ->where('media_item_id', $root->id)
             ->orderByDesc('number')
             ->first();
+
+        $expected?->verify($active);
+
+        return $active;
     }
 
     /**

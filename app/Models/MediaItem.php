@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\AsLocalizedTitles;
 use App\Catalog\Data\LocalizedTitle;
 use App\Catalog\DatePrecision;
+use App\Catalog\ItemMetadata;
 use App\Catalog\TitleStatus;
 use App\Support\Locales;
 use App\Support\StoredTime;
@@ -54,6 +55,9 @@ class MediaItem extends Model
     /** @use HasFactory<MediaItemFactory> */
     use HasFactory;
 
+    private const AIRED = 'case when release_time is not null then release_time < ? '
+        .'when release_date is not null then release_date < ? else '.ItemMetadata::ISSUE_NUMBER.' is not null end';
+
     protected $guarded = [];
 
     /** The column's default, so a row built in memory reads the same before it is saved. */
@@ -90,45 +94,35 @@ class MediaItem extends Model
      */
     public function hasAired(CarbonInterface $today): bool
     {
-        return self::airedBy($this->release_date?->toDateString(), $this->release_time, $today);
+        return self::airedBy($this->release_date?->toDateString(), $this->release_time, $today, ItemMetadata::issueNumber($this));
     }
 
-    /** The same rule for a release read off a card (its date `Y-m-d` and its slot); one without either is not out. */
-    public static function airedBy(?string $releaseDate, ?CarbonInterface $releaseTime, CarbonInterface $today): bool
+    /** The issue index lists readable issues even when neither publication date is available. */
+    public static function airedBy(?string $releaseDate, ?CarbonInterface $releaseTime, CarbonInterface $today, ?string $issueNumber = null): bool
     {
-        return $releaseTime === null
-            ? $releaseDate !== null && substr($releaseDate, 0, 10) < substr(self::airedCutoff($today), 0, 10)
-            : $releaseTime->lessThan(self::dayAfter($today));
+        if ($releaseTime !== null) {
+            return $releaseTime->lessThan(self::dayAfter($today));
+        }
+
+        return $releaseDate === null ? $issueNumber !== null : substr($releaseDate, 0, 10) < self::airedCutoff($today);
     }
 
-    /**
-     * The same rule as an `aired` column, for rows read without models.
-     *
-     * @param  Builder<MediaItem>  $query
-     */
+    /** @param  Builder<MediaItem>  $query */
     public function scopeWithAiredFlag(Builder $query, CarbonInterface $today): void
     {
-        $query->selectRaw(
-            'case when release_time is not null then release_time < ? else release_date is not null and release_date < ? end as aired',
-            [StoredTime::of(self::dayAfter($today)), self::airedCutoff($today)],
-        );
+        $query->selectRaw(self::AIRED.' as aired', self::airedBindings($today));
     }
 
-    /**
-     * The other side of the same rule: not out by the end of `$today`, a row
-     * without a date included.
-     *
-     * @param  Builder<MediaItem>  $query
-     */
+    /** @param  Builder<MediaItem>  $query */
     public function scopeNotYetAired(Builder $query, CarbonInterface $today): void
     {
-        $query->where(fn (Builder $ahead) => $ahead
-            ->where('release_time', '>=', StoredTime::of(self::dayAfter($today)))
-            ->orWhere(fn (Builder $dated) => $dated
-                ->whereNull('release_time')
-                ->where(fn (Builder $date) => $date
-                    ->whereNull('release_date')
-                    ->orWhere('release_date', '>=', self::airedCutoff($today)))));
+        $query->whereRaw('not ('.self::AIRED.')', self::airedBindings($today));
+    }
+
+    /** @return array{CarbonInterface, string} */
+    private static function airedBindings(CarbonInterface $today): array
+    {
+        return [StoredTime::of(self::dayAfter($today)), self::airedCutoff($today)];
     }
 
     /**
@@ -165,10 +159,10 @@ class MediaItem extends Model
             ->orWhere('home_release_date', '>=', $today->toDateString()));
     }
 
-    /** Release dates are stored midnight-stamped; anything before the next day's midnight is out. */
+    /** A bare date excludes tomorrow in both stored forms, with and without a midnight timestamp. */
     public static function airedCutoff(CarbonInterface $today): string
     {
-        return self::dayAfter($today)->toDateTimeString();
+        return self::dayAfter($today)->toDateString();
     }
 
     /** The first moment after `$today`, on the clock it is told in. */

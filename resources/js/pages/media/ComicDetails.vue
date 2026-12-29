@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ComicIssues from '@/components/media/ComicIssues.vue';
 import MediaHero from '@/components/media/MediaHero.vue';
 import MediaStatusPanel from '@/components/media/MediaStatusPanel.vue';
 import MediaTitleHeader from '@/components/media/MediaTitleHeader.vue';
@@ -7,10 +8,13 @@ import RecentlyViewed from '@/components/media/RecentlyViewed.vue';
 import RelatedTitles from '@/components/media/RelatedTitles.vue';
 import StickyActionsPanel from '@/components/media/StickyActionsPanel.vue';
 import TitlePageLayout from '@/components/media/TitlePageLayout.vue';
+import WatchNextPanel from '@/components/media/WatchNextPanel.vue';
+import { useReloadAfterWrites } from '@/composables/useReloadAfterWrites';
 import { countLabel } from '@/lib/counts';
 import { plainCredits } from '@/lib/creators';
 import { formatNumber } from '@/lib/format';
 import type { ComicExtra } from '@/types/extras';
+import type { IssuePage } from '@/types/generated';
 import type { DetailRow, MediaDetails, MediaSummary, TitleTie } from '@/types/media';
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
@@ -18,11 +22,14 @@ import { computed } from 'vue';
 
 const props = defineProps<{
     comic: MediaDetails<ComicExtra>;
+    issuePage?: IssuePage | null;
     recentlyViewed?: MediaSummary[];
     fromLibrary?: boolean;
     removedAtSource?: boolean;
     otherMedia?: TitleTie[];
 }>();
+
+useReloadAfterWrites(['userStates']);
 
 const creators = computed(() => props.comic.extra.creators ?? []);
 
@@ -64,11 +71,13 @@ const detailRows = computed<DetailRow[]>(() => [
         <template #panels>
             <MediaStatusPanel :media="comic" />
             <StickyActionsPanel :media="comic" />
+            <WatchNextPanel :media="comic" />
         </template>
 
         <OverviewSection :overview="comic.overview" :people="creatorPeople" />
 
         <template #below>
+            <ComicIssues v-if="issuePage" :comic="comic" :issues="issuePage" />
             <RelatedTitles :titles="otherMedia ?? []" :heading="trans('media.in_other_media')" />
             <RecentlyViewed
                 class="pt-16 md:pt-32"

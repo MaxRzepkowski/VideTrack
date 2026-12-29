@@ -21,6 +21,8 @@ final readonly class HistoryEntry
         public bool $completed,
         /** Whether it makes its title one of the period's (see UserHistory). */
         public bool $countsTitle,
+        /** A series mark kept as history when reading moved to individual issues. */
+        public bool $priorReading,
         /** Null when it cost nothing countable. */
         public ?EntryCost $cost,
         /** On the user's clock. */

@@ -147,3 +147,21 @@ describe('the controls', () => {
         expect(visits()).toEqual([{ url: '/users.progress/alex', params: { q: 'dar' } }]);
     });
 });
+
+it.each(['on_hold', 'in_progress'] as const)('shows issue numbers and reading counts for %s comics', (section) => {
+    const media = mediaSummary({ type: 'comic', ref: '42', title: 'The Signal' });
+    const progress = page([
+        entry(media.title, {
+            media,
+            section,
+            watchedEpisodes: 1,
+            airedEpisodes: 5,
+            remainingEpisodes: 2,
+            skippedEpisodes: 2,
+            nextEpisode: episodePointer({ type: 'issue', ref: '42:99', number: 4, issueNumber: '500A', title: 'Echo', seasonNumber: null }),
+        }),
+    ]);
+    expect(progress.find('article').text()).toContain('#500A Echo');
+    expect(progress.get('[role="progressbar"]').attributes('aria-valuetext')).toBe('Read 1 of 5 issues');
+    expect(progress.text()).toContain('2 remaining');
+});

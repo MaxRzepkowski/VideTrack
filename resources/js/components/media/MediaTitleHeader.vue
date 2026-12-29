@@ -25,10 +25,12 @@ const props = withDefaults(
         detailRows: DetailRow[];
         /** "Back up" link under the title (a DLC → its base game), like a season → its show. */
         parentLink?: { href: string; label: string } | null;
+        parentBelowChips?: boolean;
+        refreshable?: boolean;
         /** What the score is made of (a game's critics and players), shown on hover like a list's statistics. */
         ratingHint?: TooltipRow[] | null;
     }>(),
-    { parentLink: null, ratingHint: null },
+    { parentLink: null, ratingHint: null, parentBelowChips: false, refreshable: true },
 );
 
 const poster = computed(() => mediaImage(props.details.posterPath, 'w500'));
@@ -100,7 +102,7 @@ const creatorRows = computed(() => {
             <div v-else class="from-surface-raised to-line h-full w-full bg-gradient-to-br"></div>
         </div>
 
-        <div class="w-full min-w-0 md:flex-1 md:pt-10">
+        <div class="w-full min-w-0 md:flex-1 md:pt-10" :class="{ 'flex flex-col items-start': parentBelowChips }">
             <!-- The details button sits beside the heading, not in it: a
                  screen reader would read its label as part of the title. The
                  heading lends its title and year to this row (contents), so
@@ -119,14 +121,15 @@ const creatorRows = computed(() => {
                     :networks="networks"
                     :studios="studios"
                     :creator-rows="creatorRows"
-                    :refresh="{ url: route('media.refresh'), data: { type: details.type, ref: details.ref } }"
+                    :refresh="refreshable ? { url: route('media.refresh'), data: { type: details.type, ref: details.ref } } : undefined"
                 />
             </div>
 
             <Link
                 v-if="parentLink"
                 :href="parentLink.href"
-                class="text-ink-muted hover:text-brand-soft mt-1 inline-block text-lg font-semibold transition-colors duration-150"
+                :class="parentBelowChips ? 'order-1 mt-3' : 'mt-1'"
+                class="text-ink-muted hover:text-brand-soft inline-block text-lg font-semibold transition-colors duration-150"
             >
                 ← {{ parentLink.label }}
             </Link>
@@ -181,7 +184,7 @@ const creatorRows = computed(() => {
 
             <!-- The tagline is the title's own voice, not another fact about it:
                  a wider gap sets it apart from the badge row above. -->
-            <p v-if="details.tagline" class="text-ink-muted m-0 mt-6 text-lg italic">{{ details.tagline }}</p>
+            <p v-if="details.tagline" class="text-ink-muted order-2 m-0 mt-6 text-lg italic">{{ details.tagline }}</p>
         </div>
     </div>
 </template>

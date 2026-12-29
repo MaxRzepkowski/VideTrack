@@ -9,7 +9,9 @@ namespace App\Events\Media;
  */
 final readonly class TitleRefreshed
 {
+    /** @param  list<int>  $readers  readers whose issue history was preserved during this refresh */
     public function __construct(
         public int $itemId,
+        public array $readers = [],
     ) {}
 }

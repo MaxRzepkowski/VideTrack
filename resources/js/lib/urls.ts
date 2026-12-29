@@ -1,5 +1,5 @@
-import { placeOf } from '@/lib/hierarchy';
-import { hasMediaType, mediaTypeDefinition } from '@/lib/mediaTypes';
+import { issuePlace, placeOf } from '@/lib/hierarchy';
+import { hasMediaType, isIssue, mediaTypeDefinition, rootType } from '@/lib/mediaTypes';
 import type { FeedScope, SubscriptionFeed } from '@/types/generated';
 import type { CreatorLink, MediaSummary } from '@/types/media';
 
@@ -12,9 +12,15 @@ import type { CreatorLink, MediaSummary } from '@/types/media';
  * of padding themselves out with nulls.
  */
 export function mediaUrl(media: Pick<MediaSummary, 'type' | 'ref' | 'provider'> & { extra?: Record<string, unknown> }): string {
-    // The part's old number may now belong to a different episode or season.
-    if ((media.type === 'season' || media.type === 'episode') && typeof media.extra?.removedFromShow === 'string') {
-        return route('show.details', { ref: media.extra.removedFromShow });
+    // The old number may refer to a different part. Its series is still reachable.
+    if (typeof media.extra?.removedFromShow === 'string') {
+        return mediaUrl({ type: rootType(media.type), ref: media.extra.removedFromShow, provider: media.provider });
+    }
+
+    if (isIssue(media.type)) {
+        const position = issuePlace(media.ref);
+
+        return position ? route('issue.details', { ref: position.comic, issue: position.issue }) : route('search');
     }
 
     const place = placeOf(media.ref);

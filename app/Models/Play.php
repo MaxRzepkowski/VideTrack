@@ -19,6 +19,9 @@ use Illuminate\Support\Carbon;
  * from completed plays alone, while ANY play resolves the position for
  * Up Next (a skipped episode is deliberately settled, not pending).
  *
+ * @property bool $prior_attempt a historical drop superseded by a separate reading
+ * @property bool $issues_mapped
+ * @property list<string>|null $pending_issue_refs unresolved issue references from a partial restore
  * @property int $id
  * @property int $user_id
  * @property int $media_item_id
@@ -53,6 +56,9 @@ class Play extends Model
             'date_precision' => PlayDatePrecision::class,
             'outcome' => PlayOutcome::class,
             'amount' => 'integer',
+            'issues_mapped' => 'boolean',
+            'prior_attempt' => 'boolean',
+            'pending_issue_refs' => 'array',
         ];
     }
 
@@ -97,6 +103,19 @@ class Play extends Model
         return $cycleId === null
             ? $query->whereNull('watch_cycle_id')
             : $query->where('watch_cycle_id', $cycleId);
+    }
+
+    /**
+     * A mapped completion lives in the dated history, but individual issues
+     * now determine progress. Only the drop of the current attempt can resume.
+     *
+     * @param  Builder<Play>  $query
+     * @return Builder<Play>
+     */
+    public function scopeForCurrentAttempt(Builder $query): Builder
+    {
+        return $query->where('prior_attempt', false)
+            ->where(fn (Builder $active) => $active->where('issues_mapped', false)->orWhere('outcome', PlayOutcome::Dropped));
     }
 
     /**

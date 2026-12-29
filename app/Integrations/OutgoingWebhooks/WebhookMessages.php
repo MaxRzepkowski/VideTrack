@@ -25,6 +25,8 @@ use App\Models\Person;
 use App\Models\Play;
 use App\Models\User;
 use App\Notifications\NotificationCopy;
+use App\Support\StoredTime;
+use Carbon\CarbonImmutable;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -71,7 +73,7 @@ final readonly class WebhookMessages
     /**
      * @param  LibraryChange  $event
      */
-    public function change(object $event): WebhookMessage
+    public function change(object $event): ?WebhookMessage
     {
         $data = match (true) {
             $event instanceof PlayRecorded => $this->recorded($event),
@@ -85,7 +87,7 @@ final readonly class WebhookMessages
             $event instanceof ListItemAdded, $event instanceof ListItemRemoved => $this->listed($event->listId, $event->target),
         };
 
-        return new WebhookMessage((string) Str::uuid7(), self::typeOf($event), now()->toIso8601String(), $data, $event->source->value());
+        return $data === null ? null : new WebhookMessage((string) Str::uuid7(), self::typeOf($event), now()->toIso8601String(), $data, $event->source->value());
     }
 
     /** A notification the bell just got, under the id the API gives it: a repeat of it is recognisable. */
@@ -102,20 +104,38 @@ final readonly class WebhookMessages
     /**
      * One message for the whole batch, each play with the card of what it closed.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null null if the whole batch was cleared before delivery
      */
-    private function recorded(PlayRecorded $event): array
+    private function recorded(PlayRecorded $event): ?array
     {
-        $plays = Play::query()->with('watchCycle')->whereIn('id', array_map(fn (RecordedPlay $play): int => $play->playId, $event->plays))->orderBy('id')->get();
+        $records = array_column($event->plays, null, 'playId');
+        $plays = Play::query()->with('watchCycle')
+            ->where('user_id', $event->userId)
+            ->whereIntegerInRaw('id', array_keys($records))
+            ->orderBy('id')->get();
+        if ($plays->isEmpty()) {
+            return null;
+        }
+
         $items = $this->items([$event->itemId, ...array_map(fn (RecordedPlay $play): int => $play->itemId, $event->plays)]);
 
-        return [
-            'media' => $this->cardOf($items, $event->itemId),
-            'plays' => $plays->map(fn (Play $play): array => [
-                ...PlayEntry::of($play)->jsonSerialize(),
-                'media' => $this->cardOf($items, $play->media_item_id),
-            ])->values()->all(),
-        ];
+        // A skip may have been completed in place while the worker was
+        // waiting. Both events share an id, but each has its own outcome.
+        $entries = [];
+        foreach ($plays as $play) {
+            $record = $records[$play->id];
+            $entry = new PlayEntry(
+                id: $record->playId,
+                watchedAt: StoredTime::of(CarbonImmutable::parse($record->watchedAt))->toIso8601String(),
+                outcome: $record->outcome,
+                amount: $record->amount,
+                cycle: $play->cycleNumber(),
+                source: $event->source->value(),
+            );
+            $entries[] = [...$entry->jsonSerialize(), 'media' => $this->cardOf($items, $record->itemId)];
+        }
+
+        return ['media' => $this->cardOf($items, $event->itemId), 'plays' => $entries];
     }
 
     /**
@@ -163,6 +183,6 @@ final readonly class WebhookMessages
      */
     private function items(array $ids): Collection
     {
-        return MediaItem::query()->with('parent.parent')->whereIn('id', array_unique($ids))->get()->keyBy(fn (MediaItem $item): int => $item->id);
+        return MediaItem::query()->with('parent.parent')->whereIntegerInRaw('id', array_unique($ids))->get()->keyBy(fn (MediaItem $item): int => $item->id);
     }
 }

@@ -8,11 +8,14 @@ use App\Actions\Library\StartRewatch;
 use App\Actions\Library\UnmarkWatched;
 use App\Actions\Media\ResolveUpNext;
 use App\Catalog\Data\MediaSummary;
+use App\Catalog\MediaItemSummaries;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
 use App\Enums\UpNextSort;
 use App\Exceptions\CannotStartRewatch;
 use App\Exceptions\NoRewatchToCancel;
+use App\Exceptions\WatchCycleChanged;
+use App\Library\Data\ExpectedCycle;
 use App\Library\Data\UserMediaState;
 use App\Library\Data\WatchCycleSummary;
 use App\Library\LibraryStates;
@@ -36,6 +39,30 @@ function rewatchState(User $user, MediaItem $item): UserMediaState
 
     return $states["{$item->type}:{$item->provider_ref}"];
 }
+
+test('active cycle identities reach every card without a query per episode', function () {
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => array_fill(0, 30, '2025-01-01')]);
+    $season = seasonOf($show, 1);
+    $cycle = WatchCycle::factory()->for($user)->for($show, 'mediaItem')->create();
+    projectLibrary($user);
+
+    $cards = [$show, $season, ...$season->children()->get()];
+    $summaries = array_map(MediaItemSummaries::summary(...), $cards);
+    $library = app(LibraryStates::class);
+    $load = function (array $page) use ($library, $user, $cycle) {
+        $states = $library->resolve($user, $page);
+        expect($states)->toHaveCount(count($page));
+        foreach ($states as $state) {
+            expect($state->cycleId)->toBe($cycle->id);
+        }
+    };
+
+    expectSameQueries(
+        queriesRunBy(fn () => $load(array_slice($summaries, 0, 3))),
+        queriesRunBy(fn () => $load($summaries)),
+    );
+});
 
 test('resolves the latest active cycle for each root in one batch', function () {
     $user = User::factory()->create();
@@ -511,6 +538,7 @@ test('lists the implicit and explicit watch cycles with derived summaries', func
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0', [
             'number' => 2,
+            'cycleId' => $cycle->id,
             'startedAt' => '2026-02-01T00:00:00+00:00',
             'watchedEpisodes' => 1,
             'airedEpisodes' => 2,
@@ -651,13 +679,13 @@ test('a stale cancel is refused', function () {
     app(MarkWatched::class)->execute($user, $episode, WatchedAt::at(CarbonImmutable::parse('2026-02-01')));
     $cycleThree = app(StartRewatch::class)->execute($user, $show);
 
-    expect(fn () => app(CancelRewatch::class)->execute($user, $show, expected: 2))
-        ->toThrow(NoRewatchToCancel::class);
+    expect(fn () => app(CancelRewatch::class)->execute($user, $show, expected: new ExpectedCycle(2)))
+        ->toThrow(WatchCycleChanged::class);
 
     $this->actingAs($user)
         ->deleteJson(route('ui.media.cycles.destroy', ['type' => 'show', 'ref' => $show->provider_ref]), ['cycle' => 2])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('cycle');
+        ->assertJsonValidationErrors(['cycle' => __('media.history_changed_reload')]);
 
     expect(WatchCycle::query()->whereKey($cycleThree->id)->exists())->toBeTrue()
         ->and(Play::query()->count())->toBe(2);

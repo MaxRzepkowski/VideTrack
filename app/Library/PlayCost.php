@@ -4,6 +4,7 @@ namespace App\Library;
 
 use App\Catalog\MediaTypeDefinition;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProgressUnit;
 use App\Enums\PlayOutcome;
 use App\Library\Data\EntryCost;
 use Illuminate\Contracts\Database\Query\Expression;
@@ -24,7 +25,8 @@ use Illuminate\Support\Facades\DB;
  *   its runtime, and an episode the provider left without one costs what its
  *   title declares an episode costs. A dropped viewing without logged
  *   minutes costs nothing: a runtime would be a guess at what was not watched.
- * - An entry on a container (a dropped show) is not a cost: its episodes are.
+ * - A marked part of a reading series costs one unit per completion. A
+ *   series entry only costs its own frozen counter, if it carries one.
  */
 final readonly class PlayCost
 {
@@ -35,8 +37,13 @@ final readonly class PlayCost
     {
         $definition = $this->types->has($type) ? $this->types->get($type) : null;
 
-        if ($definition === null || ! $definition->playable) {
+        if ($definition === null || (! $definition->playable && $definition->progressUnit === null)) {
             return null;
+        }
+
+        $unit = $this->partUnit($definition);
+        if ($unit !== null) {
+            return $outcome === PlayOutcome::Completed ? new EntryCost($unit, 1) : null;
         }
 
         $cost = match (true) {
@@ -58,17 +65,30 @@ final readonly class PlayCost
      */
     public function sql(string $plays = 'plays', string $items = 'media_items', string $titles = 'roots'): array
     {
-        $counting = array_keys(array_filter($this->types->all(), fn (MediaTypeDefinition $definition): bool => $definition->playable));
+        $counting = $this->types->playableCodes();
+        $parts = array_keys(array_filter($this->types->all(), fn (MediaTypeDefinition $definition): bool => $this->partUnit($definition) !== null));
         $progress = array_keys(array_filter($this->types->all(), fn (MediaTypeDefinition $definition): bool => $definition->progressUnit !== null));
 
         $logged = "coalesce({$plays}.amount, 0)";
         $viewing = "case when {$plays}.outcome = ? then coalesce({$plays}.amount, {$items}.runtime, {$titles}.runtime, 0) else {$logged} end";
 
-        $sql = "case when {$items}.type not in ({$this->placeholders($counting)}) then 0"
+        $sql = "case when {$items}.type in ({$this->placeholders($parts)}) then case when {$plays}.outcome = ? then 1 else 0 end"
             ." when {$items}.type in ({$this->placeholders($progress)}) then {$logged}"
+            ." when {$items}.type not in ({$this->placeholders($counting)}) then 0"
             ." else {$viewing} end";
 
-        return [$sql, [...$counting, ...$progress, PlayOutcome::Completed->value]];
+        return [$sql, [...$parts, PlayOutcome::Completed->value, ...$progress, ...$counting, PlayOutcome::Completed->value]];
+    }
+
+    private function partUnit(MediaTypeDefinition $definition): ?ProgressUnit
+    {
+        if (! $definition->playable || $definition->parentType === null) {
+            return null;
+        }
+
+        $unit = $this->types->get($definition->parentType)->progressUnit;
+
+        return $unit?->isRead() ? $unit : null;
     }
 
     /**

@@ -1,11 +1,14 @@
 <?php
 
+use App\Actions\Library\AddToList;
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Actions\Library\SetFavorite;
 use App\Actions\Tracking\HideEvent;
 use App\Enums\MediaUserStatus;
+use App\Library\Data\ListTarget;
+use App\Library\IssueReadReferenceState;
 use App\Library\WatchedAt;
 use App\Models\CatalogEvent;
 use App\Models\Favorite;
@@ -17,6 +20,8 @@ use App\Models\User;
 use App\Tasks\Backups\AccountBackups;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 function seedExportData(User $user): MediaItem
 {
@@ -102,6 +107,45 @@ test('the JSON export only contains the requesting user\'s data', function () {
         ->and($data['lists'][0]['items'])->toBeEmpty();
 });
 
+test('a full download preserves mapped issues across pages and disabled modules for its own account alone', function () {
+    config(['tracker.comicvine.api_key' => null]);
+    $reader = User::factory()->create();
+    $other = User::factory()->create();
+    $series = MediaItem::factory()->comic()->create(['provider_ref' => '42']);
+    $issue = MediaItem::factory()->comic()->create([
+        'type' => 'issue', 'parent_id' => $series->id, 'provider_ref' => '42:77', 'source_id' => '77',
+    ]);
+    $play = ['user_id' => $reader->id, 'media_item_id' => $series->id, 'issues_mapped' => true];
+    Play::factory()->dropped()->create([...$play, 'amount' => 3, 'prior_attempt' => true]);
+    $reads = 716;
+    Play::factory()->count($reads)->create(['user_id' => $reader->id, 'media_item_id' => $issue->id]);
+    $last = Play::factory()->create([...$play, 'amount' => 2, 'pending_issue_refs' => ['42:93']]);
+    DB::table('undated_issue_reads')->insert([
+        ['user_id' => $reader->id, 'play_id' => $last->id, 'media_item_id' => $issue->id],
+        ['user_id' => $other->id, 'play_id' => null, 'media_item_id' => $issue->id],
+    ]);
+    $owner = ['user_id' => $reader->id, 'media_item_id' => $series->id];
+    DB::table('issue_read_references')->insert([
+        [...$owner, 'provider_ref' => '42:500', 'state' => IssueReadReferenceState::Pending],
+        [...$owner, 'provider_ref' => '42:501', 'state' => IssueReadReferenceState::Removed],
+        [...$owner, 'provider_ref' => '99:502', 'state' => IssueReadReferenceState::Pending],
+    ]);
+
+    $url = route('settings.export.download', 'videtrack');
+    $file = json_decode($this->actingAs($reader)->get($url)->assertOk()->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+    $second = json_decode($this->actingAs($other)->get($url)->assertOk()->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+    $lastPlay = $file['plays'][array_key_last($file['plays'])];
+    expect($file['plays'])->toHaveCount($reads + 2)
+        ->and($file['plays'][0]['prior_attempt'])->toBeTrue()
+        ->and($file['plays'][0]['undated_issue_refs'])->toBe([])
+        ->and($lastPlay['undated_issue_refs'])->toBe(['42:77'])
+        ->and($lastPlay['pending_issue_refs'])->toBe(['42:93'])
+        ->and($file['undated_issue_reads'])->toBe([['type' => 'issue', 'provider' => 'comicvine', 'ref' => '42:500']])
+        ->and($second['plays'])->toBe([])
+        ->and(array_column($second['undated_issue_reads'], 'ref'))->toBe(['42:77']);
+    Http::assertNothingSent();
+});
+
 test('each download is named after the user, the part it holds and the day', function (string $format, string $name) {
     $user = User::factory()->create(['username' => 'alex']);
 
@@ -146,6 +190,39 @@ test('a provider id in the backup leaves the spreadsheet columns in place', func
         expect(str_getcsv(trim($lines[1]), escape: ''))->toBe(['episode', 'tmdb', $episode->provider_ref, 'Opening', ...$tail]);
     }
 });
+
+test('spreadsheets identify issues separately without sending them to film, book or manga exports', function (bool $sheets) {
+    enableComicsModule();
+    enableBooksModule();
+    enableMangaModule();
+    $reader = User::factory()->create();
+    $series = MediaItem::factory()->comic()->create(['title' => 'Signal', 'provider_ref' => '42', 'metadata' => ['issues' => 1]]);
+    $issue = MediaItem::factory()->comic()->create([
+        'type' => 'issue', 'title' => 'Opening', 'parent_id' => $series->id,
+        'provider_ref' => '42:77', 'source_id' => '77', 'number' => 1,
+    ]);
+    Play::factory()->for($reader)->for($issue, 'mediaItem')->create();
+    projectLibrary($reader);
+    app(RateItem::class)->execute($reader, $series, 7);
+    app(RateItem::class)->execute($reader, $issue, 9);
+    app(SetFavorite::class)->execute($reader, $issue, true);
+    app(AddToList::class)->execute($reader, $reader->watchlist(), ListTarget::item($issue->id));
+    $this->actingAs($reader);
+
+    $formats = $sheets ? ['history', 'favorites', 'lists', 'ratings'] : ['imdb', 'letterboxd', 'goodreads', 'myanimelist-manga'];
+    foreach ($formats as $format) {
+        $file = $this->get(route('settings.export.download', $format))->assertOk()->streamedContent();
+        if ($sheets) {
+            expect($file)->toContain('issue,comicvine,42:77,Opening');
+            if ($format === 'ratings') {
+                expect($file)->toContain('issue,comicvine,42:77,Opening,9', 'comic,comicvine,42,Signal,7');
+            }
+        } else {
+            expect($file)->not->toContain('Opening', 'Signal', '42:77');
+        }
+    }
+    Http::assertNothingSent();
+})->with([true, false]);
 
 test('the Letterboxd export carries films with their rating and last watch date', function () {
     $user = User::factory()->create();

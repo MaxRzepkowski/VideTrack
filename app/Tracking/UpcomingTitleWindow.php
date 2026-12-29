@@ -35,7 +35,9 @@ final readonly class UpcomingTitleWindow
      */
     public function admits(MediaSummary $media): bool
     {
-        if ($media->releaseDate === null) {
+        // A creator's bell follows whole titles. A dated part cannot
+        // acquire its own bell or stand in for its parent.
+        if ($media->releaseDate === null || ($this->types->has($media->type) && ! $this->types->get($media->type)->isRoot())) {
             return false;
         }
 

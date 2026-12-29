@@ -113,6 +113,7 @@ final class LibraryProjector
         $rootIds = $this->hierarchy->rootIds(array_unique(Numbers::ints(
             Play::query()->where('user_id', $user->id)->distinct()->pluck('media_item_id')
                 ->concat(MediaUserState::query()->where('user_id', $user->id)->pluck('media_item_id'))
+                ->concat(DB::table('undated_issue_reads')->where('user_id', $user->id)->pluck('media_item_id'))
                 ->concat(WatchCycle::query()->where('user_id', $user->id)->pluck('media_item_id')),
         )));
 
@@ -122,10 +123,8 @@ final class LibraryProjector
     }
 
     /**
-     * An episode out since `$since` joins its show's count of aired episodes
-     * and may become the one up next, a change no write announces: the titles
-     * with such a release are worked out again for everyone with history on
-     * them.
+     * An episode or issue released since `$since` can become the next part
+     * without a write. Recalculate its series for everyone with history on it.
      *
      * @param  Collection<int, User>  $users
      * @return array<int, list<int>> user id => the titles worked out for them
@@ -134,7 +133,7 @@ final class LibraryProjector
     {
         $released = MediaItem::query()
             ->whereNotNull('parent_id')
-            ->where('release_date', '>=', $since->copy()->startOfDay())
+            ->where('release_date', '>=', $since->toDateString())
             // Two days further than the instance's: the user's day can be a day
             // ahead of it, and an episode with a broadcast slot can be out on
             // the day before its date (1:00 in Tokyo).
@@ -225,7 +224,11 @@ final class LibraryProjector
         $itemIds = array_keys($rootOf);
         $logged = $this->logged($user, $itemIds);
 
+        $legacy = array_any($this->types->all(), static fn ($type): bool => $type->hasIssues())
+            ? UndatedIssueReads::among($user, $itemIds)
+            : [];
         $withHistory = array_flip(array_unique([
+            ...array_map(fn (int $id): int => $rootOf[$id], $legacy),
             ...array_map(fn (int $itemId): int => $rootOf[$itemId], array_keys($logged)),
             ...array_map(
                 fn (int $itemId): int => $rootOf[$itemId],

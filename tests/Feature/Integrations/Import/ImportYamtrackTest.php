@@ -1,5 +1,7 @@
 <?php
 
+use App\Catalog\Data\IssueEntry;
+use App\Catalog\IssueCatalog;
 use App\Catalog\MediaItemSummaries;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
@@ -24,6 +26,51 @@ function runYamtrackImport(User $user, string $csv): TaskRun
 
 const YAMTRACK_HEADER = 'media_id,source,media_type,title,image,season_number,episode_number,'
     .'score,progress,status,start_date,end_date,notes,created_at,progressed_at';
+
+function yamtrackComic(): MediaItem
+{
+    enableComicsModule();
+    $series = MediaItem::factory()->comic()->create(['provider_ref' => '42', 'metadata' => ['issues' => 3]]);
+    app(IssueCatalog::class)->refresh($series, [
+        new IssueEntry('93', '0', 'Opening', 0),
+        new IssueEntry('77', '1', 'A new day', 1),
+        new IssueEntry('200', '500', 'A later story', 2),
+    ]);
+
+    return $series;
+}
+
+test('a Yamtrack comic completion survives the move to issues without claiming readings on another account', function () {
+    $series = yamtrackComic();
+    $reader = User::factory()->create();
+    $csv = YAMTRACK_HEADER."\n42,comicvine,comic,The Signal,,,,8,3,Completed,,2026-01-02,,,\n";
+    runYamtrackImport($reader, $csv);
+    runYamtrackImport($reader, $csv);
+    $copy = backupOf($reader);
+    expect(array_column($copy['plays'], 'ref'))->toBe(['42'])
+        ->and($copy['plays'][0]['amount'])->toBe(3)
+        ->and($copy['plays'][0]['watched_at'])->toStartWith('2026-01-02')
+        ->and(app(LibraryStates::class)->resolveItem($reader, $series)->watchedEpisodes)->toBe(3)
+        ->and($copy['undated_issue_reads'])->toBe([])
+        ->and(backupOf(User::factory()->create())['plays'])->toBe([]);
+});
+
+test('a Yamtrack series status cannot replace a chosen issue but can still bring its rating', function (string $status) {
+    $series = yamtrackComic();
+    $reader = User::factory()->create();
+    Play::factory()->create(['user_id' => $reader->id, 'media_item_id' => $series->children()->where('provider_ref', '42:200')->sole()->id, 'watched_at' => '2025-12-01']);
+    projectLibrary($reader);
+    $csv = YAMTRACK_HEADER."\n42,comicvine,comic,The Signal,,,,8,3,{$status},,2026-01-02,,,2026-01-02\n";
+    $run = runYamtrackImport($reader, $csv);
+    $copy = backupOf($reader);
+    $state = app(LibraryStates::class)->resolveItem($reader, $series);
+    expect(array_column($copy['plays'], 'ref'))->toBe(['42:200'])
+        ->and($copy['statuses'])->toBe([])
+        ->and($copy['ratings'][0]['rating'])->toBe(8)
+        ->and($state->watchedEpisodes)->toBe(1)
+        ->and($state->nextEpisode?->ref)->toBe('42:93')
+        ->and($run->summary)->toContain('Different from yours');
+})->with(['Completed', 'In progress', 'Paused', 'Dropped']);
 
 test('a Yamtrack CSV imports history, ratings and statuses', function () {
     $user = User::factory()->create();
@@ -292,4 +339,21 @@ test('a file without the Yamtrack columns fails the task run', function () {
 
     expect($taskRun->status)->toBe(TaskRunStatus::Failure)
         ->and($taskRun->summary)->toBe('The file is not a Yamtrack CSV export.');
+});
+
+test('a later Yamtrack completion preserves the earlier drop of that very volume', function () {
+    $series = yamtrackComic();
+    $reader = User::factory()->create();
+    $drop = Play::factory()->dropped()->for($reader)->for($series, 'mediaItem')->create([
+        'watched_at' => '2025-01-01', 'created_at' => '2025-01-01', 'amount' => 2,
+    ]);
+    projectLibrary($reader);
+    $csv = YAMTRACK_HEADER."\n42,comicvine,comic,The Signal,,,,8,3,Completed,,2025-03-02,,,\n";
+    runYamtrackImport($reader, $csv);
+    runYamtrackImport($reader, $csv);
+    $file = backupOf($reader);
+    expect(array_column($file['plays'], 'outcome'))->toBe(['dropped', 'completed'])
+        ->and(array_column($file['plays'], 'amount'))->toBe([2, 3])
+        ->and($reader->plays()->whereKey($drop->id)->exists())->toBeTrue()
+        ->and(app(LibraryStates::class)->resolveItem($reader, $series)->watched)->toBeTrue();
 });

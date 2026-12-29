@@ -54,7 +54,7 @@ final readonly class EpisodeMoves
      */
     public function window(MediaItem $root): ?EpisodeWindow
     {
-        if ($this->types->get($root->type)->childType === null) {
+        if (! $this->types->get($root->type)->hasSeasons()) {
             return null;
         }
 

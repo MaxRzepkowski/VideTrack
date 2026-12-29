@@ -135,7 +135,7 @@ final readonly class RefreshDueTitles
             $tally = $tally->withMeasured($item->type, $item->id, $before !== $this->fingerprint->of($item), $name);
         }
 
-        return in_array($item->type, $this->types->containerRootCodes(), true)
+        return $this->types->get($item->type)->hasSeasons()
             ? $tally->withObservation($this->airing->disagreement($item, $locale))
             : $tally;
     }

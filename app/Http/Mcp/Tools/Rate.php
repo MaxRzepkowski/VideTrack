@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
  * PUT /api/v1/media/{type}/{ref}/rating.
  */
 #[Name('rate')]
-#[Description('Rate a title, season or episode from '.RatingScale::MIN.' to '.RatingScale::MAX.', replacing the user\'s earlier rating. To take a rating away, use `remove_rating`.')]
+#[Description('Rate a title or part from '.RatingScale::MIN.' to '.RatingScale::MAX.', replacing the user\'s earlier rating. To take a rating away, use `remove_rating`.')]
 #[IsIdempotent]
 final class Rate extends LibraryTool
 {

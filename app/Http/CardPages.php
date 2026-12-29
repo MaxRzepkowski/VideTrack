@@ -12,9 +12,6 @@ use App\Catalog\MediaTypeRegistry;
  */
 final readonly class CardPages
 {
-    /** Below a root, the ref adds a number per level: season 2 of show 10 is "10:2". */
-    private const LEVEL_PARAMETERS = ['number', 'episode'];
-
     public function __construct(private MediaTypeRegistry $types) {}
 
     /** The page of a card, as a path; a type this instance does not know leads to search. */
@@ -30,13 +27,12 @@ final readonly class CardPages
             return TitlePages::path($type, $ref);
         }
 
+        // The ref follows the route's order, even when the last part is
+        // an issue id rather than a season or episode number.
         $parts = explode(':', $ref);
-        $parameters = ['ref' => $parts[0]];
 
-        foreach (array_slice(self::LEVEL_PARAMETERS, 0, $depth) as $level => $name) {
-            $parameters[$name] = $parts[$level + 1] ?? 1;
-        }
-
-        return route("{$type}.details", $parameters, absolute: false);
+        return count($parts) === $depth + 1 && ! in_array('', $parts, true)
+            ? route("{$type}.details", $parts, absolute: false)
+            : route('search', absolute: false);
     }
 }

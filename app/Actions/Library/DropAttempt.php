@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Event;
 final readonly class DropAttempt
 {
     public function __construct(
+        private CaptureIssueReads $capture,
         private MediaTypeRegistry $types,
         private Hierarchy $hierarchy,
         private WatchCycleResolver $cycles,
@@ -57,6 +58,7 @@ final readonly class DropAttempt
         DB::transaction(function () use ($user, $item, $amount, $droppedAt, $playId): void {
             $root = $this->hierarchy->rootOf($item);
             $cycleId = $this->cycles->activeFor($user, $root)?->id;
+            $this->capture->execute($user, $root, $cycleId);
             $state = MediaUserState::query()
                 ->where('user_id', $user->id)
                 ->where('media_item_id', $item->id)
@@ -84,7 +86,7 @@ final readonly class DropAttempt
                 'user_id' => $user->id,
                 'media_item_id' => $item->id,
                 'watch_cycle_id' => $cycleId,
-                'watched_at' => $droppedAt->of($item),
+                'watched_at' => $droppedAt->of($item, $user),
                 'outcome' => PlayOutcome::Dropped,
                 'source' => $this->mutations->current()->value(),
                 'amount' => $this->types->get($item->type)->progressUnit === null
@@ -119,7 +121,7 @@ final readonly class DropAttempt
         $completion->update([
             'outcome' => PlayOutcome::Dropped,
             'source' => $this->mutations->current()->value(),
-            'watched_at' => $droppedAt->of($item),
+            'watched_at' => $droppedAt->of($item, $user),
             'amount' => $this->types->get($item->type)->progressUnit === null ? null : $amount ?? $completion->amount,
         ]);
 
@@ -142,7 +144,7 @@ final readonly class DropAttempt
         $definition = $this->types->get($item->type);
 
         if ($definition->playable) {
-            return $latest === null || $latest->outcome === PlayOutcome::Dropped;
+            return $this->attempts->canDrop($user, $item, $latest, $cycleId);
         }
 
         $leaves = $this->hierarchy->playableNodes($item, UserCalendar::of($user)->today());

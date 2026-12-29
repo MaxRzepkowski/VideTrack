@@ -2,6 +2,7 @@
 
 namespace App\Library;
 
+use App\Catalog\Data\IssueEntry;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\MediaItemSummaries;
@@ -9,10 +10,14 @@ use App\Catalog\MediaTypeRegistry;
 use App\Catalog\StoredPositions;
 use App\Library\Data\EpisodePointer;
 use App\Library\Data\HistoryState;
+use App\Library\Data\PlayingEntry;
+use App\Library\Data\ReadingProgress;
 use App\Library\Data\UserMediaState;
 use App\Models\LibraryEntry;
 use App\Models\MediaItem;
 use App\Models\User;
+use App\Models\WatchCycle;
+use App\Support\QueryRow;
 use Illuminate\Support\Collection;
 
 /**
@@ -54,10 +59,58 @@ final readonly class LibraryStates
     }
 
     /**
-     * @param  iterable<MediaSummary>  $summaries
+     * @param  list<MediaSummary>  $summaries
+     * @param  list<IssueEntry>  $index
+     * @return array<string, UserMediaState>
+     */
+    public function forIssues(User $user, MediaSummary $comic, array $summaries, array $index, ?PlayingEntry $reading = null): array
+    {
+        if ($reading?->preview() !== null) {
+            return $this->forDashboard($user, [$reading], $summaries);
+        }
+        if ($reading?->nextPart !== null) {
+            $summaries[] = $reading->nextPart;
+        }
+
+        return $this->read($user, $summaries, $comic, $index);
+    }
+
+    /** @param iterable<MediaSummary> $summaries
      * @return array<string, UserMediaState>
      */
     public function resolve(User $user, iterable $summaries): array
+    {
+        return $this->read($user, $summaries);
+    }
+
+    /**
+     * @param  list<PlayingEntry>  $playing
+     * @param  list<MediaSummary>  $cards
+     * @return array<string, UserMediaState>
+     */
+    public function forDashboard(User $user, array $playing, array $cards): array
+    {
+        $readings = [];
+        foreach ($playing as $entry) {
+            $cards[] = $entry->media;
+            if ($entry->nextPart !== null) {
+                $cards[] = $entry->nextPart;
+            }
+            if (($preview = $entry->preview()) !== null) {
+                $readings[$entry->media->key()] = $preview;
+            }
+        }
+
+        return $this->read($user, $cards, readings: $readings);
+    }
+
+    /**
+     * @param  iterable<MediaSummary>  $summaries
+     * @param  list<IssueEntry>  $index
+     * @param  array<string, ReadingProgress>  $readings
+     * @return array<string, UserMediaState>
+     */
+    private function read(User $user, iterable $summaries, ?MediaSummary $comic = null, array $index = [], array $readings = []): array
     {
         $keys = [];
 
@@ -75,13 +128,21 @@ final readonly class LibraryStates
         $marks = $this->marks->of($user, collect($items)->values());
 
         $states = [];
+        $preview = [];
+        if ($comic !== null && $index !== []) {
+            $series = $items[$comic->key()] ?? null;
+            $preview = $this->calculator->preview($user, $comic, $index, $history[$series->id ?? 0] ?? HistoryState::untouched(), $series);
+        }
 
-        foreach (array_keys($keys) as $key) {
+        foreach ($keys as $key => [$type]) {
             $item = $items[$key] ?? null;
-
-            $states[$key] = $item === null
+            $reading = $preview[$key] ?? $history[$item->id ?? 0] ?? null;
+            if ($reading !== null && isset($readings[$key])) {
+                $reading = $reading->withReading($readings[$key]);
+            }
+            $states[$key] = $reading === null
                 ? UserMediaState::untouched()
-                : $marks->stateOf($item->id, $history[$item->id], $history[$item->id]->startsOver($this->types->get($item->type)));
+                : $marks->stateOf($item->id ?? 0, $reading, $reading->startsOver($this->types->get($type)));
         }
 
         return $states;
@@ -94,6 +155,12 @@ final readonly class LibraryStates
     private function history(User $user, Collection $items): array
     {
         $entries = LibraryEntry::query()
+            // A cancellation can free the same cycle number for a new run.
+            // The unique user, root and number lookup also covers each child.
+            ->addSelect(['cycle_id' => WatchCycle::query()->select('id')
+                ->whereColumn('watch_cycles.user_id', 'library_entries.user_id')
+                ->whereColumn('watch_cycles.media_item_id', 'library_entries.root_id')
+                ->whereColumn('watch_cycles.number', 'library_entries.cycle')])
             ->where('user_id', $user->id)
             ->whereIn('media_item_id', $items->keys())
             ->get()
@@ -103,7 +170,7 @@ final readonly class LibraryStates
         $history = [];
 
         foreach ($entries as $itemId => $entry) {
-            $history[$itemId] = HistoryState::fromEntry($entry, $pointers[$itemId] ?? null);
+            $history[$itemId] = HistoryState::fromEntry($entry, $pointers[$itemId] ?? null, QueryRow::intOrNull($entry, 'cycle_id'));
         }
 
         $live = $items
@@ -133,7 +200,7 @@ final readonly class LibraryStates
         $episodes = MediaItem::query()
             ->whereIn('id', $nextIds)
             ->with('parent:id,number')
-            ->get(['id', 'parent_id', 'type', 'provider_ref', 'title', 'number'])
+            ->get(['id', 'parent_id', 'type', 'provider_ref', 'title', 'number', 'metadata'])
             ->keyBy('id');
 
         $pointers = [];

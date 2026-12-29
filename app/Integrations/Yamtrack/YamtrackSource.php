@@ -173,17 +173,16 @@ final readonly class YamtrackSource implements ReadsFile
 
         return new MediaRow(
             $subject,
-            // Playable roots (movies, games): "Completed" logs a play; shows
-            // derive their state from episode rows instead.
-            plays: $status === YamtrackStatus::Completed && $definition->playable && $definition->isRoot()
+            // Yamtrack carries a single count for comics. Unlike a show,
+            // its completion has no separate rows for the parts.
+            plays: $status === YamtrackStatus::Completed && $definition->isRoot() && ($definition->playable || $definition->hasIssues())
                 ? [$this->viewing($row, $progress)]
                 : [],
             rating: $score >= 1 ? new ImportRating(min(10, (int) round($score)), $trackedAt) : null,
             status: match ($status) {
                 YamtrackStatus::Paused => new ImportStatus(MediaUserStatus::OnHold, $statusAt, $progress),
-                // Shows derive their in-progress state from episode rows; only
-                // flat progress types (games, books, manga, comics) store it as
-                // a manual status — with the counter they were left at.
+                // Shows derive their in-progress state from episode rows.
+                // A manual status carries the counter the source left it at.
                 YamtrackStatus::InProgress => $definition->progressUnit !== null
                     ? new ImportStatus(MediaUserStatus::InProgress, $trackedAt, $progress)
                     : null,

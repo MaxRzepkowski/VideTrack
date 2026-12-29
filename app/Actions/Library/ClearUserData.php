@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Event;
 final readonly class ClearUserData
 {
     /** Every table keyed by the user that the wipe empties for them (the watchlist row itself stays, emptied). */
-    public const CLEARED = ['plays', 'watch_cycles', 'ratings', 'favorites', 'media_user_states', 'library_entries', 'follows', 'hidden_events', 'lists', 'recent_views', 'playback_reports', 'undone_drops'];
+    public const CLEARED = ['plays', 'undated_issue_reads', 'issue_read_references', 'watch_cycles', 'ratings', 'favorites', 'media_user_states', 'library_entries', 'follows', 'hidden_events', 'lists', 'recent_views', 'playback_reports', 'undone_drops'];
 
     /** Tables keyed by the user that belong to the account, not to the library. */
     public const KEPT = ['service_connections', 'webhook_endpoints', 'task_runs', 'sessions', 'identities', 'notification_channels', 'notification_memory', 'outgoing_webhooks'];
@@ -43,6 +43,8 @@ final readonly class ClearUserData
     public function execute(User $user): void
     {
         DB::transaction(function () use ($user): void {
+            DB::table('undated_issue_reads')->where('user_id', $user->id)->delete();
+            DB::table('issue_read_references')->where('user_id', $user->id)->delete();
             $user->plays()->delete();
             UndoneDrop::query()->where('user_id', $user->id)->delete();
             WatchCycle::query()->where('user_id', $user->id)->delete();

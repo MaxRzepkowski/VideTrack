@@ -40,12 +40,14 @@ describe('Dashboard', () => {
                     {
                         media: mediaSummary({ type: 'game', ref: 'g1', title: 'Hades', year: 2020, posterPath: '/hades.jpg' }),
                         progress: 90,
+                        nextPart: null,
                         remainingShare: null,
                         at: null,
                     },
                     {
                         media: mediaSummary({ type: 'book', ref: 'b1', title: 'Dune', progressTotal: 400 }),
                         progress: 100,
+                        nextPart: null,
                         remainingShare: 0.75,
                         at: null,
                     },
@@ -76,7 +78,7 @@ describe('Dashboard', () => {
             props: {
                 stats: {},
                 upNext: [],
-                playing: [{ media: dune, progress: 390, remainingShare: 0.025, at: null }],
+                playing: [{ media: dune, progress: 390, nextPart: null, remainingShare: 0.025, at: null }],
                 calendar: [],
                 calendarSlots: 5,
                 attention: 0,

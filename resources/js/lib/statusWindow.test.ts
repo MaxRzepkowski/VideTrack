@@ -1,11 +1,13 @@
 import {
     attemptChoices,
     choiceStatus,
+    cycleSnapshot,
     dropAmount,
     fieldAmount,
     primaryAction,
     recordedMoment,
     removesCompletion,
+    sameCycle,
     stepOf,
     visibleCompletion,
     type Primary,
@@ -18,6 +20,14 @@ import type { MediaSummary, PlayEntry } from '@/types/media';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 beforeEach(() => useMediaTypes());
+
+it('distinguishes a new cycle with the same number and preserves the implicit first one', () => {
+    const second = cycleSnapshot(userState({ cycle: 2, cycleId: 9 }));
+    expect(sameCycle(second, userState({ cycle: 2, cycleId: 9 }))).toBe(true);
+    expect(sameCycle(second, userState({ cycle: 2, cycleId: 11 }))).toBe(false);
+    expect(sameCycle(second, null)).toBe(false);
+    expect(sameCycle(cycleSnapshot(userState()), userState())).toBe(true);
+});
 
 const movie = mediaSummary({ type: 'movie' });
 const game = mediaSummary({ type: 'game' });
@@ -310,4 +320,88 @@ describe('the count field', () => {
         expect(fieldAmount({ name: 'main' }, book, userState({ progress: 12 }))).toBe(12);
         expect(fieldAmount({ name: 'main' }, game, userState({ progress: 60 }))).toBeNull();
     });
+});
+
+describe('comic and show status parity', () => {
+    const comic = mediaSummary({ type: 'comic', ref: '42', progressTotal: 10 });
+    const issue = mediaSummary({ type: 'issue', ref: '42:99', number: 4, extra: { issueNumber: '500A' } });
+
+    function decisions(media: MediaSummary, values: Partial<UserMediaState>) {
+        const state = userState(values);
+        const history = state.plays > 0 && media.type !== 'show' && media.type !== 'comic';
+        const rows = rowItems(media, state, { history, cycles: state.cycle > 1 }, { count: state.plays, last: null });
+        return {
+            primary: primaryAction(media, state),
+            rows: rows.map(({ id, look, leads }) => ({ id, look, leads })),
+            choices: choiceItems(media, state).map(({ id, current, look, leads }) => ({
+                id,
+                current,
+                look,
+                leads,
+                status: choiceStatus(media, id),
+                removes: removesCompletion(media, state, id),
+            })),
+            amount: dropAmount(media, '', undefined),
+        };
+    }
+
+    it.each<[string, Partial<UserMediaState>]>([
+        ['fresh', {}],
+        ['only skipped', { watchedEpisodes: 0, skippedEpisodes: 3, remainingEpisodes: 7, nextEpisode: pointer(4) }],
+        ['all skipped', { watchedEpisodes: 0, skippedEpisodes: 10, remainingEpisodes: 0 }],
+        ['on hold before reading', { status: 'on_hold' }],
+        ['dropped before reading', { status: 'dropped' }],
+        ['reading', midway],
+        ['reread with skips', { ...midway, skippedEpisodes: 2, remainingEpisodes: 5, plays: 4 }],
+        ['paused', { ...midway, status: 'on_hold' }],
+        ['dropped', { ...midway, status: 'dropped', canStartOver: true }],
+        ['finished', { ...finished, canStartOver: true }],
+        ['dropped after completion', { ...finished, status: 'dropped', canStartOver: true }],
+        ['finished with skips', { ...finished, watchedEpisodes: 5, skippedEpisodes: 5, canStartOver: true }],
+        ['new issue after completion', { ...midway, completedCycles: 1 }],
+        ['fresh cycle', { watchedEpisodes: 0, inProgress: true, cycle: 2, nextEpisode: pointer(1), plays: 12 }],
+        ['rereading', { ...midway, cycle: 2, completedCycles: 1, plays: 15 }],
+        ['paused second cycle', { ...midway, status: 'on_hold', cycle: 2, plays: 15 }],
+        ['dropped second cycle', { ...midway, status: 'dropped', canStartOver: true, cycle: 2, plays: 15 }],
+        ['completed twice', { ...finished, cycle: 2, completedCycles: 2, canStartOver: true, plays: 24 }],
+    ])('offers the same commands, icons and choices as a show when %s', (_, state) => {
+        const nextEpisode = state.nextEpisode ? { ...state.nextEpisode, type: 'issue', ref: '42:99', seasonNumber: null, issueNumber: '500A' } : null;
+        expect(decisions(comic, { ...state, nextEpisode })).toEqual(decisions(show, state));
+    });
+
+    it.each<[string, Partial<UserMediaState>]>([
+        ['new', {}],
+        ['skipped', { status: 'dropped', latestDropped: true }],
+        ['read from a legacy total', { watched: true }],
+        ['read', { watched: true, plays: 1 }],
+        ['reread', { watched: true, plays: 2 }],
+        ['read in an earlier cycle', { cycle: 2, watched: false, plays: 3 }],
+        ['skipped in the current cycle', { cycle: 2, status: 'dropped', latestDropped: true, plays: 3 }],
+        ['reread in the current cycle', { cycle: 2, watched: true, plays: 4 }],
+    ])('offers the same commands as an episode when %s', (_, state) => {
+        expect(decisions(issue, state)).toEqual(decisions(episode, state));
+    });
+
+    it('can clear a series consisting entirely of skips without pretending a first issue is available', () => {
+        const state = { watchedEpisodes: 0, airedEpisodes: 10, skippedEpisodes: 10, remainingEpisodes: 0 };
+        expect(primaryAction(comic, userState(state))).toBeNull();
+        expect(labels(comic, state)).toEqual(['Put on hold', 'Drop', 'Mark as unread']);
+    });
+});
+
+it('distinguishes a confirmed absence of releases from unknown availability for both kinds of series', () => {
+    const comic = mediaSummary({ type: 'comic', ref: '42', progressTotal: 6 });
+    const zero = userState({ airedEpisodes: 0, nextEpisode: null });
+    const unknown = userState({ airedEpisodes: null, nextEpisode: null });
+    expect(primaryAction(comic, zero)).toBeNull();
+    expect(labels(comic, zero)).toEqual(['Put on hold', 'Drop']);
+    expect(primaryAction(comic, unknown)).toBe('nextEpisode');
+    expect(labels(comic, unknown)).toContain('Read the whole comic');
+    expect(labels(comic, { airedEpisodes: 4 })).toContain('Read all 4 issues');
+    expect(primaryAction(show, zero)).toBeNull();
+    expect(labels(show, zero)).toEqual(labels(comic, zero));
+    expect(primaryAction(show, unknown)).toBe('nextEpisode');
+    expect(labels(show, unknown)).toContain('Watch the whole show');
+    expect(primaryAction(season, zero)).toBeNull();
+    expect(labels(season, zero)).not.toContain('Watch the whole season');
 });

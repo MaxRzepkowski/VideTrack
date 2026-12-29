@@ -39,5 +39,6 @@ final readonly class MediaRow implements ImportRow
         public array $lists = [],
         public array $cycles = [],
         public ?FollowMode $follow = null,
+        public bool $undatedIssueRead = false,
     ) {}
 }

@@ -82,3 +82,18 @@ describe('MediaActionBar', () => {
         expect(cells.at(-1)?.attributes('aria-label')).toBe('Community rating 85%, rate it');
     });
 });
+
+it.each(['comic', 'issue'])('keeps the star clickable without repeating N/A for %s', (type) => {
+    setPageProps({ userLists: [], userStates: {} });
+    const bar = mount(MediaActionBar, { props: { media: mediaSummary({ type, communityRating: null }) } });
+    expect(bar.text()).not.toContain('N/A');
+    expect(bar.find('button[aria-label="Rate"]').exists()).toBe(true);
+});
+
+it('names the status action without promising a reading before the first release', () => {
+    const media = mediaSummary({ type: 'comic', ref: '42' });
+    setPageProps({ userLists: [], userStates: { 'comic:42': userState({ airedEpisodes: 0, nextEpisode: null }) } });
+    const bar = mount(MediaActionBar, { props: { media } });
+    expect(bar.findAll('button[aria-label="Change status"]')).toHaveLength(2);
+    expect(bar.find('button[aria-label="Start reading"]').exists()).toBe(false);
+});

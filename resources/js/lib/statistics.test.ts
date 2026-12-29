@@ -181,6 +181,10 @@ describe('numbers and words', () => {
         expect(partRange({ season: 1, number: null }, { season: 1, number: 2 })).toBeNull();
     });
 
+    it('keeps printed issue numbers on both ends of a reading marathon', () => {
+        expect(partRange({ season: null, number: '0' }, { season: null, number: '500A' })).toBe('#0–#500A');
+    });
+
     it("compares a rating with everyone else's, a rounding away from them being the same", () => {
         expect(communityComparison(-0.76)).toBe('0.76 below others');
         expect(communityComparison(1.2)).toBe('1.20 above others');
