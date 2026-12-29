@@ -34,6 +34,55 @@ final readonly class ComicVineDescription
             return new self(null);
         }
 
+        return self::read($body, $extractCreators);
+    }
+
+    /** @return array{sections: array<string, list<ComicTextPart>>, photos: list<string>, illustrations: array<string, string>} */
+    public static function article(?string $html): array
+    {
+        $sections = $photos = $illustrations = [];
+        if ($html === null || trim($html) === '') {
+            return compact('sections', 'photos', 'illustrations');
+        }
+
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+        $groups = [];
+        $title = '';
+        // Moving nodes changes the live child list, so snapshot it first.
+        foreach (iterator_to_array($document->body->childNodes ?? []) as $node) {
+            if ($node instanceof Element && $node->localName === 'h2') {
+                $title = self::label($node);
+
+                continue;
+            }
+            $groups[$title] ??= $document->createElement('div');
+            $groups[$title]->appendChild($node);
+        }
+        foreach ($groups as $title => $group) {
+            foreach ($group->querySelectorAll('figure img[src]') as $image) {
+                $source = $image->getAttribute('srcset');
+                $url = $source !== null && preg_match('~(?:^|,\s*)(https://comicvine\.gamespot\.com/a/uploads/original/[^,\s]+)\s~', $source, $match)
+                    ? $match[1] : $image->getAttribute('src');
+                if ($url !== null && str_starts_with($url, 'https://comicvine.gamespot.com/a/uploads/')) {
+                    $photos[$url] = $url;
+                    $thumbnail = $image->getAttribute('src');
+                    if ($thumbnail !== null && str_starts_with($thumbnail, 'https://comicvine.gamespot.com/a/uploads/')) {
+                        $illustrations[$title] ??= $thumbnail;
+                    }
+                }
+            }
+
+            $part = self::read($group, false);
+            if ($part->overview !== null) {
+                $sections[$title] = $part->parts ?: [new ComicTextPart($part->overview)];
+            }
+        }
+
+        return ['sections' => $sections, 'photos' => array_values($photos), 'illustrations' => $illustrations];
+    }
+
+    private static function read(Element $body, bool $extractCreators): self
+    {
         $creators = $extractCreators ? self::creators($body) : [];
         $parts = [];
         $breaks = 0;
@@ -51,8 +100,8 @@ final readonly class ComicVineDescription
             }
             $prefix = $parts === [] ? '' : str_repeat("\n", $breaks);
             $breaks = 0;
-            $formatted = $formatted || $run->heading !== null || $run->comicRef !== null || $run->issueId !== null;
-            $parts[] = new ComicTextPart($prefix.$text, $run->comicRef, $run->issueId, $run->heading);
+            $formatted = $formatted || $run->heading !== null || $run->comicRef !== null || $run->issueId !== null || $run->characterRef !== null;
+            $parts[] = new ComicTextPart($prefix.$text, $run->comicRef, $run->issueId, $run->heading, $run->characterRef);
         }
 
         $overview = trim(implode('', array_column($parts, 'text')));
@@ -242,14 +291,18 @@ final readonly class ComicVineDescription
         $id = $node->getAttribute('data-ref-id');
         $href = $node->getAttribute('href');
         if ($href !== null && trim($href) !== '') {
-            if (! preg_match('~^(?:(?:https?:)?//(?:www\.)?comicvine\.(?:com|gamespot\.com))?/(?:[^/?#]+/)?((?:4000|4050)-[1-9]\d*)/?(?:[?#].*)?$~iD', trim($href), $matches)
+            if (! preg_match('~^(?:(?:https?:)?//(?:www\.)?comicvine\.(?:com|gamespot\.com))?/(?:[^/?#]+/)?((?:4000|4005|4050)-[1-9]\d*)/?(?:[?#].*)?$~iD', trim($href), $matches)
                 || ($id !== null && $id !== $matches[1])) {
                 return new ComicTextPart($text, heading: $heading);
             }
             $id = $matches[1];
         }
-        if ($id === null || ! preg_match('/^(4000|4050)-([1-9]\d*)$/D', $id, $parts)) {
+        if ($id === null || ! preg_match('/^(4000|4005|4050)-([1-9]\d*)$/D', $id, $parts)) {
             return new ComicTextPart($text, heading: $heading);
+        }
+
+        if ($parts[1] === '4005') {
+            return new ComicTextPart($text, heading: $heading, characterRef: $parts[2]);
         }
 
         return $parts[1] === ComicVineProvider::VOLUME_PREFIX

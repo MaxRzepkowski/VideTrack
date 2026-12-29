@@ -26,11 +26,10 @@ const props = withDefaults(
         /** "Back up" link under the title (a DLC → its base game), like a season → its show. */
         parentLink?: { href: string; label: string } | null;
         parentBelowChips?: boolean;
-        refreshable?: boolean;
         /** What the score is made of (a game's critics and players), shown on hover like a list's statistics. */
         ratingHint?: TooltipRow[] | null;
     }>(),
-    { parentLink: null, ratingHint: null, parentBelowChips: false, refreshable: true },
+    { parentLink: null, ratingHint: null, parentBelowChips: false },
 );
 
 const poster = computed(() => mediaImage(props.details.posterPath, 'w500'));
@@ -121,7 +120,7 @@ const creatorRows = computed(() => {
                     :networks="networks"
                     :studios="studios"
                     :creator-rows="creatorRows"
-                    :refresh="refreshable ? { url: route('media.refresh'), data: { type: details.type, ref: details.ref } } : undefined"
+                    :refresh="{ url: route('media.refresh'), data: { type: details.type, ref: details.ref } }"
                 />
             </div>
 

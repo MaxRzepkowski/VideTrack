@@ -1,6 +1,7 @@
 <?php
 
 use App\Catalog\ProviderException;
+use App\Catalog\Providers\ComicVine\ComicVineClient;
 use App\Catalog\Providers\ComicVine\ComicVineProvider;
 use App\Catalog\TitleStore;
 use App\Library\Events\PlayRecorded;
@@ -9,6 +10,7 @@ use App\Models\Play;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -469,3 +471,153 @@ test('individual and bulk reading use the same sale date even when only one resp
         ->where('issue.extra.credits.saleDate', $sale));
     Http::assertSentCount(3);
 })->with([true, false])->with(['2099-01-01', '2000-01-23']);
+
+test('issue portraits spend only a spare call, match by id and carry over to another issue', function () {
+    enableComicsModule();
+    $entries = [['id' => 51, 'issue_number' => '1'], ['id' => 52, 'issue_number' => '2']];
+    $credits = [['id' => 7, 'name' => 'Echo'], ['id' => 3, 'name' => 'Wave'], ['name' => 'Unknown'], ['id' => 8, 'name' => 'Silent']];
+    $issue = fn (int $id) => Http::response(['status_code' => 1, 'results' => [
+        'id' => $id, 'volume' => ['id' => 42], 'character_credits' => $credits,
+    ]]);
+    Http::fake([
+        '*/volume/4050-42/*' => Http::response(volumeWithIssues($entries)),
+        '*/issue/4000-51/*' => $issue(51),
+        '*/issue/4000-52/*' => $issue(52),
+        '*/characters/*' => Http::response(['status_code' => 1, 'results' => [
+            ['id' => 3, 'count_of_issue_appearances' => '0', 'image' => ['medium_url' => 'https://example.test/3.jpg']],
+            ['id' => 9, 'image' => ['small_url' => 'https://example.test/9.jpg']],
+            ['id' => 8, 'count_of_issue_appearances' => 109, 'image' => ['small_url' => 'javascript:alert(1)']],
+            ['id' => 7, 'count_of_issue_appearances' => -5, 'image' => ['small_url' => 'https://example.test/7.jpg', 'super_url' => 'https://example.test/large.jpg']],
+        ]]),
+    ]);
+    $first = route('issue.details', ['ref' => 42, 'issue' => 51]);
+    $second = route('issue.details', ['ref' => 42, 'issue' => 52]);
+    $this->actingAs(User::factory()->create())->get($first)->assertInertia(fn (Assert $page) => $page
+        ->where('characterPortraits', [])->has('issue.extra.credits.characters', 4));
+    Http::assertSentCount(2);
+
+    $this->get($second)->assertInertia(fn (Assert $page) => $page->has('characterPortraits', 3)
+        ->where('characterPortraits.7.url', 'https://example.test/7.jpg')->where('characterPortraits.3.url', 'https://example.test/3.jpg')
+        ->where('characterPortraits.3.appearances', 0)->where('characterPortraits.7.appearances', null)
+        ->where('characterPortraits.8.url', null)->where('characterPortraits.8.appearances', 109));
+    Http::assertSentCount(4);
+    Http::assertSent(fn (Request $request) => ($request['filter'] ?? null) === 'id:3|7|8' && $request['field_list'] === 'id,name,image,count_of_issue_appearances');
+    $this->actingAs(User::factory()->create())->get($first)->assertInertia(fn (Assert $page) => $page->has('characterPortraits', 3)
+        ->where('characterPortraits.8.appearances', 109));
+    Http::assertSentCount(4);
+});
+
+test('a failed portrait batch preserves a known character and never retries or paginates', function () {
+    enableComicsModule();
+    $characters = array_map(fn (int $id) => ['id' => $id, 'name' => 'Hero '.$id], range(1, 120));
+    Http::fake([
+        '*/character/4005-7/*' => Http::response(['status_code' => 1, 'results' => [
+            'id' => 7, 'name' => 'Echo', 'count_of_issue_appearances' => 65, 'image' => ['small_url' => 'https://example.test/7.jpg'],
+        ]]),
+        '*/volume/4050-42/*' => Http::response(volumeWithIssues([['id' => 51, 'issue_number' => '1']])),
+        '*/issue/4000-51/*' => Http::response(['status_code' => 1, 'results' => [
+            'id' => 51, 'volume' => ['id' => 42], 'character_credits' => $characters,
+        ]]),
+        '*/characters/*' => Http::response([], 503),
+    ]);
+
+    $provider = app(ComicVineProvider::class);
+    $provider->character('7', 1);
+    $provider->issueIndex('42');
+    Http::assertSentCount(2);
+    $this->actingAs(User::factory()->create())->get(route('issue.details', ['ref' => 42, 'issue' => 51]))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->has('issue.extra.credits.characters', 120)
+        ->has('characterPortraits', 1)->where('characterPortraits.7.appearances', 65)->where('characterPortraits.7.url', 'https://example.test/7.jpg'));
+    Http::assertSentCount(4);
+    Http::assertSent(fn (Request $request) => ($request['filter'] ?? null) === 'id:'.implode('|', array_diff(range(1, ComicVineClient::PAGE_SIZE + 1), [7])));
+});
+
+test('URL-only portraits are enriched once, with the old URL still usable when a batch is unavailable', function () {
+    enableComicsModule();
+    $entry = ['id' => 51, 'issue_number' => '1'];
+    $credits = [['id' => 7, 'name' => 'Echo'], ['id' => 3, 'name' => 'Wave']];
+    Cache::put('comicvine:character-portrait:7', 'https://example.test/echo.jpg');
+    Cache::put('comicvine:character-portrait:3', 'https://example.test/wave.jpg');
+    Http::fake([
+        '*/volume/4050-42/*' => Http::response(volumeWithIssues([$entry])),
+        '*/issue/4000-51/*' => Http::response(['status_code' => 1, 'results' => [
+            'id' => 51, 'volume' => ['id' => 42], 'character_credits' => $credits,
+        ]]),
+        '*/characters/*' => Http::sequence()->pushStatus(503)->push(['status_code' => 1, 'results' => [
+            ['id' => 3, 'count_of_issue_appearances' => 450],
+            ['id' => 7, 'count_of_issue_appearances' => 28, 'image' => ['small_url' => 'https://example.test/fresh.jpg']],
+        ]]),
+    ]);
+    $url = route('issue.details', ['ref' => 42, 'issue' => 51]);
+    $this->actingAs(User::factory()->create());
+    foreach ([2, 3] as $requests) {
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('characterPortraits.7.url', 'https://example.test/echo.jpg')->where('characterPortraits.7.appearances', null));
+        Http::assertSentCount($requests);
+    }
+    foreach (range(1, 2) as $visit) {
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('characterPortraits.7.url', 'https://example.test/fresh.jpg')->where('characterPortraits.7.appearances', 28)
+            ->where('characterPortraits.3.url', 'https://example.test/wave.jpg')->where('characterPortraits.3.appearances', 450));
+        Http::assertSentCount(4);
+    }
+});
+
+test('manual issue refresh updates the issue and its displayed title without reloading siblings or rewriting history', function (bool $saved) {
+    enableComicsModule();
+    $volume = fn (string $title) => volumeWithIssues([
+        ['id' => 51, 'issue_number' => '1', 'name' => $title], ['id' => 52, 'issue_number' => '2'],
+    ]);
+    $issue = fn (string $desc, string $date) => ['status_code' => 1, 'results' => [
+        'id' => 51, 'volume' => ['id' => 42], 'store_date' => $date, 'description' => $desc,
+        'image' => ['medium_url' => 'https://example.test/'.$desc.'.jpg'],
+        'character_credits' => [['id' => 7, 'name' => 'Echo']],
+    ]];
+    Http::fake([
+        '*/volume/4050-42/*' => Http::sequence()->push($volume('First'))->push($volume('Updated')),
+        '*/issue/4000-51/*' => Http::sequence()->push($issue('old', '2000-01-01'))->push($issue('fresh', '2000-01-02')),
+        '*/characters/*' => Http::response(['status_code' => 1, 'results' => [['id' => 7, 'count_of_issue_appearances' => 29]]]),
+    ]);
+    $url = route('issue.details', ['ref' => 42, 'issue' => 51]);
+    $target = ['type' => 'issue', 'ref' => '42:51'];
+    $this->actingAs(User::factory()->create())->get($url)->assertInertia(fn (Assert $page) => $page->where('issue.overview', 'old'));
+    if ($saved) {
+        $this->postJson(route('ui.media.plays.store', $target), ['watched_at' => 'release'])->assertCreated();
+        $play = Play::query()->sole();
+        $sibling = MediaItem::query()->where('provider_ref', '42:52')->sole();
+    }
+    Http::assertSentCount(2);
+    $this->from($url)->post(route('media.refresh'), $target)->assertRedirect($url);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->where('issue.title', 'Updated')->where('issue.overview', 'fresh')->where('issue.releaseDate', '2000-01-02'));
+    Http::assertSentCount(4);
+    if ($saved) {
+        $stored = MediaItem::query()->where('provider_ref', '42:51')->sole();
+        expect($stored->title)->toBe('Updated')->and($stored->poster_path)->toBe('https://example.test/fresh.jpg')
+            ->and($stored->release_date->toDateString())->toBe('2000-01-02')
+            ->and($sibling->fresh()->getAttributes())->toEqual($sibling->getAttributes())
+            ->and(Play::query()->sole()->getAttributes())->toEqual($play->getAttributes());
+    } else {
+        expect(MediaItem::query()->count())->toBe(0);
+    }
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('characterPortraits.7.appearances', 29));
+    Http::assertSentCount(5);
+})->with([true, false]);
+
+test('a failed manual issue refresh keeps the saved details and previous good response', function () {
+    enableComicsModule();
+    Http::fake([
+        '*/volume/4050-42/*' => Http::response(volumeWithIssues([['id' => 51, 'issue_number' => '1', 'name' => 'First']])),
+        '*/issue/4000-51/*' => Http::sequence()->push(['status_code' => 1, 'results' => [
+            'id' => 51, 'volume' => ['id' => 42], 'description' => 'Known', 'store_date' => '2000-01-01',
+        ]])->pushStatus(503),
+    ]);
+
+    $issue = app(TitleStore::class)->persist('issue', '42:51', 'en');
+    $url = route('issue.details', ['ref' => 42, 'issue' => 51]);
+    $this->actingAs(User::factory()->create())->from($url)
+        ->post(route('media.refresh'), ['type' => 'issue', 'ref' => '42:51'])->assertStatus(503);
+    expect($issue->fresh()->getAttributes())->toEqual($issue->getAttributes());
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('issue.overview', 'Known'));
+    Http::assertSentCount(4);
+});

@@ -18,6 +18,7 @@ final class ComicVineServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(ComicVineProvider::class);
+        $this->app->scoped(ComicVineClient::class);
 
         $this->callAfterResolving(MediaTypeRegistry::class, function (MediaTypeRegistry $types): void {
             if ($this->configured()) {

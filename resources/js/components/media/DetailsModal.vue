@@ -175,6 +175,7 @@ const open = ref(false);
                 <div class="text-ink-muted mb-2 text-sm">{{ trans('media.links') }}</div>
                 <ExternalLinks :links="links" />
             </div>
+            <slot />
         </div>
         <!-- The one action the dialog has, under a line, as the status dialog's rows. -->
         <div v-if="refresh" class="border-line border-t py-2">

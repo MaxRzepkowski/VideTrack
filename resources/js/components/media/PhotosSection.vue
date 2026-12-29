@@ -6,7 +6,7 @@ import { countLabel } from '@/lib/counts';
 import { formatNumber, withCount } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { trans } from 'laravel-vue-i18n';
-import { ChevronLeft, ChevronRight, X } from '@lucide/vue';
+import { ChevronLeft, ChevronRight, Images, X } from '@lucide/vue';
 import { DialogClose, DialogContent as DialogContentRaw, DialogOverlay, DialogPortal, DialogRoot, DialogTitle as DialogTitleRaw } from 'radix-vue';
 import { computed, ref } from 'vue';
 
@@ -20,7 +20,7 @@ const props = withDefaults(
         backdropsLabel?: string;
         // Person pages open the same gallery from a quiet text link instead of
         // occupying the page with a preview grid.
-        trigger?: 'previews' | 'link';
+        trigger?: 'previews' | 'link' | 'bar';
         postersLabel?: string;
     }>(),
     { logos: () => [], backdropsLabel: undefined, trigger: 'previews', postersLabel: undefined },
@@ -93,6 +93,16 @@ function openGallery(): void {
             {{ trans('media.photos') }}
         </button>
 
+        <button
+            v-else-if="trigger === 'bar'"
+            type="button"
+            aria-haspopup="dialog"
+            class="bg-surface-raised text-ink hover:bg-surface-overlay flex min-h-11 w-full items-center justify-center gap-2 px-4 py-2 text-base font-semibold transition-colors"
+            @click="openGallery"
+        >
+            <Images class="size-5" aria-hidden="true" />
+            {{ trans('media.photos') }}
+        </button>
         <template v-else>
             <SectionHeading :title="trans('media.photos')" />
 

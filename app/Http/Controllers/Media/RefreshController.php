@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Media;
 
 use App\Actions\Media\RefreshCollection;
 use App\Actions\Media\RefreshCreator;
+use App\Actions\Media\RefreshIssue;
 use App\Actions\Media\RefreshTitle;
 use App\Actions\Media\ResolveCollection;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorPages;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\Hierarchy;
+use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderCacheContext;
 use App\Catalog\TitleStore;
 use App\Catalog\Wikidata\TitleItems;
@@ -38,7 +40,15 @@ class RefreshController extends Controller
         RefreshTitle $refresh,
         EpisodeTimes $episodeTimes,
         TitleItems $items,
+        MediaTypeRegistry $types,
+        RefreshIssue $issue,
     ): RedirectResponse {
+        if ($types->isIssue($request->mediaType())) {
+            $cache->fresh(fn () => $issue->execute($types->get($request->mediaType()), $request->mediaRef(), App::getLocale()));
+
+            return back()->with('refreshedIssue', $request->mediaRef());
+        }
+
         // Resolve the (already persisted) target, then climb to its root:
         // a refresh re-fetches the whole tree, so refreshing a season or
         // episode refreshes its show. The same refresh as the nightly one, so

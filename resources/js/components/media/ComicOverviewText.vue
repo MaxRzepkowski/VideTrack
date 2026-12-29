@@ -6,6 +6,7 @@ import { computed } from 'vue';
 const props = defineProps<{ parts: ComicTextPart[] }>();
 
 function destination(part: ComicTextPart): string | null {
+    if (part.characterRef) return route('characters.details', { ref: part.characterRef });
     if (part.comicRef) return route('title.details', { type: 'comic', ref: part.comicRef });
     if (part.issueId) return route('issue.link', { issue: part.issueId });
     return null;

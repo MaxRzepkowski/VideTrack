@@ -2,7 +2,6 @@
 
 namespace App\Catalog\Providers\ComicVine;
 
-use App\Catalog\Data\IssueCredit;
 use App\Catalog\Data\IssueCredits;
 use App\Catalog\Data\IssueEntry;
 use App\Catalog\Data\IssuePublication;
@@ -17,11 +16,6 @@ use Closure;
 
 final readonly class ComicVineIssues
 {
-    private const PAGE_SIZE = 100;
-
-    /** A scattered range must not drain the shared hourly quota. */
-    private const MAX_COVER_PAGES = 3;
-
     public function __construct(
         private ComicVineClient $client,
         private IssueCardCache $cache,
@@ -70,6 +64,12 @@ final readonly class ComicVineIssues
         return array_map(fn (IssueEntry $entry): MediaSummary => $this->summary($ref, $entry, $rows[$entry->id] ?? null), $entries);
     }
 
+    /** @param array<array-key, mixed> $row */
+    public function appearanceCard(string $ref, IssueEntry $entry, array $row): MediaSummary
+    {
+        return $this->summary($ref, $entry, $this->publication($row));
+    }
+
     /**
      * @param  list<IssueEntry>  $entries
      * @param  Closure(): list<IssueEntry>  $index
@@ -95,11 +95,11 @@ final readonly class ComicVineIssues
     {
         $pages = [];
         foreach ($entries as $entry) {
-            $offset = intdiv($entry->offset, self::PAGE_SIZE) * self::PAGE_SIZE;
+            $offset = intdiv($entry->offset, ComicVineClient::PAGE_SIZE) * ComicVineClient::PAGE_SIZE;
             $pages[$offset] ??= [
                 'filter' => 'volume:'.$ref,
                 'field_list' => 'id,volume,image,cover_date,store_date',
-                'limit' => self::PAGE_SIZE,
+                'limit' => ComicVineClient::PAGE_SIZE,
                 'offset' => $offset,
             ];
         }
@@ -116,7 +116,13 @@ final readonly class ComicVineIssues
     {
         $queries = $this->queries($ref, $entries);
         $calls = $index === null ? new ProviderCalls : null;
-        $pending = $calls === null ? $queries : array_slice($queries, 0, self::MAX_COVER_PAGES, true);
+        $pending = $queries;
+        if ($calls !== null && count($queries) > 1) {
+            // Reading order can scatter a single screen across many offsets.
+            // Fetch its ids together, keeping whole pages for bulk operations.
+            $ids = array_slice(array_column($entries, 'id'), 0, ComicVineClient::PAGE_SIZE);
+            $pending = [[...$queries[array_key_first($queries)], 'filter' => 'id:'.implode('|', $ids), 'offset' => 0]];
+        }
         $missing = array_fill_keys(array_column($entries, 'id'), true);
         $seen = [];
         $expected = null;
@@ -131,7 +137,7 @@ final readonly class ComicVineIssues
 
             $rows = $this->byId($ref, $page);
             if ($calls === null && (! array_is_list($page) || count($rows) !== count($page)
-                || count($page) > self::PAGE_SIZE || array_intersect_key($rows, $seen) !== [])) {
+                || count($page) > ComicVineClient::PAGE_SIZE || array_intersect_key($rows, $seen) !== [])) {
                 throw ProviderException::unusableAnswer('ComicVine', '/issues/');
             }
             $seen += $rows;
@@ -148,12 +154,12 @@ final readonly class ComicVineIssues
                 // of this volume, once each, and only after a credible mismatch.
                 $volume = $index();
                 $expected = array_fill_keys(array_column($volume, 'id'), true);
-                $total = array_sum(array_map(fn (int $start) => min(self::PAGE_SIZE, count($expected) - $start), array_keys($queries)));
+                $total = array_sum(array_map(fn (int $start) => min(ComicVineClient::PAGE_SIZE, count($expected) - $start), array_keys($queries)));
                 if (count($seen) !== $total || array_diff_key($seen + $missing, $expected) !== []) {
                     throw ProviderException::unusableAnswer('ComicVine', '/issues/');
                 }
                 $pending = $this->remainingPages($ref, array_diff_key($this->queries($ref, $volume), $queries), $missing);
-            } elseif ($expected !== null && (count($rows) !== min(self::PAGE_SIZE, count($expected) - $offset) || array_diff_key($rows, $expected) !== [])) {
+            } elseif ($expected !== null && (count($rows) !== min(ComicVineClient::PAGE_SIZE, count($expected) - $offset) || array_diff_key($rows, $expected) !== [])) {
                 throw ProviderException::unusableAnswer('ComicVine', '/issues/');
             }
         }
@@ -289,7 +295,7 @@ final readonly class ComicVineIssues
         $card = $known[$ref.':'.$entry->id] ?? $this->publication($row);
         $roles = [];
         foreach (Payload::list($row['person_credits'] ?? null) as $person) {
-            $credit = $this->credit($person);
+            $credit = ComicVineClient::credit($person);
             if ($credit !== null) {
                 foreach (explode(',', Payload::text($person, 'role')) as $role) {
                     $roles[strtolower(trim($role)) ?: 'creator'][] = $credit;
@@ -320,12 +326,12 @@ final readonly class ComicVineIssues
                 coverDate: $card->coverDate,
                 saleDate: $card->saleDate,
                 roles: $roles,
-                characters: Payload::listOf($row['character_credits'] ?? null, $this->credit(...)),
-                arcs: Payload::listOf($row['story_arc_credits'] ?? null, $this->credit(...)),
-                teams: Payload::listOf($row['team_credits'] ?? null, $this->credit(...)),
-                locations: Payload::listOf($row['location_credits'] ?? null, $this->credit(...)),
-                objects: Payload::listOf($row['object_credits'] ?? null, $this->credit(...)),
-                concepts: Payload::listOf($row['concept_credits'] ?? null, $this->credit(...)),
+                characters: Payload::listOf($row['character_credits'] ?? null, ComicVineClient::credit(...)),
+                arcs: Payload::listOf($row['story_arc_credits'] ?? null, ComicVineClient::credit(...)),
+                teams: Payload::listOf($row['team_credits'] ?? null, ComicVineClient::credit(...)),
+                locations: Payload::listOf($row['location_credits'] ?? null, ComicVineClient::credit(...)),
+                objects: Payload::listOf($row['object_credits'] ?? null, ComicVineClient::credit(...)),
+                concepts: Payload::listOf($row['concept_credits'] ?? null, ComicVineClient::credit(...)),
             )],
             posters: $covers,
             backdrops: $images,
@@ -363,14 +369,6 @@ final readonly class ComicVineIssues
     private function belongsTo(array $row, string $ref): bool
     {
         return Payload::id(Payload::map($row['volume'] ?? null)['id'] ?? null) === $ref;
-    }
-
-    /** @param  array<array-key, mixed>  $row */
-    private function credit(array $row): ?IssueCredit
-    {
-        $name = Payload::string($row, 'name');
-
-        return $name === null ? null : new IssueCredit($name, Payload::id($row['id'] ?? null), Payload::webAddress($row, 'site_detail_url'));
     }
 
     private function ttl(): int

@@ -7,6 +7,7 @@ use App\Catalog\Contracts\SupportsChangeFeed;
 use App\Catalog\Contracts\SupportsHealthProbe;
 use App\Catalog\Contracts\SupportsIssues;
 use App\Catalog\Data\ChangeReport;
+use App\Catalog\Data\ComicCharacter;
 use App\Catalog\Data\IssueEntry;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
@@ -42,8 +43,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         'field_list' => 'id,name,deck,description,image,start_year,publisher,count_of_issues,people,site_detail_url,issues',
     ];
 
-    /** The most volumes ComicVine lists a page. */
-    private const PAGE_SIZE = 100;
+    private const ISSUE_PAGE_REQUESTS = 2;
 
     private const SEARCH_RESULTS = 20;
 
@@ -57,7 +57,9 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
     /** @var array<array-key, mixed> The volume can expire in the shared cache while its covers load. */
     private array $currentVolume = [];
 
-    public function __construct(private readonly ComicVineClient $client, private readonly ComicVineIssues $issues) {}
+    private int $beforeIssue = 0;
+
+    public function __construct(private readonly ComicVineClient $client, private readonly ComicVineIssues $issues, private readonly ComicVineCharacters $characters, private readonly ComicVinePortraits $portraits) {}
 
     public function code(): string
     {
@@ -102,6 +104,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
     public function details(string $type, string $ref, string $locale, ?string $region = null): MediaDetails
     {
         if ($type === 'issue') {
+            $this->beforeIssue = $this->client->requests;
             $volume = $this->issueParent($ref);
             $data = $this->volume($volume);
             $entries = ComicVineIssues::index($data);
@@ -210,6 +213,27 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
         return $this->issues->seriesForIssue($id);
     }
 
+    public function character(string $ref, int $page): ComicCharacter
+    {
+        return $this->characters->details($ref, $page);
+    }
+
+    public function characterPortraits(array $characters, bool $justRefreshed = false): array
+    {
+        // A manual refresh has already spent both reads before the redirect.
+        return $this->portraits->forCharacters($characters, ! $justRefreshed && $this->client->requests - $this->beforeIssue < self::ISSUE_PAGE_REQUESTS);
+    }
+
+    public function characterCards(string $ref, int $page): array
+    {
+        return $this->characters->cards($ref, $page);
+    }
+
+    public function canDeferCharacterCards(): bool
+    {
+        return $this->characters->canDeferCards();
+    }
+
     public function issueParent(string $ref): string
     {
         if (preg_match('/^([1-9][0-9]*):[1-9][0-9]*$/D', $ref, $parts) !== 1) {
@@ -273,7 +297,7 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
                     'filter' => "{$filter}:{$window}",
                     'field_list' => $field,
                     'sort' => 'id:asc',
-                    'limit' => self::PAGE_SIZE,
+                    'limit' => ComicVineClient::PAGE_SIZE,
                     'offset' => $offset,
                 ], $this->ttl('changes'));
 
@@ -285,8 +309,8 @@ class ComicVineProvider implements MetadataProvider, SupportsChangeFeed, Support
                     }
                 }
 
-                $offset += self::PAGE_SIZE;
-            } while (count($rows) === self::PAGE_SIZE);
+                $offset += ComicVineClient::PAGE_SIZE;
+            } while (count($rows) === ComicVineClient::PAGE_SIZE);
         }
 
         return ChangeReport::of(array_values($changed));

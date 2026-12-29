@@ -13,6 +13,7 @@ use App\Catalog\Providers\ComicVine\ComicVineProvider;
 use App\Models\MediaItem;
 use Illuminate\Cache\Events\RetrievingKey;
 use Illuminate\Cache\Events\RetrievingManyKeys;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 
@@ -339,3 +340,22 @@ test('the index used for the current page can expire while waiting for the cover
     expect(comicVineProvider()->datedIndex('42'))->toBe([]);
     Http::assertSentCount(2);
 });
+
+test('one cover request supplies a visible range scattered across multiple provider pages', function (int $status) {
+    enableComicsModule();
+    Http::fake([
+        '*/volume/*' => Http::response(comicVineIssueIndex(range(1, 303))),
+        '*/issues/*' => Http::response(['status_code' => 1, 'results' => [
+            ['id' => 303, 'volume' => ['id' => 42], 'store_date' => '2025-03-01'],
+            ['id' => 101, 'volume' => ['id' => 43], 'store_date' => '2025-01-02'],
+            ['id' => 1, 'volume' => ['id' => 42], 'store_date' => '2025-01-01'],
+        ]], $status),
+    ]);
+    $provider = comicVineProvider();
+    $index = $provider->issueIndex('42');
+    $cards = $provider->issueCards('42', [$index[0], $index[100], $index[302]]);
+    expect(array_column($cards, 'ref'))->toBe(['42:1', '42:101', '42:303'])
+        ->and(array_column($cards, 'releaseDate'))->toBe($status === 200 ? ['2025-01-01', null, '2025-03-01'] : [null, null, null]);
+    Http::assertSentCount(2);
+    Http::assertSent(fn (Request $request) => ($request['filter'] ?? null) === 'id:1|101|303');
+})->with([200, 503]);

@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends CastPerson">
+import PortraitStrip from '@/components/media/PortraitStrip.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { countLabel } from '@/lib/counts';
@@ -86,39 +87,34 @@ function roleNames(credit: T): string | null {
                 </DialogTrigger>
             </SectionHeading>
 
-            <!-- As many whole tiles as the width holds, never a sliver of the
-                 next one: the columns share the width (130 px at least) and
-                 the scroll stops on a tile's edge. -->
-            <div class="cast-strip">
-                <div class="cast-scroll grid snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-                    <Link
-                        v-for="credit in cast.slice(0, 24)"
-                        :key="credit.personRef"
-                        :href="route('person.details', { provider: credit.provider, ref: credit.personRef })"
-                        class="group block min-w-0 snap-start"
+            <PortraitStrip>
+                <Link
+                    v-for="credit in cast.slice(0, 24)"
+                    :key="credit.personRef"
+                    :href="route('person.details', { provider: credit.provider, ref: credit.personRef })"
+                    class="group block min-w-0 snap-start"
+                >
+                    <div
+                        class="border-line-subtle bg-surface-raised group-hover:border-brand aspect-poster w-full overflow-hidden rounded-xl border transition-colors duration-150"
                     >
-                        <div
-                            class="border-line-subtle bg-surface-raised group-hover:border-brand aspect-poster w-full overflow-hidden rounded-xl border transition-colors duration-150"
-                        >
-                            <img
-                                v-if="credit.profilePath"
-                                :src="mediaImage(credit.profilePath, 'w185') ?? undefined"
-                                :alt="credit.name"
-                                width="185"
-                                height="278"
-                                loading="lazy"
-                                class="h-full w-full object-cover"
-                            />
-                            <div v-else class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br">
-                                <User class="text-ink-muted size-8" />
-                            </div>
+                        <img
+                            v-if="credit.profilePath"
+                            :src="mediaImage(credit.profilePath, 'w185') ?? undefined"
+                            :alt="credit.name"
+                            width="185"
+                            height="278"
+                            loading="lazy"
+                            class="h-full w-full object-cover"
+                        />
+                        <div v-else class="from-surface-raised to-line flex h-full w-full items-center justify-center bg-gradient-to-br">
+                            <User class="text-ink-muted size-8" />
                         </div>
-                        <div class="text-ink mt-2 truncate text-sm font-bold">{{ credit.name }}</div>
-                        <div class="text-ink-muted text-sm">{{ roleNames(credit) }}</div>
-                        <div v-if="captionOf(credit)" class="text-ink-faint text-sm">{{ captionOf(credit) }}</div>
-                    </Link>
-                </div>
-            </div>
+                    </div>
+                    <div class="text-ink mt-2 truncate text-sm font-bold">{{ credit.name }}</div>
+                    <div class="text-ink-muted text-sm">{{ roleNames(credit) }}</div>
+                    <div v-if="captionOf(credit)" class="text-ink-faint text-sm">{{ captionOf(credit) }}</div>
+                </Link>
+            </PortraitStrip>
 
             <DialogTrigger as-child>
                 <button type="button" class="text-brand-soft mt-5 ml-auto flex w-fit text-base font-semibold sm:hidden">
@@ -191,75 +187,3 @@ function roleNames(credit: T): string | null {
         </Dialog>
     </section>
 </template>
-
-<style scoped>
-/* A tile is 130 px at least with a 1rem gap: n of them fit from 146n - 16 px. */
-.cast-strip {
-    container-type: inline-size;
-}
-.cast-scroll {
-    --cast-columns: 2;
-    grid-auto-flow: column;
-    grid-auto-columns: calc((100% - (var(--cast-columns) - 1) * 1rem) / var(--cast-columns));
-}
-@container (min-width: 422px) {
-    .cast-scroll {
-        --cast-columns: 3;
-    }
-}
-@container (min-width: 568px) {
-    .cast-scroll {
-        --cast-columns: 4;
-    }
-}
-@container (min-width: 714px) {
-    .cast-scroll {
-        --cast-columns: 5;
-    }
-}
-@container (min-width: 860px) {
-    .cast-scroll {
-        --cast-columns: 6;
-    }
-}
-@container (min-width: 1006px) {
-    .cast-scroll {
-        --cast-columns: 7;
-    }
-}
-@container (min-width: 1152px) {
-    .cast-scroll {
-        --cast-columns: 8;
-    }
-}
-@container (min-width: 1298px) {
-    .cast-scroll {
-        --cast-columns: 9;
-    }
-}
-@container (min-width: 1444px) {
-    .cast-scroll {
-        --cast-columns: 10;
-    }
-}
-@container (min-width: 1590px) {
-    .cast-scroll {
-        --cast-columns: 11;
-    }
-}
-@container (min-width: 1736px) {
-    .cast-scroll {
-        --cast-columns: 12;
-    }
-}
-.cast-scroll::-webkit-scrollbar {
-    height: 8px;
-}
-.cast-scroll::-webkit-scrollbar-track {
-    background: transparent;
-}
-.cast-scroll::-webkit-scrollbar-thumb {
-    background: var(--color-line);
-    border-radius: 4px;
-}
-</style>

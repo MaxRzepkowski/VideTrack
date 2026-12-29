@@ -126,6 +126,10 @@ export type ChannelsPage = {
     readonly digestHour: number;
     readonly push: PushDevicesData | null;
 };
+export type CharacterPortrait = {
+    readonly url: string | null;
+    readonly appearances: number | null;
+};
 export type CheckLevel = 'ok' | 'warning' | 'problem';
 export type ClosesRun = 'series' | 'season';
 export type CollectionBannerData = {
@@ -175,11 +179,40 @@ export type CollectionRelations = {
     readonly subseries: CollectionLink[];
     readonly spinOffSeries: CollectionLink[];
 };
+export type ComicCharacter = {
+    readonly ref: string;
+    readonly name: string;
+    readonly realName: string | null;
+    readonly portrait: string | null;
+    readonly summary: string | null;
+    readonly publisher: string | null;
+    readonly origin: string | null;
+    readonly birth: string | null;
+    readonly aliases: string[];
+    readonly creators: string[];
+    readonly powers: string[];
+    readonly sections: Record<string, ComicTextPart[]>;
+    readonly illustrations: Record<string, string>;
+    readonly photos: string[];
+    readonly debut: IssueCredit | null;
+    readonly series: IssueCredit[];
+    readonly appearances: IssueCredit[];
+    readonly page: number;
+    readonly pages: number;
+    readonly total: number;
+    readonly friends: IssueCredit[];
+    readonly enemies: IssueCredit[];
+    readonly teams: string[];
+    readonly movies: string[];
+    readonly arcs: string[];
+    readonly externalLinks: Record<string, string>;
+};
 export type ComicTextPart = {
     readonly text: string;
     readonly comicRef: string | null;
     readonly issueId: string | null;
     readonly heading: number | null;
+    readonly characterRef: string | null;
 };
 export type CompanyCredit = {
     readonly media: MediaSummary;

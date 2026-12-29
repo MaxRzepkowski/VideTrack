@@ -61,3 +61,20 @@ test('prose, line breaks and tables stay readable without creating unnecessary r
     expect($description->overview)->toBe("Łódź & Oslo\nTwo\n\nA B")
         ->and($description->extra())->toBe([]);
 });
+
+test('a profile preserves sections and local links and extracts only gallery photos from the catalog', function () {
+    $article = ComicVineDescription::article(<<<'HTML'
+        <p>Intro</p><h2><strong>Origin</strong></h2>
+        <p>Met <a href="/hero/4005-7/">Echo</a>.</p>
+        <figure><img src="https://other.test/x.jpg"></figure>
+        <figure><img src="small.jpg" srcset="https://comicvine.gamespot.com/a/uploads/original/x.jpg 800w"></figure>
+        <figure><img src="https://comicvine.gamespot.com/a/uploads/original/x.jpg"></figure>
+        <h2>Creation</h2><p>Story.</p><script>hidden</script>
+        HTML);
+    expect(array_keys($article['sections']))->toBe(['', 'Origin', 'Creation'])
+        ->and($article['sections']['Origin'][1]->characterRef)->toBe('7')
+        ->and($article['sections']['Creation'][0]->text)->toBe('Story.')
+        ->and($article['photos'])->toBe(['https://comicvine.gamespot.com/a/uploads/original/x.jpg'])
+        ->and($article['illustrations']['Origin'])->toBe('https://comicvine.gamespot.com/a/uploads/original/x.jpg')
+        ->and(ComicVineDescription::article(null))->toBe(['sections' => [], 'photos' => [], 'illustrations' => []]);
+});
