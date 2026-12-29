@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Catalog\IssueReleaseChecks;
 use App\Jobs\Concerns\CarriesTaskRun;
 use App\Jobs\Concerns\RunsAsTask;
 use App\Models\TaskRun;
@@ -43,6 +44,7 @@ class NotifyTodaysReleases implements CarriesTaskRun, ShouldQueue
         $this->taskRun->markStarted();
 
         $today = today()->toDateString();
+        $issues = $releases->pendingIssues($today);
         $created = 0;
         $users = 0;
         $failure = null;
@@ -72,6 +74,7 @@ class NotifyTodaysReleases implements CarriesTaskRun, ShouldQueue
             throw $failure;
         }
 
+        IssueReleaseChecks::confirmed($issues, $today);
         $this->taskRun->markSuccess(__('tasks.summary_release_notifications', ['created' => $created, 'users' => $users]));
     }
 }

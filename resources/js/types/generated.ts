@@ -745,6 +745,7 @@ export type MediaDetails = {
 };
 export type MediaEventType =
     | 'episode_aired'
+    | 'issue_released'
     | 'season_premiere'
     | 'premiere'
     | 'home_release'
@@ -1370,6 +1371,7 @@ export type UserPreferences = {
     readonly notifications_game_remakes: boolean;
     readonly notifications_game_remasters: boolean;
     readonly notify_episodes: boolean;
+    readonly notify_issues: boolean;
     readonly notify_premieres: boolean;
     readonly notify_date_changes: boolean;
     readonly notify_title_changes: boolean;

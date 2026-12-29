@@ -1,8 +1,8 @@
 import { addDays, dayDate, dayLabel, groupCalendarEntries, isoWeekday, monthCells, weekStartOf } from '@/lib/calendar';
-import { mediaSummary } from '@/test/factories';
+import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { nth } from '@/test/lists';
 import type { CalendarEntry } from '@/types/media';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const episode = (show: string, ref: string): CalendarEntry => ({
     media: mediaSummary({ type: 'episode', ref: `${show}:${ref}` }),
@@ -11,6 +11,16 @@ const episode = (show: string, ref: string): CalendarEntry => ({
 const movie = (ref: string): CalendarEntry => ({ media: mediaSummary({ type: 'movie', ref }), showTitle: null });
 
 describe('groupCalendarEntries', () => {
+    beforeEach(() => useMediaTypes());
+
+    it('keeps a comic and a show with the same ref in separate groups', () => {
+        const issue = (id: string) => ({ showTitle: 'The Signal', media: mediaSummary({ type: 'issue', ref: `10:${id}` }) });
+        const groups = groupCalendarEntries([issue('91'), episode('10', '1'), issue('99')]);
+
+        expect(groups.map((group) => group.key)).toEqual(['comic:10', 'show:10']);
+        expect(nth(groups, 0).entries).toHaveLength(2);
+    });
+
     it("collapses one show's episodes of the day into one group", () => {
         const groups = groupCalendarEntries([episode('10', '1'), episode('10', '2'), episode('10', '3')]);
 

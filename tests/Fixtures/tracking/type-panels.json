@@ -263,6 +263,23 @@
     },
     {
         "type": "comic",
-        "options": []
+        "options": [
+            {
+                "key": "issues",
+                "label": "settings.new_issues",
+                "description": "settings.an_issue_of_a_tracked_comic",
+                "phrase": "settings.phrase_new_issues",
+                "switches": [
+                    {
+                        "surface": "notifications",
+                        "preference": "notify_issues",
+                        "requires": null
+                    }
+                ],
+                "onWhen": null,
+                "choices": null,
+                "ofTrackedTitles": true
+            }
+        ]
     }
 ]

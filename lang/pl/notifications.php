@@ -10,6 +10,8 @@ return [
     'delete_notification' => 'Usuń powiadomienie',
     'enjoy_your_media' => 'Miłej rozrywki!',
     'new_episode' => 'Nowy odcinek',
+    'new_issue' => 'Nowy zeszyt',
+    'new_issue_of_title' => 'Nowy zeszyt serii „:title”',
     'episodes_removed' => 'Odcinek usunięty u źródła|Usunięto :count odcinki u źródła|Usunięto :count odcinków u źródła',
     'watched_episodes_removed' => 'Obejrzany odcinek serialu „:title” został usunięty u źródła|U źródła usunięto :count obejrzane odcinki serialu „:title”|U źródła usunięto :count obejrzanych odcinków serialu „:title”',
     'new_episode_of_title' => 'Nowy odcinek :title',

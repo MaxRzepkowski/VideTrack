@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 
 /**
  * The releases of a title read in progress rather than in one sitting —
- * games, books, manga, comics. Per platform, each premiere (ports, early
+ * games, books, manga. Per platform, each premiere (ports, early
  * access, next-gen patches — deliberately unfiltered) is its own entry stamped
  * with the platform and release status; otherwise (or without platform data)
  * the first worldwide date stands in.

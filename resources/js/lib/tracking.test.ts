@@ -169,6 +169,7 @@ describe('type options', () => {
             calendar_events: true,
             countdown_events: true,
             notify_related_announced: false,
+            notify_issues: true,
         });
     });
 });
@@ -276,6 +277,8 @@ describe('typeSummary', () => {
         ['show', {}, 'same as default; new episodes and show status'],
         ['show', { notify_episodes: false }, 'same as default; show status'],
         ['show', { notify_episodes: false, notify_show_status: false }, 'same as default; off: new episodes and show status'],
+        ['comic', {}, 'same as default; new issues'],
+        ['comic', { notify_issues: false }, 'same as default; off: new issues'],
         ['movie', { notifications_release_mode: 'digital' }, 'same as default; home release'],
         ['movie', { notifications_release_mode: 'none' }, 'same as default; off: cinema premiere and home release'],
         // Premieres ping only while the defaults let them: held off, the premiere is not said.

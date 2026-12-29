@@ -2,6 +2,7 @@
 
 namespace App\Tracking\Surfaces;
 
+use App\Catalog\Data\IssueEntry;
 use App\Catalog\EpisodeCode;
 use App\Catalog\ImageUrls;
 use App\Catalog\RelatedReleaseCard;
@@ -29,15 +30,19 @@ final readonly class FeedItems
         return __('calendar.feed_name', ['app' => config()->string('app.name'), 'name' => $user->username]);
     }
 
-    /** "Show S01E01 – Episode" for an episode, the title itself otherwise. */
+    /** A series part carries its printed number or episode code and its own title, if named. */
     public function title(ReleaseEntry $entry): string
     {
         $media = $entry->media;
 
         if ($entry->showTitle !== null) {
-            $code = EpisodeCode::of($media->seasonNumber ?? 0, $media->number ?? 0);
+            $code = $media->issueNumber === null
+                ? EpisodeCode::of($media->seasonNumber ?? 0, $media->number ?? 0)
+                : IssueEntry::numberedTitle($media->issueNumber);
 
-            return "{$entry->showTitle} {$code} – {$media->title}";
+            $named = ! $entry->isIssue() || ($media->title !== $code && $media->title !== $entry->showTitle);
+
+            return "{$entry->showTitle} {$code}".($named ? " – {$media->title}" : '');
         }
 
         return $media->title;
@@ -98,7 +103,7 @@ final readonly class FeedItems
     {
         $media = $entry->media;
 
-        return ImageUrls::of($entry->isPart() ? ($media->extra['showPoster'] ?? null) : $media->posterPath, ImageUrls::POSTER);
+        return ImageUrls::of($media->extra['showPoster'] ?? $media->posterPath, ImageUrls::POSTER);
     }
 
     /**

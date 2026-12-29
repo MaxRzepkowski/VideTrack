@@ -8,10 +8,10 @@ import { useNow } from '@/composables/useNow';
 import { usePreferences } from '@/composables/usePreferences';
 import { cardBadge } from '@/lib/badges';
 import { startOfViewerDay } from '@/lib/dates';
-import { episodeCode, formatReleaseDate, formatTime } from '@/lib/format';
+import { formatReleaseDate, formatTime } from '@/lib/format';
 import { mediaImage, mediaImageSrcSet } from '@/lib/images';
 import { MEDIA_TYPE_META } from '@/lib/mediaTypes';
-import { compactFollowedVia, releaseBackdrop, releaseDayOf, releaseFacts, releaseStatusChip } from '@/lib/releases';
+import { compactFollowedVia, releaseBackdrop, releaseDayOf, releaseFacts, releasePart, releaseStatusChip } from '@/lib/releases';
 import { mediaUrl } from '@/lib/urls';
 import type { EpisodeImage } from '@/types';
 import type { CountdownEntry } from '@/types/media';
@@ -75,7 +75,7 @@ const subtitle = computed<(string | undefined)[]>(() => {
     const entry = props.entry;
 
     if (entry.showTitle !== null) {
-        return [episodeCode(entry.media.extra.seasonNumber ?? 0, entry.media.number ?? 0), entry.media.title];
+        return releasePart(entry);
     }
 
     return releaseFacts(entry.media);

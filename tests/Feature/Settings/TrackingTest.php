@@ -1,5 +1,6 @@
 <?php
 
+use App\Accounts\Preferences\NotificationEvent;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderRegistry;
 use App\Enums\ReleaseDateMode;
@@ -70,6 +71,21 @@ test('a setting a kind of title declares saves only as a value its options read'
 
     $this->patch(route('settings.preferences.update'), ['calendar_release_mode' => 'never', 'notify_episodes' => 'often'])
         ->assertSessionHasErrors(['calendar_release_mode', 'notify_episodes']);
+});
+
+test('new issue notifications default on and can be muted independently of new episodes', function () {
+    enableComicsModule();
+    $user = User::factory()->create();
+    $this->actingAs($user)->get(route('settings.tracking.edit'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.user.preferences.notify_issues', true));
+
+    $this->patch(route('settings.preferences.update'), ['notify_issues' => '0'])
+        ->assertSessionHasNoErrors();
+    $this->patch(route('settings.preferences.update'), ['notify_issues' => 'often'])
+        ->assertSessionHasErrors('notify_issues');
+
+    expect($user->refresh()->preferences->notifies(NotificationEvent::Issues))->toBeFalse()
+        ->and($user->preferences->notifies(NotificationEvent::Episodes))->toBeTrue();
 });
 
 // The front's test factory reads the same file, so its panels are the server's.

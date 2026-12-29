@@ -34,6 +34,7 @@ final readonly class RefreshTitle
         private EpisodeMoves $episodeMoves,
         private AnnounceArchivedEpisodes $archived,
         private IssueUpdates $issues,
+        private AnnounceNewIssues $arrivals,
     ) {}
 
     /**
@@ -54,6 +55,7 @@ final readonly class RefreshTitle
         $this->episodeMoves->noteUndated($root, $before->episodes);
         $sent = $events === [] ? 0 : $this->notify($root, $events);
         $sent += $this->archived->execute($withdrawn);
+        $sent += $this->arrivals->execute($root, $issues->added ?? []);
 
         $this->episodeTimes->afterRefresh($root, $schedule !== $this->fingerprint->of($root));
 

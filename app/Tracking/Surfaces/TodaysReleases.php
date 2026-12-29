@@ -4,6 +4,8 @@ namespace App\Tracking\Surfaces;
 
 use App\Accounts\Preferences\NotificationEvent;
 use App\Actions\Media\SendMediaNotification;
+use App\Catalog\IssueReleaseChecks;
+use App\Catalog\MediaTypeRegistry;
 use App\Enums\ReleaseKind;
 use App\Models\NotificationMemory;
 use App\Models\User;
@@ -27,10 +29,22 @@ use Illuminate\Support\Collection;
  */
 final readonly class TodaysReleases
 {
+    /** @var list<string> */
+    private array $issueTypes;
+
     public function __construct(
         private ReleaseFeed $feed,
         private SendMediaNotification $send,
-    ) {}
+        MediaTypeRegistry $types,
+    ) {
+        $this->issueTypes = array_values(array_filter($types->playableCodes(), $types->isIssue(...)));
+    }
+
+    /** @return array<int, list<string>> */
+    public function pendingIssues(string $today): array
+    {
+        return IssueReleaseChecks::dueOn($today, $this->issueTypes);
+    }
 
     /** Whether the user wants any of today's release pings at all. */
     public function wantedBy(User $user): bool
@@ -38,6 +52,7 @@ final readonly class TodaysReleases
         $preferences = $user->preferences;
 
         return $preferences->notifies(NotificationEvent::Episodes)
+            || ($this->issueTypes !== [] && $preferences->notifies(NotificationEvent::Issues))
             || $preferences->notifies(NotificationEvent::Premieres)
             || $preferences->releaseMode(Surface::Notifications)->showsDigital();
     }
@@ -59,13 +74,13 @@ final readonly class TodaysReleases
 
         // A show's episodes out together are one piece of news, said where
         // its first one comes.
-        $episodes = $entries->filter(fn (ReleaseEntry $entry): bool => $entry->isPart());
+        $episodes = $entries->filter(fn (ReleaseEntry $entry): bool => $entry->isPart() && ! $entry->isIssue());
         $episodesOf = $episodes->groupBy(fn (ReleaseEntry $entry): int => $entry->rootId);
 
         $said = $this->episodesSaid($user, $episodes, $today);
 
-        foreach ($entries as $entry) {
-            $event = $entry->isPart()
+        foreach ($entries as $index => $entry) {
+            $event = $episodes->has($index)
                 ? $this->episodesEvent($episodesOf->pull($entry->rootId)?->reject(fn (ReleaseEntry $episode): bool => isset($said[Released::key($episode, $today)])), $today)
                 : $this->titleEvent($entry, $user, $today);
 

@@ -14,6 +14,18 @@ function panel(feed: { unread: number; recent: NotificationEntry[] | null }) {
 }
 
 describe('NotificationPanel', () => {
+    it('links the series name and printed issue number to the individual issue', () => {
+        const href = '/comic/42/issue/93';
+        const issue = entry({ event: 'issue_released', href, subject: 'The Frontier', label: 'New issue', facts: ['#500A', 'Signal'] });
+        const wrapper = panel({ unread: 1, recent: [issue] });
+
+        expect(wrapper.get('[data-card-link]').attributes('href')).toBe(href);
+        expect(wrapper.text()).toContain('The Frontier');
+        expect(wrapper.text()).toContain('New issue');
+        expect(wrapper.text()).toContain('#500A');
+        expect(wrapper.text()).toContain('Signal');
+    });
+
     it('lists the latest by day, each with what happened, and leads on to all of them and to what you follow', () => {
         const wrapper = panel({ unread: 1, recent: [entry(), entry({ id: 'n2', createdAt: '2026-10-09T09:00:00Z', subject: 'Arrival' })] });
 

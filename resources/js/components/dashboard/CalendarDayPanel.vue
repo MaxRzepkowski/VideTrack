@@ -3,7 +3,7 @@ import CalendarDayHeading from '@/components/calendar/CalendarDayHeading.vue';
 import CalendarEntryCard from '@/components/calendar/CalendarEntryCard.vue';
 import type { CalendarEntryGroup } from '@/lib/calendar';
 import { mediaImage } from '@/lib/images';
-import { mediaTypeMeta } from '@/lib/mediaTypes';
+import { mediaTypeMeta, rootType } from '@/lib/mediaTypes';
 import type { CalendarEntry } from '@/types/media';
 import { computed, ref, watch } from 'vue';
 
@@ -49,9 +49,7 @@ const fallbackColor = computed<string>(() => {
         return 'var(--color-line)';
     }
 
-    const type = entry.showTitle !== null ? 'show' : entry.media.type;
-
-    return entry.media.extra.coverColor ?? mediaTypeMeta(type).color;
+    return entry.media.extra.coverColor ?? mediaTypeMeta(rootType(entry.media.type)).color;
 });
 </script>
 

@@ -29,6 +29,12 @@ function day(groups: CalendarEntryGroup[]) {
 const poster = (wrapper: ReturnType<typeof day>) => wrapper.find('img');
 
 describe('CalendarDayPanel', () => {
+    it('uses the comic colour when an issue is missing its cover', () => {
+        const wrapper = day([group({ media: mediaSummary({ type: 'issue', ref: '10:51' }), showTitle: 'The Signal' })]);
+
+        expect(wrapper.find('[style*="linear-gradient"]').attributes('style')).toContain('var(--color-media-comic)');
+    });
+
     it("shows the day's first release, an episode by its show's poster", () => {
         const image = poster(day([group(EPISODE), group(MOVIE)]));
 

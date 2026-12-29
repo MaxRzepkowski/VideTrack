@@ -6,9 +6,10 @@ import {
     releaseBackdrop,
     releaseDayOf,
     releaseFacts,
+    releasePart,
     releaseStatusChip,
 } from '@/lib/releases';
-import { mediaSummary } from '@/test/factories';
+import { mediaSummary, useMediaTypes } from '@/test/factories';
 import { setPageProps, setPreferences } from '@/test/page';
 import type { CalendarEntry } from '@/types/media';
 import { describe, expect, it } from 'vitest';
@@ -22,6 +23,17 @@ const episode = (season: number, number: number, extra: Record<string, unknown> 
         extra: { seasonNumber: season, ...extra },
     }),
     showTitle: 'Severance',
+});
+
+describe('releasePart', () => {
+    it('keeps the printed number of an unnamed issue exactly once', () => {
+        useMediaTypes();
+        const media = mediaSummary({ type: 'issue', title: '#0', number: 1, extra: { issueNumber: '0' } });
+        const showTitle = 'Signal';
+        expect(releasePart({ media, showTitle })).toEqual(['#0']);
+        expect(releasePart({ media: { ...media, title: showTitle }, showTitle })).toEqual(['#0']);
+        expect(releasePart({ media: { ...media, title: 'The Beginning' }, showTitle })).toEqual(['#0', 'The Beginning']);
+    });
 });
 
 describe('releaseFacts', () => {

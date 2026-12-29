@@ -5,7 +5,7 @@ import { jsonFetch } from '@/lib/http';
 import { pageLocale, viewerTimeZone } from '@/lib/pageContext';
 import type { MediaEventType } from '@/types/generated';
 import type { NotificationEntry } from '@/types/notifications';
-import { Bell, CalendarArrowRight, CalendarClock, CalendarPlus, PenLine, Play, RefreshCw, Trash2, type LucideIcon } from '@lucide/vue';
+import { Bell, BookImage, CalendarArrowRight, CalendarClock, CalendarPlus, PenLine, Play, RefreshCw, Trash2, type LucideIcon } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 
 /*
@@ -65,6 +65,7 @@ const QUIET = { iconClass: 'text-ink-secondary', labelClass: 'text-ink-secondary
  */
 const EVENT_LOOKS: Record<MediaEventType, EventLook> = {
     episode_aired: OUT,
+    issue_released: { ...OUT, icon: BookImage },
     season_premiere: OUT,
     premiere: OUT,
     home_release: OUT,

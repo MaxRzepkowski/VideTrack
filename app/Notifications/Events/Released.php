@@ -16,6 +16,7 @@ final readonly class Released
     public static function of(ReleaseEntry $entry, string $today): MediaEventPayload
     {
         return match (true) {
+            $entry->isIssue() => IssueReleased::of($entry),
             $entry->media->releaseKind === ReleaseKind::Home => HomeRelease::of($entry, $today),
             $entry->isPart() => EpisodesReleased::one($entry, $today),
             default => Premiere::of($entry, $today),

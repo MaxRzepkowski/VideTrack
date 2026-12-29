@@ -1,5 +1,6 @@
 import { clickTarget, eventLook, markAllRead, markRead, notificationAge, notificationDays } from '@/lib/notifications';
 import { notificationEntry } from '@/test/factories';
+import { BookImage } from '@lucide/vue';
 import { describe, expect, it, vi } from 'vitest';
 import { toast } from 'vue-sonner';
 
@@ -65,6 +66,11 @@ describe('notificationAge', () => {
 });
 
 describe('eventLook', () => {
+    it('marks a new issue with the comic glyph and the same release colour as a new episode', () => {
+        expect(eventLook('issue_released').icon).toBe(BookImage);
+        expect(eventLook('issue_released').labelClass).toBe(eventLook('episode_aired').labelClass);
+    });
+
     it('reads what is out now in green, a moved date in blue, and an unknown event with the bell', () => {
         expect(eventLook('episode_aired').labelClass).toBe('text-event-out');
         expect(eventLook('date_changed').iconClass).toBe('text-event-dated');

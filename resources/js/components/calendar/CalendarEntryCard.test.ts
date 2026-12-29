@@ -33,6 +33,27 @@ beforeEach(() => {
 });
 
 describe('CalendarEntryCard', () => {
+    it('links each issue of the day in reading order under its own series', () => {
+        const issues = [
+            {
+                showTitle: 'The Signal',
+                media: mediaSummary({ type: 'issue', ref: '10:51', title: 'Return', number: 2, extra: { issueNumber: '500A' } }),
+            },
+            { showTitle: 'The Signal', media: mediaSummary({ type: 'issue', ref: '10:23', title: '#0', number: 1, extra: { issueNumber: '0' } }) },
+        ];
+        const single = card(nth(issues, 1));
+        expect(single.find('a').attributes('href')).toBe('/issue.details/10/23');
+        expect(single.text().match(/#0/g)).toHaveLength(1);
+
+        const batch = card(nth(issues, 0), { siblings: issues });
+        expect(batch.text()).toContain('2 issues');
+        expect(batch.findAll('a').map((link) => [link.text(), link.attributes('href')])).toEqual([
+            ['The Signal', '/title.details/comic/10'],
+            ['#0', '/issue.details/10/23'],
+            [expect.stringMatching(/^#500A\s*Return$/), '/issue.details/10/51'],
+        ]);
+    });
+
     it("badges a game's DLC and names the game it belongs to", () => {
         const wrapper = card({
             media: mediaSummary({
