@@ -14,6 +14,7 @@ import type { IssueCredits } from '@/types/generated';
 import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 const comic = mediaSummary({ type: 'comic', ref: '42', title: 'Signal', year: 1993, progressTotal: 716, extra: { publisher: 'Press' } });
 const person = { name: 'Echo', ref: '12', url: 'https://example.test/echo' };
@@ -39,6 +40,24 @@ const issue = mediaDetails<{ credits: IssueCredits }>({
     },
 });
 beforeEach(() => useMediaTypes());
+
+function photoProbe() {
+    const image = document.createElement('img');
+    vi.spyOn(window, 'Image').mockImplementation(function () {
+        return image;
+    });
+    return {
+        image,
+        async load(width: number, height: number) {
+            Object.defineProperties(image, {
+                naturalWidth: { configurable: true, value: width },
+                naturalHeight: { configurable: true, value: height },
+            });
+            image.dispatchEvent(new Event('load'));
+            await nextTick();
+        },
+    };
+}
 
 describe('Issue details', () => {
     it.each([true, false])('keeps local issue actions and the series link when the source is missing (removed: %s)', (removedAtSource) => {
@@ -103,8 +122,10 @@ describe('Issue details', () => {
         await expectAccessible(wrapper);
     });
 
-    it('places the illustration behind the title and keeps it in the gallery, with the controls on this issue', () => {
+    it('uses the first wide illustration and keeps the entire gallery and issue controls', async () => {
+        const probe = photoProbe();
         const image = 'https://example.test/illustration.jpg';
+        const backdrops = ['https://example.test/portrait.jpg', image, 'https://example.test/another.jpg'];
         const credits = {
             ...issue.extra.credits,
             roles: {
@@ -125,15 +146,56 @@ describe('Issue details', () => {
         };
         const previous = { id: '111', number: '0', title: 'Zero', offset: 1, releaseDate: null, posterPath: null, saleDate: null, coverDate: null };
         const wrapper = mount(IssueDetails, {
-            props: { comic: { ...comic, year: null, extra: {} }, issue: { ...issue, extra: { credits }, backdrops: [image] }, previous, next: null },
+            props: { comic: { ...comic, year: null, extra: {} }, issue: { ...issue, extra: { credits }, backdrops }, previous, next: null },
             global: { stubs: titlePageStubs },
         });
-        expect(wrapper.getComponent(MediaHero).props('backdropPath')).toBe(image);
+        const hero = wrapper.getComponent(MediaHero);
+        expect(hero.props('backdropPath')).toBeNull();
+        expect(probe.image.src).toBe(backdrops[0]);
+        await probe.load(1600, 2400);
+        expect(hero.props('backdropPath')).toBeNull();
+        expect(probe.image.src).toBe(image);
+        await probe.load(1700, 1000);
+        expect(hero.props('backdropPath')).toBe(image);
+        expect(probe.image.src).toBe(image);
+        expect(wrapper.getComponent(PhotosSection).props('backdrops')).toEqual(backdrops);
         expect(wrapper.getComponent(PhotosSection).props('trigger')).toBe('previews');
         expect(wrapper.getComponent(MediaStatusPanel).props('media').ref).toBe(issue.ref);
         expect(wrapper.text()).toContain('Rate this issue');
         expect(wrapper.text()).toContain('Mark as read');
         expect(wrapper.getComponent(MediaTitleHeader).props('parentLink')?.label).toBe(comic.title);
+    });
+    it('leaves the plain header for broken, small or insufficiently wide photos, even with a cover', async () => {
+        const probe = photoProbe();
+        const backdrops = ['broken', 'small', 'square', 'narrow', 'strip'].map((name) => 'https://example.test/' + name);
+        const wrapper = mount(IssueDetails, {
+            props: { comic, issue: { ...issue, backdrops, posters: ['https://example.test/cover.jpg'] }, previous: null, next: null },
+            global: { stubs: titlePageStubs },
+        });
+        probe.image.dispatchEvent(new Event('error'));
+        expect(probe.image.src).toBe(backdrops[1]);
+        await probe.load(1279, 640);
+        await probe.load(1500, 1500);
+        await probe.load(1699, 1000);
+        expect(probe.image.src).toBe(backdrops[4]);
+        await probe.load(1920, 160);
+        expect(wrapper.getComponent(MediaHero).find('img').exists()).toBe(false);
+    });
+    it('clears a previous backdrop and ignores late image loads after navigation', async () => {
+        const first = photoProbe();
+        const wrapper = mount(IssueDetails, {
+            props: { comic, issue: { ...issue, backdrops: ['https://example.test/first.jpg'] }, previous: null, next: null },
+            global: { stubs: titlePageStubs },
+        });
+        await first.load(1280, 720);
+        const hero = wrapper.getComponent(MediaHero);
+        expect(hero.get('img').attributes('src')).toBe('https://example.test/first.jpg');
+        const second = photoProbe();
+        await wrapper.setProps({ issue: { ...issue, ref: '42:124', backdrops: ['https://example.test/slow.jpg'] } });
+        expect(hero.props('backdropPath')).toBeNull();
+        await wrapper.setProps({ issue: { ...issue, ref: '42:125', backdrops: [] } });
+        await second.load(1920, 1080);
+        expect(hero.props('backdropPath')).toBeNull();
     });
     it('visits the requested range and focuses the selected issue only when it is present', async () => {
         const get = vi.spyOn(router, 'get').mockImplementation(() => undefined);
