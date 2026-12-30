@@ -8,7 +8,9 @@ use App\Enums\PositionStatus;
 use App\Http\Requests\Concerns\ReadsAmount;
 use App\Library\LoggedSessions;
 use App\Library\WatchedAt;
+use App\Models\MediaItem;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
 /**
@@ -66,9 +68,18 @@ class UpdateMediaStatusRequest extends MediaRequest
      * resolved by the action, which knows the item); an ISO moment is taken
      * as given.
      */
-    public function droppedAt(): WatchedAt
+    public function droppedAt(MediaItem $item): WatchedAt
     {
         $value = (string) $this->string('dropped_at');
+
+        // A part can be skipped now before it airs. For a title, only an
+        // unknown release date can fall back to now.
+        if ($value === 'release'
+            && app(MediaTypeRegistry::class)->get($item->type)->isRoot()
+            && ($item->release_date !== null || $item->release_time !== null)
+            && ! $item->hasAired($this->viewerCalendar()->today())) {
+            throw ValidationException::withMessages(['dropped_at' => __('app.pick_a_valid_date_no_later')]);
+        }
 
         return match ($value) {
             '', 'now' => WatchedAt::now(),

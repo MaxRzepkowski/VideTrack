@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => '各号の発売日を読了日として再開します',
     'with_release_dates' => '各号の発売日を読了日に設定',
     'progress_from_issues' => '読書の進み具合を変えるには、各号の記録を更新してください。',
+    'invalid_local_time' => 'このタイムゾーンには指定した時刻が存在しません。別の時刻を選んでください。',
+    'repeated_local_time' => 'この時刻は2回あります。',
+    'choose_occurrence' => 'どちらの時刻か選択',
+    'first_occurrence' => '1回目（:offset）',
+    'second_occurrence' => '2回目（:offset）',
 ];

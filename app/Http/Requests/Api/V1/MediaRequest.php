@@ -149,7 +149,14 @@ class MediaRequest extends FormRequest
 
         foreach (self::TIMESTAMP_FORMATS as $format) {
             try {
-                return StoredTime::of($calendar->read($format, $value))->startOfMinute();
+                $moment = $calendar->read($format, $value);
+                // PHP silently advances a local time in a daylight saving gap.
+                // A bare day can legitimately begin later than midnight.
+                if (str_contains($format, 'H') && ! str_ends_with($format, 'P') && ! str_starts_with($value, $moment->format('Y-m-d\TH:i'))) {
+                    return null;
+                }
+
+                return StoredTime::of($moment)->startOfMinute();
             } catch (InvalidFormatException) {
                 continue;
             }

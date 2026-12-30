@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => 'Pokračuje ve čtení s datem vydání každého sešitu',
     'with_release_dates' => 'Každý v den vydání',
     'progress_from_issues' => 'Postup ve čtení změníš úpravou jednotlivých sešitů.',
+    'invalid_local_time' => 'Tento čas ve tvém časovém pásmu neexistuje. Vyber jiný.',
+    'repeated_local_time' => 'Tento čas nastává dvakrát.',
+    'choose_occurrence' => 'Vyber čas',
+    'first_occurrence' => 'Poprvé (:offset)',
+    'second_occurrence' => 'Podruhé (:offset)',
 ];

@@ -21,13 +21,15 @@ export function useTimezoneSync(): void {
     onMounted(() => {
         const user = page.props.auth?.user;
 
-        if (!user || sessionStorage.getItem(SESSION_KEY) !== null) {
+        if (!user) {
             return;
         }
 
         const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-        if (!zone || user.preferences.detected_timezone === zone) {
+        const claim = `${SESSION_KEY}:${user.id}:${zone}`;
+
+        if (!zone || user.preferences.detected_timezone === zone || sessionStorage.getItem(claim) !== null) {
             return;
         }
 
@@ -38,15 +40,15 @@ export function useTimezoneSync(): void {
         // rejects, and asking again with the same answer changes nothing.
         // Never surfaced to the user; the cost of losing it is a digest that
         // goes out on instance time until the next navigation retries.
-        sessionStorage.setItem(SESSION_KEY, zone);
+        sessionStorage.setItem(claim, zone);
 
         // Nothing on screen depends on the answer.
         void jsonFetch(route('settings.timezone.detected'), { method: 'PATCH', body: { detected_timezone: zone } })
             .then((response) => {
                 if (!response.ok && response.status !== 422) {
-                    sessionStorage.removeItem(SESSION_KEY);
+                    sessionStorage.removeItem(claim);
                 }
             })
-            .catch(() => sessionStorage.removeItem(SESSION_KEY));
+            .catch(() => sessionStorage.removeItem(claim));
     });
 }

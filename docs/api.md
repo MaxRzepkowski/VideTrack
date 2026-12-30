@@ -144,7 +144,14 @@ Use `GET media/comic/{ref}?issue_number=500` to look up a printed number. Only t
   `2026-11-29T21:30+01:00`), or a time or a day without one (`2026-11-29T21:30`, `2026-11-29`), read
   on your own clock: the time zone in Settings → Preferences, else the one your browser last reported,
   else the instance's. Seconds are optional, a day means its start, times are kept to the minute and
-  may not lie in the future.
+  may not lie in the future. A local time skipped by a clock change returns 422. For a time
+  that occurs twice, send its offset to choose which occurrence you mean.
+  `release` uses each item's release day on your calendar. A future release returns 422
+  for a completion or a title drop. Skipping a part before it airs records the skip now.
+  If the release date is unknown, `dropped_at` falls back to now and `watched_at` returns 422.
+- Statistics count entries through today in your time zone. A later day in a restored history
+  stays in the history and starts counting on that day. Reading time is estimated from total
+  pages, chapters or issues at your pace, rounded to minutes once per unit for each total.
 - A play carries `source`, where it came in from: `ui`, `api`, `import:<service>` or
   `scrobble:<server>`. Plays recorded before VideTrack kept it have `null`. A restored backup keeps
   each play's source; a play the backup has none for comes back as `import:videtrack`.

@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => 'Reprend la lecture en utilisant chaque date de sortie',
     'with_release_dates' => 'Chacun à sa date de sortie',
     'progress_from_issues' => 'Modifie les numéros un par un pour ajuster ta progression.',
+    'invalid_local_time' => 'Cette heure n’existe pas dans ton fuseau horaire. Choisis-en une autre.',
+    'repeated_local_time' => 'Cette heure revient deux fois.',
+    'choose_occurrence' => 'Choisis l’heure',
+    'first_occurrence' => 'Première fois (:offset)',
+    'second_occurrence' => 'Deuxième fois (:offset)',
 ];

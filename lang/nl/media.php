@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => 'Gaat verder met de verschijningsdatum van elk nummer',
     'with_release_dates' => 'Elk op de eigen verschijningsdatum',
     'progress_from_issues' => 'Pas de afzonderlijke nummers aan om je leesvoortgang te wijzigen.',
+    'invalid_local_time' => 'Dit tijdstip bestaat niet in je tijdzone. Kies een ander tijdstip.',
+    'repeated_local_time' => 'Deze tijd komt twee keer voor.',
+    'choose_occurrence' => 'Kies het tijdstip',
+    'first_occurrence' => 'Eerste keer (:offset)',
+    'second_occurrence' => 'Tweede keer (:offset)',
 ];

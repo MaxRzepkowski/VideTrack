@@ -7,7 +7,7 @@ import { buttonNamed, buttonTexts, screen } from '@/test/dom';
 import { episodePointer, mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { answerWith, sent } from '@/test/http';
 import { nth } from '@/test/lists';
-import { setPageProps } from '@/test/page';
+import { setPageProps, setPreferences } from '@/test/page';
 import type { UserMediaState, WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
@@ -125,6 +125,30 @@ describe('completing', () => {
         await button('Mark as watched').trigger('click');
 
         expect(nth(writes(), 0).body).toMatchObject({ watched_at: '2026-10-01T20:00:00.000Z' });
+    });
+
+    it('explains a missing hour and requires a choice for a repeated hour', async () => {
+        setPreferences({ timezone: 'Europe/Warsaw' });
+        await open(movie);
+        await pickWhen('Specific date');
+        const input = screen().get('input[type="datetime-local"]');
+        await input.setValue('2026-03-29T02:30');
+        expect(input.attributes('aria-invalid')).toBe('true');
+        expect(screen().get('[role="alert"]').text()).toContain('does not exist');
+        expect(button('Mark as watched').attributes('disabled')).toBeDefined();
+
+        await input.setValue('2025-10-26T02:30');
+        expect(button('Mark as watched').attributes('disabled')).toBeDefined();
+        const select = screen().get('select');
+        expect(select.text()).toContain('GMT+02:00');
+        expect(select.text()).toContain('GMT+01:00');
+        await select.setValue('2025-10-26T00:30:00.000Z');
+        expect(button('Mark as watched').attributes('disabled')).toBeUndefined();
+        await input.setValue('2025-10-26T02:31');
+        expect(button('Mark as watched').attributes('disabled')).toBeDefined();
+        await select.setValue('2025-10-26T01:31:00.000Z');
+        await button('Mark as watched').trigger('click');
+        expect(nth(writes(), 0).body).toMatchObject({ watched_at: '2025-10-26T01:31:00.000Z' });
     });
 
     it('holds back the whole run of a show too while the date is missing', async () => {

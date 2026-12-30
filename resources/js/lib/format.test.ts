@@ -35,6 +35,7 @@ import {
     withCount,
     yearsBetween,
 } from '@/lib/format';
+import { dateTimeInputOptions } from '@/lib/localTime';
 import { setPageProps } from '@/test/page';
 import { loadLanguageAsync } from 'laravel-vue-i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -140,6 +141,23 @@ describe('datetime-local fields', () => {
         // Either side of the clock change, each day with its own offset.
         expect(dateTimeInputInstant('2026-11-01T00:30')?.toISOString()).toBe('2026-11-01T04:30:00.000Z');
         expect(dateTimeInputInstant('2026-11-01T12:00')?.toISOString()).toBe('2026-11-01T17:00:00.000Z');
+    });
+
+    it('rejects gaps and distinguishes both instants of a repeated minute', () => {
+        prefer({ timezone: 'Europe/Warsaw' });
+        expect(dateTimeInputInstant('2026-03-29T02:30')).toBeNull();
+        expect(dateTimeInputInstant('2026-02-30T14:00')).toBeNull();
+        expect(dateTimeInputInstant('2026-10-25T02:30')).toBeNull();
+        const instants = dateTimeInputOptions('2026-10-25T02:30');
+        expect(instants.map((date) => date.toISOString())).toEqual(['2026-10-25T00:30:00.000Z', '2026-10-25T01:30:00.000Z']);
+        expect(instants.map(localDateTimeInput)).toEqual(['2026-10-25T02:30', '2026-10-25T02:30']);
+
+        prefer({ timezone: 'Australia/Lord_Howe' });
+        expect(dateTimeInputOptions('2026-04-05T01:45').map((date) => date.toISOString())).toEqual([
+            '2026-04-04T14:45:00.000Z',
+            '2026-04-04T15:15:00.000Z',
+        ]);
+        expect(dateTimeInputInstant('2026-10-04T02:15')).toBeNull();
     });
 
     it('reads nothing out of a value that is not a moment', () => {

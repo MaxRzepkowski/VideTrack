@@ -94,7 +94,7 @@ class MediaStateController extends Controller
         }
 
         if ($request->wantsDrop()) {
-            $drop->execute($viewer, $item, $request->droppedAt(), $request->amount(), $playId);
+            $drop->execute($viewer, $item, $request->droppedAt($item), $request->amount(), $playId);
         } else {
             $setStatus->execute($viewer, $item, $status, $playId);
         }

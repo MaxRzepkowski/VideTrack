@@ -153,7 +153,7 @@ test('history day headings use issue counts for readings and omit days consistin
 });
 
 test('a reading marathon shows the printed issue numbers in series order and counts rereads only towards time', function () {
-    $user = User::factory()->create(['preferences' => ['reading_pace_issues' => 4]]);
+    $user = User::factory()->create(['preferences' => ['reading_pace_issues' => 7]]);
     $series = MediaItem::factory()->comic()->create();
     $last = statisticsIssue($series, 3, '500A');
     $first = statisticsIssue($series, 1, '0');
@@ -171,7 +171,7 @@ test('a reading marathon shows the printed issue numbers in series order and cou
                 ->where('records.marathon.parts', 3)
                 ->where('records.marathon.first', ['season' => null, 'number' => '0'])
                 ->where('records.marathon.last', ['season' => null, 'number' => '500A'])
-                ->where('records.marathon.minutes', 60)));
+                ->where('records.marathon.minutes', 34)));
 });
 
 test('an imported issue counts under its series before and after projection', function () {

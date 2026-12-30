@@ -13,7 +13,7 @@ use LogicException;
  */
 trait ReadsViewerCalendar
 {
-    private function viewerCalendar(): UserCalendar
+    protected function viewerCalendar(): UserCalendar
     {
         $viewer = $this->user();
 

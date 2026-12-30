@@ -48,6 +48,10 @@ describe('the moment to write', () => {
     it("reads the picked wall time in the viewer's timezone", () => {
         setPageProps({ auth: { user: { id: 1, name: 'Alex', username: 'alex', preferences: { timezone: 'Europe/Warsaw' } } } });
 
+        expect(watchedAtChoice('custom', '2026-03-29T02:30')).toBeNull();
+        expect(watchedAtChoice('custom', '2025-10-26T02:30')).toBeNull();
+        expect(watchedAtChoice('custom', '2025-10-26T02:30', null, '2025-10-26T00:30:00.000Z')).toBe('2025-10-26T00:30:00.000Z');
+        expect(watchedAtChoice('custom', '2025-10-26T02:30', null, '2025-10-26T01:00:00.000Z')).toBeNull();
         expect(watchedAtChoice('custom', '2026-10-09T20:00')).toBe('2026-10-09T18:00:00.000Z');
     });
 

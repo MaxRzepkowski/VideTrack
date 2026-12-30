@@ -95,7 +95,7 @@ export function nextPartAction(media: MediaSummary, state: UserMediaState): stri
  * instant, and so does the date of an entry being turned into another. Null
  * while the picked date is not a date.
  */
-export function watchedAtChoice(mode: WhenMode, date: string, recorded: string | null = null): WatchedAtChoice | null {
+export function watchedAtChoice(mode: WhenMode, date: string, recorded: string | null = null, occurrence?: string): WatchedAtChoice | null {
     if (mode === 'recorded') {
         return recorded === null ? null : (new Date(recorded).toISOString() as IsoInstant);
     }
@@ -104,7 +104,7 @@ export function watchedAtChoice(mode: WhenMode, date: string, recorded: string |
         return mode;
     }
 
-    const picked = dateTimeInputInstant(date);
+    const picked = dateTimeInputInstant(date, occurrence);
 
     return picked === null || picked.getTime() > Date.now() ? null : (picked.toISOString() as IsoInstant);
 }

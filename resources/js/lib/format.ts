@@ -28,61 +28,7 @@ function timeFormatOptions(): { hour12?: boolean } {
     return {};
 }
 
-/** A moment's wall time in the viewer's timezone, field by field. */
-function wallTime(date: Date): Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', string> {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: viewerTimeZone(),
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hourCycle: 'h23',
-    }).formatToParts(date);
-    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '00';
-
-    return { year: part('year'), month: part('month'), day: part('day'), hour: part('hour'), minute: part('minute'), second: part('second') };
-}
-
-/**
- * A moment as a `datetime-local` field holds it: wall time in the viewer's
- * timezone, to the minute — the zone history shows its moments in, so the
- * field and the entry it writes read the same hour.
- */
-export function localDateTimeInput(date: Date = new Date()): string {
-    const { year, month, day, hour, minute } = wallTime(date);
-
-    return `${year}-${month}-${day}T${hour}:${minute}`;
-}
-
-/** How far the viewer's clock runs ahead of UTC at this moment, in milliseconds. */
-function zoneOffset(at: number): number {
-    const { year, month, day, hour, minute, second } = wallTime(new Date(at));
-
-    return Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)) - Math.floor(at / 1000) * 1000;
-}
-
-/**
- * The moment a `datetime-local` value names, read as wall time in the
- * viewer's timezone ({@see localDateTimeInput}). Null when it is not one.
- */
-export function dateTimeInputInstant(value: string): Date | null {
-    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-
-    if (!match) {
-        return null;
-    }
-
-    const [, year, month, day, hour, minute] = match.map(Number) as [number, number, number, number, number, number];
-    const asUtc = Date.UTC(year, month - 1, day, hour, minute);
-
-    // The offset is the zone's at the moment itself, which a clock change can
-    // put on the other side of the first guess.
-    const instant = new Date(asUtc - zoneOffset(asUtc - zoneOffset(asUtc)));
-
-    return Number.isNaN(instant.getTime()) ? null : instant;
-}
+export { dateTimeInputInstant, localDateTimeInput } from '@/lib/localTime';
 
 /** Local calendar date (YYYY-MM-DD) of a timestamp in the viewer's timezone — for day grouping. */
 export function localDateKey(date: string | null): string {

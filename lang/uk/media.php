@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => 'Відновлює читання з датою виходу кожного випуску',
     'with_release_dates' => 'Кожен у день виходу',
     'progress_from_issues' => 'Щоб змінити поступ читання, онови позначки в окремих випусках.',
+    'invalid_local_time' => 'Такого часу у твоєму часовому поясі немає. Вибери інший.',
+    'repeated_local_time' => 'Годинник показує цей час двічі.',
+    'choose_occurrence' => 'Вибери час',
+    'first_occurrence' => 'Перший раз (:offset)',
+    'second_occurrence' => 'Другий раз (:offset)',
 ];

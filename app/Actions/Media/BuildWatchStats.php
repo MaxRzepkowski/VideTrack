@@ -2,6 +2,7 @@
 
 namespace App\Actions\Media;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\MediaTypeDefinition;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
@@ -13,6 +14,7 @@ use App\Models\MediaUserState;
 use App\Models\Play;
 use App\Models\User;
 use App\Support\QueryRow;
+use App\Support\StoredTime;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -118,6 +120,7 @@ final readonly class BuildWatchStats
 
         $plays = Play::query()
             ->where('plays.user_id', $user->id)
+            ->where('plays.watched_at', '<', StoredTime::of(UserCalendar::of($user)->today()->addDay()->startOfDay()))
             ->join('media_items', 'media_items.id', '=', 'plays.media_item_id')
             ->toBase();
 

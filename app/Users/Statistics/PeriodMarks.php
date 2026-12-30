@@ -76,13 +76,13 @@ final readonly class PeriodMarks
         $calendar = UserCalendar::of($viewer);
 
         foreach ($this->finishedContainers($viewer, $scope->type) as $rootId => [$type, $at]) {
-            if ($scope->period->contains($calendar->moment($at)->toDateString())) {
+            if ($scope->includes($calendar->moment($at)->toDateString())) {
                 $mark($rootId, $type, TitleMark::Completed, $at);
             }
         }
 
         foreach ($this->holds($viewer, $scope->type) as $rootId => [$type, $at]) {
-            if ($scope->period->contains($calendar->moment($at)->toDateString())) {
+            if ($scope->includes($calendar->moment($at)->toDateString())) {
                 $mark($rootId, $type, TitleMark::OnHold, $at);
             }
         }

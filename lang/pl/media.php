@@ -567,4 +567,9 @@ return [
     'previous_neighbour' => 'Poprzedni',
     'next_photo' => 'Następne zdjęcie',
     'previous_photo' => 'Poprzednie zdjęcie',
+    'invalid_local_time' => 'Ta godzina nie istnieje w Twojej strefie czasowej. Wybierz inną.',
+    'repeated_local_time' => 'Zegar wskazuje tę godzinę dwa razy.',
+    'choose_occurrence' => 'Wybierz wystąpienie',
+    'first_occurrence' => 'Pierwsze (:offset)',
+    'second_occurrence' => 'Drugie (:offset)',
 ];

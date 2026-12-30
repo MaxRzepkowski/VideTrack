@@ -567,4 +567,9 @@ return [
     'previous_neighbour' => 'Previous',
     'next_photo' => 'Next photo',
     'previous_photo' => 'Previous photo',
+    'invalid_local_time' => 'This time does not exist in your time zone. Choose another time.',
+    'repeated_local_time' => 'The clock shows this time twice.',
+    'choose_occurrence' => 'Choose which time',
+    'first_occurrence' => 'First time (:offset)',
+    'second_occurrence' => 'Second time (:offset)',
 ];

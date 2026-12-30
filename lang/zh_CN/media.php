@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => '继续阅读，按各期发售日期记录',
     'with_release_dates' => '按各期发售日期记录',
     'progress_from_issues' => '要更改阅读进度，请逐期更新阅读记录。',
+    'invalid_local_time' => '你所在的时区不存在这个时间。请选择其他时间。',
+    'repeated_local_time' => '时钟会两次显示这个时间。',
+    'choose_occurrence' => '请选择具体时间',
+    'first_occurrence' => '第一次（:offset）',
+    'second_occurrence' => '第二次（:offset）',
 ];
