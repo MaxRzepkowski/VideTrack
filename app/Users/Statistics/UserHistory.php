@@ -46,15 +46,15 @@ final readonly class UserHistory
     {
         $calendar = UserCalendar::of($user);
 
-        $plays = Play::query()
+        $plays = Play::query()->onCalendar($calendar)
             ->where('plays.user_id', $user->id)
             ->join('media_items', 'media_items.id', '=', 'plays.media_item_id')
             ->toBase();
 
         $rows = $this->cost->joinTitles($plays)
-            ->orderBy('plays.watched_at')
+            ->orderBy('plays.calendar_at')
             ->orderBy('plays.id')
-            ->selectRaw('plays.watched_at as watched_at, plays.outcome as outcome, plays.amount as amount')
+            ->selectRaw('plays.calendar_at, plays.outcome as outcome, plays.amount as amount')
             ->addSelect('plays.prior_attempt', 'plays.issues_mapped')
             ->selectRaw('media_items.id as item_id, media_items.type as item_type, media_items.runtime as runtime')
             ->selectRaw('coalesce(roots.id, media_items.id) as root_id, coalesce(roots.type, media_items.type) as root_type, roots.runtime as title_runtime')
@@ -84,7 +84,7 @@ final readonly class UserHistory
             // counter. A status alone remains just a mark on the series.
             $attempt = $definition->playable
                 || ($definition->countsEveryAttempt() && ($cost !== null || $outcome === PlayOutcome::Completed));
-            $at = $calendar->moment(QueryRow::moment($row, 'watched_at'));
+            $at = $calendar->moment(QueryRow::moment($row, 'calendar_at'));
 
             $entries[] = new HistoryEntry(
                 itemId: QueryRow::int($row, 'item_id'),

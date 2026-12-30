@@ -2,6 +2,7 @@
 
 namespace App\Users;
 
+use App\Accounts\UserCalendar;
 use App\Enums\ActivityGrouping;
 use App\Enums\ActivitySort;
 use App\Models\Favorite;
@@ -67,30 +68,26 @@ enum ActivitySource: string
     public function dateColumn(): string
     {
         return match ($this) {
-            self::Plays => 'watched_at',
+            self::Plays => 'calendar_at',
             self::Ratings => 'updated_at',
             self::Favorites => 'created_at',
-        };
-    }
-
-    /** @return class-string<Model> */
-    private function model(): string
-    {
-        return match ($this) {
-            self::Plays => Play::class,
-            self::Ratings => Rating::class,
-            self::Favorites => Favorite::class,
         };
     }
 
     /**
      * The user's entries, joined to their media items.
      *
-     * @return Builder<Model>
+     * @return Builder<covariant Model>
      */
-    public function entriesOf(User $user): Builder
+    public function entriesOf(User $user, UserCalendar $calendar): Builder
     {
-        return $this->model()::query()
+        $query = match ($this) {
+            self::Plays => Play::query()->onCalendar($calendar),
+            self::Ratings => Rating::query(),
+            self::Favorites => Favorite::query(),
+        };
+
+        return $query
             ->where("{$this->value}.user_id", $user->id)
             ->join('media_items', 'media_items.id', '=', "{$this->value}.media_item_id")
             ->select("{$this->value}.*");

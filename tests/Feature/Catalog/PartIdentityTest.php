@@ -25,6 +25,7 @@ test('episode numbers can trade places without exchanging history or external li
     $listed = ListItem::factory()->for($first, 'mediaItem')->create();
     $link = ExternalIdMapping::factory()->forItem($first, ExternalIdSource::Tvdb, '101')->create();
     $other = ExternalIdMapping::factory()->forItem($second, ExternalIdSource::Tvdb, '102')->create();
+    $identities = array_map('strval', array_column($seasons[1]['episodes'], 'id'));
     $seasons[1]['episodes'][0]['episode_number'] = 2;
     $seasons[1]['episodes'][1]['episode_number'] = 1;
     Cache::flush();
@@ -38,6 +39,11 @@ test('episode numbers can trade places without exchanging history or external li
         ->and($listed->refresh()->media_item_id)->toBe($first->id)
         ->and($link->refresh()->provider_ref)->toBe('1399:1:2')
         ->and($other->refresh()->provider_ref)->toBe('1399:1:1');
+
+    $otherViewer = User::factory()->create();
+    app(MarkWatched::class)->execute($otherViewer, seasonOf($show, 1), WatchedAt::now());
+    expect($user->plays()->sole()->mediaItem->source_id)->toBe($identities[0])
+        ->and($otherViewer->plays()->with('mediaItem')->get()->pluck('mediaItem.source_id')->all())->toEqualCanonicalizing($identities);
 });
 
 test('a season moving to a higher number takes its episodes without announcing a new season', function () {

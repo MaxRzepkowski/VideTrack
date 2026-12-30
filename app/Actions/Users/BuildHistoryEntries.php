@@ -7,6 +7,7 @@ use App\Catalog\MediaItemSummaries;
 use App\Models\Play;
 use App\Models\User;
 use App\Support\PageInfo;
+use App\Support\QueryRow;
 use App\Users\ActivityFeed;
 use App\Users\ActivitySource;
 use App\Users\CompletionsFeed;
@@ -84,7 +85,7 @@ final readonly class BuildHistoryEntries
         return [
             'entries' => array_values(array_map(fn (Play $play): ActivityEntry => new ActivityEntry(
                 id: $play->id,
-                at: $play->watched_at->toIso8601String(),
+                at: QueryRow::moment($play, 'calendar_at')->toIso8601String(),
                 media: $this->cards->inContext($play->mediaItem),
                 day: $result['dayOf'][$play->id] ?? null,
                 rating: $ratings[$play->media_item_id] ?? null,

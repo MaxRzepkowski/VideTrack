@@ -18,7 +18,7 @@ final readonly class UserCalendar
 {
     private DateTimeZone $zone;
 
-    public function __construct(string $timezone)
+    public function __construct(public string $timezone)
     {
         $this->zone = new DateTimeZone($timezone);
     }

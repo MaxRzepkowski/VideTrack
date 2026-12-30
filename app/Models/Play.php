@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Accounts\UserCalendar;
 use App\Enums\PlayOutcome;
 use App\Library\MutationSource;
 use App\Library\PlayDatePrecision;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One CLOSED attempt at a position (movie / episode / game / show root):
@@ -116,6 +118,23 @@ class Play extends Model
     {
         return $query->where('prior_attempt', false)
             ->where(fn (Builder $active) => $active->where('issues_mapped', false)->orWhere('outcome', PlayOutcome::Dropped));
+    }
+
+    /**
+     * A diary day has no instant to convert. Give it noon on this calendar
+     * for ordering and range comparisons, leaving the original stamp intact.
+     *
+     * @param  Builder<Play>  $query
+     * @return Builder<Play>
+     */
+    public function scopeOnCalendar(Builder $query, UserCalendar $calendar): Builder
+    {
+        $dated = DB::table('plays')->select('plays.*')
+            ->selectRaw('case when date_precision = ? then calendar_noon(watched_at, ?) else watched_at end as calendar_at', [
+                PlayDatePrecision::Day->value, $calendar->timezone,
+            ]);
+
+        return $query->fromSub($dated, 'plays');
     }
 
     /**

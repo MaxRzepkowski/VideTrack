@@ -2,6 +2,7 @@
 
 use App\Accounts\Preferences\NotificationEvent;
 use App\Accounts\Preferences\UserPreferences;
+use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\ResumeAttempt;
 use App\Actions\Library\SetFollow;
@@ -953,4 +954,30 @@ test('blank choices cannot claim a disabled module setting ahead of a valid rest
         ['key' => 'type_sources', 'value' => ['game' => ['notifications' => ['followed']]]],
     ]]));
     expect($valid->summary)->toContain('3 settings restored.');
+});
+
+test('a second export preserves attempts, cycles, a zero counter and preferences after two restores', function () {
+    enableGamesModule();
+    $owner = User::factory()->create(['preferences' => ['timezone' => 'Pacific/Kiritimati', 'reading_pace_pages' => 40]]);
+    $target = User::factory()->create();
+    $show = makeShowTree([1 => ['2020-01-01']]);
+    $movie = MediaItem::factory()->movie()->create();
+    $game = MediaItem::factory()->game()->create();
+    $when = WatchedAt::at(CarbonImmutable::parse('2025-12-31 12:00:00'));
+    app(MarkWatched::class)->execute($owner, $show, $when);
+    app(StartRewatch::class)->execute($owner, $show);
+    app(MarkWatched::class)->execute($owner, $show, $when);
+    app(MarkWatched::class)->execute($owner, $movie, $when);
+    app(MarkWatched::class)->execute($owner, $movie, $when);
+    app(LogProgress::class)->execute($owner, $game, null, 0);
+    $export = backupOf($owner);
+    expect($export['plays'])->toHaveCount(4)
+        ->and($export['statuses'][0]['progress'])->toBe(0);
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        expect(runVideTrackImport($target, $export)->status)->toBe(TaskRunStatus::Success);
+        Storage::disk('local')->assertMissing('imports/test.json');
+        // Only the account name and the time of writing belong to the new export.
+        $header = ['username', 'exported_at'];
+        expect(Arr::except(backupOf($target->refresh()), $header))->toBe(Arr::except($export, $header));
+    }
 });

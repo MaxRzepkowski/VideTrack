@@ -6,11 +6,14 @@ use App\Accounts\UserCalendar;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
+use App\Library\WatchCycleResolver;
 use App\Models\LibraryEntry;
 use App\Models\MediaUserState;
+use App\Models\Play;
 use App\Models\User;
 use App\Support\QueryRow;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use stdClass;
 
@@ -116,12 +119,28 @@ final readonly class PeriodMarks
             return [];
         }
 
-        $rows = LibraryEntry::query()
-            ->finishedTitlesOf($viewer)
+        // A date-only entry can trade places with a timed one on the
+        // viewer's clock. Maximise after dating the current cycle's parts.
+        $finished = LibraryEntry::query()->finishedTitlesOf($viewer)
             ->whereNotNull('library_entries.watched_at')
             ->join('media_items', 'media_items.id', '=', 'library_entries.root_id')
             ->whereIn('media_items.type', $containers)
-            ->selectRaw('library_entries.root_id as root_id, media_items.type as type, library_entries.watched_at as at')
+            ->select('library_entries.root_id', 'media_items.type');
+
+        $rows = Play::query()->onCalendar(UserCalendar::of($viewer))
+            ->where('plays.user_id', $viewer->id)
+            ->where('plays.outcome', PlayOutcome::Completed)
+            ->join('media_items as parts', 'parts.id', '=', 'plays.media_item_id')
+            ->join('media_items as parents', 'parents.id', '=', 'parts.parent_id')
+            ->whereNull('parts.gone_at')->whereNull('parents.gone_at')
+            ->join('library_entries as series', fn (JoinClause $join) => $join
+                ->on('series.user_id', '=', 'plays.user_id')
+                ->on('series.media_item_id', '=', 'parents.id'))
+            ->where('series.progression', true)
+            ->joinSub($finished, 'finished', 'finished.root_id', '=', 'series.root_id')
+            ->whereRaw('coalesce(plays.watch_cycle_id, 0) = '.WatchCycleResolver::activeCycleSql('plays.user_id', 'series.root_id'))
+            ->groupBy('finished.root_id', 'finished.type')
+            ->selectRaw('finished.root_id, finished.type, max(plays.calendar_at) as at')
             ->toBase()
             ->get();
 

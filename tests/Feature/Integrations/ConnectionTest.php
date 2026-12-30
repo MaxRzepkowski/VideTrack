@@ -898,3 +898,48 @@ test('a change at the end of the feed cancels pending status writes', function (
         ->and($user->plays()->exists())->toBeFalse()
         ->and($connection->refresh()->last_error)->toBeNull();
 });
+
+test('replaying an interrupted feed reaches the same history and cursor as an uninterrupted import', function (string $stage, int $stored) {
+    $film = MediaItem::factory()->movie()->create();
+    FakeConnectionImportSource::$rows = [
+        new MediaRow(subjectOf($film), plays: [new ImportPlay(CarbonImmutable::parse('2026-01-02'))]),
+        new MediaRow(subjectOf($film), plays: [new ImportPlay(CarbonImmutable::parse('2026-02-02'))]),
+    ];
+    FakeConnectionImportSource::$position = ['event' => 101];
+    $start = ['state' => ['event' => 99]];
+    $control = User::factory()->create();
+    $baseline = connectionFor($control, $start);
+    expect(runConnectionImport($baseline, FakeConnectionImportSource::CODE)->status)->toBe(TaskRunStatus::Success)
+        ->and($control->plays()->count())->toBe(2)
+        ->and($baseline->refresh()->state)->toBe(FakeConnectionImportSource::$position);
+
+    $user = User::factory()->create();
+    $connection = connectionFor($user, $start);
+    $payload = serialize(busyImportJob($user, $connection));
+    $deliver = fn () => app()->call([unserialize($payload), 'handle']);
+    $interrupted = false;
+    $interrupt = function () use (&$interrupted) {
+        if (! $interrupted) {
+            $interrupted = true;
+            throw new RuntimeException('Interrupted import');
+        }
+    };
+    match ($stage) {
+        'before write' => DB::connection()->beforeExecuting(function (string $sql) use ($interrupt) {
+            if (str_starts_with($sql, 'insert into "plays"')) {
+                $interrupt();
+            }
+        }),
+        'after first write' => Event::listen(PlayRecorded::class, $interrupt),
+        'before cursor' => ServiceConnection::updating($interrupt),
+    };
+
+    expect($deliver)->toThrow(RuntimeException::class, 'Interrupted import');
+    expect($connection->refresh()->state)->toBe($start['state'])
+        ->and($user->plays()->count())->toBe($stored);
+    $deliver();
+    expect(FakeConnectionImportSource::$startedFrom)->toBe($start['state'])
+        ->and($connection->refresh()->state)->toBe($baseline->state)
+        ->and(TaskRun::query()->where('user_id', $user->id)->sole()->status)->toBe(TaskRunStatus::Success)
+        ->and(backupOf($user)['plays'])->toBe(backupOf($control)['plays']);
+})->with([['before write', 0], ['after first write', 1], ['before cursor', 2]]);

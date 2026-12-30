@@ -118,9 +118,10 @@ final readonly class BuildWatchStats
     {
         [$cost, $bindings] = $this->cost->sql();
 
-        $plays = Play::query()
+        $calendar = UserCalendar::of($user);
+        $plays = Play::query()->onCalendar($calendar)
             ->where('plays.user_id', $user->id)
-            ->where('plays.watched_at', '<', StoredTime::of(UserCalendar::of($user)->today()->addDay()->startOfDay()))
+            ->where('plays.calendar_at', '<', StoredTime::of($calendar->today()->addDay()->startOfDay()))
             ->join('media_items', 'media_items.id', '=', 'plays.media_item_id')
             ->toBase();
 
