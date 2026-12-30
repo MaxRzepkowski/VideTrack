@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => 'Importazione interrotta perché il collegamento è cambiato. Le voci salvate prima della modifica sono ancora nella tua libreria.',
     'run_retry_range' => 'Il catalogo era temporaneamente indisponibile. Alla prossima importazione verrà ricontrollato questo intervallo.',
     'service_sent_nothing_new' => ':service continuava a indicare altre pagine senza inviare nulla di nuovo. La lettura è stata interrotta.',
+    'backup_undated_issue_reads' => 'Albi letti senza data',
+    'skip_backup_issue_refs' => ':label: elenco degli albi già letti non valido.',
+    'run_undated_issue_reads_restored' => 'Ripristinato :count albo senza data di lettura.|Ripristinati :count albi senza data di lettura.',
 ];

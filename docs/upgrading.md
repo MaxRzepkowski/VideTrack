@@ -145,6 +145,16 @@ Images are tagged `X.Y.Z`, `X.Y` and `latest`, one set per release.
 - **An attempt open on top of a drop is a new attempt.** A title whose history ends with a drop and which has
   an open session since (logged through the API before this version, or brought in by an import) now reads as
   started over: completing it adds a play beside the drop instead of turning the drop into a completion.
+- **Notification clients reading `mediaTitle` in 0.7.0** can read `data.media.title` on each notification
+  before and after the upgrade. Starting with 0.8.0, the separate `mediaTitle` field is gone. For example, for two
+  episodes of *Orbit*, use `"data": {"media": {"title": "Arrival"}}` in place of `"mediaTitle": "Arrival"`.
+  This gives the lead episode's title. Read `data.items` for the whole group. Use `subject` for the
+  inbox caption (`Orbit`) and `title` for the localized headline (`2 new episodes of Orbit`).
+  For a creator alert, `data.media.title` names the work and the headline names the creator.
+  Treat a missing title in an older record as an empty string. These paths are relative to each entry
+  in the `data` array of `GET /api/v1/notifications` and MCP `get_notifications`, or to
+  `data.notification` in the `notification.created` webhook. MCP omits null fields and empty arrays,
+  so an older entry may have no `media` object at all.
 - **`extra.followedVia` is a list of names.** On a release that is there because of someone you follow it was
   one string, `"Keanu Reeves, HBO"`; now it is `["Keanu Reeves", "HBO"]`, so a name with a comma of its own
   stays one name. It comes with `GET /api/v1/calendar` and `GET /api/v1/countdowns`, with the MCP tools

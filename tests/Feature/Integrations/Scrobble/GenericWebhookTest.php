@@ -380,14 +380,14 @@ test('the instructions name the ids, the events and the threshold the endpoint r
         expect($text)->toContain(str_pad($kind, 10).implode(', ', $ids));
     }
 
-    expect($text)->toContain('complete, progress, stop, start, pause, rate', '90%')
+    expect($text)->toContain('complete, progress, stop, start, pause, rate', '90%', '"kind": "book"', '"amount": 120')
         ->and($text)->not->toContain('added');
 });
 
 test('a kind whose module this instance does not run is neither offered nor taken', function () {
     $text = collect(app(GenericScrobbleSource::class)->instructions())->map(fn ($step) => $step->body.' '.$step->code)->implode("\n");
 
-    expect($text)->not->toContain(str_pad('comic', 10).'comicvine')
+    expect($text)->not->toContain(str_pad('comic', 10).'comicvine', '"kind": "book"', 'isbn')
         ->and($text)->toContain(str_pad('movie', 10).'tmdb');
 });
 

@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'Inviata da questa istanza all’indirizzo email del tuo account.',
     'calendar_address_replaced' => 'Il nuovo indirizzo è pronto. Quello precedente non funziona più.',
     'only_administrator_cannot_delete' => 'Sei l’unico amministratore di questa istanza. Prima assegna il ruolo di amministratore a un altro account (vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => 'Esce un nuovo albo di un fumetto che segui.',
+    'new_issues' => 'Nuovi albi',
+    'reading_cover' => 'Copertine dei fumetti',
+    'reading_cover_description' => 'Scegli quale copertina mostrare per il prossimo albo in «Sto leggendo».',
+    'issue_cover' => 'Copertina dell’albo',
+    'series_cover' => 'Copertina della serie',
+    'phrase_new_issues' => 'nuovi albi',
 ];

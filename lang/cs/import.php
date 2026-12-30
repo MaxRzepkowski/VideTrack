@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => 'Import se zastavil kvůli změně připojení. Záznamy uložené před změnou zůstaly v tvé knihovně.',
     'run_retry_range' => 'Katalog byl dočasně nedostupný. Při příštím importu se tento rozsah zkontroluje znovu.',
     'service_sent_nothing_new' => 'Služba :service opakovaně odkazovala na další stránky, ale neposlala nic nového. Načítání se proto zastavilo.',
+    'backup_undated_issue_reads' => 'Sešity přečtené bez uvedení data',
+    'skip_backup_issue_refs' => ':label: neplatný seznam dříve přečtených sešitů.',
+    'run_undated_issue_reads_restored' => 'Obnoven :count sešit bez data přečtení.|Obnoveny :count sešity bez data přečtení.|Obnoveno :count sešitů bez data přečtení.',
 ];

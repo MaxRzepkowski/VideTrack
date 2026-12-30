@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => '接続が変更されたため、インポートを中止しました。変更前に保存した記録はライブラリに残っています。',
     'run_retry_range' => 'カタログが一時的に利用できませんでした。次回のインポート時にこの範囲を再度確認します。',
     'service_sent_nothing_new' => ':serviceが新しいデータを返さずに次のページを案内し続けたため、読み込みを中止しました。',
+    'backup_undated_issue_reads' => '読了日のない既読号',
+    'skip_backup_issue_refs' => ':label：既読号の一覧が正しくありません。',
+    'run_undated_issue_reads_restored' => '読了日なしで:count号分を復元しました。',
 ];

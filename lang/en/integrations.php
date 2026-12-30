@@ -105,7 +105,7 @@ return [
     'the_payload_did_not_match_the' => 'The payload did not match the format; the sender got the reason.',
     'the_payload_was_too_large' => 'The payload was too large.',
     'the_plugin_sends_its_payload_as' => 'The plugin sends its payload as plain text unless told otherwise. Under Add Request Header add the name Content-Type with the value below.',
-    'the_progress_event_takes_amount_pages' => 'The progress event takes amount: pages of a book, minutes of a game, chapters of a manga, issues of a comic.',
+    'the_progress_event_takes_amount_pages' => 'The progress event takes amount: pages of a book, minutes of a game, chapters of a manga, issues of a comic. Only use media types listed in the ID table below.',
     'the_rate_event_takes_rating_from' => 'The rate event takes rating, from 1 to 10.',
     'the_rating_was_outside_the_scale' => 'The rating was outside the scale.',
     'the_same_delivery_arrived_twice' => 'The same delivery arrived twice.',

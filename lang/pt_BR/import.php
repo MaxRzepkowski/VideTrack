@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => 'A importação foi interrompida porque a conexão mudou. As entradas salvas antes da mudança continuam na sua biblioteca.',
     'run_retry_range' => 'O catálogo ficou temporariamente indisponível. A próxima importação vai verificar esse intervalo de novo.',
     'service_sent_nothing_new' => ':service continuou indicando mais páginas sem enviar nada de novo, por isso a leitura foi interrompida.',
+    'backup_undated_issue_reads' => 'Edições lidas sem data',
+    'skip_backup_issue_refs' => ':label: lista inválida de edições já lidas.',
+    'run_undated_issue_reads_restored' => ':count edição restaurada sem data de leitura.|:count edições restauradas sem data de leitura.',
 ];

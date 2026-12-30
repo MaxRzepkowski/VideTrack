@@ -63,4 +63,6 @@ return [
     'series_finale_of_title' => ':title 시리즈 피날레',
     'a_collection_is_no_longer_at_its_source' => '데이터 출처에서 더 이상 컬렉션을 볼 수 없어요',
     'subtitle' => '팔로우하는 작품, 인물, 회사, 컬렉션의 출시, 일정 변경 등 새 소식이에요.',
+    'new_issue' => '새 이슈',
+    'new_issue_of_title' => '《:title》 새 이슈',
 ];

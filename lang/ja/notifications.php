@@ -63,4 +63,6 @@ return [
     'series_finale_of_title' => '「:title」のシリーズ最終回',
     'a_collection_is_no_longer_at_its_source' => 'コレクションがデータ提供元で利用できなくなりました',
     'subtitle' => 'フォロー中の作品、人物、企業、コレクションのリリースや日程変更などの最新情報。',
+    'new_issue' => '最新号',
+    'new_issue_of_title' => '『:title』の最新号',
 ];

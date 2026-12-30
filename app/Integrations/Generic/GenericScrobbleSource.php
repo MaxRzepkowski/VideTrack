@@ -235,11 +235,11 @@ class GenericScrobbleSource implements ScrobbleSource
             new SetupStep(
                 __('common.progress'),
                 __('integrations.the_progress_event_takes_amount_pages'),
-                <<<'SH'
+                $this->types->has('book') ? <<<'SH'
                 curl -X POST "$URL" \
                   -H 'Content-Type: application/json' \
                   -d '{"event": "progress", "media": {"kind": "book", "ids": {"isbn": "9780316769488"}}, "amount": 120}'
-                SH,
+                SH : null,
             ),
             new SetupStep(
                 __('integrations.a_rating'),

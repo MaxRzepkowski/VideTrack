@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'Diese Instanz sendet die Nachrichten an die E-Mail-Adresse deines Kontos.',
     'calendar_address_replaced' => 'Die neue Adresse ist einsatzbereit. Die alte funktioniert nicht mehr.',
     'only_administrator_cannot_delete' => 'Du bist der einzige Administrator dieser Instanz. Gib zuerst einem anderen Konto Administratorrechte (vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => 'Ein neues Heft eines Comics, den du verfolgst, erscheint.',
+    'new_issues' => 'Neue Hefte',
+    'reading_cover' => 'Comiccover',
+    'reading_cover_description' => 'Wähle das Cover für das nächste Heft unter „Aktuelle Lektüre“.',
+    'issue_cover' => 'Heftcover',
+    'series_cover' => 'Seriencover',
+    'phrase_new_issues' => 'neue Hefte',
 ];

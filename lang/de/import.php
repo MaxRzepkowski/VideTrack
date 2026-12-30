@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => 'Der Import wurde abgebrochen, weil sich die Verbindung geändert hat. Die vor der Änderung gespeicherten Einträge sind weiterhin in deiner Bibliothek.',
     'run_retry_range' => 'Der Katalog war vorübergehend nicht verfügbar. Beim nächsten Import wird dieser Bereich erneut geprüft.',
     'service_sent_nothing_new' => ':service hat immer wieder auf weitere Seiten verwiesen, ohne neue Daten zu liefern. Das Einlesen wurde deshalb abgebrochen.',
+    'backup_undated_issue_reads' => 'Gelesene Hefte ohne Lesedatum',
+    'skip_backup_issue_refs' => ':label: Ungültige Liste bereits gelesener Hefte.',
+    'run_undated_issue_reads_restored' => ':count Heft ohne Lesedatum wiederhergestellt.|:count Hefte ohne Lesedatum wiederhergestellt.',
 ];

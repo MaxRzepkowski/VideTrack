@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => '连接已更改，导入已停止。更改前保存的条目仍在你的媒体库中。',
     'run_retry_range' => '目录暂时不可用。下次导入时会重新检查这个范围。',
     'service_sent_nothing_new' => ':service 一直提示还有下一页，却没有返回任何新内容，因此已停止读取。',
+    'backup_undated_issue_reads' => '未注明阅读日期的已读单期',
+    'skip_backup_issue_refs' => ':label：已读期数列表无效。',
+    'run_undated_issue_reads_restored' => '已恢复 :count 期阅读记录，未标注阅读日期。',
 ];

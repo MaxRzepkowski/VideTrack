@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => 'L’import s’est arrêté car la connexion a changé. Les entrées enregistrées avant ce changement restent dans ta bibliothèque.',
     'run_retry_range' => 'Le catalogue était temporairement indisponible. Le prochain import vérifiera à nouveau cette période.',
     'service_sent_nothing_new' => ':service continuait de renvoyer vers d’autres pages sans fournir de nouvelles données. La lecture s’est donc arrêtée.',
+    'backup_undated_issue_reads' => 'Numéros lus sans date de lecture',
+    'skip_backup_issue_refs' => ':label : liste des numéros déjà lus invalide.',
+    'run_undated_issue_reads_restored' => ':count numéro restauré sans date de lecture.|:count numéros restaurés sans date de lecture.',
 ];

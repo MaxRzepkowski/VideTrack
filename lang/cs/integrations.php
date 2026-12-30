@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => 'Hlášení neodpovídalo formátu; odesílatel dostal důvod.',
     'the_payload_was_too_large' => 'Hlášení bylo příliš velké.',
     'the_plugin_sends_its_payload_as' => 'Plugin posílá hlášení jako prostý text, pokud mu neřekneš jinak. Pod Add Request Header přidej název Content-Type s hodnotou níže.',
-    'the_progress_event_takes_amount_pages' => 'Událost progress bere amount: strany knihy, minuty hry, kapitoly mangy, sešity komiksu.',
+    'the_progress_event_takes_amount_pages' => 'Událost progress bere amount: strany knihy, minuty hry, kapitoly mangy, sešity komiksu. Používej jen typy uvedené níže v tabulce identifikátorů.',
     'the_rate_event_takes_rating_from' => 'Událost rate bere rating od 1 do 10.',
     'the_rating_was_outside_the_scale' => 'Hodnocení bylo mimo stupnici.',
     'the_same_delivery_arrived_twice' => 'Stejné hlášení přišlo dvakrát.',

@@ -63,4 +63,6 @@ return [
     'series_finale_of_title' => 'Finále seriálu: :title',
     'a_collection_is_no_longer_at_its_source' => 'Kolekce už u svého zdroje dat není k dispozici',
     'subtitle' => 'Premiéry, změny termínů a další novinky o titulech, lidech, společnostech a kolekcích, které hlídáš.',
+    'new_issue' => 'Nový sešit',
+    'new_issue_of_title' => 'Nový sešit komiksu :title',
 ];

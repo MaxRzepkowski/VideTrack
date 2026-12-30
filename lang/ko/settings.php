@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => '이 인스턴스에서 계정에 등록된 이메일 주소로 보내요.',
     'calendar_address_replaced' => '새 주소를 사용할 수 있어요. 이전 주소는 더 이상 작동하지 않아요.',
     'only_administrator_cannot_delete' => '이 인스턴스의 관리자가 본인뿐이에요. 먼저 다른 계정에 관리자 권한을 부여하세요(vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => '팔로우하는 코믹스의 새 이슈가 발매돼요.',
+    'new_issues' => '새 이슈',
+    'reading_cover' => '코믹스 표지',
+    'reading_cover_description' => '‘읽는 중’에서 다음 이슈에 표시할 표지를 선택하세요.',
+    'issue_cover' => '이슈 표지',
+    'series_cover' => '시리즈 표지',
+    'phrase_new_issues' => '새 이슈',
 ];

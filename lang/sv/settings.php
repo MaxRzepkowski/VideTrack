@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'Skickas av den här instansen till e-postadressen för ditt konto.',
     'calendar_address_replaced' => 'Den nya adressen är klar. Den gamla fungerar inte längre.',
     'only_administrator_cannot_delete' => 'Du är den enda administratören på den här instansen. Ge först ett annat konto administratörsbehörighet (vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => 'Ett nytt nummer av en serietidning du följer kommer ut.',
+    'new_issues' => 'Nya nummer',
+    'reading_cover' => 'Serieomslag',
+    'reading_cover_description' => 'Välj vilket omslag som ska visas för nästa nummer under ”Läser just nu”.',
+    'issue_cover' => 'Numrets omslag',
+    'series_cover' => 'Seriens omslag',
+    'phrase_new_issues' => 'nya nummer',
 ];

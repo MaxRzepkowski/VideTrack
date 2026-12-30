@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => '由这个实例发送到你的账号邮箱。',
     'calendar_address_replaced' => '新地址已可使用。旧地址已失效。',
     'only_administrator_cannot_delete' => '你是这个实例唯一的管理员。请先将另一个账号设为管理员（vide:user:promote）。',
+    'an_issue_of_a_tracked_comic' => '你追踪的欧美漫画发行了新一期。',
+    'new_issues' => '新刊',
+    'reading_cover' => '欧美漫画封面',
+    'reading_cover_description' => '选择「在读」中下一期显示的封面。',
+    'issue_cover' => '单期封面',
+    'series_cover' => '系列封面',
+    'phrase_new_issues' => '新刊',
 ];

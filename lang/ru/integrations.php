@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => 'Содержимое запроса не соответствует формату; отправитель получил причину.',
     'the_payload_was_too_large' => 'Содержимое запроса слишком большое.',
     'the_plugin_sends_its_payload_as' => 'Плагин по умолчанию отправляет данные обычным текстом. В Add Request Header добавь имя Content-Type со значением ниже.',
-    'the_progress_event_takes_amount_pages' => 'Событие progress принимает amount: страницы книги, минуты игры, главы манги, выпуски комикса.',
+    'the_progress_event_takes_amount_pages' => 'Событие progress принимает amount: страницы книги, минуты игры, главы манги, выпуски комикса. Используй только типы из таблицы идентификаторов ниже.',
     'the_rate_event_takes_rating_from' => 'Событие rate принимает rating от 1 до 10.',
     'the_rating_was_outside_the_scale' => 'Оценка вне шкалы.',
     'the_same_delivery_arrived_twice' => 'Один и тот же запрос пришёл дважды.',

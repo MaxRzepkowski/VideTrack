@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'Tato instance posílá zprávy na e-mailovou adresu tvého účtu.',
     'calendar_address_replaced' => 'Nová adresa je připravená. Stará už nefunguje.',
     'only_administrator_cannot_delete' => 'Jsi jediným správcem této instance. Nejdřív přiděl roli správce jinému účtu (vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => 'Vyšel nový sešit sledovaného komiksu.',
+    'new_issues' => 'Nové sešity',
+    'reading_cover' => 'Obálky komiksů',
+    'reading_cover_description' => 'Vyber obálku dalšího sešitu v části „Právě čteš“.',
+    'issue_cover' => 'Obálka sešitu',
+    'series_cover' => 'Obálka série',
+    'phrase_new_issues' => 'nové sešity',
 ];

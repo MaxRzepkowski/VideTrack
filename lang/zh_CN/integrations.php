@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => '收到的数据格式不符，已把原因告知发送方。',
     'the_payload_was_too_large' => '收到的数据过大。',
     'the_plugin_sends_its_payload_as' => '除非另行设置，否则插件会以纯文本发送数据。在 Add Request Header 下添加名称 Content-Type，值如下。',
-    'the_progress_event_takes_amount_pages' => 'progress 事件接受 amount：图书的页数、游戏的分钟数、漫画的话数、欧美漫画的期数。',
+    'the_progress_event_takes_amount_pages' => 'progress 事件接受 amount：图书的页数、游戏的分钟数、漫画的话数、欧美漫画的期数。只能使用下方 ID 表中列出的类型。',
     'the_rate_event_takes_rating_from' => 'rate 事件接受 rating，范围 1 到 10。',
     'the_rating_was_outside_the_scale' => '评分超出了范围。',
     'the_same_delivery_arrived_twice' => '同一次推送收到了两次。',

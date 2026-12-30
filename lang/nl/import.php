@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => 'De import is gestopt omdat de koppeling is gewijzigd. Wat vóór de wijziging is opgeslagen, staat nog in je bibliotheek.',
     'run_retry_range' => 'De catalogus was tijdelijk niet beschikbaar. Bij de volgende import wordt deze periode opnieuw gecontroleerd.',
     'service_sent_nothing_new' => ':service bleef naar volgende pagina’s verwijzen zonder iets nieuws te sturen. Daarom is het inlezen gestopt.',
+    'backup_undated_issue_reads' => 'Gelezen nummers zonder leesdatum',
+    'skip_backup_issue_refs' => ':label: ongeldige lijst met eerder gelezen nummers.',
+    'run_undated_issue_reads_restored' => ':count nummer zonder leesdatum hersteld.|:count nummers zonder leesdatum hersteld.',
 ];
