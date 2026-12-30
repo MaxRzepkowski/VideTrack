@@ -5,12 +5,10 @@ namespace App\Integrations\VideTrack\Backup;
 use App\Accounts\Preferences\UserPreferences;
 use App\Accounts\ProfileField;
 use App\Catalog\MediaKind;
-use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
 use App\Enums\PlayOutcome;
 use App\Library\MutationSource;
 use App\Library\UndatedIssueReads;
-use App\Models\Follow;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\User;
@@ -272,9 +270,7 @@ final readonly class BackupEntries
     public function follows(User $user): Generator
     {
         $follows = $user->follows()
-            ->where(fn (Builder $own) => $own
-                ->where('mode', FollowMode::Mute->value)
-                ->orWhere(fn (Builder $unsponsored) => $unsponsored->unsponsored()))
+            ->chosenByUser()
             ->with(['mediaItem', 'person', 'company', 'list'])
             ->lazyById(self::CHUNK);
 
