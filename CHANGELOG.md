@@ -2,6 +2,34 @@
 
 Written by release-please from the pull request titles on `main`. The first release is summarized by hand.
 
+## [0.9.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.8.0...v0.9.0) (2026-12-30)
+
+
+### Features
+
+* explore comic characters from issue portraits and refresh individual issues ([dab0e79](https://github.com/MaxRzepkowski/VideTrack/commit/dab0e795d7de99a6a284ef7af03199d9190fda92))
+* fetch Comic Vine issue details and batch cover requests ([d7dc439](https://github.com/MaxRzepkowski/VideTrack/commit/d7dc439f20734c42d8e106fa30fb399ee1d03a43))
+* preserve comic overview headings and links and group creators by role ([e7ce243](https://github.com/MaxRzepkowski/VideTrack/commit/e7ce243db5a4e5ef02002234db18c15313121bed))
+* show comic issues in the calendar and send release alerts ([5a2fc19](https://github.com/MaxRzepkowski/VideTrack/commit/5a2fc192a94e8b7ac9c0c3df15f8f3b4beb1a52a))
+* track comic issues and rereads while preserving reading history ([52915d9](https://github.com/MaxRzepkowski/VideTrack/commit/52915d9666459bed282c225ec6ecd1b07f93ab9d))
+
+
+### Bug Fixes
+
+* fit controls on narrow screens and keep keyboard focus in watch history ([#298](https://github.com/MaxRzepkowski/VideTrack/issues/298)) ([22667b0](https://github.com/MaxRzepkowski/VideTrack/commit/22667b0c571b9c98c9c26dd0d26b5c05384af07b))
+* keep broadcasts on the viewer’s calendar day and use episode runtimes in iCalendar ([#295](https://github.com/MaxRzepkowski/VideTrack/issues/295)) ([59a741a](https://github.com/MaxRzepkowski/VideTrack/commit/59a741a77a74c734e682ada7413e8f755223e97f))
+* keep watched episodes with symbol-only titles in their seasons ([#289](https://github.com/MaxRzepkowski/VideTrack/issues/289)) ([2d70f26](https://github.com/MaxRzepkowski/VideTrack/commit/2d70f26c3ed2ec633a7032009c3a3aa5c8b53b0f))
+* preserve diary dates across time zones and verify history after retries ([#301](https://github.com/MaxRzepkowski/VideTrack/issues/301)) ([19ed406](https://github.com/MaxRzepkowski/VideTrack/commit/19ed406d2c592724761ae5720bc3e51966452794))
+* preserve earlier comic readings and keep issue pages in sync with the catalog ([0705c85](https://github.com/MaxRzepkowski/VideTrack/commit/0705c851bd61f4a18db2ef1f8f0d90a99abe791b))
+* recover from translation failures, stop expired device checks and protect drafts during updates ([#297](https://github.com/MaxRzepkowski/VideTrack/issues/297)) ([fc5dc17](https://github.com/MaxRzepkowski/VideTrack/commit/fc5dc17743b394b9cfb0b3997bcc845b5e1458da))
+* respect viewer time zones and keep reading totals consistent ([#294](https://github.com/MaxRzepkowski/VideTrack/issues/294)) ([2c854f7](https://github.com/MaxRzepkowski/VideTrack/commit/2c854f775d1ebadaf5518e4274dd250d403dac13))
+* resume catalog refreshes and release alerts without replaying completed tasks ([#292](https://github.com/MaxRzepkowski/VideTrack/issues/292)) ([71e0902](https://github.com/MaxRzepkowski/VideTrack/commit/71e0902f32f25118e05bb7b519ff18f799429906))
+* search and sort by translated titles and reduce reads on list changes ([#296](https://github.com/MaxRzepkowski/VideTrack/issues/296)) ([5f7cee7](https://github.com/MaxRzepkowski/VideTrack/commit/5f7cee708ced7d46c1742271c8d4a9abaf58b04e))
+* show standalone comic writer credits and corrected issue numbers ([93a645f](https://github.com/MaxRzepkowski/VideTrack/commit/93a645f04b092fc633e6ef49c078b9546fc626d5))
+* skip started titles, count film roles once and hide unavailable suggestion sorts ([#299](https://github.com/MaxRzepkowski/VideTrack/issues/299)) ([62a0136](https://github.com/MaxRzepkowski/VideTrack/commit/62a01366874adfdb7b2284ffb5902e548b0da785))
+* translate comic issue tracking and clarify webhook setup and notification upgrades ([#293](https://github.com/MaxRzepkowski/VideTrack/issues/293)) ([61a9d52](https://github.com/MaxRzepkowski/VideTrack/commit/61a9d529dbe9003c9e0466f817d8e954512f2655))
+* use only wide, high-resolution photos for comic issue backdrops ([96c2a5c](https://github.com/MaxRzepkowski/VideTrack/commit/96c2a5c3c90f469641b96e0ece758d24efdf57d9))
+
 ## [0.8.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.7.0...v0.8.0) (2026-12-28)
 
 
