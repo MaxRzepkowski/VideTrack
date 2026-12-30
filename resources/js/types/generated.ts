@@ -1024,6 +1024,23 @@ export type ProfileData = {
     readonly isPrivate: boolean;
     readonly memberSince: string | null;
 };
+export type ProgressEntry = {
+    readonly id: null;
+    readonly at: string | null;
+    readonly media: MediaSummary;
+    readonly section: MediaUserStatus;
+    readonly upNext?: UpNextEntry | null;
+    readonly watchedEpisodes?: number | null;
+    readonly airedEpisodes?: number | null;
+    readonly remainingEpisodes?: number | null;
+    readonly position?: number | null;
+    readonly nextEpisode?: EpisodePointer | null;
+    readonly skippedEpisodes?: number | null;
+    readonly remainingMinutes?: number | null;
+    readonly watchedMinutes?: number | null;
+    readonly progress?: number | null;
+    readonly remainingShare?: number | null;
+};
 export type ProgressSort = 'activity' | 'remaining' | 'title';
 export type ProgressUnit = 'minutes' | 'pages' | 'chapters' | 'issues';
 export type ProviderRating = {

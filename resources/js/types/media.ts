@@ -1,7 +1,6 @@
 // The wire types the pages import, re-exported from types/generated.ts (one
 // PHP class each). Written here: what the front builds itself (`@view`), the
-// details generic over a type's own `extra` bag, and the few page shapes no
-// class describes (`ProgressEntry`, `DiscoverRange`), counted as debt by `sweep`.
+// details generic over a type's own `extra` bag, and the year range used by Discover.
 import type { AgeRatingImage } from '@/lib/ageRatings';
 import type {
     ActivityEntry,
@@ -30,12 +29,12 @@ import type {
     ListUnitTotal,
     MediaDetails as MediaDetailsWire,
     MediaSummary,
-    MediaUserStatus,
     PersonCredit,
     PersonDetails,
     PlayEntry,
     PlayingEntry,
     ProfileData,
+    ProgressEntry,
     ProgressUnit,
     ReleaseEntry,
     SeasonRatings,
@@ -81,6 +80,7 @@ export type {
     PlayEntry,
     PlayingEntry,
     ProfileData,
+    ProgressEntry,
     ProgressUnit,
     ReleaseEntry,
     SeasonRatings,
@@ -126,29 +126,6 @@ export interface DiscoverRange {
 export type DiscoverActiveFilters = Record<string, string | string[] | DiscoverRange>;
 
 export type UserStatesMap = Record<string, UserMediaState>;
-
-/** One card of the progress tab: a title under way, with the counters its card captions. */
-export interface ProgressEntry {
-    id: number | null;
-    at: string | null;
-    media: MediaSummary;
-    watchedEpisodes?: number | null;
-    airedEpisodes?: number | null;
-    /** The same counters the dashboard cards caption. */
-    remainingEpisodes?: number | null;
-    position?: number | null;
-    /** What the bar's hover hint reads. */
-    skippedEpisodes?: number | null;
-    remainingMinutes?: number | null;
-    watchedMinutes?: number | null;
-    /** A show in the middle rides on its Up Next card. */
-    upNext?: UpNextEntry | null;
-    nextEpisode?: UserMediaState['nextEpisode'];
-    /** Games: total session minutes. */
-    progress?: number | null;
-    /** Which shelf the card belongs to. */
-    section?: MediaUserStatus;
-}
 
 /** @view One labelled fact in a title's details dialog, as the page words it. */
 export interface DetailRow {

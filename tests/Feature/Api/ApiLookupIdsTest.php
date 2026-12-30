@@ -110,7 +110,7 @@ test("games' Wikidata items are asked about together, once, and remembered", fun
     });
     apiUser(['read']);
 
-    lookupIds([
+    $response = lookupIds([
         ['source' => 'wikidata', 'id' => 'Q20077375', 'type' => 'game'],
         ['source' => 'wikidata', 'id' => 'Q1', 'type' => 'game'],
     ])
@@ -118,8 +118,10 @@ test("games' Wikidata items are asked about together, once, and remembered", fun
         ->assertJsonPath('data.0.media.ref', '7346')
         // The game's catalog keeps no Wikidata item; the one asked for names it all the same.
         ->assertJsonPath('data.0.ids', ['igdb' => '7346', 'wikidata' => 'Q20077375'])
-        ->assertJsonPath('data.1.media', null)
-        ->assertJsonPath('data.1.ids', []);
+        ->assertJsonPath('data.1.media', null);
+
+    // Decoding into associative arrays would also accept a list for an empty map.
+    expect(json_decode($response->content(), flags: JSON_THROW_ON_ERROR)->data[1]->ids)->toEqual(new stdClass);
 
     expect($sparql)->toBe(1)
         ->and(ExternalIdMapping::query()->where('external_ref', 'Q20077375')->value('provider_ref'))->toBe('7346');

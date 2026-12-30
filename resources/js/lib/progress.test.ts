@@ -31,7 +31,7 @@ const game = () => mediaSummary({ type: 'game' });
 const show = () => mediaSummary({ type: 'show' });
 
 function entry(overrides: Partial<ProgressEntry>): ProgressEntry {
-    return { id: 1, at: null, media: show(), ...overrides };
+    return { id: null, at: null, section: 'in_progress', media: show(), ...overrides };
 }
 
 describe('progress units', () => {

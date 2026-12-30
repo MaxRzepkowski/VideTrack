@@ -12,7 +12,6 @@ use App\Catalog\ProgressTotals;
 use App\Enums\MediaUserStatus;
 use App\Enums\ProgressSort;
 use App\Enums\SortDirection;
-use App\Library\Data\EpisodePointer;
 use App\Library\Data\PlayingEntry;
 use App\Library\Data\UpNextEntry;
 use App\Library\Data\UserMediaState;
@@ -22,6 +21,7 @@ use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\User;
 use App\Support\TitleOrder;
+use App\Users\Data\ProgressEntry;
 use App\Users\Data\ProgressFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,8 +36,6 @@ use Illuminate\Support\Facades\App;
  *
  * Progress and the next episode belong to the PROFILE user, while the card
  * action bars still reflect the viewer (`userStates`).
- *
- * @phpstan-type ProgressEntry array{id: null, at: string|null, media: MediaSummary, section: string, upNext?: UpNextEntry|null, watchedEpisodes?: int|null, airedEpisodes?: int|null, remainingEpisodes?: int|null, position?: int|null, nextEpisode?: EpisodePointer|null, skippedEpisodes?: int|null, remainingMinutes?: int|null, watchedMinutes?: int|null, progress?: int|null, remainingShare?: float|null}
  */
 final readonly class BuildProgressPanel
 {
@@ -78,36 +76,32 @@ final readonly class BuildProgressPanel
             ->keyBy(fn (UpNextEntry $entry) => $entry->show->key());
 
         $entries = $summaries
-            ->map(/** @return ProgressEntry|null */ function (MediaSummary $summary) use ($profileStates, $episodes): ?array {
+            ->map(function (MediaSummary $summary) use ($profileStates, $episodes): ?ProgressEntry {
                 $state = $profileStates[$summary->key()] ?? null;
 
                 if ($state === null || ! $state->inProgress) {
                     return null;
                 }
 
-                return [
-                    'id' => null,
-                    'at' => $state->watchedAt,
-                    'media' => $summary,
-                    'section' => MediaUserStatus::InProgress->value,
-                    'upNext' => $episodes[$summary->key()] ?? null,
-                    ...self::parts($state),
-                ];
+                return new ProgressEntry(
+                    media: $summary,
+                    at: $state->watchedAt,
+                    section: MediaUserStatus::InProgress,
+                    state: $state,
+                    upNext: $episodes[$summary->key()] ?? null,
+                );
             })
             ->filter();
 
-        $counted = $playing
-            ->map(fn (PlayingEntry $entry): array => [
-                'id' => null,
-                'at' => $entry->at,
-                'media' => $entry->media,
-                'section' => MediaUserStatus::InProgress->value,
-                'progress' => $entry->progress,
-                'remainingShare' => $entry->remainingShare,
-                ...self::parts($profileStates[$entry->media->key()] ?? null),
-            ]);
+        $counted = $playing->map(fn (PlayingEntry $entry): ProgressEntry => new ProgressEntry(
+            media: $entry->media,
+            at: $entry->at,
+            section: MediaUserStatus::InProgress,
+            state: $profileStates[$entry->media->key()] ?? null,
+            playing: $entry,
+        ));
 
-        $all = $entries->concat($counted)->sortByDesc(fn (array $entry): ?int => $this->moment($entry['at']))->values()
+        $all = $entries->concat($counted)->sortByDesc(fn (ProgressEntry $entry): ?int => $this->moment($entry->at))->values()
             ->concat($this->onHoldEntries($user, $held, $episodes))
             ->all();
 
@@ -116,15 +110,15 @@ final readonly class BuildProgressPanel
         $counts = [];
 
         foreach ($all as $entry) {
-            $counts[$entry['media']->type] = ($counts[$entry['media']->type] ?? 0) + 1;
+            $counts[$entry->media->type] = ($counts[$entry->media->type] ?? 0) + 1;
         }
 
         $type = $filters->type !== null && isset($counts[$filters->type]) ? $filters->type : null;
 
         $filtered = array_values(array_filter(
             $all,
-            fn (array $entry) => ($type === null || $entry['media']->type === $type)
-                && ($filters->status === null || $entry['section'] === $filters->status->value)
+            fn (ProgressEntry $entry) => ($type === null || $entry->media->type === $type)
+                && ($filters->status === null || $entry->section === $filters->status)
                 && ($filters->q === null || $this->matches($entry, $filters->q)),
         ));
 
@@ -132,7 +126,7 @@ final readonly class BuildProgressPanel
 
         // The episode cards act on the episode, so the viewer's state for it
         // has to travel along with the shelf's own media.
-        $shown = array_filter(array_map(fn (array $entry) => ($entry['upNext'] ?? null)?->episode, $filtered));
+        $shown = array_filter(array_map(fn (ProgressEntry $entry) => $entry->upNext?->episode, $filtered));
 
         return [
             'entries' => $filtered,
@@ -146,39 +140,18 @@ final readonly class BuildProgressPanel
             ],
             'userStates' => $this->states->resolve(
                 $viewer,
-                [...array_map(fn (array $entry) => $entry['media'], $filtered), ...array_values($shown)],
+                [...array_map(fn (ProgressEntry $entry) => $entry->media, $filtered), ...array_values($shown)],
             ),
-        ];
-    }
-
-    /**
-     * The profile owner's counters and first gap for a show or a comic.
-     *
-     * @return array{watchedEpisodes: int|null, airedEpisodes: int|null, remainingEpisodes: int|null, position: int|null, nextEpisode: EpisodePointer|null, skippedEpisodes: int|null, remainingMinutes: int|null, watchedMinutes: int|null}|array{}
-     */
-    private static function parts(?UserMediaState $state): array
-    {
-        return $state === null ? [] : [
-            'watchedEpisodes' => $state->watchedEpisodes,
-            'airedEpisodes' => $state->airedEpisodes,
-            'remainingEpisodes' => $state->remainingEpisodes,
-            'position' => $state->position,
-            'nextEpisode' => $state->nextEpisode,
-            'skippedEpisodes' => $state->skippedEpisodes,
-            'remainingMinutes' => $state->remainingMinutes,
-            'watchedMinutes' => $state->watchedMinutes,
         ];
     }
 
     /**
      * A search hits the show's title as well as the episode the card carries,
      * so typing a series name finds the card standing for it.
-     *
-     * @param  ProgressEntry  $entry
      */
-    private function matches(array $entry, string $query): bool
+    private function matches(ProgressEntry $entry, string $query): bool
     {
-        $candidates = [$entry['media']->title, ($entry['upNext'] ?? null)?->episode->title];
+        $candidates = [$entry->media->title, $entry->upNext?->episode->title];
 
         foreach ($candidates as $candidate) {
             if ($candidate !== null && mb_stripos($candidate, $query) !== false) {
@@ -193,9 +166,9 @@ final readonly class BuildProgressPanel
      * An entry's last activity as an instant. Shows and games write it in
      * different offsets (the app's zone, UTC), so their strings do not sort.
      */
-    private function moment(mixed $at): ?int
+    private function moment(?string $at): ?int
     {
-        return is_string($at) ? CarbonImmutable::parse($at)->getTimestamp() : null;
+        return $at === null ? null : CarbonImmutable::parse($at)->getTimestamp();
     }
 
     /**
@@ -209,35 +182,16 @@ final readonly class BuildProgressPanel
     {
         $locale = App::getLocale();
 
-        usort($entries, fn (array $a, array $b): int => match ($filters->sort) {
-            ProgressSort::Title => TitleOrder::key($a['media']->title, $locale) <=> TitleOrder::key($b['media']->title, $locale),
-            ProgressSort::Remaining => $this->compareShares($this->remainingShare($a), $this->remainingShare($b)),
+        usort($entries, fn (ProgressEntry $a, ProgressEntry $b): int => match ($filters->sort) {
+            ProgressSort::Title => TitleOrder::key($a->media->title, $locale) <=> TitleOrder::key($b->media->title, $locale),
+            ProgressSort::Remaining => $this->compareShares($a->remainingShare(), $b->remainingShare()),
             // Newest first, the ones never touched last.
-            ProgressSort::Activity => [$b['at'] !== null, $this->moment($b['at'])] <=> [$a['at'] !== null, $this->moment($a['at'])],
+            ProgressSort::Activity => [$b->at !== null, $this->moment($b->at)] <=> [$a->at !== null, $this->moment($a->at)],
         });
 
         if ($filters->dir === SortDirection::Desc) {
             $entries = array_reverse($entries);
         }
-    }
-
-    /**
-     * How much of the title is still ahead, as a share of the whole: a show
-     * counts its unsettled aired episodes, a counted title the share its
-     * entry brought ({@see ProgressTotals::remainingShare()}). Null where there
-     * is nothing to measure against — those sort last either way.
-     *
-     * @param  ProgressEntry  $entry
-     */
-    private function remainingShare(array $entry): ?float
-    {
-        $aired = $entry['airedEpisodes'] ?? null;
-
-        if ($aired !== null && $aired > 0) {
-            return ($entry['remainingEpisodes'] ?? 0) / $aired;
-        }
-
-        return $entry['remainingShare'] ?? null;
     }
 
     private function compareShares(?float $a, ?float $b): int
@@ -286,16 +240,14 @@ final readonly class BuildProgressPanel
             $summary = $summaries[$index];
             $resolved = $heldStates[$summary->key()] ?? UserMediaState::untouched();
 
-            $entries[] = [
-                'id' => null,
-                'at' => $state->updated_at?->toIso8601String(),
-                'media' => $summary,
-                'section' => MediaUserStatus::OnHold->value,
-                'upNext' => $episodes[$summary->key()] ?? null,
-                ...self::parts($resolved),
-                'progress' => $resolved->progress,
-                'remainingShare' => $this->totals->remainingShare($state->mediaItem, $resolved->progress),
-            ];
+            $entries[] = new ProgressEntry(
+                media: $summary,
+                at: $state->updated_at?->toIso8601String(),
+                section: MediaUserStatus::OnHold,
+                state: $resolved,
+                upNext: $episodes[$summary->key()] ?? null,
+                heldShare: $this->totals->remainingShare($state->mediaItem, $resolved->progress),
+            );
         }
 
         return $entries;

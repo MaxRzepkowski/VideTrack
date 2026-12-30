@@ -24,6 +24,7 @@ const visits = () => get.mock.calls.map(([url, params]) => ({ url, params }));
 const entry = (title: string, fields: Partial<ProgressEntry> = {}): ProgressEntry => ({
     id: null,
     at: null,
+    section: 'in_progress',
     media: mediaSummary({ type: 'show', ref: title, title }),
     ...fields,
 });

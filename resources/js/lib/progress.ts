@@ -215,7 +215,7 @@ export function episodeShare(watched: number, aired: number): number {
 }
 
 /** The In Progress strip shows a counter or the next episode. A paused film has no strip. */
-export function activityProgress(entry: Omit<ProgressEntry, 'id' | 'at'>): ProgressView | null {
+export function activityProgress(entry: Omit<ProgressEntry, 'id' | 'at' | 'section'>): ProgressView | null {
     if (hasProgress(entry.media)) {
         return counterView(entry.media, entry.progress ?? 0);
     }
