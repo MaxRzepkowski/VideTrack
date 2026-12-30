@@ -2,10 +2,12 @@
 
 use App\Actions\Library\SyncListMembership;
 use App\Catalog\EpisodeBadge;
+use App\Catalog\Providers\Igdb\IgdbReleases;
 use App\Models\CatalogEvent;
 use App\Models\MediaItem;
 use App\Models\User;
 use App\Tracking\Surfaces\FeedFilter;
+use App\Tracking\Surfaces\FeedScope;
 use App\Tracking\Surfaces\IcsFeed;
 use App\Tracking\Surfaces\RssFeed;
 
@@ -43,8 +45,7 @@ function feedLibrary(User $user): array
 /** @return list<string> */
 function uidsOf(string $ics): array
 {
-    preg_match_all('/^UID:(.+)$/m', str_replace("\r\n", "\n", $ics), $matches);
-    $uids = $matches[1];
+    $uids = array_keys(icalEvents($ics));
     sort($uids);
 
     return $uids;
@@ -55,16 +56,17 @@ test('calendar and RSS identifiers follow an episode through renumbering and exc
     $show = makeShowTree([1 => [today()->addDays(3)->toDateString()]]);
     $episode = episodeOf($show, 1, 1);
     app(SyncListMembership::class)->execute($user, $show, [$user->watchlist()->id]);
-    $ids = function () use ($user): array {
-        $ics = uidsOf(app(IcsFeed::class)->render($user, new FeedFilter));
-        $rss = rssItems(app(RssFeed::class)->render($user, new FeedFilter));
+    $ids = function (FeedFilter $filter = new FeedFilter) use ($user): array {
+        $ics = uidsOf(app(IcsFeed::class)->render($user, $filter));
+        $rss = rssItems(app(RssFeed::class)->render($user, $filter));
 
         return [$ics, array_map(fn (SimpleXMLElement $item): string => (string) $item->guid, $rss)];
     };
     [$calendar, $reader] = $ids();
     expect($calendar)->toHaveCount(1)->toBe($reader);
     $episode->update(['number' => 3, 'provider_ref' => $show->provider_ref.':1:3']);
-    expect($ids())->toBe([$calendar, $reader]);
+    expect($ids())->toBe([$calendar, $reader])
+        ->and($ids(new FeedFilter(['show'])))->toBe([$calendar, $reader]);
     $episode->update(['gone_at' => now(), 'provider_ref' => 'archived-'.$episode->id]);
     expect($ids())->toBe([[], []]);
 });
@@ -75,19 +77,29 @@ test('a game premiere keeps its feed ids across platform order changes only', fu
     $game = MediaItem::factory()->game()->create(['release_date' => '2020-01-01']);
     app(SyncListMembership::class)->execute($user, $game, [$user->watchlist()->id]);
 
-    $ids = function (array $platforms, ?string $status = null, int $days = 5) use ($game, $user): array {
-        $game->update(['metadata' => ['platformReleases' => array_map(fn (string $platform): array => [
-            'date' => today()->addDays($days)->toDateString(), 'platform' => $platform, 'region' => 'worldwide', 'status' => $status,
-        ], $platforms)]]);
-        $ics = uidsOf(app(IcsFeed::class)->render($user, new FeedFilter));
-        $rss = rssItems(app(RssFeed::class)->render($user, new FeedFilter));
-        expect($ics)->toHaveCount(1)->and($rss)->toHaveCount(1)
-            ->and((string) $rss[0]->guid)->toBe($ics[0]);
+    $ids = function (array $platforms, ?string $status = null, int $days = 5, FeedFilter $filter = new FeedFilter) use ($game, $user): array {
+        $rows = array_map(fn (string $platform): array => [
+            'date' => today('UTC')->addDays($days)->timestamp,
+            'platform' => ['abbreviation' => $platform],
+            'release_region' => 8,
+            'status' => ['name' => $status],
+        ], $platforms);
+        $game->update(['metadata' => ['platformReleases' => app(IgdbReleases::class)->byPlatform(['release_dates' => $rows])]]);
+        $ics = app(IcsFeed::class)->render($user, $filter);
+        $uids = uidsOf($ics);
+        $rss = rssItems(app(RssFeed::class)->render($user, $filter));
+        $label = implode(', ', $platforms);
+        expect($uids)->toHaveCount(1)->and($rss)->toHaveCount(1)
+            ->and((string) $rss[0]->guid)->toBe($uids[0])
+            ->and((string) $rss[0]->description)->toContain($label)
+            ->and($ics)->toContain('DESCRIPTION:'.str_replace(',', '\\,', $label));
 
-        return $ics;
+        return $uids;
     };
     $before = $ids(['PC', 'PS5']);
     expect($ids(['PS5', 'PC']))->toBe($before)
+        ->and($ids(['PS5', 'PC'], filter: new FeedFilter(['game'], FeedScope::Premieres)))->toBe($before)
+        ->and($ids(['PC, PS5']))->not->toBe($before)
         ->and($ids(['PC']))->not->toBe($before)
         ->and($ids(['PC', 'PS5'], 'Early Access'))->not->toBe($before)
         ->and($ids(['PC', 'PS5'], days: 7))->not->toBe($before);

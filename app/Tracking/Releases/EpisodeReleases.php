@@ -28,6 +28,9 @@ use LogicException;
  */
 final readonly class EpisodeReleases implements ReleaseSource
 {
+    // The broadcaster and the viewer can each be a day away from UTC in opposite directions.
+    private const MAX_DATE_SHIFT_DAYS = 2;
+
     /**
      * Every tracked series shows its episodes in the views; whether one airing
      * pings is the series' own question.
@@ -55,9 +58,12 @@ final readonly class EpisodeReleases implements ReleaseSource
                 ->where('plays.user_id', $window->viewer->id)
                 ->where('plays.outcome', PlayOutcome::Dropped->value)
                 ->whereRaw('coalesce(plays.watch_cycle_id, 0) = '.WatchCycleResolver::activeCycleSql('plays.user_id', 'skipped_seasons.parent_id')))
-            // A day wider on each side: an episode with a broadcast slot stands
-            // on the viewer's day of it, up to a day off its air date.
-            ->datedWithin('release_date', $this->dayBefore($window->from), $this->dayAfter($window->to))
+            // Select candidates by air date, then check the viewer's exact day below.
+            ->datedWithin(
+                'release_date',
+                CarbonImmutable::parse($window->from, 'UTC')->subDays(self::MAX_DATE_SHIFT_DAYS)->toDateString(),
+                CarbonImmutable::parse($window->to, 'UTC')->addDays(self::MAX_DATE_SHIFT_DAYS)->toDateString(),
+            )
             ->orderBy('number')
             ->orderBy('id')
             ->get();
@@ -85,15 +91,21 @@ final readonly class EpisodeReleases implements ReleaseSource
                 $metadata = ItemMetadata::fromStored($episode->metadata);
 
                 return new ReleaseEntry(
-                    media: MediaItemSummaries::summary($episode, [
-                        'showTitle' => $showTitle,
-                        // Fallback thumbnail when the episode has no still.
-                        'showBackdrop' => $show->backdrop_path,
-                        // Portrait art for the dashboard's day panel: an
-                        // episode never has one of its own.
-                        'showPoster' => $show->posterIn(App::getLocale()),
-                        ...$window->followedViaOf($show),
-                    ], seasonNumber: $season->number, episodeType: $metadata->episodeType, episodeBadge: $metadata->episodeBadge),
+                    media: MediaItemSummaries::summary(
+                        $episode,
+                        [
+                            'showTitle' => $showTitle,
+                            // Fallback thumbnail when the episode has no still.
+                            'showBackdrop' => $show->backdrop_path,
+                            // An episode has no portrait art for the dashboard's day panel.
+                            'showPoster' => $show->posterIn(App::getLocale()),
+                            ...$window->followedViaOf($show),
+                        ],
+                        seasonNumber: $season->number,
+                        runtime: $episode->release_time === null ? null : $episode->runtime,
+                        episodeType: $metadata->episodeType,
+                        episodeBadge: $metadata->episodeBadge,
+                    ),
                     rootId: $show->id,
                     rootType: $show->type,
                     showTitle: $showTitle,
@@ -102,15 +114,5 @@ final readonly class EpisodeReleases implements ReleaseSource
             })
             ->filter(fn (ReleaseEntry $entry): bool => ($day = $entry->dayFor($calendar)) !== null && $window->contains($day))
             ->values();
-    }
-
-    private function dayBefore(string $day): string
-    {
-        return CarbonImmutable::parse($day)->subDay()->toDateString();
-    }
-
-    private function dayAfter(string $day): string
-    {
-        return CarbonImmutable::parse($day)->addDay()->toDateString();
     }
 }
