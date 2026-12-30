@@ -86,7 +86,7 @@ final readonly class IcsFeed
 
             $event->startsAt($start)->endsAt($start->copy()->addMinutes(max($runtime, 1)));
         } else {
-            $event->fullDay()->startsAt(Carbon::parse($date));
+            $event->fullDay()->withoutTimezone()->startsAt(Carbon::parse($date));
         }
 
         return $event;

@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Library\SyncListMembership;
+use App\Catalog\AirSchedule;
 use App\Enums\FollowMode;
 use App\Models\Follow;
 use App\Models\MediaItem;
@@ -8,6 +9,7 @@ use App\Models\User;
 use App\Tracking\Surfaces\CalendarDays;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Sanctum\Sanctum;
 
 /** A watchlisted show whose episode airs on `$date`, with a broadcast slot at `$slot` on the instance's clock or none. */
 function showWithSlot(User $user, string $title, string $date, ?string $slot): MediaItem
@@ -65,6 +67,56 @@ test("a slot past midnight on a month's last day belongs to the month of the vie
         ->and($monthDays($warsaw, '2026-10-15'))->toBe([])
         ->and($monthDays($warsaw, '2026-11-15'))->toBe(['2026-11-01']);
 });
+
+test('a broadcast across the date line stays on the same local day in every calendar window and feed', function (string $zone, string $source, string $local) {
+    $user = viewerIn($zone);
+    $slot = AirSchedule::slotOn('2026-11-01T10:30:00Z', $source);
+    expect($slot)->not->toBeNull();
+    $show = makeShowTree([1 => [$source, $source]]);
+    $timed = episodeOf($show, 1, 1);
+    $timed->update(['release_time' => $slot->utc(), 'runtime' => 42]);
+    $plain = episodeOf($show, 1, 2);
+    app(SyncListMembership::class)->execute($user, $show, [$user->watchlist()->id]);
+
+    foreach ([$local => $timed, $source => $plain] as $day => $episode) {
+        $this->actingAs($user)->get(route('calendar', ['date' => $day]))
+            ->assertInertia(fn (Assert $page) => $page->has('month.days', 1)
+                ->where('month.days.0.date', $day)->has('month.days.0.entries', 1)
+                ->where('month.days.0.entries.0.media.ref', $episode->provider_ref));
+    }
+
+    Sanctum::actingAs($user, ['read']);
+    $date = CarbonImmutable::parse($local);
+    foreach ([[$local, $local], [$date->startOfMonth()->toDateString(), $date->endOfMonth()->toDateString()]] as [$from, $to]) {
+        $this->getJson(route('api.v1.calendar', compact('from', 'to')))->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.date', $local)
+            ->assertJsonCount(1, 'data.0.entries')->assertJsonPath('data.0.entries.0.media.ref', $timed->provider_ref)
+            ->assertJsonPath('data.0.entries.0.media.extra.runtime', 42);
+    }
+    $wide = $this->getJson(route('api.v1.calendar', ['from' => '2026-10-01', 'to' => '2026-11-30']))->assertOk()->json('data');
+    expect(array_column($wide, 'date'))->toBe(['2026-10-31', '2026-11-02']);
+    foreach ($wide as $day) {
+        expect(array_column($day['entries'], 'showTitle'))->toBe([$show->title])
+            ->and($day['entries'][0]['media']['ref'])->toBe($day['date'] === $local ? $timed->provider_ref : $plain->provider_ref);
+    }
+
+    $params = ['token' => $user->calendarToken(), 'scope' => 'all', 'types' => 'show'];
+    $events = icalEvents($this->get(route('calendar.feed', $params))->assertOk()->getContent());
+    $items = rssItems($this->get(route('calendar.rss', $params))->assertOk()->getContent());
+    $timedId = "episode-item{$timed->id}--{$source}@videtrack";
+    $plainId = "episode-item{$plain->id}--{$source}@videtrack";
+    expect(array_keys($events))->toEqualCanonicalizing([$timedId, $plainId])
+        ->and($events[$timedId])->toContain('DTSTART:20261101T103000Z', 'DTEND:20261101T111200Z')
+        ->and($events[$plainId])->toContain('DTSTART;VALUE=DATE:'.str_replace('-', '', $source));
+    $published = [];
+    foreach ($items as $item) {
+        $published[(string) $item->guid] = CarbonImmutable::parse((string) $item->pubDate)->setTimezone($zone)->toDateString();
+    }
+    expect($items)->toHaveCount(2)->and($published)->toEqual([$timedId => $local, $plainId => $source]);
+})->with([
+    ['Pacific/Pago_Pago', '2026-11-02', '2026-10-31'],
+    ['Pacific/Kiritimati', '2026-10-31', '2026-11-02'],
+]);
 
 test("countdowns order a timed episode by the viewer's day of it", function () {
     $order = function (User $user): array {

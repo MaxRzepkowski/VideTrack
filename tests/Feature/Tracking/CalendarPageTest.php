@@ -89,36 +89,39 @@ test('the month carries its own releases and none of a neighbouring month', func
             ->where('month.days.0.date', '2026-07-01'));
 });
 
-test('the public ical feed serves the user releases by token, timed and all-day', function () {
-    $user = User::factory()->create();
+test('the public ical feed keeps a plain date beside a UTC broadcast on a clock change day', function (string $zone, string $local) {
+    instanceTimezone($zone);
+    $user = User::factory()->create(['preferences' => ['timezone' => 'America/Los_Angeles']]);
 
     $show = MediaItem::factory()->show()->create(['title' => 'Alpha']);
     $season = MediaItem::factory()->season($show, 1)->create();
-    MediaItem::factory()->episode($season, 1, today()->addDays(4)->toDateString())->create();
-    MediaItem::factory()->episode($season, 2, today()->addDays(3)->toDateString())->create()
-        ->update(['release_time' => today()->addDays(3)->setTime(1, 0)]);
+    $day = MediaItem::factory()->episode($season, 1, '2026-10-25')->create();
+    $slot = MediaItem::factory()->episode($season, 2, '2026-10-25')->create(['release_time' => $local, 'runtime' => null]);
+    $spring = MediaItem::factory()->episode($season, 3, '2027-03-28')->create([
+        'release_time' => CarbonImmutable::parse('2027-03-28T00:45:00Z')->setTimezone($zone),
+        'runtime' => 42,
+    ]);
     app(SyncListMembership::class)->execute($user, $show, [$user->watchlist()->id]);
 
     $token = $user->calendarToken();
 
-    $response = $this->get("/calendar/{$token}.ics");
+    $response = $this->get(route('calendar.feed', ['token' => $token]));
 
     $response->assertOk();
     expect($response->headers->get('Content-Type'))->toContain('text/calendar');
 
     $body = $response->getContent();
 
-    expect($body)->toContain('BEGIN:VCALENDAR')
-        ->toContain('BEGIN:VEVENT')
-        ->toContain('Alpha')
-        // All-day episode.
-        ->toContain('DTSTART;VALUE=DATE:'.today()->addDays(4)->format('Ymd'))
-        // Timed episode (UTC instant).
-        ->toContain('DTSTART:'.today()->addDays(3)->format('Ymd').'T010000Z')
-        // UIDs keep the shape calendars already hold: a release without a
-        // platform or a status keeps the plain UID.
-        ->toMatch('/UID:episode-[^\\s]+--'.today()->addDays(4)->toDateString().'@videtrack/');
-});
+    $events = icalEvents($body);
+    expect($body)->toContain('BEGIN:VCALENDAR', 'Alpha')->not->toContain('TZID:Europe/Warsaw')
+        ->and($events)->toHaveCount(3)
+        ->and($events["episode-item{$day->id}--2026-10-25@videtrack"])->toContain('DTSTART;VALUE=DATE:20261025')
+        ->and($events["episode-item{$slot->id}--2026-10-25@videtrack"])->toContain('DTSTART:20261025T021500Z', 'DTEND:20261025T031500Z')
+        ->and($events["episode-item{$spring->id}--2027-03-28@videtrack"])->toContain('DTSTART:20270328T004500Z', 'DTEND:20270328T012700Z');
+})->with([
+    ['UTC', '2026-10-25 02:15:00'],
+    ['Europe/Warsaw', '2026-10-25 03:15:00'],
+]);
 
 test('the ical feed 404s on an unknown token', function () {
     $this->get('/calendar/deadbeef.ics')->assertNotFound();
