@@ -5,8 +5,8 @@ namespace App\Support;
 /**
  * The texts the front speaks, one language at a time, with the fallback
  * language beneath: a text not yet translated reads in it rather than as its
- * key. Built from the language files the server itself reads, so a page has
- * them before it draws its first word, and only the reader's language leaves.
+ * key. The browser requests the fallback dictionary separately only if
+ * the reader's dictionary could not be loaded.
  */
 final class FrontTranslations
 {
@@ -17,6 +17,11 @@ final class FrontTranslations
     private array $json = [];
 
     public function __construct(private readonly LangFiles $files) {}
+
+    public function url(string $locale): string
+    {
+        return route('translations', ['locale' => $locale, 'version' => $this->version($locale)], absolute: false);
+    }
 
     /** The dictionary as the front reads it, as JSON. */
     public function json(string $locale): string

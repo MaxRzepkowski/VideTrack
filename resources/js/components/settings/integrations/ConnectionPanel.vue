@@ -52,8 +52,7 @@ const device = ref<{ userCode: string; url: string; expiresAt: number; interval:
 const remaining = ref(0);
 let pollTimer: number | undefined;
 let clockTimer: number | undefined;
-// Which attempt is current: an answer to a poll of an attempt the user has
-// since cancelled or started over is about a code no longer on screen.
+// Both the initial request and later polls can outlive the panel or a restart.
 let attempt = 0;
 
 function stopDevice(): void {
@@ -69,6 +68,8 @@ function refusal(data: Refusal, fallback: string): string {
 }
 
 async function beginDevice(): Promise<void> {
+    stopDevice();
+    const asked = attempt;
     failure.value = null;
     fieldErrors.value = {};
     busy.value = true;
@@ -82,34 +83,59 @@ async function beginDevice(): Promise<void> {
             interval: number;
         }>('POST', route('settings.connections.device.begin', { service: props.connect.service }), { values: values.value });
 
+        if (asked !== attempt) {
+            return;
+        }
+
         if (!ok) {
             readErrors(data, trans('import.the_service_could_not_start_the'));
 
             return;
         }
 
-        attempt++;
         device.value = {
             userCode: data.userCode,
             url: data.verificationUriComplete ?? data.verificationUri,
             expiresAt: Date.now() + data.expiresIn * 1000,
             interval: data.interval,
         };
-        tick();
-        clockTimer = window.setInterval(tick, 1000);
-        schedulePoll();
+        clockTimer = window.setInterval(() => currentCode(asked), 1000);
+        schedulePoll(asked);
     } finally {
-        busy.value = false;
+        if (asked === attempt) {
+            busy.value = false;
+        }
     }
 }
 
-function tick(): void {
-    remaining.value = device.value ? Math.max(0, Math.round((device.value.expiresAt - Date.now()) / 1000)) : 0;
+function expireDevice(): void {
+    stopDevice();
+    busy.value = false;
+    failure.value = trans('import.the_code_expired_start_again');
 }
 
-function schedulePoll(): void {
-    if (device.value) {
-        pollTimer = window.setTimeout(poll, device.value.interval * 1000);
+// A sleeping tab can resume with both a poll and a clock tick overdue.
+function currentCode(asked: number) {
+    if (asked !== attempt || !device.value) {
+        return null;
+    }
+
+    const left = device.value.expiresAt - Date.now();
+    if (left <= 0) {
+        expireDevice();
+
+        return null;
+    }
+
+    remaining.value = Math.ceil(left / 1000);
+
+    return device.value;
+}
+
+function schedulePoll(asked: number): void {
+    const code = currentCode(asked);
+    if (code) {
+        pollTimer = window.setTimeout(() => void poll(asked), code.interval * 1000);
     }
 }
 
@@ -118,13 +144,16 @@ type PollAnswer =
     | { status: Extract<ConnectAttemptStatus, 'connected'>; connection: ConnectionCard }
     | { status: Extract<ConnectAttemptStatus, 'failed'>; message: string };
 
-async function poll(): Promise<void> {
-    const asked = attempt;
+async function poll(asked: number): Promise<void> {
+    if (!currentCode(asked)) {
+        return;
+    }
+
     const answer = await call<PollAnswer>('POST', route('settings.connections.device.poll', { service: props.connect.service }));
     // A refused or lost poll is just another "not yet".
     const data: PollAnswer = answer.ok ? answer.data : { status: 'pending' };
 
-    if (!device.value || asked !== attempt) {
+    if (!currentCode(asked)) {
         return;
     }
 
@@ -132,13 +161,12 @@ async function poll(): Promise<void> {
         stopDevice();
         connection.value = data.connection;
     } else if (data.status === 'expired') {
-        stopDevice();
-        failure.value = trans('import.the_code_expired_start_again');
+        expireDevice();
     } else if (data.status === 'failed') {
         stopDevice();
         failure.value = data.message;
     } else {
-        schedulePoll();
+        schedulePoll(asked);
     }
 }
 

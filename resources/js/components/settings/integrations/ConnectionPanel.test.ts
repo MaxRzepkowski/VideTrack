@@ -17,8 +17,8 @@ const simkl = connectDef({ service: 'simkl', name: 'Simkl', method: 'device', au
 const json = (body: unknown, status = 200): Response =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-const started = (userCode: string) =>
-    json({ userCode, verificationUri: 'https://simkl.com/pin', verificationUriComplete: null, expiresIn: 900, interval: 5 });
+const started = (userCode: string, expiresIn = 900) =>
+    json({ userCode, verificationUri: 'https://simkl.com/pin', verificationUriComplete: null, expiresIn, interval: 5 });
 
 const tracearr = connectDef({
     fields: [
@@ -73,6 +73,81 @@ describe('ConnectionPanel', () => {
         expect(panel.text()).toContain('ABCD-EFGH');
     });
 
+    it('does not start any timers when the panel closes before the code arrives', async () => {
+        const request = Promise.withResolvers<Response>();
+        fetchMock.mockReturnValueOnce(request.promise);
+        const panel = mountPanel();
+
+        await panel.get('form').trigger('submit');
+        panel.unmount();
+        request.resolve(started('LATE'));
+        await flushPromises();
+        await vi.advanceTimersByTimeAsync(6000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('keeps waiting for a newer attempt when the first request fails late', async () => {
+        const first = Promise.withResolvers<Response>();
+        const next = Promise.withResolvers<Response>();
+        fetchMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(next.promise);
+        const panel = mountPanel();
+        await panel.get('form').trigger('submit');
+        await panel.get('form').trigger('submit');
+        first.resolve(json({ message: 'Old refusal' }, 422));
+        await flushPromises();
+        expect(panel.text()).not.toContain('Old refusal');
+        expect(panel.get('button').attributes('aria-busy')).toBe('true');
+
+        next.resolve(started('ACTIVE'));
+        await flushPromises();
+        expect(panel.text()).toContain('ACTIVE');
+        panel.unmount();
+    });
+
+    it('stops at the local deadline even when every poll fails', async () => {
+        fetchMock.mockResolvedValueOnce(started('TEMP', 10)).mockImplementation(async () => json({}, 503));
+        const panel = mountPanel();
+        await panel.get('form').trigger('submit');
+        await flushPromises();
+        await vi.advanceTimersByTimeAsync(30000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(0);
+        expect(panel.text()).toContain('The code expired. Start again.');
+        expect(panel.find('form').exists()).toBe(true);
+    });
+
+    it('checks the deadline when the tab wakes and ignores a late approval', async () => {
+        const pending = Promise.withResolvers<Response>();
+        fetchMock.mockResolvedValueOnce(started('TEMP', 10)).mockReturnValueOnce(pending.promise);
+        const panel = mountPanel();
+        await panel.get('form').trigger('submit');
+        await flushPromises();
+        await vi.advanceTimersByTimeAsync(5000);
+        vi.setSystemTime(Date.now() + 6000);
+        pending.resolve(json({ status: 'connected', connection: card }));
+        await flushPromises();
+
+        expect(panel.emitted('update:connection')).toBeUndefined();
+        expect(panel.text()).toContain('The code expired. Start again.');
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('accepts a connection before expiry and stops both timers', async () => {
+        fetchMock.mockResolvedValueOnce(started('VALID', 10)).mockResolvedValueOnce(json({ status: 'connected', connection: card }));
+        const panel = mountPanel();
+        await panel.get('form').trigger('submit');
+        await flushPromises();
+        await vi.advanceTimersByTimeAsync(15000);
+
+        expect(panel.emitted('update:connection')).toEqual([[card]]);
+        expect(panel.text()).toContain('Connected as alex');
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
     it('ends the attempt when the code expired, or the service refused it, and says so', async () => {
         fetchMock
             .mockResolvedValueOnce(started('ABCD-EFGH'))
@@ -114,10 +189,11 @@ describe('ConnectionPanel', () => {
         await panel.find('form').trigger('submit'); // Connect again
         await flushPromises();
 
-        answerOldPoll(json({ status: 'expired' }));
+        answerOldPoll(json({ status: 'connected', connection: card }));
         await flushPromises();
 
         expect(panel.text()).toContain('NEW-CODE');
+        expect(panel.emitted('update:connection')).toBeUndefined();
         expect(panel.text()).not.toContain('The code expired. Start again.');
     });
 

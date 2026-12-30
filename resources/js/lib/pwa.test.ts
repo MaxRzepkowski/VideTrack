@@ -1,9 +1,10 @@
+import { renewPushSubscription } from '@/lib/push';
 import { registerServiceWorker, removeServiceWorker, UPDATE_CHECK_INTERVAL_MS } from '@/lib/pwa';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'vue-sonner';
 
 const workbox = vi.hoisted(() => ({
-    listeners: new Map<string, (() => void)[]>(),
+    listeners: new Map<string, ((event: { isUpdate: boolean }) => void)[]>(),
     register: vi.fn(),
     messageSkipWaiting: vi.fn(),
 }));
@@ -13,22 +14,29 @@ vi.mock('workbox-window', () => ({
         register = workbox.register;
         messageSkipWaiting = workbox.messageSkipWaiting;
 
-        addEventListener(name: string, listener: () => void): void {
+        addEventListener(name: string, listener: (event: { isUpdate: boolean }) => void): void {
             workbox.listeners.set(name, [...(workbox.listeners.get(name) ?? []), listener]);
         }
     },
 }));
 
 vi.mock('vue-sonner', () => ({ toast: vi.fn() }));
+vi.mock('@/lib/push', () => ({ renewPushSubscription: vi.fn() }));
 
-function fire(name: string): void {
+function fire(name: string, isUpdate = false): void {
     const listeners = workbox.listeners.get(name);
 
     if (listeners === undefined) {
         throw new Error(`Nothing listens to ${name}.`);
     }
 
-    listeners.forEach((listener) => listener());
+    listeners.forEach((listener) => listener({ isUpdate }));
+}
+
+function accept(): void {
+    const action = vi.mocked(toast).mock.calls.at(-1)?.[1]?.action;
+    expect(action).toMatchObject({ label: 'Reload' });
+    (action as { onClick: () => void }).onClick();
 }
 
 afterEach(() => {
@@ -51,9 +59,7 @@ describe('registerServiceWorker', () => {
         fire('waiting');
         expect(toast).toHaveBeenCalledWith('A new version is available.', expect.objectContaining({ id: 'app-update', duration: Infinity }));
 
-        const action = vi.mocked(toast).mock.calls[0]?.[1]?.action;
-        expect(action).toMatchObject({ label: 'Reload' });
-        (action as { onClick: () => void }).onClick();
+        accept();
         expect(workbox.messageSkipWaiting).toHaveBeenCalled();
         expect(reload).not.toHaveBeenCalled();
 
@@ -61,7 +67,7 @@ describe('registerServiceWorker', () => {
         expect(reload).toHaveBeenCalledTimes(1);
     });
 
-    it('offers one update and reloads once, however many versions came to wait', () => {
+    it('keeps the offer usable when another tab activates an update', () => {
         vi.stubGlobal('navigator', { serviceWorker: {} });
         workbox.register.mockResolvedValue(undefined);
         const reload = vi.fn();
@@ -76,6 +82,39 @@ describe('registerServiceWorker', () => {
         expect(ids).toEqual(['app-update', 'app-update']);
 
         fire('controlling');
+        expect(reload).not.toHaveBeenCalled();
+        accept();
+        expect(workbox.messageSkipWaiting).not.toHaveBeenCalled();
+        expect(reload).toHaveBeenCalledTimes(1);
+        accept();
+        fire('controlling');
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('records consent before activation and only reloads once', () => {
+        vi.stubGlobal('navigator', { serviceWorker: {} });
+        workbox.register.mockResolvedValue(undefined);
+        workbox.messageSkipWaiting.mockImplementationOnce(() => fire('controlling'));
+        const reload = vi.fn();
+        vi.stubGlobal('location', { reload });
+
+        registerServiceWorker();
+        fire('waiting');
+        accept();
+        expect(reload).toHaveBeenCalledTimes(1);
+        fire('controlling');
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers a local reload even if activation overtakes the waiting notification', () => {
+        vi.stubGlobal('navigator', { serviceWorker: {} });
+        workbox.register.mockResolvedValue(undefined);
+        const reload = vi.fn();
+        vi.stubGlobal('location', { reload });
+        registerServiceWorker();
+        fire('controlling', true);
+        expect(reload).not.toHaveBeenCalled();
+        accept();
         expect(reload).toHaveBeenCalledTimes(1);
     });
 
@@ -89,6 +128,7 @@ describe('registerServiceWorker', () => {
         fire('controlling');
 
         expect(reload).not.toHaveBeenCalled();
+        expect(toast).not.toHaveBeenCalled();
     });
 
     it('asks the server for a new version on every interval', async () => {
@@ -99,6 +139,7 @@ describe('registerServiceWorker', () => {
 
         registerServiceWorker();
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL_MS - 1);
+        expect(renewPushSubscription).toHaveBeenCalledWith({ update });
         expect(update).not.toHaveBeenCalled();
 
         await vi.advanceTimersByTimeAsync(1);
