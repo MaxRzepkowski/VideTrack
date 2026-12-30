@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\SetMediaStatus;
 use App\Actions\Media\BuildWatchStats;
@@ -141,6 +142,53 @@ test('the progress panel puts the freshest first whatever zone each entry is wri
             ->has('entries', 2)
             ->where('entries.0.media.ref', $game->provider_ref)
             ->where('entries.1.media.ref', $show->provider_ref));
+});
+
+test('a progress card shows the profile counter alongside the viewer state', function () {
+    enableGamesModule();
+    $owner = User::factory()->create(['is_private' => false]);
+    $viewer = User::factory()->create();
+    $game = MediaItem::factory()->game()->create(['runtime' => 120]);
+    app(LogProgress::class)->execute($owner, $game, 90, null);
+    app(LogProgress::class)->execute($viewer, $game, 15, null);
+    $url = route('users.progress', ['user' => $owner->username]);
+
+    $this->actingAs($viewer)->get($url)->assertInertia(fn (Assert $page) => $page
+        ->where('entries.0.section', 'in_progress')
+        ->where('entries.0.progress', 90)
+        ->where('entries.0.remainingShare', 0.25)
+        ->missing('entries.0.upNext')
+        ->missing('entries.0.watchedEpisodes')
+        ->where("userStates.game:{$game->provider_ref}.progress", 15));
+
+    app(SetMediaStatus::class)->execute($owner, $game, MediaUserStatus::OnHold);
+    $this->actingAs($viewer)->get($url)->assertInertia(fn (Assert $page) => $page
+        ->where('entries.0.section', 'on_hold')
+        ->where('entries.0.progress', 90)
+        ->where('entries.0.remainingShare', 0.25)
+        ->where('entries.0.upNext', null)
+        ->where('entries.0.watchedEpisodes', null)
+        ->where("userStates.game:{$game->provider_ref}.progress", 15));
+});
+
+test('remaining progress compares episode and time shares including paused titles', function () {
+    enableGamesModule();
+    $user = User::factory()->create();
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);
+    $first = $show->children()->where('number', 1)->firstOrFail()->children()->where('number', 1)->firstOrFail();
+    app(MarkWatched::class)->execute($user, $first, WatchedAt::now());
+
+    $active = MediaItem::factory()->game()->create(['runtime' => 120]);
+    $held = MediaItem::factory()->game()->create(['runtime' => 120]);
+    app(LogProgress::class)->execute($user, $active, 30, null);
+    app(LogProgress::class)->execute($user, $held, 90, null);
+    app(SetMediaStatus::class)->execute($user, $held, MediaUserStatus::OnHold);
+
+    $page = $this->actingAs($user)
+        ->get(route('users.progress', ['user' => $user->username, 'sort' => ProgressSort::Remaining->value]))
+        ->assertOk()->inertiaProps();
+
+    expect(data_get($page, 'entries.*.media.ref'))->toBe([$held->provider_ref, $show->provider_ref, $active->provider_ref]);
 });
 
 test('the progress panel searches, filters by type and sorts', function () {
