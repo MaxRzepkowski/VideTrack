@@ -12,6 +12,7 @@ import { confirm } from '@/composables/useConfirm';
 import { shownState, stateKey, useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { usePlayHistory } from '@/composables/usePlayHistory';
+import { useWatchedSteps } from '@/composables/useWatchedSteps';
 import { localDateTimeInput, type LocalTimeInput } from '@/lib/localTime';
 import { hasProgress, parseDecimal, playActionLabels, positionText, progressFromInput, progressToInput } from '@/lib/progress';
 import {
@@ -26,7 +27,6 @@ import {
     stepOf,
     type StatusChoice,
     type WindowRow,
-    type WindowStep,
 } from '@/lib/statusWindow';
 import { attemptItems, choiceItems, rowItems, stepTitle } from '@/lib/statusWindowItems';
 import { addLabel, attemptText, completionRemovalWarning, unmarkConfirmation } from '@/lib/statusWindowText';
@@ -55,9 +55,7 @@ const { isPlayable, markWatched, markNextEpisodeWatched, unmarkWatched, startOve
 const media = computed(() => modals.watched);
 const state = computed(() => (media.value ? shownState(stateKey(media.value)) : null));
 
-const views = ref<WindowStep[]>([{ name: 'main' }]);
-const view = computed<WindowStep>(() => views.value[views.value.length - 1] ?? { name: 'main' });
-const isStep = computed(() => view.value.name !== 'main');
+const { view, isStep, show, back, resetSteps } = useWatchedSteps();
 
 const mode = ref<WhenMode>('now');
 const customDate = ref<LocalTimeInput>({ local: '' });
@@ -76,9 +74,6 @@ const { plays, cycles, loadPlays, waitingForCompletion, changeStep, canChange } 
 const withProgress = computed(() => media.value !== null && hasProgress(media.value));
 const position = computed(() => (media.value ? positionText(media.value) : null));
 const primaryKind = computed(() => (media.value && state.value ? primaryAction(media.value, state.value) : null));
-
-const show = (next: WindowStep): void => void views.value.push(next);
-const back = (): void => void views.value.pop();
 
 /** Each view fills the count field from its own source ({@see fieldAmount}); an original date belongs to its step. */
 function enterView(): void {
@@ -101,7 +96,7 @@ watch(
             return;
         }
 
-        views.value = [{ name: 'main' }];
+        resetSteps();
         mode.value = 'now';
         customDate.value = { local: localDateTimeInput() };
         unfolded.value = null;
@@ -225,10 +220,10 @@ async function pressRow(row: WindowRow): Promise<void> {
             break;
         case 'complete':
         case 'watchAgain':
-            show({ name: 'complete', newAttempt: false, note });
+            show({ name: 'complete', newAttempt: false, note }, row);
             break;
         case 'drop':
-            show({ name: 'drop', newAttempt: false, note });
+            show({ name: 'drop', newAttempt: false, note }, row);
             break;
         case 'hold':
             writeAndClose(() => setStatus(current, 'on_hold'));
@@ -237,12 +232,12 @@ async function pressRow(row: WindowRow): Promise<void> {
             const previous = view.value;
             const step = await changeStep();
             if (step && previous === view.value && current === media.value) {
-                show(step);
+                show(step, row);
             }
             break;
         }
         case 'add':
-            show({ name: 'add' });
+            show({ name: 'add' }, row);
             break;
         case 'startOver':
             writeAndClose(() => startOver(current));
@@ -257,14 +252,14 @@ async function pressRow(row: WindowRow): Promise<void> {
             close();
             break;
         case 'correctTotal':
-            show({ name: 'correct' });
+            show({ name: 'correct' }, row);
             break;
         case 'unmark':
         case 'removeProgress':
             void confirmRemoval(row);
             break;
         case 'cycles':
-            show({ name: 'cycles' });
+            show({ name: 'cycles' }, row);
             break;
         case 'history':
             unfolded.value = unfolded.value === 'history' ? null : 'history';
@@ -292,7 +287,7 @@ async function pressChoice(choice: StatusChoice): Promise<void> {
     const step = stepOf(choice);
 
     if (step !== null) {
-        show({ name: step, newAttempt: false, note: item?.description ?? '', completion: at.completion });
+        show({ name: step, newAttempt: false, note: item?.description ?? '', completion: at.completion }, choice);
 
         return;
     }
@@ -315,7 +310,7 @@ function pressAttempt(status: AttemptStatus): void {
     const step = stepOf(status);
 
     if (step !== null) {
-        show({ name: step, newAttempt: true, note: attemptText(status, current).description });
+        show({ name: step, newAttempt: true, note: attemptText(status, current).description }, status);
 
         return;
     }
@@ -416,6 +411,7 @@ async function confirmRemoval(row: 'unmark' | 'removeProgress'): Promise<void> {
     <AppModal :open="media !== null" :title="media?.title ?? ''" @update:open="(open: boolean) => !open && close()">
         <template v-if="media && state && isStep" #leading>
             <button
+                ref="backButton"
                 type="button"
                 :aria-label="trans('common.back')"
                 class="bg-surface-raised text-ink-muted hover:text-ink mt-0.5 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150"
@@ -436,7 +432,7 @@ async function confirmRemoval(row: 'unmark' | 'removeProgress'): Promise<void> {
 
         <!-- Keyed by the title, so the parts holding a view of their own (the
              percent lens, an open history) start fresh with each one. -->
-        <div v-if="media && state" :key="stateKey(media)" class="flex flex-col">
+        <div v-if="media && state" :key="stateKey(media)" ref="stepBody" class="flex flex-col">
             <WatchedCycles v-if="view.name === 'cycles'" :media="media" :cycles="cycles" @undone="close" />
 
             <StatusRows v-else-if="view.name === 'change'" :rows="choices" @press="pressChoice" />

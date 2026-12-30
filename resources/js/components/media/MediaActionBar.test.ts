@@ -1,4 +1,5 @@
 import MediaActionBar from '@/components/media/MediaActionBar.vue';
+import { useMediaModals } from '@/composables/useMediaModals';
 import { mediaSummary, useMediaTypes, userState } from '@/test/factories';
 import { setPageProps } from '@/test/page';
 import type { UserMediaState } from '@/types/generated';
@@ -30,10 +31,21 @@ async function menuRows(state: Partial<UserMediaState>): Promise<string[]> {
 }
 
 afterEach(() => {
+    useMediaModals().close();
     document.body.innerHTML = '';
 });
 
 describe('the narrow card menu', () => {
+    it.each(['rate', 'lists'] as const)('opens the %s dialog after the menu closes', async (name) => {
+        await menuRows({});
+        const items = document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+        items[name === 'rate' ? 0 : 1]?.click();
+        await flushPromises();
+
+        expect(document.querySelector('[role="menu"]')).toBeNull();
+        expect(useMediaModals().modals[name]).toEqual(game);
+    });
+
     it('says where an untouched title stands with each mark', async () => {
         expect(await menuRows({})).toEqual(['Rate / Not rated', 'Add to list / Not on any list', 'Add to favorites']);
     });

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { confirm } from '@/composables/useConfirm';
 import { useMediaActions } from '@/composables/useMediaActions';
+import { cursorAfterRemoval } from '@/lib/removalFocus';
 import { historyRemoval } from '@/lib/statusWindowText';
 import { formatDateTime } from '@/lib/format';
 import { formatProgress, positionText, progressFromInput, progressInputMax, progressInputStep, progressToInput } from '@/lib/progress';
 import type { MediaSummary, PlayEntry } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
 import { Check, Pencil, Trash2 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 
 // The attempt list: every completion and drop with its date, each one
 // correctable (the hours or pages it cost) and removable on its own.
@@ -33,6 +34,17 @@ const editingId = ref<number | null>(null);
 const editAmount = ref<string | number>('');
 let initialInput = '';
 
+const history = useTemplateRef<HTMLElement>('history');
+
+watch(
+    editingId,
+    (id, previous) => {
+        const row = history.value?.querySelector(`[data-play-row="${id ?? previous}"]`);
+        row?.querySelector<HTMLElement>(id === null ? 'button' : 'input')?.focus();
+    },
+    { flush: 'post' },
+);
+
 function startEdit(play: PlayEntry): void {
     editingId.value = play.id;
     initialInput = progressToInput(props.media, play.amount);
@@ -56,7 +68,15 @@ async function saveEdit(play: PlayEntry): Promise<void> {
 
 const removal = computed(() => historyRemoval(props.media));
 
-async function remove(play: PlayEntry): Promise<void> {
+async function remove(play: PlayEntry, event: MouseEvent): Promise<void> {
+    const trigger = event.currentTarget as HTMLButtonElement;
+    const dialog = trigger.closest('[role="dialog"]');
+    const move = cursorAfterRemoval(
+        trigger,
+        '[data-play-row]',
+        (row) => row.querySelector('input, button'),
+        () => null,
+    );
     const confirmed = await confirm(removal.value);
 
     // Removing the last entry leaves nothing of the title's history to show —
@@ -67,10 +87,22 @@ async function remove(play: PlayEntry): Promise<void> {
         return;
     }
 
+    // Radix restores the trigger on unmount and resumes the parent focus scope
+    // on the next task. A fast delete can otherwise remove the trigger first.
+    const closing = document.querySelector('[role="dialog"][data-state="closed"]');
+    if (closing) {
+        await Promise.allSettled(closing.getAnimations().map((animation) => animation.finished));
+        await new Promise<void>((resume) => requestAnimationFrame(() => setTimeout(resume, 0)));
+    }
+
     if (wasLast) {
         emit('emptied');
 
         return;
+    }
+
+    if (history.value && (document.activeElement === trigger || document.activeElement === dialog)) {
+        move();
     }
 
     emit('changed');
@@ -78,15 +110,17 @@ async function remove(play: PlayEntry): Promise<void> {
 </script>
 
 <template>
-    <div class="mt-1 flex max-h-[34dvh] flex-col overflow-y-auto">
-        <div v-for="play in plays" :key="play.id" class="border-line-subtle group flex items-center gap-3 border-b py-2.5">
-            <span class="text-ink-secondary text-sm whitespace-nowrap tabular-nums">{{ formatDateTime(play.watchedAt) }}</span>
-            <span v-if="play.outcome === 'dropped'" class="text-status-dropped shrink-0 text-sm font-semibold">{{ trans('common.dropped') }}</span>
-            <!-- Which cycle the attempt belongs to. The first one is the norm
+    <div ref="history" class="mt-1 flex max-h-[34dvh] flex-col overflow-y-auto">
+        <div v-for="play in plays" :key="play.id" :data-play-row="play.id" class="border-line-subtle group flex items-center gap-3 border-b py-2.5">
+            <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm wrap-anywhere">
+                <span class="text-ink-secondary tabular-nums">{{ formatDateTime(play.watchedAt) }}</span>
+                <span v-if="play.outcome === 'dropped'" class="text-status-dropped font-semibold">{{ trans('common.dropped') }}</span>
+                <!-- Which cycle the attempt belongs to. The first one is the norm
                  and goes unsaid. -->
-            <span v-if="play.cycle > 1" class="text-ink-faint shrink-0 text-sm font-semibold">{{
-                trans('media.cycle_number', { number: String(play.cycle) })
-            }}</span>
+                <span v-if="play.cycle > 1" class="text-ink-faint font-semibold">{{
+                    trans('media.cycle_number', { number: String(play.cycle) })
+                }}</span>
+            </div>
 
             <template v-if="editingId === play.id">
                 <input
@@ -98,7 +132,7 @@ async function remove(play: PlayEntry): Promise<void> {
                     :placeholder="position ? trans('media.e_g_250') : trans('media.e_g_40')"
                     :aria-label="position?.editAmounts ?? trans('media.edit_hours')"
                     class="border-line bg-surface text-ink focus:border-brand-soft ml-auto w-20 rounded-lg border px-2.5 py-1 text-base font-semibold tabular-nums [color-scheme:dark] focus:outline-none"
-                    @keyup.enter="saveEdit(play)"
+                    @keydown.enter.prevent="saveEdit(play)"
                 />
                 <button
                     v-tooltip="trans('common.save')"
@@ -138,7 +172,7 @@ async function remove(play: PlayEntry): Promise<void> {
                         v-tooltip="removal.confirmLabel"
                         type="button"
                         class="text-ink-faint hover:bg-surface-raised hover:text-danger flex size-7 items-center justify-center rounded-lg transition-colors duration-150"
-                        @click="remove(play)"
+                        @click="remove(play, $event)"
                     >
                         <Trash2 class="size-4" />
                     </button>

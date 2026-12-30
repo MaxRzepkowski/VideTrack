@@ -39,9 +39,9 @@ const rows = computed(() =>
 
                 <SettingsCard>
                     <SettingsRow :title="trans('settings.what_you_are_notified_about')" :description="trans('settings.notified_about_description')">
-                        <Button variant="outline" class="h-10 py-2" as-child>
+                        <Button variant="outline" class="h-auto min-h-10 max-w-full py-2 text-center whitespace-normal" as-child>
                             <Link :href="route('settings.tracking.edit', { tab: 'notifications' satisfies TrackingTab })">
-                                {{ trans('settings.choose_what_notifies_you') }}
+                                <span class="min-w-0 wrap-anywhere">{{ trans('settings.choose_what_notifies_you') }}</span>
                                 <ArrowRight class="size-4" aria-hidden="true" />
                             </Link>
                         </Button>

@@ -74,11 +74,15 @@ describe('CreatorListsModal', () => {
         await screen().find('input').setValue('Favourites');
         await screen().find('form').trigger('submit');
 
-        expect(screen().find('button[type="submit"]').attributes('disabled')).toBeDefined();
+        const submit = screen().get('button[type="submit"]');
+        expect(submit.attributes('aria-disabled')).toBe('true');
+        expect(submit.attributes('aria-busy')).toBe('true');
+        expect(screen().get('input').element.value).toBe('Favourites');
         expect(writes()).toEqual([]);
 
         await answerMembership(200, [4]);
-        await screen().find('input').setValue('Favourites');
+        expect(submit.attributes('aria-disabled')).toBeUndefined();
+        expect(submit.attributes('disabled')).toBeUndefined();
         await screen().find('form').trigger('submit');
         await flushPromises();
 

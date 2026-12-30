@@ -27,6 +27,12 @@ function mountPage(channels: ChannelData[]) {
 }
 
 describe('the notification channels page', () => {
+    it('links the full notification label to the notifications tab and keeps the arrow decorative', () => {
+        const link = mountPage([]).get('a[href="/settings.tracking.edit/notifications"]');
+        expect(link.text()).toBe('Choose what notifies you');
+        expect(link.get('svg').attributes('aria-hidden')).toBe('true');
+    });
+
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         const telegram = channelKind({
             driver: 'apprise',

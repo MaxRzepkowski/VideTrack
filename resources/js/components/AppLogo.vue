@@ -1,3 +1,3 @@
 <template>
-    <img src="/logo.svg" alt="VideTrack" width="162" height="27" loading="lazy" class="block h-5.5 w-auto md:h-6.25" />
+    <img src="/logo.svg" alt="VideTrack" width="162" height="27" loading="lazy" class="block h-auto w-33 max-w-full md:w-37.5" />
 </template>
