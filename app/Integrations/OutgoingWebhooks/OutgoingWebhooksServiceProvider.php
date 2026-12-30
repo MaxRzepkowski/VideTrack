@@ -12,6 +12,12 @@ use Illuminate\Support\ServiceProvider;
  */
 final class OutgoingWebhooksServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // The dispatcher resolves the listener anew for each shouldQueue call.
+        $this->app->scoped(AnnounceToWebhooks::class);
+    }
+
     public function boot(): void
     {
         Event::listen(array_keys(WebhookMessages::TYPES), [AnnounceToWebhooks::class, 'handleChange']);

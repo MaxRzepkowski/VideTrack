@@ -5,6 +5,7 @@ namespace App\Users;
 use App\Accounts\UserCalendar;
 use App\Catalog\AncestorSql;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ReaderTitleSql;
 use App\Enums\ActivityGrouping;
 use App\Enums\ActivitySort;
 use App\Enums\SortDirection;
@@ -14,6 +15,7 @@ use App\Support\Numbers;
 use App\Support\PageInfo;
 use App\Support\QueryRow;
 use App\Support\StoredTime;
+use App\Support\TitleOrder;
 use App\Users\Data\ActivityFilters;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,6 +23,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection as Support;
+use Illuminate\Support\Facades\App;
 use LogicException;
 use stdClass;
 
@@ -153,10 +156,7 @@ final readonly class ActivityFeed
 
         $sorted = $rows
             ->filter(fn (array $row): bool => $items->has($row['groupId']))
-            // Latest first, then the chosen mechanism on top: PHP sorts are
-            // stable, so this second pass IS the tiebreak. One key per pass —
-            // sortBy() with an ARRAY of pairs would read every callable as a
-            // comparator instead of a key, and drop the direction with it.
+            // The next stable sort leaves the latest entry first on ties.
             ->sortByDesc(fn (array $row): string => $row['at']);
 
         if ($filters->group !== ActivityGrouping::Day) {
@@ -299,7 +299,7 @@ final readonly class ActivityFeed
             ActivitySort::Added => $row['added'],
             ActivitySort::MyRating, ActivitySort::OwnerRating => $ratings[$item->id] ?? null,
             ActivitySort::Community => $item->community_rating,
-            ActivitySort::Title => mb_strtolower($item->title),
+            ActivitySort::Title => TitleOrder::key($item->titleIn(App::getLocale()), App::getLocale()),
             ActivitySort::Release => $item->release_date?->toDateString(),
             ActivitySort::Runtime => $item->runtime,
             ActivitySort::Activity => $row['at'],
@@ -424,7 +424,7 @@ final readonly class ActivityFeed
                 $filters->dir,
             ),
             ActivitySort::Community => $query->orderBy('media_items.community_rating', $dir),
-            ActivitySort::Title => $query->orderByRaw("media_items.title collate nocase {$dir}"),
+            ActivitySort::Title => ReaderTitleSql::order($query, App::getLocale(), $dir),
             ActivitySort::Release => $query->orderBy('media_items.release_date', $dir),
             ActivitySort::Runtime => $query->orderBy('media_items.runtime', $dir),
             ActivitySort::Completions => throw self::listedElsewhere(),

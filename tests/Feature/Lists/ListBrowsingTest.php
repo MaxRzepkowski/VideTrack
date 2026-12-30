@@ -3,6 +3,7 @@
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
 use App\Actions\Media\BuildListPage;
+use App\Catalog\Data\LocalizedTitle;
 use App\Library\WatchedAt;
 use App\Models\Company;
 use App\Models\MediaItem;
@@ -153,4 +154,38 @@ test('a stale or hand-edited address falls back instead of failing the page, pas
             ->where('filters.type', null)
             ->where('filters.from', null)
             ->count('items', 1));
+});
+
+test('mixed cards follow the viewer alphabet across pages in either direction', function () {
+    $this->viewer->update(['locale' => 'pl']);
+    $padding = array_map(fn (int $n): string => sprintf('Film %02d', $n), range(1, BuildListPage::PER_PAGE - 2));
+    foreach ([...$padding, 'Mumia'] as $title) {
+        placeOnList($this->list, ['media_item_id' => MediaItem::factory()->movie()->create(['title' => $title])->id]);
+    }
+    $movie = MediaItem::factory()->movie()->create(['title' => 'Hunter', 'localized_titles' => ['pl' => new LocalizedTitle('Łowca')]]);
+    placeOnList($this->list, ['media_item_id' => $movie->id]);
+    placeOnList($this->list, ['person_id' => Person::factory()->create(['name' => 'Lato'])->id]);
+    placeOnList($this->list, ['company_id' => Company::factory()->create(['name' => 'Zorro'])->id]);
+
+    $ordered = [...$padding, 'Lato', 'Łowca', 'Mumia', 'Zorro'];
+    foreach (['asc' => $ordered, 'desc' => array_reverse($ordered)] as $dir => $expected) {
+        foreach (array_chunk($expected, BuildListPage::PER_PAGE) as $index => $page) {
+            expect(browsedTitles($this->viewer, $this->list, ['sort' => 'az', 'dir' => $dir, 'page' => $index + 1]))->toBe($page);
+        }
+    }
+});
+
+test('translated show, season and episode names all find a listed episode', function () {
+    $this->viewer->update(['locale' => 'pl']);
+    $show = makeShowTree([1 => ['2025-01-02']]);
+    $episode = episodeOf($show, 1, 1);
+    $show->update(['title' => 'Teddy', 'localized_titles' => ['pl' => new LocalizedTitle('Miś')]]);
+    $show->children()->sole()->update(['localized_titles' => ['pl' => new LocalizedTitle('Солярис')]]);
+    $episode->update(['localized_titles' => ['en' => new LocalizedTitle('ゴジラ 100%_')]]);
+    placeOnList($this->list, ['media_item_id' => $episode->id]);
+    placeOnList($this->list, ['media_item_id' => MediaItem::factory()->movie()->create(['title' => '100xx'])->id]);
+
+    foreach (['MIŚ', 'teddy', 'солярис', "コ\u{3099}シ\u{3099}ラ", '100%_', '_', '%'] as $term) {
+        expect(browsedTitles($this->viewer, $this->list, ['q' => $term, 'sort' => 'az']))->toBe(['ゴジラ 100%_']);
+    }
 });

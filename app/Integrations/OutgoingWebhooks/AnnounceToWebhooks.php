@@ -3,6 +3,8 @@
 namespace App\Integrations\OutgoingWebhooks;
 
 use App\Events\Media\MediaEventDetected;
+use App\Library\Data\ListItemBatch;
+use App\Library\Events\ListItemAdded;
 use App\Library\MutationKind;
 use App\Models\OutgoingWebhook;
 use App\Models\User;
@@ -11,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Traits\Localizable;
+use WeakMap;
 
 /**
  * Tells the user's webhooks what just happened. The change is queued only
@@ -25,7 +28,13 @@ final class AnnounceToWebhooks implements ShouldQueue
 {
     use Localizable;
 
-    public function __construct(private readonly WebhookMessages $messages) {}
+    /** @var WeakMap<ListItemBatch, bool> one enqueue decision per list write, released with its events */
+    private readonly WeakMap $listeningForAdditions;
+
+    public function __construct(private readonly WebhookMessages $messages)
+    {
+        $this->listeningForAdditions = new WeakMap;
+    }
 
     /**
      * @param  LibraryChange|MediaEventDetected  $event
@@ -36,8 +45,16 @@ final class AnnounceToWebhooks implements ShouldQueue
             return $this->anyListening($event->userId, WebhookEventType::NotificationCreated);
         }
 
-        return ! $event->source->is(MutationKind::Import)
-            && $this->anyListening($event->userId, WebhookMessages::typeOf($event));
+        if ($event->source->is(MutationKind::Import)) {
+            return false;
+        }
+
+        $type = WebhookMessages::typeOf($event);
+        if ($event instanceof ListItemAdded) {
+            return $this->listeningForAdditions[$event->batch] ??= $this->anyListening($event->userId, $type);
+        }
+
+        return $this->anyListening($event->userId, $type);
     }
 
     /**

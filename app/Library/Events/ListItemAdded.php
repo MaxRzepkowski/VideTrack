@@ -2,6 +2,7 @@
 
 namespace App\Library\Events;
 
+use App\Library\Data\ListItemBatch;
 use App\Library\Data\ListTarget;
 use App\Library\MutationSource;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
@@ -12,10 +13,18 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
  */
 final readonly class ListItemAdded implements ShouldDispatchAfterCommit
 {
+    public int $userId;
+
+    public MutationSource $source;
+
+    public int $listId;
+
     public function __construct(
-        public int $userId,
-        public MutationSource $source,
-        public int $listId,
+        public ListItemBatch $batch,
         public ListTarget $target,
-    ) {}
+    ) {
+        $this->userId = $batch->userId;
+        $this->source = $batch->source;
+        $this->listId = $batch->listId;
+    }
 }

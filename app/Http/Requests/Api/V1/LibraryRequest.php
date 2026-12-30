@@ -32,12 +32,12 @@ class LibraryRequest extends PageRequest
 
     public function tab(): LibraryTab
     {
-        return LibraryTab::tryFrom((string) $this->string('tab')) ?? LibraryTab::History;
+        return LibraryTab::tryFrom((string) $this->string('tab', strict: true)) ?? LibraryTab::History;
     }
 
     public function grouping(): HistoryGrouping
     {
-        return $this->enum('by', HistoryGrouping::class) ?? HistoryGrouping::Position;
+        return HistoryGrouping::tryFrom((string) $this->string('by', strict: true)) ?? HistoryGrouping::Position;
     }
 
     public function minRating(): ?int

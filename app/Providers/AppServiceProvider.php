@@ -8,6 +8,7 @@ use App\Http\ClientAddress;
 use App\Library\LibraryProjector;
 use App\Library\MutationContext;
 use App\Policies\PersonalAccessTokenPolicy;
+use App\Support\Database\LibrarySqliteConnector;
 use App\Support\LangCheck;
 use App\Support\LangFiles;
 use App\Support\Locales;
@@ -45,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
         // Scramble only writes the spec (`scramble:export`); the instance
         // serves no docs pages, so the package's routes stay off.
         Scramble::ignoreDefaultRoutes();
+
+        $this->app->bind('db.connector.sqlite', LibrarySqliteConnector::class);
 
         // One for the process, so every provider client sees the refresh in
         // progress and skips its cache; fresh() puts the flag back itself.

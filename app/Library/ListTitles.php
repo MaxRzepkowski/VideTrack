@@ -31,7 +31,7 @@ final class ListTitles
      */
     public static function matching(Builder $query, string $term): void
     {
-        $query->whereRaw('title like ? escape ?', [LikePattern::containing($term), LikePattern::ESCAPE])
-            ->when(mb_stripos(__('common.backlog'), $term) !== false, fn (Builder $backlog) => $backlog->orWhere('system_key', MediaList::SYSTEM_WATCHLIST));
+        $query->whereRaw('title_fold(title) like title_fold(?) escape ?', [LikePattern::containing($term), LikePattern::ESCAPE])
+            ->when(str_contains(LikePattern::fold(__('common.backlog')), LikePattern::fold($term)), fn (Builder $backlog) => $backlog->orWhere('system_key', MediaList::SYSTEM_WATCHLIST));
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Library;
 
+use App\Library\Data\ListItemBatch;
 use App\Library\Data\ListTarget;
 use App\Library\Events\ListItemAdded;
 use App\Library\Events\ListItemRemoved;
@@ -58,7 +59,7 @@ final readonly class ListMembership
             }
 
             foreach ($desired->diff($current) as $listId) {
-                $this->append($user, $listId, $target, null);
+                $this->append(new ListItemBatch($user->id, $this->mutations->current(), $listId), $target, null);
             }
         });
     }
@@ -76,8 +77,40 @@ final readonly class ListMembership
             return false;
         }
 
+        return $this->tryAppend(new ListItemBatch($user->id, $this->mutations->current(), $list->id), $target, $addedAt);
+    }
+
+    /**
+     * Memberships for one batch, read inside the caller's write transaction.
+     * Two refs can resolve to the same stored title, so keep the input keys.
+     *
+     * @param  array<int, int>  $ids  input position => stored title id
+     * @return array<int, bool> whether each position was added
+     */
+    public function addTitles(User $user, MediaList $list, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $present = array_fill_keys(Numbers::ints($list->items()
+            ->reorder()
+            ->whereIn('media_item_id', $ids)
+            ->pluck('media_item_id')), true);
+        $batch = new ListItemBatch($user->id, $this->mutations->current(), $list->id);
+        $added = [];
+        foreach ($ids as $index => $id) {
+            $added[$index] = ! isset($present[$id]) && $this->tryAppend($batch, ListTarget::item($id), null);
+            $present[$id] = true;
+        }
+
+        return $added;
+    }
+
+    private function tryAppend(ListItemBatch $batch, ListTarget $target, ?CarbonImmutable $addedAt): bool
+    {
         try {
-            $this->append($user, $list->id, $target, $addedAt);
+            $this->append($batch, $target, $addedAt);
         } catch (UniqueConstraintViolationException) {
             // Added by another request between the check and the insert: it is on the list.
             return false;
@@ -86,18 +119,13 @@ final readonly class ListMembership
         return true;
     }
 
-    private function append(User $user, int $listId, ListTarget $target, ?CarbonImmutable $addedAt): void
+    private function append(ListItemBatch $batch, ListTarget $target, ?CarbonImmutable $addedAt): void
     {
-        $this->positions->append($listId, [
+        $this->positions->append($batch->listId, [
             ...$target->attributes(),
             ...($addedAt === null ? [] : ['created_at' => $addedAt, 'updated_at' => $addedAt]),
         ]);
 
-        Event::dispatch(new ListItemAdded(
-            userId: $user->id,
-            source: $this->mutations->current(),
-            listId: $listId,
-            target: $target,
-        ));
+        Event::dispatch(new ListItemAdded($batch, $target));
     }
 }

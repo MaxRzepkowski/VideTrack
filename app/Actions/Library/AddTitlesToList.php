@@ -10,8 +10,8 @@ use App\Catalog\ProviderRejected;
 use App\Catalog\StoredPositions;
 use App\Catalog\TitleStore;
 use App\Library\Data\ListAddition;
-use App\Library\Data\ListTarget;
 use App\Library\ListAddOutcome;
+use App\Library\ListMembership;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\User;
@@ -31,7 +31,7 @@ final readonly class AddTitlesToList
         private TitleStore $titles,
         private StoredPositions $stored,
         private MediaTypeRegistry $types,
-        private AddToList $add,
+        private ListMembership $membership,
     ) {}
 
     /**
@@ -43,17 +43,23 @@ final readonly class AddTitlesToList
         $fetched = $this->fetch($positions, $locale);
 
         return DB::transaction(function () use ($user, $list, $fetched): array {
-            $additions = [];
+            $ids = [];
+            foreach ($fetched as $index => $position) {
+                if (! $position instanceof ListAddition) {
+                    $ids[$index] = $position['item']->id;
+                }
+            }
 
-            foreach ($fetched as $position) {
+            $added = $this->membership->addTitles($user, $list, $ids);
+            $additions = [];
+            foreach ($fetched as $index => $position) {
                 if ($position instanceof ListAddition) {
                     $additions[] = $position;
 
                     continue;
                 }
 
-                $added = $this->add->execute($user, $list, ListTarget::item($position['item']->id));
-                $additions[] = new ListAddition($position['type'], $position['ref'], $added ? ListAddOutcome::Added : ListAddOutcome::Present, $position['item']);
+                $additions[] = new ListAddition($position['type'], $position['ref'], $added[$index] ? ListAddOutcome::Added : ListAddOutcome::Present, $position['item']);
             }
 
             return $additions;

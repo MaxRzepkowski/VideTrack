@@ -6,7 +6,10 @@ use App\Actions\Library\SetFavorite;
 use App\Actions\Library\SetFollow;
 use App\Actions\Library\SetMediaStatus;
 use App\Actions\Library\SyncListMembership;
+use App\Catalog\Data\LocalizedTitle;
 use App\Catalog\Data\MediaSummary;
+use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ProviderRegistry;
 use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
 use App\Http\Controllers\Media\PaletteController;
@@ -255,4 +258,41 @@ test('the lists the palette offers stay within its limit, the viewer\'s own taki
 
     expect($lists)->toHaveCount(PaletteController::LIMIT)
         ->and(array_column($lists, 'isCollection'))->not->toContain(true);
+});
+
+test('a prefix in either name outranks a match inside the displayed name', function () {
+    $user = User::factory()->create(['locale' => 'pl']);
+    watchedByUser($user, 'A łowca');
+    watchedByUser($user, 'Łowca')->update(['localized_titles' => ['pl' => new LocalizedTitle('Tropiciel')]]);
+    watchedByUser($user, 'Hunter')->update(['localized_titles' => ['pl' => new LocalizedTitle('Łowca 2')]]);
+
+    $items = $this->actingAs($user)->getJson(route('palette', ['q' => 'łOWCA']))->assertOk()->json('results');
+    expect(array_column($items, 'title'))->toBe(['Łowca 2', 'Tropiciel', 'A łowca']);
+});
+
+test('a collection matches a literal query and follows the reader alphabet', function () {
+    $user = User::factory()->create(['locale' => 'pl']);
+    foreach (['Mumia_Świat', 'Łowca_Świat', 'Lato_Świat', 'Inny Świat'] as $index => $title) {
+        MediaList::factory()->collection('tmdb', (string) ($index + 1))->create(['title' => $title]);
+    }
+
+    $lists = $this->actingAs($user)->getJson(route('palette', ['q' => '_świat']))->assertOk()->json('lists');
+    expect(array_column($lists, 'title'))->toBe(['Lato_Świat', 'Łowca_Świat', 'Mumia_Świat']);
+});
+
+test('titles from a disabled module leave room for reachable results and return when enabled', function () {
+    $user = User::factory()->create();
+    $list = $user->watchlist();
+    placeOnList($list, ['media_item_id' => MediaItem::factory()->movie()->create(['title' => 'The Matrix'])->id]);
+    foreach (range(1, PaletteController::LIMIT) as $number) {
+        placeOnList($list, ['media_item_id' => MediaItem::factory()->game()->create(['title' => "Matrix Game {$number}"])->id]);
+    }
+
+    $find = fn () => $this->actingAs($user)->getJson(route('palette', ['q' => 'matrix']))->assertOk()->json('results');
+    expect(array_column($find(), 'type'))->toBe(['movie']);
+
+    enableGamesModule();
+    app()->forgetInstance(MediaTypeRegistry::class);
+    app()->forgetInstance(ProviderRegistry::class);
+    expect(array_column($find(), 'type'))->toBe(array_fill(0, PaletteController::LIMIT, 'game'));
 });

@@ -73,7 +73,7 @@ final readonly class ListBrowsing
             ->leftJoin('companies', 'companies.id', '=', 'list_items.company_id');
 
         if (! $browse->editing) {
-            $this->filter($query, $viewer, $browse);
+            $this->filter($query, $viewer, $browse, $locale);
         }
 
         $this->sort($query, $viewer, $browse->effectiveSort(), $browse->effectiveDir(), $locale);
@@ -118,7 +118,7 @@ final readonly class ListBrowsing
     /**
      * @param  Builder<ListItem>  $query
      */
-    private function filter(Builder $query, User $viewer, ListBrowse $browse): void
+    private function filter(Builder $query, User $viewer, ListBrowse $browse, string $locale): void
     {
         if ($browse->q !== null || $browse->genre !== null) {
             AncestorSql::join($query);
@@ -129,10 +129,10 @@ final readonly class ListBrowsing
         if ($term !== null) {
             $like = LikePattern::containing($term);
 
-            $query->where(function (Builder $sub) use ($term, $like): void {
-                $this->titles->orTitleContains($sub, $term);
-                $sub->orWhereRaw('people.name like ? escape ?', [$like, LikePattern::ESCAPE])
-                    ->orWhereRaw('companies.name like ? escape ?', [$like, LikePattern::ESCAPE]);
+            $query->where(function (Builder $sub) use ($term, $like, $locale): void {
+                $this->titles->orTitleContains($sub, $term, $locale);
+                $sub->orWhereRaw('title_fold(people.name) like title_fold(?) escape ?', [$like, LikePattern::ESCAPE])
+                    ->orWhereRaw('title_fold(companies.name) like title_fold(?) escape ?', [$like, LikePattern::ESCAPE]);
             });
         }
 
@@ -183,10 +183,7 @@ final readonly class ListBrowsing
             ListSort::Order => $query->orderBy('list_items.position', $direction),
             ListSort::Added => $query->orderBy('list_items.created_at', $direction),
             // The name on the card: the title in the reader's language, a person's or a company's name.
-            ListSort::Az => $query->orderBy(new ReaderTitleSql(
-                $locale,
-                'coalesce((select %s from media_items as titled where titled.id = list_items.media_item_id), people.name, companies.name) collate nocase',
-            ), $direction),
+            ListSort::Az => ReaderTitleSql::order($query, $locale, $direction, creators: true),
             ListSort::Release => $this->blanksLast($query, 'media_items.release_date', $direction),
             ListSort::TotalRuntime => $this->blanksLast($query, 'media_items.total_runtime', $direction),
             ListSort::Community => $this->blanksLast($query, 'media_items.community_rating', $direction),

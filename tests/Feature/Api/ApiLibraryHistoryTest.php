@@ -306,4 +306,10 @@ test('grouping by title is refused outside the history and for a type below a ti
     $this->getJson(route('api.v1.library', ['by' => 'everything']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('by');
+
+    $this->getJson(route('api.v1.library', ['by' => ['title']]))
+        ->assertUnprocessable()->assertJsonValidationErrors('by');
+
+    $this->getJson(route('api.v1.library', ['tab' => ['history'], 'by' => 'title']))
+        ->assertUnprocessable()->assertJsonValidationErrors('tab');
 });

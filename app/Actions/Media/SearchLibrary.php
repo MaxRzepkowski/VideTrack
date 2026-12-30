@@ -4,12 +4,12 @@ namespace App\Actions\Media;
 
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\MediaItemSummaries;
+use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ReaderTitleSql;
 use App\Library\LibraryHolders;
 use App\Models\MediaItem;
 use App\Models\User;
 use App\Support\LikePattern;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\App;
 
 /**
@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\App;
  */
 final readonly class SearchLibrary
 {
-    public function __construct(private LibraryHolders $holders) {}
+    public function __construct(private LibraryHolders $holders, private MediaTypeRegistry $types) {}
 
     /**
      * @return list<MediaSummary>
@@ -43,19 +43,17 @@ final readonly class SearchLibrary
         $containing = LikePattern::containing($term);
         $locale = App::getLocale();
 
-        return array_values(MediaItem::query()
+        $matches = MediaItem::query()
             ->whereIn('id', $this->holders->rootsHeldBy($user->id))
-            // The name on the reader's card, or the row's own: a title is
-            // found by either of the names it is known by.
-            ->where(fn (Builder $where) => $where
-                ->whereRaw(new ReaderTitleSql($locale, '%s like ? escape ?'), [$containing, LikePattern::ESCAPE])
-                ->orWhereRaw('title like ? escape ?', [$containing, LikePattern::ESCAPE]))
-            // A prefix match is what was meant far more often than a hit in the
-            // middle of a title ("matrix" → "The Matrix" before "Dual Matrix").
-            // orderBy() takes no bindings, so the prefix joins the order's own.
-            ->orderBy(new ReaderTitleSql($locale, 'case when %s like ? escape ? then 0 else 1 end'))
-            ->addBinding([LikePattern::startingWith($term), LikePattern::ESCAPE], 'order')
-            ->orderBy(new ReaderTitleSql($locale))
+            ->whereIn('type', array_keys($this->types->all()))
+            ->whereRaw(ReaderTitleSql::matches($locale), ReaderTitleSql::bindings($containing))
+            // A prefix in either name takes precedence over a match in the middle.
+            ->orderBy(ReaderTitleSql::matches($locale, prefix: true))
+            ->addBinding(ReaderTitleSql::bindings(LikePattern::startingWith($term)), 'order');
+
+        ReaderTitleSql::order($matches, $locale);
+
+        return array_values($matches->orderBy('id')
             ->limit($limit)
             ->get()
             ->map(fn (MediaItem $item): MediaSummary => MediaItemSummaries::summary($item))

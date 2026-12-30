@@ -120,6 +120,32 @@ describe('Search', () => {
         await wrapper.findAll('[role=group] button')[0]!.trigger('click');
 
         expect(router.get).toHaveBeenCalledWith('/search', { q: 'hollow', scope: 'tmdb' }, expect.anything());
+        vi.runOnlyPendingTimers();
+        expect(router.get).toHaveBeenCalledTimes(1);
+
+        wrapper.unmount();
+    });
+
+    it('cancels the pending search even if the input was cleared before changing scope', async () => {
+        holdSearchTimers();
+        const wrapper = page();
+        await wrapper.find('input').setValue('movie');
+        await wrapper.find('input').setValue('');
+        await wrapper.get('[role=group] button:nth-child(2)').trigger('click');
+        vi.runOnlyPendingTimers();
+        expect(router.get).not.toHaveBeenCalled();
+
+        wrapper.unmount();
+    });
+
+    it('clears previous results once when changing scope with an empty input', async () => {
+        holdSearchTimers();
+        const wrapper = page('movie');
+        await wrapper.find('input').setValue('');
+        await wrapper.get('[role=group] button:nth-child(2)').trigger('click');
+        vi.runOnlyPendingTimers();
+        expect(router.get).toHaveBeenCalledTimes(1);
+        expect(router.get).toHaveBeenCalledWith('/search', { scope: 'igdb' }, expect.anything());
 
         wrapper.unmount();
     });
