@@ -32,10 +32,17 @@ test("the page names its reader's language at an address that carries the texts'
     $this->get(route('login'))
         ->assertOk()
         ->assertSee('<link rel="preload" href="'.$english.'"', escape: false)
+        ->assertSee('hidden data-translation-error')
+        ->assertSee('data-translations="en"', escape: false)
+        ->assertDontSee('data-fallback-url')
         ->assertInertia(fn ($page) => $page->where('translations', $english));
 
     $this->actingAs(User::factory()->create(['locale' => 'pl']))->get(route('settings.about.show'))
         ->assertOk()
+        ->assertSee('data-translations="pl"', escape: false)
+        ->assertSee('data-fallback="en" data-fallback-url="'.$english.'"', escape: false)
+        ->assertSeeText(trans('common.something_went_wrong_please_try_again', locale: 'pl'))
+        ->assertSeeText(trans('app.reload_new_version', locale: 'pl'))
         ->assertInertia(fn ($page) => $page->where('translations', $polish));
 });
 

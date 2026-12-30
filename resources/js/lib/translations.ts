@@ -7,18 +7,35 @@ type Texts = Record<string, string>;
 // Every language the page has spoken, by locale: each is fetched once.
 const languages = new Map<string, Texts>();
 
-/**
- * One language's texts from the address the server names for them. A fetch
- * that fails gives none rather than stopping the app.
- */
-export async function translationsAt(href: string): Promise<Texts> {
+function isDictionary(data: unknown): data is Texts {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return false;
+    }
+
+    const texts = Object.values(data);
+
+    return texts.length > 0 && texts.every((text) => typeof text === 'string');
+}
+
+async function prepareLanguage(locale: string, href: string): Promise<boolean> {
+    if (languages.has(locale)) {
+        return true;
+    }
+
     try {
         const response = await jsonFetch(href);
+        const data: unknown = response.ok ? await response.json() : null;
 
-        return response.ok ? ((await response.json()) as Texts) : {};
+        if (!isDictionary(data)) {
+            return false;
+        }
+
+        languages.set(locale, data);
+
+        return true;
     } catch (error) {
         if (isLostAnswer(error)) {
-            return {};
+            return false;
         }
 
         throw error;
@@ -26,20 +43,39 @@ export async function translationsAt(href: string): Promise<Texts> {
 }
 
 /**
- * The reader's language, from the address the page shell names
- * (`<link data-translations>`): the browser has been fetching it beside the
- * app's code, so waiting for it costs the start nothing it was not paying
- * already.
+ * The first render needs real templates. Blade supplies the retry prompt
+ * in the reader's language so it works before Vue and i18n can start.
  */
-export function pageTranslations(page: Document = document): Promise<Texts> {
-    const href = page.querySelector<HTMLLinkElement>('link[data-translations]')?.href;
+export async function pageTranslations(page: Document = document): Promise<string> {
+    const prompt = page.querySelector<HTMLElement>('[data-translation-error]');
+    const retry = prompt?.querySelector('button');
 
-    return href ? translationsAt(href) : Promise.resolve({});
-}
+    for (;;) {
+        const link = page.querySelector<HTMLLinkElement>('link[data-translations]');
+        const { translations, fallback, fallbackUrl } = link?.dataset ?? {};
+        if (link?.href && translations && (await prepareLanguage(translations, link.href))) {
+            prompt?.remove();
 
-/** Keeps a language's texts for the i18n plugin to resolve it to. */
-export function rememberLanguage(locale: string, texts: Texts): void {
-    languages.set(locale, texts);
+            return translations;
+        }
+
+        // Keep the fallback under its own locale so the next visit can restore the reader's language.
+        if (fallback && fallbackUrl && (await prepareLanguage(fallback, fallbackUrl))) {
+            prompt?.remove();
+
+            return fallback;
+        }
+
+        if (!prompt || !retry) {
+            throw new Error('Missing translation retry prompt.');
+        }
+
+        prompt.hidden = false;
+        retry.removeAttribute('aria-busy');
+        retry.focus();
+        await new Promise<void>((resolve) => retry.addEventListener('click', () => resolve(), { once: true }));
+        retry.setAttribute('aria-busy', 'true');
+    }
 }
 
 /** What the i18n plugin reads a language from: the texts fetched for it. */
@@ -53,14 +89,8 @@ export function textsOf(locale: string): Texts {
  * speaks rather than show keys; the answer says whether it switched.
  */
 export async function switchLanguage(locale: string, href: string): Promise<boolean> {
-    if (!languages.has(locale)) {
-        const texts = await translationsAt(href);
-
-        if (Object.keys(texts).length === 0) {
-            return false;
-        }
-
-        languages.set(locale, texts);
+    if (!(await prepareLanguage(locale, href))) {
+        return false;
     }
 
     await loadLanguageAsync(locale);

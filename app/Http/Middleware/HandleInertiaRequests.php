@@ -77,10 +77,7 @@ class HandleInertiaRequests extends Middleware
             // and a language changed in the settings is fetched from here.
             // Always sent, a partial reload included: the shell names it on
             // any page it draws.
-            'translations' => Inertia::always(fn (): string => route('translations', [
-                'locale' => App::getLocale(),
-                'version' => $this->translations->version(App::getLocale()),
-            ], absolute: false)),
+            'translations' => Inertia::always(fn (): string => $this->translations->url(App::getLocale())),
             'imageBase' => ImageUrls::base(),
             // The footer names the running version and links its source on
             // every page: the AGPL asks each instance to offer its users the code.

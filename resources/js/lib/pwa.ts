@@ -19,17 +19,38 @@ export function registerServiceWorker(): void {
     }
 
     const workbox = new Workbox('/sw.js');
-    // Only a version offered as an update reloads the tab when it takes over:
-    // the first install taking control has nothing to reload for.
-    let offered = false;
+    // Activation is shared by all tabs. Permission to reload belongs to this tab alone.
+    let update: 'idle' | 'waiting' | 'accepted' | 'active' | 'reloading' = 'idle';
+
+    function reload(): void {
+        update = 'reloading';
+        window.location.reload();
+    }
+
+    function accept(): void {
+        if (update === 'active') {
+            reload();
+        } else if (update === 'waiting') {
+            update = 'accepted';
+            workbox.messageSkipWaiting();
+        }
+    }
 
     workbox.addEventListener('waiting', () => {
-        offered = true;
-        offerUpdate(workbox);
+        if (update !== 'accepted' && update !== 'reloading') {
+            update = 'waiting';
+            offerUpdate(accept);
+        }
     });
-    workbox.addEventListener('controlling', () => {
-        if (offered) {
-            window.location.reload();
+    workbox.addEventListener('controlling', (event) => {
+        if (update === 'accepted') {
+            reload();
+        } else if (update === 'waiting') {
+            update = 'active';
+        } else if (update === 'idle' && event.isUpdate) {
+            // Another tab can activate the update before Workbox reports it waiting here.
+            update = 'active';
+            offerUpdate(accept);
         }
     });
 
@@ -58,10 +79,10 @@ export function removeServiceWorker(): void {
 }
 
 /** One offer however many versions came to wait: a later one takes the place of the one on screen. */
-function offerUpdate(workbox: Workbox): void {
+function offerUpdate(accept: () => void): void {
     toast(trans('app.new_version_ready'), {
         id: UPDATE_TOAST,
         duration: Infinity,
-        action: { label: trans('app.reload_new_version'), onClick: () => workbox.messageSkipWaiting() },
+        action: { label: trans('app.reload_new_version'), onClick: accept },
     });
 }

@@ -9,7 +9,7 @@ import { vTooltip } from '@/directives/tooltip';
 import { registerMediaTypes } from '@/lib/mediaTypes';
 import { pageFocus, startPage } from '@/lib/pageFocus';
 import { registerServiceWorker, removeServiceWorker } from '@/lib/pwa';
-import { pageTranslations, rememberLanguage, switchLanguage, textsOf } from '@/lib/translations';
+import { pageTranslations, switchLanguage, textsOf } from '@/lib/translations';
 import { followPage } from '@/stores/library';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
@@ -25,9 +25,8 @@ const appName = import.meta.env.VITE_APP_NAME || 'VideTrack';
 // as the global.
 globalThis.route = route;
 
-// The reader's language first, so the first paint already reads in it
-// instead of showing keys until it lands.
-const firstTexts = await pageTranslations();
+// The language that actually loaded can differ from the account preference.
+const firstLanguage = await pageTranslations();
 
 // Ahead of Inertia's own listener: Back from an open dialog closes it before
 // Inertia could repaint the page from the history.
@@ -40,13 +39,12 @@ createInertiaApp({
         // Shared with every page and fixed for the session: what each media
         // type can do, read by the lib functions without a page context.
         registerMediaTypes(props.initialPage.props.mediaTypes);
-        rememberLanguage(props.initialPage.props.locale, firstTexts);
 
         const app = createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
             .use(i18nVue, {
-                lang: props.initialPage.props.locale,
+                lang: firstLanguage,
                 resolve: textsOf,
             })
             .directive('tooltip', vTooltip)
@@ -56,7 +54,7 @@ createInertiaApp({
         // In place before the first render: the plugin alone would apply the
         // language a tick later, and a text read in a component's setup would
         // keep its key.
-        I18n.getSharedInstance().loadLanguage(props.initialPage.props.locale);
+        I18n.getSharedInstance().loadLanguage(firstLanguage);
         app.mount(el);
 
         // The library store takes in each page's states as it arrives, and the
