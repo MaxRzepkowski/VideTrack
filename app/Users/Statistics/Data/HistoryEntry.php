@@ -4,7 +4,6 @@ namespace App\Users\Statistics\Data;
 
 use App\Enums\PlayOutcome;
 use App\Library\Data\EntryCost;
-use App\Library\ReadingTime;
 use Carbon\CarbonImmutable;
 
 /** One history entry as the statistics read it: what, under which title, when (the user's clock) and at what cost. */
@@ -35,17 +34,5 @@ final readonly class HistoryEntry
     public function loggedMinutes(): int
     {
         return $this->cost?->loggedMinutes() ?? 0;
-    }
-
-    /** The minutes its reading took, estimated; null for an entry that was not read. */
-    public function readMinutes(ReadingTime $reading): ?int
-    {
-        return $reading->of($this->cost?->unit, $this->cost->amount ?? 0);
-    }
-
-    /** The time it took: as logged for what was watched or played, estimated for what was read. */
-    public function minutes(ReadingTime $reading): int
-    {
-        return $this->loggedMinutes() + ($this->readMinutes($reading) ?? 0);
     }
 }

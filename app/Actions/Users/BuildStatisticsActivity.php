@@ -9,9 +9,9 @@ use App\Library\ReadingTime;
 use App\Models\User;
 use App\Users\Statistics\ActivityBucket;
 use App\Users\Statistics\DailyCounts;
-use App\Users\Statistics\Data\HistoryEntry;
 use App\Users\Statistics\Data\TypeSeries;
 use App\Users\Statistics\PeriodKind;
+use App\Users\Statistics\PeriodTime;
 use App\Users\Statistics\StatisticsScope;
 use Carbon\CarbonImmutable;
 
@@ -39,7 +39,7 @@ final readonly class BuildStatisticsActivity
 
     public function execute(User $viewer, StatisticsScope $scope): StatisticsActivity
     {
-        $reading = new ReadingTime($viewer->preferences);
+        $time = PeriodTime::forEntries($scope->shown, $this->types, new ReadingTime($viewer->preferences));
 
         $span = $scope->span();
         $from = $span->from === null ? null : CarbonImmutable::parse($span->from);
@@ -82,8 +82,8 @@ final readonly class BuildStatisticsActivity
                 $this->seriesTypes($scope),
             ),
             completions: count($scope->completions),
-            watchMinutes: array_sum(array_map(fn (HistoryEntry $entry): int => $entry->loggedMinutes(), $scope->shown)),
-            readingMinutes: array_sum(array_map(fn (HistoryEntry $entry): int => $entry->readMinutes($reading) ?? 0, $scope->shown)),
+            watchMinutes: $time->loggedMinutes(),
+            readingMinutes: $time->readingMinutes(),
             days: $daily ? $perDay->counts : null,
             months: $monthGrid ? $perMonth : null,
             weekdays: array_values($weekdays),

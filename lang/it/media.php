@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => 'Riprende la lettura usando le date di uscita dei singoli albi',
     'with_release_dates' => 'Ciascuno alla sua data di uscita',
     'progress_from_issues' => 'Per cambiare i progressi di lettura, aggiorna i singoli albi.',
+    'invalid_local_time' => 'Questo orario non esiste nel tuo fuso orario. Scegline un altro.',
+    'repeated_local_time' => 'Questo orario si presenta due volte.',
+    'choose_occurrence' => 'Scegli l’orario',
+    'first_occurrence' => 'Prima volta (:offset)',
+    'second_occurrence' => 'Seconda volta (:offset)',
 ];

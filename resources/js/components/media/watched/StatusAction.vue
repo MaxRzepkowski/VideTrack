@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { dateTimeInputInstant, formatShortDay, formatShortReleaseDate, localDateTimeInput } from '@/lib/format';
+import { formatShortDay, formatShortReleaseDate, localDateTimeInput } from '@/lib/format';
+import { clockOffset, dateTimeInputOptions, type LocalTimeInput } from '@/lib/localTime';
 import { TONE_LOOK, type ActionTone, type WhenMode } from '@/lib/watchedModal';
 import type { DatePrecision } from '@/types/generated';
 import type { LucideIcon } from '@lucide/vue';
@@ -32,7 +33,28 @@ const props = defineProps<{
 }>();
 
 const mode = defineModel<WhenMode>('mode', { required: true });
-const date = defineModel<string>('date', { required: true });
+const date = defineModel<LocalTimeInput>('date', { required: true });
+const local = computed({
+    get: () => date.value.local,
+    set: (value: string) => (date.value = { local: value }),
+});
+const occurrence = computed({
+    get: () => date.value.occurrence ?? '',
+    set: (value: string) => (date.value = { local: local.value, occurrence: value }),
+});
+const instants = computed(() => dateTimeInputOptions(local.value));
+const invalid = computed(() => local.value !== '' && instants.value.length === 0);
+const occurrences = computed(() =>
+    instants.value.map((instant, index) => {
+        const offset = clockOffset(instant);
+
+        return {
+            value: instant.toISOString(),
+            future: instant.getTime() > Date.now(),
+            label: index === 0 ? trans('media.first_occurrence', { offset }) : trans('media.second_occurrence', { offset }),
+        };
+    }),
+);
 
 defineEmits<{ act: [] }>();
 
@@ -50,9 +72,9 @@ const when = computed(() => {
 
     if (mode.value === 'custom') {
         // Read as the wall time of the account's zone, as the write reads it.
-        const picked = dateTimeInputInstant(date.value);
+        const picked = instants.value[0];
 
-        return picked === null ? trans('media.specific_date') : formatShortDay(picked);
+        return picked ? formatShortDay(picked) : trans('media.specific_date');
     }
 
     return trans('media.now');
@@ -117,11 +139,27 @@ const options = computed(() => [
             <span class="text-ink-muted min-w-0 flex-1 text-[15px] max-sm:sr-only">{{ trans('media.date_and_time') }}</span>
             <input
                 :id="fieldId"
-                v-model="date"
+                v-model="local"
+                :aria-invalid="invalid"
+                :aria-describedby="invalid ? fieldId + '-error' : undefined"
                 type="datetime-local"
                 :max="localDateTimeInput()"
                 class="text-ink min-w-0 bg-transparent text-right text-lg font-semibold [color-scheme:dark] focus:outline-none max-sm:flex-1 max-sm:text-left"
             />
         </label>
+        <template v-if="dated && mode === 'custom'">
+            <p v-if="invalid" :id="fieldId + '-error'" role="alert" class="text-danger text-sm">
+                {{ trans('media.invalid_local_time') }}
+            </p>
+            <label v-else-if="instants.length > 1" class="text-ink-secondary flex flex-col gap-2 text-sm">
+                {{ trans('media.repeated_local_time') }}
+                <select v-model="occurrence" class="border-line-strong bg-surface-raised text-ink h-12 rounded-[10px] border px-3 text-base">
+                    <option disabled value="">{{ trans('media.choose_occurrence') }}</option>
+                    <option v-for="choice in occurrences" :key="choice.value" :value="choice.value" :disabled="choice.future">
+                        {{ choice.label }}
+                    </option>
+                </select>
+            </label>
+        </template>
     </div>
 </template>

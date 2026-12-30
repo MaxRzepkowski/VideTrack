@@ -1,5 +1,5 @@
 import { parseDay } from '@/lib/calendar';
-import { dateTimeInputInstant, todayDateKey } from '@/lib/format';
+import { todayDateKey } from '@/lib/format';
 import { pageLocale } from '@/lib/pageContext';
 
 const DAY_MS = 86_400_000;
@@ -59,13 +59,4 @@ export function relativeDay(day: string): string {
     return inLargestUnit(daysBetween(todayDateKey(), day), DAY_STEPS, 'day');
 }
 
-/** The moment a calendar day (YYYY-MM-DD) begins on the viewer's clock. */
-export function startOfViewerDay(day: string): Date {
-    const start = dateTimeInputInstant(`${day}T00:00`);
-
-    if (start === null) {
-        throw new Error(`Not a calendar day: ${day}`);
-    }
-
-    return start;
-}
+export { startOfViewerDay } from '@/lib/localTime';

@@ -17,6 +17,7 @@ use App\Users\Statistics\Data\PeriodSummary;
 use App\Users\Statistics\Data\PeriodTitles;
 use App\Users\Statistics\Data\TypeTally;
 use App\Users\Statistics\PeriodMarks;
+use App\Users\Statistics\PeriodTime;
 use App\Users\Statistics\StatisticsScope;
 use App\Users\Statistics\TitleLookups;
 use App\Users\Statistics\TitleMark;
@@ -39,7 +40,7 @@ final readonly class BuildStatisticsPage
     public function execute(User $viewer, StatisticsScope $scope): StatisticsPage
     {
         $marks = $this->marks->of($viewer, $scope);
-        $reading = new ReadingTime($viewer->preferences);
+        $time = PeriodTime::forEntries($scope->shown, $this->types, new ReadingTime($viewer->preferences));
         $rated = $this->lookups->periodRatings($viewer, $marks);
         $ratings = $rated->ratings;
         $completions = $scope->completions;
@@ -51,8 +52,8 @@ final readonly class BuildStatisticsPage
             types: $this->typeOptions($scope),
             earliest: $scope->firstCompletion()?->day,
             summary: new PeriodSummary(
-                time: $this->time($scope, $reading),
-                readingMinutes: array_sum(array_map(fn (HistoryEntry $entry): int => $entry->readMinutes($reading) ?? 0, $scope->shown)),
+                time: new TypeTally(array_sum($time->minutes), TypeCount::inOrder($time->minutes, $this->types)),
+                readingMinutes: $time->readingMinutes(),
                 activeDays: count(array_unique(array_map(fn (HistoryEntry $entry): string => $entry->day, $completions))),
                 ratings: count($ratings),
                 averageRating: $this->average($ratings),
@@ -60,28 +61,11 @@ final readonly class BuildStatisticsPage
                 // One type's view only, where the two scales measure the same kind of thing.
                 communityDelta: $scope->type === null ? null : $rated->averageGap(),
             ),
-            tiles: $this->tiles($scope, $marks, $reading),
+            tiles: $this->tiles($scope, $marks, $time),
             titles: $this->titles($marks),
             first: $this->bookend($completions[0] ?? null),
             last: $this->bookend($completions === [] ? null : $completions[array_key_last($completions)]),
         );
-    }
-
-    /**
-     * The time the period took, per type: watched and played as logged,
-     * read as estimated (see ReadingTime); dropped attempts count too.
-     */
-    private function time(StatisticsScope $scope, ReadingTime $reading): TypeTally
-    {
-        $minutes = [];
-
-        foreach ($scope->shown as $entry) {
-            $minutes[$entry->rootType] = ($minutes[$entry->rootType] ?? 0) + $entry->minutes($reading);
-        }
-
-        $minutes = array_filter($minutes);
-
-        return new TypeTally(array_sum($minutes), TypeCount::inOrder($minutes, $this->types));
     }
 
     /**
@@ -144,7 +128,7 @@ final readonly class BuildStatisticsPage
      * @param  array<int, array{type: string, mark: TitleMark}>  $marks
      * @return array<string, WatchStats>
      */
-    private function tiles(StatisticsScope $scope, array $marks, ReadingTime $reading): array
+    private function tiles(StatisticsScope $scope, array $marks, PeriodTime $time): array
     {
         $tiles = [];
         $titles = array_count_values(array_map(fn (array $title): string => $title['type'], $marks));
@@ -152,14 +136,13 @@ final readonly class BuildStatisticsPage
         foreach ($scope->type === null ? $this->types->titleCodes() : [$scope->type] as $code) {
             $entries = array_filter($scope->shown, fn (HistoryEntry $entry): bool => $entry->rootType === $code);
             $counted = array_filter($entries, fn (HistoryEntry $entry): bool => $entry->countsTitle);
-            $amount = array_sum(array_map(fn (HistoryEntry $entry): int => $entry->cost->amount ?? 0, $entries));
 
             $tiles[$code] = new WatchStats(
-                amount: $amount,
+                amount: $time->amounts[$code] ?? 0,
                 watched: count(array_unique(array_map(fn (HistoryEntry $entry): int => $entry->itemId, $counted))),
                 plays: count($counted),
                 titles: $titles[$code] ?? 0,
-                estimatedMinutes: $reading->of($this->types->get($code)->progressUnit, $amount),
+                estimatedMinutes: $time->estimates[$code] ?? null,
             );
         }
 

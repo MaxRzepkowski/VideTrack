@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => '각 이슈의 발매일을 읽은 날짜로 설정하고 독서를 재개해요',
     'with_release_dates' => '각 이슈의 발매일로 기록',
     'progress_from_issues' => '읽기 진행 상황을 바꾸려면 개별 이슈의 기록을 수정하세요.',
+    'invalid_local_time' => '현재 시간대에 존재하지 않는 시각이에요. 다른 시각을 선택하세요.',
+    'repeated_local_time' => '이 시각은 두 번 나타나요.',
+    'choose_occurrence' => '시각 선택',
+    'first_occurrence' => '첫 번째(:offset)',
+    'second_occurrence' => '두 번째(:offset)',
 ];

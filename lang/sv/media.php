@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => 'Återupptar läsningen med varje nummers utgivningsdatum',
     'with_release_dates' => 'Varje nummer på sitt utgivningsdatum',
     'progress_from_issues' => 'Uppdatera enskilda nummer för att ändra hur långt du har läst.',
+    'invalid_local_time' => 'Det här klockslaget finns inte i din tidszon. Välj ett annat.',
+    'repeated_local_time' => 'Det här klockslaget inträffar två gånger.',
+    'choose_occurrence' => 'Välj tid',
+    'first_occurrence' => 'Första gången (:offset)',
+    'second_occurrence' => 'Andra gången (:offset)',
 ];

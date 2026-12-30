@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => 'Setzt die Lektüre mit dem jeweiligen Erscheinungsdatum fort',
     'with_release_dates' => 'Jeweils am Erscheinungstag',
     'progress_from_issues' => 'Ändere deinen Lesefortschritt bei den einzelnen Heften.',
+    'invalid_local_time' => 'Diese Uhrzeit gibt es in deiner Zeitzone nicht. Wähle eine andere.',
+    'repeated_local_time' => 'Diese Uhrzeit kommt zweimal vor.',
+    'choose_occurrence' => 'Uhrzeit auswählen',
+    'first_occurrence' => 'Erstes Mal (:offset)',
+    'second_occurrence' => 'Zweites Mal (:offset)',
 ];

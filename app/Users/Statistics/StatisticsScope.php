@@ -12,6 +12,9 @@ use Carbon\CarbonImmutable;
  */
 final readonly class StatisticsScope
 {
+    /** @var list<HistoryEntry> every type through the viewer’s today */
+    public array $everything;
+
     /** @var list<HistoryEntry> the chosen type's whole history */
     public array $entries;
 
@@ -34,14 +37,21 @@ final readonly class StatisticsScope
     public function __construct(
         public StatisticsPeriod $period,
         public ?string $type,
-        public array $everything,
+        array $everything,
         public string $today,
     ) {
-        $this->entries = $type === null ? $everything : array_values(array_filter($everything, fn (HistoryEntry $entry): bool => $entry->rootType === $type));
-        $this->inPeriod = array_values(array_filter($everything, fn (HistoryEntry $entry): bool => $period->contains($entry->day)));
+        $this->everything = array_values(array_filter($everything, fn (HistoryEntry $entry): bool => $entry->day <= $today));
+        $this->entries = $type === null ? $this->everything : array_values(array_filter($this->everything, fn (HistoryEntry $entry): bool => $entry->rootType === $type));
+        $this->inPeriod = array_values(array_filter($this->everything, fn (HistoryEntry $entry): bool => $period->contains($entry->day)));
         $this->shown = $type === null ? $this->inPeriod : array_values(array_filter($this->inPeriod, fn (HistoryEntry $entry): bool => $entry->rootType === $type));
         $this->completions = array_values(array_filter($this->shown, fn (HistoryEntry $entry): bool => $entry->completed));
         $this->counted = array_values(array_filter($this->shown, fn (HistoryEntry $entry): bool => $entry->countsTitle));
+    }
+
+    /** Marks such as holds can come from outside the dated plays. */
+    public function includes(string $day): bool
+    {
+        return $day <= $this->today && $this->period->contains($day);
     }
 
     /** The chosen type's first finished entry ever. */

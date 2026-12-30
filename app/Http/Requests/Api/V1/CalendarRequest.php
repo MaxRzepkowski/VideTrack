@@ -58,7 +58,7 @@ class CalendarRequest extends FormRequest
     {
         $from = $this->string('from')->toString();
 
-        return $from === '' ? $this->viewerCalendar()->today() : CarbonImmutable::parse($from);
+        return $from === '' ? $this->viewerCalendar()->today() : $this->viewerCalendar()->startOf($from);
     }
 
     public function to(): CarbonImmutable
@@ -69,6 +69,6 @@ class CalendarRequest extends FormRequest
 
         $to = $this->string('to')->toString();
 
-        return $to === '' ? $this->from()->addDays(self::DEFAULT_DAYS) : CarbonImmutable::parse($to);
+        return $to === '' ? $this->from()->addDays(self::DEFAULT_DAYS) : $this->viewerCalendar()->startOf($to);
     }
 }

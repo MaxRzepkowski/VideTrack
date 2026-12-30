@@ -143,14 +143,15 @@ final readonly class BuildStatisticsRecords
             }
 
             $key = $entry->rootId.' '.$entry->day;
-            $days[$key] ??= ['root' => $entry->rootId, 'day' => $entry->day, 'parts' => [], 'minutes' => 0];
+            $days[$key] ??= ['root' => $entry->rootId, 'day' => $entry->day, 'parts' => [], 'type' => $entry->rootType, 'amount' => 0];
             $days[$key]['parts'][$entry->itemId] = true;
-            $days[$key]['minutes'] += $entry->minutes($reading);
+            $days[$key]['amount'] += $entry->cost->amount ?? 0;
         }
 
         $best = null;
 
         foreach ($days as $day) {
+            $day['minutes'] = $reading->of($this->types->get($day['type'])->progressUnit, $day['amount']) ?? $day['amount'];
             if ($best === null || [count($day['parts']), $day['minutes']] > [count($best['parts']), $best['minutes']]) {
                 $best = $day;
             }

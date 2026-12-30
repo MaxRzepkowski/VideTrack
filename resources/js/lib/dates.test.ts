@@ -52,6 +52,11 @@ describe('relativeDay', () => {
 });
 
 describe('startOfViewerDay', () => {
+    it('starts a day at the first valid hour when midnight is skipped', () => {
+        viewerIn('America/Sao_Paulo', '2018-11-04T15:00:00Z');
+        expect(startOfViewerDay('2018-11-04').toISOString()).toBe('2018-11-04T03:00:00.000Z');
+    });
+
     it("is the day's midnight on the viewer's clock", () => {
         viewerIn('America/Los_Angeles', '2026-12-05T12:00:00Z');
         expect(startOfViewerDay('2026-12-06').toISOString()).toBe('2026-12-06T08:00:00.000Z');

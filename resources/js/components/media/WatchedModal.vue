@@ -12,7 +12,7 @@ import { confirm } from '@/composables/useConfirm';
 import { shownState, stateKey, useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { usePlayHistory } from '@/composables/usePlayHistory';
-import { localDateTimeInput } from '@/lib/format';
+import { localDateTimeInput, type LocalTimeInput } from '@/lib/localTime';
 import { hasProgress, parseDecimal, playActionLabels, positionText, progressFromInput, progressToInput } from '@/lib/progress';
 import {
     choiceStatus,
@@ -60,7 +60,7 @@ const view = computed<WindowStep>(() => views.value[views.value.length - 1] ?? {
 const isStep = computed(() => view.value.name !== 'main');
 
 const mode = ref<WhenMode>('now');
-const customDate = ref('');
+const customDate = ref<LocalTimeInput>({ local: '' });
 
 // The amount model holds the INPUT unit (hours / pages) and converts on
 // submit; it holds a number once edited (type="number" inputs auto-apply .number).
@@ -103,7 +103,7 @@ watch(
 
         views.value = [{ name: 'main' }];
         mode.value = 'now';
-        customDate.value = localDateTimeInput();
+        customDate.value = { local: localDateTimeInput() };
         unfolded.value = null;
         enterView();
     },
@@ -189,7 +189,7 @@ const adding = computed(() => view.value.name === 'main' && !position.value);
 const counted = computed(() => (!adding.value && parseDecimal(amount.value) === 0 ? 0 : parseAmount(amount.value)));
 
 /** The moment the action's side picked; null while the picked date is not a date. */
-const pickedMoment = computed(() => watchedAtChoice(mode.value, customDate.value, recordedAt.value));
+const pickedMoment = computed(() => watchedAtChoice(mode.value, customDate.value.local, recordedAt.value, customDate.value.occurrence));
 
 const showEpisodes = computed(() => !isStep.value && media.value !== null && !isPlayable(media.value) && (state.value?.watchedEpisodes ?? 0) > 0);
 

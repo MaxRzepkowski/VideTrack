@@ -15,6 +15,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals();
     fetchMock.mockReset();
+    vi.restoreAllMocks();
 });
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -32,6 +33,40 @@ describe('useTimezoneSync', () => {
         expect(url).toBe('/settings.timezone.detected');
         expect(init.method).toBe('PATCH');
         expect(JSON.parse(init.body)).toEqual({ detected_timezone: zone });
+    });
+
+    it('keeps the successful account claim when an earlier account fails later', async () => {
+        const first = Promise.withResolvers<Response>();
+        fetchMock.mockReturnValueOnce(first.promise).mockResolvedValue(new Response(null, { status: 204 }));
+        const visit = (id: number) => {
+            setPageProps({ auth: { user: { id, preferences: { detected_timezone: null } } } });
+            withSetup(() => useTimezoneSync());
+        };
+
+        visit(1);
+        visit(2);
+        await flush();
+        first.resolve(new Response(null, { status: 419 }));
+        await flush();
+        visit(2);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        visit(1);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        await flush();
+    });
+
+    it('reports a new zone in the same tab even after a rejection', async () => {
+        fetchMock.mockResolvedValue(new Response(null, { status: 422 }));
+        const options = Intl.DateTimeFormat().resolvedOptions();
+        const resolved = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions');
+        for (const timeZone of ['Europe/Warsaw', 'America/Los_Angeles', 'America/Los_Angeles']) {
+            resolved.mockReturnValue({ ...options, timeZone });
+            withSetup(() => useTimezoneSync());
+            await flush();
+        }
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(JSON.parse(nth(fetchMock.mock.calls, 1)[1].body)).toEqual({ detected_timezone: 'America/Los_Angeles' });
     });
 
     it('stays quiet when the server already knows the zone, or nobody is signed in', async () => {

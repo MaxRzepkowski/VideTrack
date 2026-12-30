@@ -15,6 +15,7 @@ use App\Users\Statistics\Data\HistoryEntry;
 use App\Users\Statistics\Data\ReleaseDot;
 use App\Users\Statistics\Data\TimeTitle;
 use App\Users\Statistics\Data\WholeLength;
+use App\Users\Statistics\PeriodTime;
 use App\Users\Statistics\StatisticsScope;
 use App\Users\Statistics\TitleLookups;
 use Illuminate\Support\Collection;
@@ -49,15 +50,21 @@ final readonly class BuildStatisticsTaste
 
         foreach ($scope->shown as $entry) {
             if (isset($titles[$entry->rootId])) {
-                $estimate = $entry->readMinutes($reading);
-                $amounts[$entry->rootId] = ($amounts[$entry->rootId] ?? 0) + ($readIn === null ? $entry->minutes($reading) : $this->amountRead($readIn, $entry));
-
-                if ($estimate !== null) {
-                    $estimates[$entry->rootId] = ($estimates[$entry->rootId] ?? 0) + $estimate;
-                }
+                $amounts[$entry->rootId] = ($amounts[$entry->rootId] ?? 0) + ($entry->cost->amount ?? 0);
 
                 if ($entry->completed && $entry->itemId !== $entry->rootId) {
                     $parts[$entry->rootId] = ($parts[$entry->rootId] ?? 0) + 1;
+                }
+            }
+        }
+
+        $genres = $this->genres($titles, $amounts, $ratings, $readIn === null ? $reading : null);
+        foreach ($titles as $id => $title) {
+            $estimate = $reading->of($this->types->get($title->type)->progressUnit, $amounts[$id] ?? 0);
+            if ($estimate !== null) {
+                $estimates[$id] = $estimate;
+                if ($readIn === null) {
+                    $amounts[$id] = $estimate;
                 }
             }
         }
@@ -67,7 +74,7 @@ final readonly class BuildStatisticsTaste
             readingEstimated: $readIn === null && array_filter($estimates) !== [],
             top: $this->top($titles, $amounts, $estimates, $parts),
             releases: $this->releases($titles, $ratings),
-            genres: $this->genres($titles, $amounts, $ratings),
+            genres: $genres,
             lengths: $this->lengths($titles, $scope),
         );
     }
@@ -78,12 +85,6 @@ final readonly class BuildStatisticsTaste
         $unit = $type === null ? null : $this->types->get($type)->progressUnit;
 
         return $unit?->isRead() === true ? $unit : null;
-    }
-
-    /** What an entry read, in the unit of the one type on show. */
-    private function amountRead(ProgressUnit $unit, HistoryEntry $entry): int
-    {
-        return $entry->cost?->unit === $unit ? $entry->cost->amount : 0;
     }
 
     /**
@@ -135,15 +136,15 @@ final readonly class BuildStatisticsTaste
      * @param  array<int, int>  $ratings
      * @return list<GenreStat>
      */
-    private function genres(Collection $titles, array $amounts, array $ratings): array
+    private function genres(Collection $titles, array $amounts, array $ratings, ?ReadingTime $reading): array
     {
         $genres = [];
 
         foreach ($titles as $title) {
             foreach (array_unique(ItemMetadata::fromStored($title->metadata)->genres) as $genre) {
-                $genres[$genre] ??= ['titles' => 0, 'amount' => 0, 'ratings' => []];
+                $genres[$genre] ??= ['titles' => 0, 'amounts' => [], 'ratings' => []];
                 $genres[$genre]['titles']++;
-                $genres[$genre]['amount'] += $amounts[$title->id] ?? 0;
+                $genres[$genre]['amounts'][$title->type] = ($genres[$genre]['amounts'][$title->type] ?? 0) + ($amounts[$title->id] ?? 0);
 
                 if (isset($ratings[$title->id])) {
                     $genres[$genre]['ratings'][] = $ratings[$title->id];
@@ -157,7 +158,9 @@ final readonly class BuildStatisticsTaste
             fn (string|int $name, array $genre): GenreStat => new GenreStat(
                 name: (string) $name,
                 titles: $genre['titles'],
-                amount: $genre['amount'],
+                amount: $reading === null
+                    ? array_sum($genre['amounts'])
+                    : array_sum((new PeriodTime($genre['amounts'], $this->types, $reading))->minutes),
                 averageRating: $genre['ratings'] === [] ? null : round(array_sum($genre['ratings']) / count($genre['ratings']), 2),
                 rated: count($genre['ratings']),
             ),

@@ -567,4 +567,9 @@ return [
     'resumes_with_release_dates' => 'Retoma a leitura usando as datas de lançamento de cada edição',
     'with_release_dates' => 'Cada uma na sua data de lançamento',
     'progress_from_issues' => 'Para alterar o progresso da leitura, atualize cada edição separadamente.',
+    'invalid_local_time' => 'Esse horário não existe no seu fuso horário. Escolha outro.',
+    'repeated_local_time' => 'Esse horário ocorre duas vezes.',
+    'choose_occurrence' => 'Escolha o horário',
+    'first_occurrence' => 'Primeira vez (:offset)',
+    'second_occurrence' => 'Segunda vez (:offset)',
 ];
