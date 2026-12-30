@@ -63,4 +63,6 @@ return [
     'series_finale_of_title' => 'Seriefinal för :title',
     'a_collection_is_no_longer_at_its_source' => 'En samling finns inte längre hos sin datakälla',
     'subtitle' => 'Premiärer, datumändringar och andra nyheter om titlar, personer, företag och samlingar du bevakar.',
+    'new_issue' => 'Nytt nummer',
+    'new_issue_of_title' => 'Nytt nummer av :title',
 ];

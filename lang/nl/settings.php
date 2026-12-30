@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'Deze instantie stuurt e-mail naar het e-mailadres van je account.',
     'calendar_address_replaced' => 'Het nieuwe adres is klaar voor gebruik. Het oude werkt niet meer.',
     'only_administrator_cannot_delete' => 'Je bent de enige beheerder van deze instantie. Maak eerst een ander account beheerder (vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => 'Er verschijnt een nieuw nummer van een comic die je volgt.',
+    'new_issues' => 'Nieuwe nummers',
+    'reading_cover' => 'Omslagen van comics',
+    'reading_cover_description' => 'Kies welke omslag je bij het volgende nummer ziet onder ‘Nu aan het lezen’.',
+    'issue_cover' => 'Omslag van het nummer',
+    'series_cover' => 'Omslag van de reeks',
+    'phrase_new_issues' => 'nieuwe nummers',
 ];

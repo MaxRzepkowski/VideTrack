@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => 'Importen avbröts eftersom anslutningen ändrades. Poster som sparades före ändringen finns kvar i ditt bibliotek.',
     'run_retry_range' => 'Katalogen var tillfälligt otillgänglig. Samma intervall kontrolleras igen vid nästa import.',
     'service_sent_nothing_new' => ':service fortsatte att hänvisa till fler sidor utan att skicka något nytt, så inläsningen avbröts.',
+    'backup_undated_issue_reads' => 'Nummer lästa utan datum',
+    'skip_backup_issue_refs' => ':label: ogiltig lista över tidigare lästa nummer.',
+    'run_undated_issue_reads_restored' => ':count nummer återställdes utan läsdatum.',
 ];

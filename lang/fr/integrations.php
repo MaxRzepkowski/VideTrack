@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => 'Le contenu ne correspondait pas au format ; l’expéditeur a reçu la raison.',
     'the_payload_was_too_large' => 'Le contenu était trop volumineux.',
     'the_plugin_sends_its_payload_as' => 'Le plugin envoie son contenu en texte brut, sauf indication contraire. Sous Add Request Header, ajoute le nom Content-Type avec la valeur ci-dessous.',
-    'the_progress_event_takes_amount_pages' => 'L’événement progress prend amount : pages d’un livre, minutes d’un jeu, chapitres d’un manga, numéros d’un comics.',
+    'the_progress_event_takes_amount_pages' => 'L’événement progress prend amount : pages d’un livre, minutes d’un jeu, chapitres d’un manga, numéros d’un comics. Utilise uniquement les types du tableau des identifiants ci-dessous.',
     'the_rate_event_takes_rating_from' => 'L’événement rate prend rating, de 1 à 10.',
     'the_rating_was_outside_the_scale' => 'La note sortait de l’échelle.',
     'the_same_delivery_arrived_twice' => 'Le même envoi est arrivé deux fois.',

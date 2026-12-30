@@ -63,4 +63,6 @@ return [
     'series_finale_of_title' => 'Fin de la série : :title',
     'a_collection_is_no_longer_at_its_source' => 'Une collection n’est plus disponible dans sa source de données',
     'subtitle' => 'Sorties, changements de date et autres actualités des titres, personnes, sociétés et collections que tu suis.',
+    'new_issue' => 'Nouveau numéro',
+    'new_issue_of_title' => 'Nouveau numéro de :title',
 ];

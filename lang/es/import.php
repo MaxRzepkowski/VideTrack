@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => 'La importación se detuvo porque cambió la conexión. Las entradas guardadas antes del cambio siguen en tu biblioteca.',
     'run_retry_range' => 'El catálogo no estuvo disponible temporalmente. La próxima importación volverá a revisar este intervalo.',
     'service_sent_nothing_new' => ':service seguía indicando que había más páginas sin enviar nada nuevo, así que se detuvo la lectura.',
+    'backup_undated_issue_reads' => 'Números leídos sin fecha',
+    'skip_backup_issue_refs' => ':label: la lista de números ya leídos no es válida.',
+    'run_undated_issue_reads_restored' => 'Se ha restaurado :count número sin fecha de lectura.|Se han restaurado :count números sin fecha de lectura.',
 ];

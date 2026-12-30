@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'Enviado por esta instância para o endereço de e-mail da sua conta.',
     'calendar_address_replaced' => 'O novo endereço está pronto. O antigo não funciona mais.',
     'only_administrator_cannot_delete' => 'Você é o único administrador desta instância. Primeiro, dê a outra conta a função de administrador (vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => 'Sai uma nova edição de uma HQ que você acompanha.',
+    'new_issues' => 'Novas edições',
+    'reading_cover' => 'Capas de HQs',
+    'reading_cover_description' => 'Escolha qual capa mostrar na próxima edição em “Lendo agora”.',
+    'issue_cover' => 'Capa da edição',
+    'series_cover' => 'Capa da série',
+    'phrase_new_issues' => 'novas edições',
 ];

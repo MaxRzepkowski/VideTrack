@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'このインスタンスからアカウントに登録したメールアドレスに送信されます。',
     'calendar_address_replaced' => '新しいアドレスを使えるようになりました。古いアドレスはもう使えません。',
     'only_administrator_cannot_delete' => 'このインスタンスの管理者はあなただけです。先に別のアカウントを管理者にしてください（vide:user:promote）。',
+    'an_issue_of_a_tracked_comic' => 'フォロー中のコミックの最新号が発売されました。',
+    'new_issues' => '最新号',
+    'reading_cover' => '海外コミックの表紙',
+    'reading_cover_description' => '「読書中」で次の号に表示する表紙を選びます。',
+    'issue_cover' => '各号の表紙',
+    'series_cover' => 'シリーズの表紙',
+    'phrase_new_issues' => '最新号',
 ];

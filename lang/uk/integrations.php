@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => 'Дані запиту не відповідали формату; відправник отримав причину.',
     'the_payload_was_too_large' => 'Дані запиту завеликі.',
     'the_plugin_sends_its_payload_as' => 'Без додаткових налаштувань плагін надсилає дані звичайним текстом. У розділі Add Request Header додай назву Content-Type зі значенням нижче.',
-    'the_progress_event_takes_amount_pages' => 'Подія progress приймає amount: сторінки книжки, хвилини гри, розділи манґи, випуски комікса.',
+    'the_progress_event_takes_amount_pages' => 'Подія progress приймає amount: сторінки книжки, хвилини гри, розділи манґи, випуски комікса. Використовуй лише типи з таблиці ідентифікаторів нижче.',
     'the_rate_event_takes_rating_from' => 'Подія rate приймає rating від 1 до 10.',
     'the_rating_was_outside_the_scale' => 'Оцінка виходила за межі шкали.',
     'the_same_delivery_arrived_twice' => 'Той самий запит надійшов двічі.',

@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => 'ペイロードが形式に一致しませんでした。送信元には理由を返しました。',
     'the_payload_was_too_large' => 'ペイロードが大きすぎます。',
     'the_plugin_sends_its_payload_as' => 'プラグインは、指定しない限りペイロードをプレーンテキストで送ります。Add Request Headerで、名前Content-Typeと下の値を追加してください。',
-    'the_progress_event_takes_amount_pages' => 'progressイベントにはamountを指定します：本ならページ数、ゲームなら分数、マンガなら話数、海外コミックなら号数。',
+    'the_progress_event_takes_amount_pages' => 'progressイベントにはamountを指定します：本ならページ数、ゲームなら分数、マンガなら話数、海外コミックなら号数。下のID一覧にある種類だけを指定してください。',
     'the_rate_event_takes_rating_from' => 'rateイベントにはratingを1～10で指定します。',
     'the_rating_was_outside_the_scale' => '評価が範囲外でした。',
     'the_same_delivery_arrived_twice' => '同じ内容が2回届きました。',

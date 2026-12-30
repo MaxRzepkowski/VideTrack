@@ -63,4 +63,6 @@ return [
     'series_finale_of_title' => 'Seriefinale van :title',
     'a_collection_is_no_longer_at_its_source' => 'Een collectie is niet meer beschikbaar bij de databron',
     'subtitle' => 'Releases, datumwijzigingen en ander nieuws over de titels, personen, bedrijven en collecties die je volgt.',
+    'new_issue' => 'Nieuw nummer',
+    'new_issue_of_title' => 'Nieuw nummer van :title',
 ];

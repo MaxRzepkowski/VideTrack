@@ -105,7 +105,7 @@ return [
     'the_payload_did_not_match_the' => 'Zgłoszenie nie pasowało do formatu, nadawca dostał powód.',
     'the_payload_was_too_large' => 'Zgłoszenie było za duże.',
     'the_plugin_sends_its_payload_as' => 'Wtyczka domyślnie wysyła zgłoszenie jako zwykły tekst. W Add Request Header dodaj nazwę Content-Type z wartością poniżej.',
-    'the_progress_event_takes_amount_pages' => 'Zdarzenie progress przyjmuje amount: strony książki, minuty gry, rozdziały mangi, zeszyty komiksu.',
+    'the_progress_event_takes_amount_pages' => 'Zdarzenie progress przyjmuje amount: strony książki, minuty gry, rozdziały mangi, zeszyty komiksu. Używaj tylko typów z tabeli identyfikatorów poniżej.',
     'the_rate_event_takes_rating_from' => 'Zdarzenie rate przyjmuje rating od 1 do 10.',
     'the_rating_was_outside_the_scale' => 'Ocena wykraczała poza skalę.',
     'the_same_delivery_arrived_twice' => 'To samo zgłoszenie przyszło dwa razy.',

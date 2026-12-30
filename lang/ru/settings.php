@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'Этот экземпляр отправляет письма на адрес, указанный в твоём аккаунте.',
     'calendar_address_replaced' => 'Новый адрес готов. Старый больше не работает.',
     'only_administrator_cannot_delete' => 'Ты единственный администратор этого экземпляра. Сначала назначь администратором другой аккаунт (vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => 'Выходит новый выпуск отслеживаемого комикса.',
+    'new_issues' => 'Новые выпуски',
+    'reading_cover' => 'Обложки комиксов',
+    'reading_cover_description' => 'Выбери обложку для следующего выпуска в разделе «Сейчас читаю».',
+    'issue_cover' => 'Обложка выпуска',
+    'series_cover' => 'Обложка серии',
+    'phrase_new_issues' => 'новые выпуски',
 ];

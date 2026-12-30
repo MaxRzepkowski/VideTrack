@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => 'De payload paste niet bij het formaat; de afzender heeft de reden gekregen.',
     'the_payload_was_too_large' => 'De payload was te groot.',
     'the_plugin_sends_its_payload_as' => 'De plug-in stuurt zijn payload als platte tekst, tenzij je iets anders opgeeft. Voeg onder Add Request Header de naam Content-Type toe met de waarde hieronder.',
-    'the_progress_event_takes_amount_pages' => 'De gebeurtenis progress verwacht amount: pagina’s van een boek, minuten van een game, hoofdstukken van een manga, nummers van een comic.',
+    'the_progress_event_takes_amount_pages' => 'De gebeurtenis progress verwacht amount: pagina’s van een boek, minuten van een game, hoofdstukken van een manga, nummers van een comic. Gebruik alleen de typen uit de tabel met ID’s hieronder.',
     'the_rate_event_takes_rating_from' => 'De gebeurtenis rate verwacht rating, van 1 tot 10.',
     'the_rating_was_outside_the_scale' => 'De beoordeling viel buiten de schaal.',
     'the_same_delivery_arrived_twice' => 'Hetzelfde bericht kwam twee keer binnen.',

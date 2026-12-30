@@ -311,4 +311,11 @@ return [
     'mail_goes_to_the_account_address' => 'Envoyé par cette instance à l’adresse e-mail de ton compte.',
     'calendar_address_replaced' => 'La nouvelle adresse est prête. L’ancienne ne fonctionne plus.',
     'only_administrator_cannot_delete' => 'Tu es le seul administrateur de cette instance. Accorde d’abord les droits d’administration à un autre compte (vide:user:promote).',
+    'an_issue_of_a_tracked_comic' => 'Un nouveau numéro d’un comics que tu suis vient de sortir.',
+    'new_issues' => 'Nouveaux numéros',
+    'reading_cover' => 'Couvertures de comics',
+    'reading_cover_description' => 'Choisis la couverture du prochain numéro dans « Lectures en cours ».',
+    'issue_cover' => 'Couverture du numéro',
+    'series_cover' => 'Couverture de la série',
+    'phrase_new_issues' => 'nouveaux numéros',
 ];

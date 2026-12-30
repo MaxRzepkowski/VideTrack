@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => 'Payloaden följde inte formatet; avsändaren fick orsaken.',
     'the_payload_was_too_large' => 'Payloaden var för stor.',
     'the_plugin_sends_its_payload_as' => 'Pluginet skickar sin payload som vanlig text om inget annat anges. Under Add Request Header lägger du till namnet Content-Type med värdet nedan.',
-    'the_progress_event_takes_amount_pages' => 'Händelsen progress tar amount: sidor i en bok, minuter i ett spel, kapitel i en manga, nummer av en serietidning.',
+    'the_progress_event_takes_amount_pages' => 'Händelsen progress tar amount: sidor i en bok, minuter i ett spel, kapitel i en manga, nummer av en serietidning. Använd bara de typer som finns i ID-tabellen nedan.',
     'the_rate_event_takes_rating_from' => 'Händelsen rate tar rating, från 1 till 10.',
     'the_rating_was_outside_the_scale' => 'Betyget låg utanför skalan.',
     'the_same_delivery_arrived_twice' => 'Samma leverans kom två gånger.',

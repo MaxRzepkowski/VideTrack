@@ -103,7 +103,7 @@ return [
     'the_payload_did_not_match_the' => '페이로드가 형식에 맞지 않았어요. 보낸 쪽에 이유를 알려 줬어요.',
     'the_payload_was_too_large' => '페이로드가 너무 컸어요.',
     'the_plugin_sends_its_payload_as' => '이 플러그인은 따로 지정하지 않으면 페이로드를 일반 텍스트로 보내요. Add Request Header에서 이름에 Content-Type, 값에 아래 내용을 넣으세요.',
-    'the_progress_event_takes_amount_pages' => 'progress 이벤트에는 amount를 넣어요: 책은 페이지, 게임은 분, 만화는 챕터, 코믹스는 이슈 수예요.',
+    'the_progress_event_takes_amount_pages' => 'progress 이벤트에는 amount를 넣어요: 책은 페이지, 게임은 분, 만화는 챕터, 코믹스는 이슈 수예요. 아래 ID 표에 있는 유형만 사용하세요.',
     'the_rate_event_takes_rating_from' => 'rate 이벤트에는 1에서 10까지의 rating을 넣어요.',
     'the_rating_was_outside_the_scale' => '평점이 범위를 벗어났어요.',
     'the_same_delivery_arrived_twice' => '같은 전송이 두 번 왔어요.',

@@ -63,4 +63,6 @@ return [
     'series_finale_of_title' => '《:title》大结局',
     'a_collection_is_no_longer_at_its_source' => '有个合集已从数据源下架',
     'subtitle' => '查看你关注的作品、人物、公司和合集的发布消息、日期变更及其他动态。',
+    'new_issue' => '新一期',
+    'new_issue_of_title' => '《:title》新一期',
 ];

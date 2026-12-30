@@ -218,8 +218,9 @@ without `write` sees only the reading tools.
 | `reorder_list_items`, `move_list_item`, `reorder_lists`, `duplicate_list` | the order of what is on a list (all of it, or one item to a place), the order of your lists, a copy of a list |
 | `mark_notifications_read` | one notification, or all |
 
-A tool counts against the API's rate limit as the calls it makes (most make one; `update_list` makes
-two). `search`, `get_title`, `get_cast`, `get_credits`, `get_collection` and `get_trending` also count against the 120 catalog lookups a minute your
+Each API call a tool makes counts against the rate limit. `update_list` makes one
+`PATCH /api/v1/lists/{list}` request and leaves omitted fields unchanged.
+`search`, `get_title`, `get_cast`, `get_credits`, `get_collection` and `get_trending` also count against the 120 catalog lookups a minute your
 account has; `check_titles`, `find_by_ids` and `add_to_list` each have 120 titles a minute of their own.
 
 Claude Code:

@@ -453,4 +453,7 @@ return [
     'run_connection_changed' => '연결이 변경되어 가져오기를 중단했어요. 변경 전에 저장한 항목은 라이브러리에 그대로 남아 있어요.',
     'run_retry_range' => '일시적으로 카탈로그를 이용할 수 없었어요. 다음 가져오기 때 이 범위를 다시 확인해요.',
     'service_sent_nothing_new' => ':service에서 새 항목 없이 계속 다음 페이지를 안내해 읽기를 중단했어요.',
+    'backup_undated_issue_reads' => '읽은 날짜가 없는 이슈',
+    'skip_backup_issue_refs' => ':label: 이전에 읽은 이슈 목록이 올바르지 않아요.',
+    'run_undated_issue_reads_restored' => '읽은 날짜 없이 이슈 :count개를 복원했어요.',
 ];
