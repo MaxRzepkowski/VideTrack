@@ -1,9 +1,11 @@
 <?php
 
+use App\Actions\Library\AddTitlesToList;
 use App\Actions\Library\AddToList;
 use App\Actions\Library\BackfillIssueReads;
 use App\Actions\Library\DeletePlay;
 use App\Actions\Library\DropAttempt;
+use App\Actions\Library\DuplicateList;
 use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\RateItem;
@@ -40,6 +42,7 @@ use App\Support\Delivery\DeliveryHttpClient;
 use App\Support\Delivery\DeliveryRetry;
 use Carbon\CarbonImmutable;
 use Database\Factories\OutgoingWebhookFactory;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Events\CallQueuedListener;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\App;
@@ -432,4 +435,54 @@ test('a change nobody listens to is not queued at all', function () {
     app(RateItem::class)->execute($user, MediaItem::factory()->movie()->create(), 8);
 
     Queue::assertNotPushed(CallQueuedListener::class, fn (CallQueuedListener $job): bool => $job->class === AnnounceToWebhooks::class);
+});
+
+test('copying a public list announces each position on the new list to its new owner', function () {
+    fakeReceiver();
+    $owner = OutgoingWebhook::factory()->listeningTo([WebhookEventGroup::Lists])->create()->user;
+    $reader = OutgoingWebhook::factory()->listeningTo([WebhookEventGroup::Lists])->create()->user;
+    $list = MediaList::factory()->for($owner)->create(['is_public' => true]);
+    $titles = MediaItem::factory()->movie()->count(3)->create();
+    foreach ($titles as $title) {
+        placeOnList($list, ['media_item_id' => $title->id]);
+    }
+
+    $copy = app(DuplicateList::class)->execute($reader, $list->load('items'));
+    $messages = collect(webhookMessages());
+    Http::assertSentCount(3);
+    expect($messages->pluck('data.list.id')->unique()->all())->toBe([$copy->id])
+        ->and($messages->pluck('data.media.ref')->all())->toBe($titles->pluck('provider_ref')->all());
+});
+
+test('list batches check subscriptions once per write and deliver every new position to its owner', function () {
+    fakeReceiver();
+    Queue::fake([CallQueuedListener::class]);
+    $webhook = OutgoingWebhook::factory()->listeningTo([WebhookEventGroup::Lists])->create();
+    $owner = $webhook->user;
+    $list = MediaList::factory()->for($owner)->create(['is_public' => true]);
+    $positions = MediaItem::factory()->movie()->count(3)->create()
+        ->map(fn (MediaItem $item) => ['type' => $item->type, 'ref' => $item->provider_ref])->all();
+
+    $reads = fn (Closure $work): int => count(array_filter(queriesRunBy($work),
+        fn (QueryExecuted $query): bool => str_contains($query->sql, 'outgoing_webhooks')));
+    $add = fn () => app(AddTitlesToList::class)->execute($owner, $list, $positions, 'en');
+    expect($reads($add))->toBe(1)->and($reads($add))->toBe(0);
+    $reader = User::factory()->create();
+    $duplicate = fn () => app(DuplicateList::class)->execute($reader, $list->load('items'));
+    expect($reads($duplicate))->toBe(1);
+    Queue::assertPushed(CallQueuedListener::class, 3);
+
+    $subscription = OutgoingWebhook::factory()->for($reader)->listeningTo([WebhookEventGroup::Lists])->create();
+    expect($reads($duplicate))->toBe(1);
+    Queue::assertPushed(CallQueuedListener::class, 6);
+    $subscription->update(['enabled' => false]);
+    expect($reads($duplicate))->toBe(1);
+    Queue::assertPushed(CallQueuedListener::class, 6);
+
+    // The second account unsubscribed after the copy and before delivery.
+    deliverQueuedWebhookEvents();
+    Http::assertSentCount(3);
+    $messages = collect(webhookMessages());
+    expect($messages->pluck('data.list.id')->unique()->all())->toBe([$list->id])
+        ->and($messages->pluck('data.media.ref')->all())->toBe(array_column($positions, 'ref'));
 });

@@ -5,6 +5,7 @@ namespace App\Users;
 use App\Accounts\UserCalendar;
 use App\Catalog\AncestorSql;
 use App\Catalog\MediaTypeRegistry;
+use App\Catalog\ReaderTitleSql;
 use App\Enums\PlayOutcome;
 use App\Models\LibraryEntry;
 use App\Models\Play;
@@ -15,6 +16,7 @@ use App\Users\Data\ActivityFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -84,11 +86,10 @@ final readonly class CompletionsFeed
         // What the viewer already rated or listed hides, on anyone's panel.
         $this->titles->apply($query, $viewer, $filters, 'media_items.id', []);
 
-        $paginator = $query
-            ->orderBy('library_entries.completed_cycles', $filters->dir->value)
-            ->orderByDesc('last_finished_at')
-            ->orderByRaw('media_items.title collate nocase asc')
-            ->orderBy('library_entries.id')
+        $query->orderBy('library_entries.completed_cycles', $filters->dir->value)
+            ->orderByDesc('last_finished_at');
+        ReaderTitleSql::order($query, App::getLocale());
+        $paginator = $query->orderBy('library_entries.id')
             ->paginate(ActivityFeed::PER_PAGE, page: $page);
 
         $entries = $paginator->getCollection();

@@ -8,6 +8,7 @@ use App\Models\MediaList;
 use App\Models\User;
 use App\Support\QueryRow;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\App;
 use LogicException;
 
 /**
@@ -39,7 +40,8 @@ final readonly class SearchLists
             ->collections()
             ->where(fn (Builder $named) => ListTitles::matching($named, $term))
             ->withCount('items')
-            ->orderBy('title')
+            ->orderByRaw('title_key(title, ?)', [App::getLocale()])
+            ->orderBy('id')
             ->limit($room)
             ->get()
             ->map(fn (MediaList $list): PaletteList => $this->entry($list, route('collections.show', $list->collectionSource()

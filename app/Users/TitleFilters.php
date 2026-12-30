@@ -3,6 +3,7 @@
 namespace App\Users;
 
 use App\Catalog\AncestorSql;
+use App\Catalog\ReaderTitleSql;
 use App\Catalog\StoredGenres;
 use App\Models\User;
 use App\Support\LikePattern;
@@ -10,6 +11,7 @@ use App\Users\Data\ActivityFilters;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\App;
 
 /**
  * The filters of a user view that judge the title a card shows rather than
@@ -34,7 +36,7 @@ final readonly class TitleFilters
         }
 
         if ($filters->q !== null) {
-            $query->where(fn (Builder $sub) => $this->orTitleContains($sub, $filters->q));
+            $query->where(fn (Builder $sub) => $this->orTitleContains($sub, $filters->q, App::getLocale()));
         }
 
         if ($filters->genre !== null) {
@@ -62,12 +64,12 @@ final readonly class TitleFilters
      *
      * @param  Builder<covariant Model>  $query
      */
-    public function orTitleContains(Builder $query, string $term): void
+    public function orTitleContains(Builder $query, string $term, string $locale): void
     {
         $like = LikePattern::containing($term);
 
-        foreach (AncestorSql::levels('title') as $title) {
-            $query->orWhereRaw("{$title} like ? escape ?", [$like, LikePattern::ESCAPE]);
+        foreach (AncestorSql::TABLES as $table) {
+            $query->whereRaw(ReaderTitleSql::matches($locale, $table), ReaderTitleSql::bindings($like), 'or');
         }
     }
 

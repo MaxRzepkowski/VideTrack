@@ -2,6 +2,7 @@
 
 namespace App\Actions\Library;
 
+use App\Library\Data\ListItemBatch;
 use App\Library\Data\ListTarget;
 use App\Library\Events\ListCreated;
 use App\Library\Events\ListItemAdded;
@@ -47,8 +48,9 @@ final readonly class DuplicateList
             $origin = $this->mutations->current();
             Event::dispatch(new ListCreated(userId: $user->id, source: $origin, listId: $copy->id));
 
+            $batch = new ListItemBatch($user->id, $origin, $copy->id);
             foreach ($source->items as $item) {
-                Event::dispatch(new ListItemAdded(userId: $user->id, source: $origin, listId: $copy->id, target: ListTarget::ofRow($item)));
+                Event::dispatch(new ListItemAdded($batch, ListTarget::ofRow($item)));
             }
 
             return $copy;

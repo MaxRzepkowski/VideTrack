@@ -95,11 +95,12 @@ function setScope(scope: string): void {
         return;
     }
 
+    search.cancel();
     activeScope.value = scope;
 
     // Switching the scope re-runs the current query immediately — there is
     // no keystroke to wait for.
-    if (input.value.trim() !== '') {
+    if (input.value.trim() !== '' || props.query !== '' || searching.value) {
         visit(input.value.trim());
     }
 }

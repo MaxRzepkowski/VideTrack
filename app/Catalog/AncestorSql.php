@@ -16,6 +16,8 @@ use Illuminate\Database\Query\JoinClause;
  */
 final class AncestorSql
 {
+    public const TABLES = ['media_items', 'parents', 'grandparents'];
+
     private const PARENTS = 'media_items as parents';
 
     /**
@@ -66,7 +68,7 @@ final class AncestorSql
      */
     public static function levels(string $column): array
     {
-        return ["media_items.{$column}", "parents.{$column}", "grandparents.{$column}"];
+        return array_map(fn (string $table): string => "{$table}.{$column}", self::TABLES);
     }
 
     /**
