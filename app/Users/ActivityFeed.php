@@ -81,7 +81,7 @@ final readonly class ActivityFeed
      */
     public function page(ActivitySource $source, User $user, User $viewer, ActivityFilters $filters, int $page, UserCalendar $calendar, array $dayColumns = []): array
     {
-        $query = $source->entriesOf($user);
+        $query = $source->entriesOf($user, $calendar);
 
         $this->applyFilters($query, $viewer, $source, $filters, $calendar);
 
@@ -127,7 +127,7 @@ final readonly class ActivityFeed
      */
     public function groupedPage(ActivitySource $source, User $user, User $viewer, ActivityFilters $filters, int $page, UserCalendar $calendar, string $rollUpType): array
     {
-        $query = $source->entriesOf($user);
+        $query = $source->entriesOf($user, $calendar);
         $table = $source->value;
         $atColumn = $source->dateColumn();
 

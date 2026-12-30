@@ -60,20 +60,19 @@ final readonly class CompletionsFeed
             $query->where('media_items.type', $filters->type);
         }
 
-        // A playable's own entry knows its last completion; a container's
-        // knows only its last play of any outcome, so its last finish below
-        // is read from the plays.
-        if ($playable) {
-            $query->selectRaw('library_entries.watched_at as last_finished_at');
-        } else {
-            $query
-                ->leftJoinSub($this->lastFinishes($user), 'last_finishes', 'last_finishes.position_id', '=', 'media_items.id')
-                ->addSelect('last_finishes.last_finished_at');
-        }
+        // A projection holds no date precision. Take the latest finish on
+        // this calendar, including parts only when listing containers.
+        $last = $playable
+            ? Play::query()->onCalendar($calendar)
+                ->where('user_id', $user->id)->where('outcome', PlayOutcome::Completed)
+                ->groupBy('media_item_id')->selectRaw('media_item_id as position_id, max(calendar_at) as last_finished_at')
+            : $this->lastFinishes($user, $calendar);
+        $query->leftJoinSub($last, 'last_finishes', 'last_finishes.position_id', '=', 'media_items.id')
+            ->addSelect('last_finishes.last_finished_at');
 
         if ($filters->from !== null || $filters->to !== null) {
-            $finished = $this->finishes($user);
-            $this->days->apply($finished, 'plays.watched_at', $filters, $calendar);
+            $finished = $this->finishes($user, $calendar);
+            $this->days->apply($finished, 'plays.calendar_at', $filters, $calendar);
 
             // A finish counts for the finished position and the two above it.
             $query->where(function (Builder $sub) use ($finished): void {
@@ -110,9 +109,9 @@ final readonly class CompletionsFeed
      *
      * @return Builder<Play>
      */
-    private function finishes(User $user): Builder
+    private function finishes(User $user, UserCalendar $calendar): Builder
     {
-        $finishes = Play::query()
+        $finishes = Play::query()->onCalendar($calendar)
             ->where('plays.user_id', $user->id)
             ->where('plays.outcome', PlayOutcome::Completed->value)
             ->join('media_items', 'media_items.id', '=', 'plays.media_item_id');
@@ -123,10 +122,10 @@ final readonly class CompletionsFeed
     }
 
     /** Per position: the last time it, or anything below it, was finished. */
-    private function lastFinishes(User $user): QueryBuilder
+    private function lastFinishes(User $user, UserCalendar $calendar): QueryBuilder
     {
         $levels = array_map(
-            fn (string $column): QueryBuilder => $this->finishes($user)->toBase()->select(["{$column} as position_id", 'plays.watched_at as finished_at']),
+            fn (string $column): QueryBuilder => $this->finishes($user, $calendar)->toBase()->select(["{$column} as position_id", 'plays.calendar_at as finished_at']),
             AncestorSql::levels('id'),
         );
 

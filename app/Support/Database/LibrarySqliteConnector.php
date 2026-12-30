@@ -3,12 +3,15 @@
 namespace App\Support\Database;
 
 use App\Support\LikePattern;
+use App\Support\StoredTime;
 use App\Support\TitleOrder;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Database\Connectors\SQLiteConnector;
 use LogicException;
 use Pdo\Sqlite;
 
-/** SQLite's built-in LIKE and NOCASE only fold ASCII. Register on each new handle, including reconnects. */
+/** Register the library's text and time functions on each new handle, including reconnects. */
 final class LibrarySqliteConnector extends SQLiteConnector
 {
     /** @param array<string, mixed> $config */
@@ -21,6 +24,14 @@ final class LibrarySqliteConnector extends SQLiteConnector
 
         $database->createFunction('title_fold', fn (?string $value): ?string => $value === null ? null : LikePattern::fold($value), 1, Sqlite::DETERMINISTIC);
         $database->createFunction('title_key', TitleOrder::key(...), 2, Sqlite::DETERMINISTIC);
+
+        // SQLite has no IANA zones. Keep day-only entries on the reader's
+        // calendar even when sorting or filtering before pagination.
+        $database->createFunction('calendar_noon', static function (string $stamp, string $zone): string {
+            $noon = new DateTimeImmutable(substr($stamp, 0, 10).' 12:00:00', new DateTimeZone($zone));
+
+            return StoredTime::of($noon)->toDateTimeString();
+        }, 2);
 
         return $database;
     }

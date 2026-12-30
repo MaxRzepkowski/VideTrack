@@ -113,17 +113,25 @@ describe('WatchedHistory', () => {
     it.each([
         { media: game, amount: 90 },
         { media: game, amount: 2 },
+        { media: game, amount: 59 },
+        { media: game, amount: 60 },
+        { media: game, amount: 61 },
+        { media: mediaSummary({ type: 'book', progressTotal: 320 }), amount: 319 },
         { media: mediaSummary({ type: 'book', progressTotal: 320 }), amount: 400 },
     ])('preserves $amount units on saving an untouched $media.type entry', async ({ media, amount }) => {
         const list = history([play({ amount })], media);
 
         await list.get('button').trigger('click');
+        const original = list.get<HTMLInputElement>('input').element.value;
         await list.get('[aria-label="Save"]').trigger('click');
         await flushPromises();
 
         expect(sent).toEqual([]);
         expect(list.emitted('changed')).toBeUndefined();
         expect(list.find('input').exists()).toBe(false);
+        await list.get('button').trigger('click');
+        expect(list.get<HTMLInputElement>('input').element.value).toBe(original);
+        expect(list.props('plays')[0]?.amount).toBe(amount);
     });
 
     it('leaves the original minutes alone when the user types the rounded hours back and presses Enter', async () => {

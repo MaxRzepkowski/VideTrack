@@ -2,6 +2,7 @@
 
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\LogProgress;
+use App\Actions\Library\UpdatePlayAmount;
 use App\Enums\PlayOutcome;
 use App\Integrations\Generic\GenericScrobbleSource;
 use App\Integrations\Scrobble\DeliveryNote;
@@ -41,6 +42,19 @@ test('a late reader cannot take back a newer manual drop', function (string $eve
         ->and($this->user->mediaStates()->exists())->toBeFalse()
         ->and(WebhookDelivery::query()->sole()->message)->toBe(DeliveryNote::Superseded->value);
 })->with([['pause', 80], ['progress', 320], ['complete', null]]);
+
+test('a late pause cannot undo an intentional correction to an abandoned reading', function () {
+    $earlier = now()->subHour();
+    app(DropAttempt::class)->execute($this->user, $this->book, WatchedAt::now(), 120);
+    $drop = $this->user->plays()->sole();
+    app(UpdatePlayAmount::class)->execute($this->user, $drop, 64);
+    reportReading($this->reader, 'pause', $earlier, 80);
+
+    expect($this->user->plays()->sole()->amount)->toBe(64)
+        ->and($drop->refresh()->outcome)->toBe(PlayOutcome::Dropped)
+        ->and($this->user->mediaStates()->exists())->toBeFalse()
+        ->and(WebhookDelivery::query()->sole()->message)->toBe(DeliveryNote::Superseded->value);
+});
 
 test('the last page and a completion from two readers count once at the time of reading', function (string $first, string $second) {
     instanceTimezone('Europe/Warsaw');

@@ -2,12 +2,14 @@
 
 use App\Actions\Library\AddToList;
 use App\Actions\Library\LogProgress;
+use App\Actions\Library\MarkWatched;
 use App\Actions\Library\SetFollow;
 use App\Catalog\MediaTypeRegistry;
 use App\Catalog\ProviderRegistry;
 use App\Enums\FollowMode;
 use App\Enums\MediaUserStatus;
 use App\Library\Data\ListTarget;
+use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaList;
 use App\Models\MediaUserState;
@@ -92,7 +94,12 @@ test('games survive a module restart and a full rebuild with their list, bell, p
         ->and($off['following'])->toBe($before['following'])
         ->and($off['backup'])->toBe($before['backup']);
 
+    $movie = MediaItem::factory()->movie()->create(['title' => 'Summer Sky']);
+    app(MarkWatched::class)->execute($user, $movie, WatchedAt::now());
+    $plays = backupOf($user)['plays'];
+    expect(array_column($plays, 'ref'))->toBe([$movie->provider_ref]);
     $restart(true);
+    $before['backup']['plays'] = $plays;
     expect($read())->toBe($before);
     Http::assertNothingSent();
 });

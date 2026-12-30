@@ -101,6 +101,16 @@ function projectEveryLibrary(): void
     User::query()->get()->each(fn (User $user) => projectLibrary($user));
 }
 
+/** @return list<array<string, mixed>> */
+function projectionRows(): array
+{
+    return LibraryEntry::query()
+        ->orderBy('user_id')->orderBy('media_item_id')
+        ->get()
+        ->map(fn (LibraryEntry $entry): array => Arr::except($entry->getAttributes(), 'id'))
+        ->all();
+}
+
 /**
  * After every feature test whose events ran for real: the projection the
  * writes kept is the one the history makes from scratch. A difference is a
@@ -112,19 +122,13 @@ function assertProjectionMatchesHistory(): void
         return;
     }
 
-    $rows = fn (): array => LibraryEntry::query()
-        ->orderBy('user_id')->orderBy('media_item_id')
-        ->get()
-        ->map(fn (LibraryEntry $entry): array => Arr::except($entry->getAttributes(), 'id'))
-        ->all();
-
-    $kept = $rows();
+    $kept = projectionRows();
 
     DB::beginTransaction();
 
     try {
         projectEveryLibrary();
-        $rebuilt = $rows();
+        $rebuilt = projectionRows();
     } finally {
         DB::rollBack();
     }

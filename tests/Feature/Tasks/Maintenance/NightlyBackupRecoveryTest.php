@@ -6,6 +6,7 @@ use App\Jobs\RunMaintenanceChecks;
 use App\Models\MaintenanceCheckState;
 use App\Models\TaskRun;
 use App\Support\Database\BackupManifest;
+use App\Support\Database\Backups;
 use App\Support\Database\SqliteFile;
 use App\Tasks\Backups\AccountBackups;
 use App\Tasks\Backups\BackupDirectory;
@@ -211,3 +212,37 @@ test('a cleared queue lets the next backup window catch up once', function (Task
     $this->artisan('vide:queue:recover')->assertSuccessful();
     expectOneFreshBackup($state);
 })->with([TaskRunStatus::Pending, TaskRunStatus::Started]);
+
+test('an interruption just before publication leaves only the previous backup and a retry restores the same data', function () {
+    $task = app(ScheduledBackups::class);
+    $task->run(new CheckReport);
+    $previous = array_key_first($this->series->all());
+    $this->travel(1)->day();
+    $path = $this->series->pathFor(now()->toImmutable());
+    $files = File::getFacadeRoot();
+    File::partialMock()->shouldReceive('move')->once()->with("{$path}.part", $path)
+        ->andThrow(new RuntimeException('Interrupted before publication'));
+
+    try {
+        expect(fn () => $task->run(new CheckReport))->toThrow(RuntimeException::class, 'Interrupted before publication');
+    } finally {
+        File::swap($files);
+    }
+    expect(array_keys($this->series->all()))->toBe([$previous])
+        ->and(File::glob("{$path}*"))->toBeEmpty();
+
+    $task->run(new CheckReport);
+    expectNightlyBackup('before', 2);
+    $restore = function (string $source) {
+        $database = scratchDirectory('restore').'/database.sqlite';
+        Backups::beside($database)->restore($source, $database);
+        $copy = DB::connectUsing('restored', ['driver' => 'sqlite', 'database' => $database], force: true);
+        try {
+            return [$copy->scalar('PRAGMA integrity_check'), $copy->scalar('SELECT mark FROM marks'), $copy->table('migrations')->orderBy('id')->pluck('migration')->all()];
+        } finally {
+            DB::purge('restored');
+        }
+    };
+    expect($restore($path))->toBe($restore($previous))
+        ->and(File::glob(dirname($path).'/*.part'))->toBeEmpty();
+});
