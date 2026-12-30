@@ -36,7 +36,10 @@ final readonly class ShelfQuery
     /** The same wishes with the origin and the order the shelf can actually answer. */
     public function settled(?string $origin, ShelfSort $sort): self
     {
-        return new self($sort, $this->dir, $this->type, $origin, $this->decade, $this->q, $this->page);
+        // A saved direction for an unavailable sort must not reverse the source's recommendations.
+        $dir = $sort === $this->sort ? $this->dir : SortDirection::Asc;
+
+        return new self($sort, $dir, $this->type, $origin, $this->decade, $this->q, $this->page);
     }
 
     public function withoutSearch(): self

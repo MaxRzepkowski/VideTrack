@@ -57,7 +57,7 @@ final readonly class BuildShelfPage
         $listsSubjects = $opened === null && $all !== [] && $all[0]->key !== null;
         $ways = $source->origins();
         $sorts = $listsSubjects
-            ? ShelfSort::forSubjects()
+            ? ShelfSort::forSubjects(array_all($all, fn (SuggestionGroup $group): bool => $group->finished !== null && $group->total > 0))
             : ShelfSort::forTitles(array_filter($everything, fn (Suggestion $suggestion): bool => $suggestion->addedOn !== null) !== []);
 
         // A wish the shelf cannot answer falls back instead of emptying the page.

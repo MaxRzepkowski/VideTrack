@@ -49,14 +49,24 @@ final readonly class SuggestionFilter
                     ->where('media_items.type', $type)
                     ->whereIn('media_items.provider_ref', $chunk)
                     ->toBase()
-                    ->get(['media_items.provider_ref', 'library_entries.watched', 'library_entries.played', 'library_entries.dropped_at']);
+                    ->get([
+                        'media_items.provider_ref',
+                        'library_entries.watched',
+                        'library_entries.played',
+                        'library_entries.dropped_at',
+                        'library_entries.status',
+                    ]);
 
                 foreach ($entries as $entry) {
                     $key = MediaSummary::keyOf($type, QueryRow::text($entry, 'provider_ref'));
 
                     if ((bool) $entry->watched) {
                         $finished[$key] = true;
-                    } elseif ((bool) $entry->played || QueryRow::textOrNull($entry, 'dropped_at') !== null) {
+                    } elseif (
+                        (bool) $entry->played
+                        || QueryRow::textOrNull($entry, 'dropped_at') !== null
+                        || QueryRow::textOrNull($entry, 'status') !== null
+                    ) {
                         $touched[$key] = true;
                     }
                 }

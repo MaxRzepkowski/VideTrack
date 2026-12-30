@@ -90,8 +90,8 @@ final readonly class ActorsRatedWell implements SuggestionSource
         $bar = $own + config()->float('tracker.suggestions.actors.margin');
 
         $favourites = array_values(array_filter(
-            $this->people->standings($user, $this->craft()),
-            fn (PersonStanding $person): bool => $person->rated >= $minRated && $person->pulledAverage($own, $prior) >= $bar,
+            $this->people->standings($user, $this->craft(), $minRated),
+            fn (PersonStanding $person): bool => $person->pulledAverage($own, $prior) >= $bar,
         ));
 
         usort($favourites, fn (PersonStanding $a, PersonStanding $b): int => [$b->pulledAverage($own, $prior), $a->ref] <=> [$a->pulledAverage($own, $prior), $b->ref]);

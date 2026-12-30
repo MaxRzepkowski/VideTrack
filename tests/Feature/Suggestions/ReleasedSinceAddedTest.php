@@ -1,7 +1,11 @@
 <?php
 
+use App\Actions\Library\DiscardAttempt;
+use App\Actions\Library\LogProgress;
 use App\Actions\Library\MarkWatched;
+use App\Actions\Library\SetMediaStatus;
 use App\Catalog\DatePrecision;
+use App\Enums\MediaUserStatus;
 use App\Library\WatchedAt;
 use App\Models\Follow;
 use App\Models\ListItem;
@@ -135,3 +139,36 @@ test('a title known only to a year still running is not out yet, so not on the s
 
     expect(releasedSinceAdded($user))->toBe([]);
 });
+
+test('an open attempt removes a release only for its owner until discarded', function (?MediaUserStatus $status, ?int $add, ?int $set) {
+    enableGamesModule();
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $game = MediaItem::factory()->game()->create(['title' => 'Launch', 'poster_path' => '/game.jpg', 'release_date' => '2026-09-01']);
+    belled($user, $game, '2026-08-01 10:00:00');
+    belled($other, $game, '2026-08-01 10:00:00');
+    expect(releasedSinceAdded($user))->toBe(['Launch']);
+
+    if ($add !== null || $set !== null) {
+        app(LogProgress::class)->execute($user, $game, $add, $set);
+    }
+    if ($status !== null) {
+        app(SetMediaStatus::class)->execute($user, $game, $status);
+    }
+
+    expect(releasedSinceAdded($user))->toBe([])
+        ->and(releasedSinceAdded($other))->toBe(['Launch']);
+    projectLibrary($user);
+    expect(releasedSinceAdded($user))->toBe([]);
+
+    app(DiscardAttempt::class)->execute($user, $game);
+    expect(releasedSinceAdded($user))->toBe(['Launch']);
+    projectLibrary($user);
+    expect(releasedSinceAdded($user))->toBe(['Launch']);
+})->with([
+    'one session' => [null, 90, null],
+    'counter at zero' => [null, null, 0],
+    'started without a counter' => [MediaUserStatus::InProgress, null, null],
+    'paused before a session' => [MediaUserStatus::OnHold, null, null],
+    'paused after a session' => [MediaUserStatus::OnHold, 90, null],
+]);

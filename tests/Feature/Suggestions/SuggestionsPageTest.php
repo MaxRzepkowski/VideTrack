@@ -3,12 +3,14 @@
 use App\Actions\Library\MarkWatched;
 use App\Actions\Suggestions\BuildShelfPage;
 use App\Actions\Suggestions\BuildSuggestionsPage;
+use App\Catalog\Department;
 use App\Library\WatchedAt;
 use App\Models\CatalogSetTitle;
 use App\Models\Follow;
 use App\Models\ListItem;
 use App\Models\MediaItem;
 use App\Models\MediaList;
+use App\Models\Person;
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
@@ -252,3 +254,32 @@ test('an unknown shelf is not found', function () {
         ->get(route('suggestions.show', ['shelf' => 'no-such-shelf']))
         ->assertNotFound();
 });
+
+test('a saved progress sort on actors falls back to the suggested order and keeps the search', function (string $direction) {
+    $user = User::factory()->create();
+    $acting = ['department' => Department::Acting, 'role' => 'Captain', 'billing' => 0];
+    $rated = config()->integer('tracker.suggestions.actors.min_rated');
+
+    foreach (['Other' => 1, 'Liked' => 9, 'Favourite' => 10] as $name => $rating) {
+        $actor = Person::factory()->create(['name' => $name]);
+        foreach (range(1, $rated) as $index) {
+            finishedFilmWith($user, $actor, Department::Acting, 'Captain', rating: $rating);
+        }
+        filmographySet($actor, [
+            [...$acting, 'ref' => "match-{$name}", 'title' => 'Match'],
+            [...$acting, 'ref' => "another-{$name}", 'title' => 'Another'],
+        ]);
+    }
+
+    $this->actingAs($user)
+        ->get(route('suggestions.show', ['shelf' => 'actors-rated-well', 'sort' => 'progress', 'dir' => $direction, 'q' => 'Match']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sorts', ['suggested', 'remaining', 'release', 'title'])
+            ->where('filters.sort', 'suggested')
+            ->where('filters.dir', 'asc')
+            ->where('filters.q', 'Match')
+            ->where('subjects', fn ($subjects) => collect($subjects)->pluck('title')->all() === ['Favourite', 'Liked'])
+            ->where('subjects.0.count', 1)
+            ->where('subjects.0.finished', null)
+            ->where('subjects.0.total', null));
+})->with(['asc', 'desc']);

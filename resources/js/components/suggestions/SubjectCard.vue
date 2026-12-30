@@ -58,7 +58,7 @@ const segments = computed<EpisodeSegment[] | null>(() => {
         </div>
         <div v-if="subject.caption !== null" class="mt-auto pt-5">
             <EpisodeProgressBar v-if="segments" :segments="segments" />
-            <ProgressCaption :text="subject.caption" :remaining="subject.count" />
+            <ProgressCaption :text="subject.caption" :remaining="subject.count" :stacked="segments === null" />
         </div>
     </div>
 </template>
