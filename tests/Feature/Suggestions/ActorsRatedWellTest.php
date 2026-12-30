@@ -5,10 +5,13 @@ use App\Actions\Library\RateItem;
 use App\Catalog\Creators\PersonMetadata;
 use App\Catalog\Department;
 use App\Library\WatchedAt;
+use App\Models\Credit;
 use App\Models\MediaItem;
 use App\Models\Person;
 use App\Models\User;
+use App\Suggestions\Data\Craft;
 use App\Suggestions\Data\Suggestion;
+use App\Suggestions\PeopleWork;
 use App\Suggestions\Sources\ActorsRatedWell;
 
 /**
@@ -106,4 +109,48 @@ test('a film where the actor plays a name they also go by is them as themselves,
     $groups = app(ActorsRatedWell::class)->groups($user, 'en');
 
     expect(array_map(fn (Suggestion $suggestion): string => $suggestion->media->title, $groups[0]->suggestions))->toBe(['Lead']);
+});
+
+test('self appearances alone never qualify an actor for a filmography or a shelf', function (string $role) {
+    $user = User::factory()->create(['locale' => 'pl']);
+    $actor = Person::factory()->create(['name' => 'Alex Example', 'metadata' => (new PersonMetadata(alsoKnownAs: ['Lex Example']))->toStored()]);
+    $other = Person::factory()->create();
+    foreach (range(1, config()->integer('tracker.suggestions.actors.min_rated')) as $film) {
+        finishedFilmWith($user, $other, Department::Acting, 'Baker', rating: 2);
+        finishedFilmWith($user, $actor, Department::Acting, $role, rating: 10);
+    }
+    filmographySet($actor, [['ref' => 'unseen', 'department' => Department::Acting, 'role' => 'Detective', 'billing' => 0]], 'pl');
+
+    $source = app(ActorsRatedWell::class);
+    expect(app(PeopleWork::class)->ownAverage($user))->toBe(6.0)
+        ->and($source->wantedSets($user))->toBe([])
+        ->and($source->groups($user, 'pl'))->toBe([]);
+})->with(['Self', 'We własnej osobie', 'Alex Example', 'Lex Example (voice)']);
+
+test('a self appearance cannot supply the last rating needed to qualify', function () {
+    $user = User::factory()->create();
+    $minimum = config()->integer('tracker.suggestions.actors.min_rated');
+    actorRated($user, 'Other', films: $minimum, rating: 2);
+    $actor = actorRated($user, 'Favourite', films: $minimum - 1, rating: 10);
+    finishedFilmWith($user, $actor, Department::Acting, 'Self', rating: 10);
+
+    $source = app(ActorsRatedWell::class);
+    expect($source->wantedSets($user))->toBe([]);
+
+    finishedFilmWith($user, $actor, Department::Acting, 'Pilot', rating: 10);
+    expect(array_map(fn ($key) => $key->ref, $source->wantedSets($user)))->toBe([$actor->provider_ref]);
+});
+
+test('a film with a character and a self appearance counts once, with its own rating', function () {
+    $user = User::factory()->create();
+    $actor = Person::factory()->create();
+    $movie = finishedFilmWith($user, $actor, Department::Acting, 'Self', rating: 9);
+    foreach (['Captain', 'Pilot'] as $role) {
+        Credit::factory()->create(['media_item_id' => $movie->id, 'person_id' => $actor->id, 'department' => Department::Acting, 'role' => $role, 'order' => 1]);
+    }
+    finishedFilmWith($user, $actor, Department::Acting, 'Herself', rating: 3);
+    finishedFilmWith($user, $actor, Department::Acting, 'Nurse');
+    $standing = app(PeopleWork::class)->standings($user, new Craft(Department::Acting))[0];
+
+    expect([$standing->finished, $standing->rated, $standing->ratingSum])->toBe([2, 1, 9]);
 });

@@ -34,9 +34,9 @@ enum ShelfSort: string
     /**
      * @return list<self>
      */
-    public static function forSubjects(): array
+    public static function forSubjects(bool $withProgress): array
     {
-        return [self::Suggested, self::Remaining, self::Progress, self::Release, self::Title];
+        return [self::Suggested, self::Remaining, ...($withProgress ? [self::Progress] : []), self::Release, self::Title];
     }
 
     /**

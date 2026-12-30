@@ -232,12 +232,15 @@ final readonly class TmdbCredits
         foreach ($order as $key) {
             $group = $groups[$key];
             sort($group['jobs']);
+            // The stored credit has room for one job. Keep a lead job there
+            // even when a supporting one sorts earlier in the full list.
+            $lead = array_intersect($group['jobs'], self::leadJobs($group['department']));
             $entry = $group['entry'];
 
             $crew[] = $this->credit(
                 $entry,
                 department: $group['department'],
-                role: $group['jobs'][0] ?? null,
+                role: array_first($lead) ?? $group['jobs'][0] ?? null,
                 // Only expose the per-job breakdown when there is more than one;
                 // single-job crew renders through `role`.
                 roles: count($group['jobs']) > 1

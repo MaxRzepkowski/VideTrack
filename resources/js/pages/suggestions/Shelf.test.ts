@@ -1,4 +1,6 @@
+import EpisodeProgressBar from '@/components/dashboard/EpisodeProgressBar.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
+import ProgressCaption from '@/components/media/ProgressCaption.vue';
 import SortControl from '@/components/SortControl.vue';
 import SubjectCard from '@/components/suggestions/SubjectCard.vue';
 import TypeFilter from '@/components/TypeFilter.vue';
@@ -71,6 +73,22 @@ const saga: SuggestionSubject = {
 const opened: OpenedSubject = { key: 'tmdb-10', title: 'The Saga', caption: '1 of 3 watched', href: '/collection/tmdb/10' };
 
 describe('a kind of suggestion', () => {
+    it('shows the actor average and remaining count without offering progress', async () => {
+        const actor = { ...saga, title: 'Alex Example', caption: 'Your average 8.0 across 4 movies', finished: null, total: null, count: 1 };
+        const wrapper = page({ subjects: [actor] });
+        await wrapper.setProps({ sorts: ['suggested', 'remaining', 'release', 'title'] });
+        const card = wrapper.getComponent(SubjectCard);
+
+        expect(card.text()).toContain(actor.caption);
+        expect(card.text()).toContain('1 remaining');
+        expect(card.getComponent(ProgressCaption).props('stacked')).toBe(true);
+        expect(card.findComponent(EpisodeProgressBar).exists()).toBe(false);
+        const sort = wrapper.getComponent(SortControl);
+        expect(sort.find('select').text()).not.toContain('Progress');
+        sort.vm.$emit('update:sort', 'progress');
+        expect(visits).toEqual([]);
+    });
+
     it('lists its subjects as cards that open the subject, with no titles yet', () => {
         const wrapper = page({ subjects: [saga] });
         const card = wrapper.findComponent(SubjectCard);
@@ -79,6 +97,8 @@ describe('a kind of suggestion', () => {
         expect(card.text()).toContain('The Saga');
         expect(card.text()).toContain('1 of 3 watched');
         expect(card.text()).toContain('2 remaining');
+        expect(card.getComponent(ProgressCaption).props('stacked')).toBe(false);
+        expect(card.findComponent(EpisodeProgressBar).exists()).toBe(true);
         expect(wrapper.findComponent(MediaCard).exists()).toBe(false);
     });
 

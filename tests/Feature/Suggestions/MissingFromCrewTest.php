@@ -1,13 +1,16 @@
 <?php
 
 use App\Catalog\Department;
+use App\Catalog\ProviderCacheContext;
 use App\Catalog\Sets\SetKind;
+use App\Catalog\TitleStore;
 use App\Models\Credit;
 use App\Models\Person;
 use App\Models\User;
 use App\Suggestions\Data\Suggestion;
 use App\Suggestions\Sources\MissingFromDirectors;
 use App\Suggestions\Sources\MissingFromWriters;
+use Illuminate\Support\Facades\Http;
 
 /**
  * A director with three films the user has finished (refs 1 to 3).
@@ -155,3 +158,36 @@ test('screenwriters are told by the jobs that write the film, counted once a fil
         ->and($groups[0]->caption)->toBe('3 of 4 watched')
         ->and(array_map(fn (Suggestion $suggestion): string => $suggestion->media->title, $groups[0]->suggestions))->toBe(['Unseen']);
 });
+
+test('a refresh keeps the screenwriting job when a writer has several credits in the same department', function (array $jobs) {
+    $user = User::factory()->create();
+    $writer = Person::factory()->create(['name' => 'Sam Writer', 'provider_ref' => '902']);
+    $writing = ['department' => Department::Writing, 'role' => 'Writer'];
+    $credits = [];
+    foreach (range(1, config()->integer('tracker.suggestions.writers.min_finished') - 1) as $index) {
+        $film = finishedFilmWith($user, $writer, Department::Writing, 'Writer', ['provider_ref' => 'seen-'.$index]);
+        $credits[] = [...$writing, 'ref' => $film->provider_ref];
+    }
+    $movie = finishedFilmWith($user, $writer, Department::Writing, 'Story', ['provider_ref' => '603']);
+    filmographySet($writer, [...$credits, [...$writing, 'ref' => '603'], [...$writing, 'ref' => 'new']]);
+    $shelf = app(MissingFromWriters::class);
+    expect($shelf->wantedSets($user))->toBe([]);
+
+    $payload = jsonFixture('tmdb/movie');
+    $payload['credits']['crew'] = array_map(fn (string $job) => [
+        'id' => 902, 'name' => $writer->name, 'department' => 'Writing', 'job' => $job,
+    ], $jobs);
+    Http::fake(['*/movie/603*' => Http::response($payload), ...providerDictionaryFakes()]);
+    $store = app(TitleStore::class);
+    $store->refresh($movie, 'en');
+    app(ProviderCacheContext::class)->fresh(fn () => $store->refresh($movie, 'en'));
+
+    $credit = tmdbProvider()->details('movie', '603', 'en')->crew[0];
+    expect(array_column($credit->roles, 'role'))->toBe(['Story', 'Writer'])
+        ->and(Credit::where('media_item_id', $movie->id)->where('person_id', $writer->id)->sole()->role)->toBe('Writer')
+        ->and($shelf->wantedSets($user))->toHaveCount(1);
+
+    $group = $shelf->groups($user, 'en')[0];
+    expect([$group->finished, $group->total])->toBe([count($credits) + 1, count($credits) + 2])
+        ->and(array_column($group->cards(), 'ref'))->toBe(['new']);
+})->with([[['Story', 'Writer']], [['Writer', 'Story']]]);

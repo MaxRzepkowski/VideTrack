@@ -6,6 +6,7 @@ use App\Catalog\CardSnapshot;
 use App\Catalog\Creators\PersonMetadata;
 use App\Catalog\Creators\SelfAppearance;
 use App\Catalog\Data\MediaSummary;
+use App\Catalog\Department;
 use App\Catalog\MediaKind;
 use App\Catalog\Sets\SetStore;
 use App\Models\CatalogSetTitle;
@@ -16,7 +17,9 @@ use App\Suggestions\Data\Craft;
 use App\Suggestions\Data\PersonStanding;
 use App\Suggestions\Data\PersonWork;
 use App\Support\Numbers;
+use App\Support\Payload;
 use App\Support\QueryRow;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -40,10 +43,11 @@ final readonly class PeopleWork
      *
      * @return list<PersonStanding>
      */
-    public function standings(User $user, Craft $craft): array
+    public function standings(User $user, Craft $craft, int $minRated = 0): array
     {
-        // One row per person and film first: someone credited twice on a film
-        // (Writer and Screenplay) has still made one film.
+        // Crew jobs are already filtered, so collapse them per film. Cast
+        // credits need their character names until self appearances are out.
+        $acting = $craft->department === Department::Acting;
         $films = DB::table('credits')
             ->join('media_items', 'media_items.id', '=', 'credits.media_item_id')
             ->whereIn('media_items.id', LibraryEntry::query()->finishedTitlesOf($user)->select('media_item_id'))
@@ -52,22 +56,33 @@ final readonly class PeopleWork
             ->when($craft->roles !== null, fn (Builder $query) => $query->whereIn('credits.role', $craft->roles ?? []))
             ->when($craft->maxBilling !== null, fn (Builder $query) => $query->where('credits.order', '<', $craft->maxBilling))
             ->select('credits.person_id', 'media_items.id as media_item_id')
+            ->when($acting, fn (Builder $query) => $query->addSelect('credits.role'))
             ->distinct();
 
-        $rows = DB::query()
-            ->fromSub($films, 'films')
-            ->join('people', 'people.id', '=', 'films.person_id')
+        $query = Person::query()
+            ->joinSub($films, 'films', 'people.id', '=', 'films.person_id')
             ->leftJoin('ratings', fn (JoinClause $join) => $join
                 ->on('ratings.media_item_id', '=', 'films.media_item_id')
                 ->where('ratings.user_id', '=', $user->id))
-            ->groupBy('people.id', 'people.provider', 'people.provider_ref')
-            ->get([
-                'people.provider',
-                'people.provider_ref',
-                DB::raw('count(*) as finished'),
-                DB::raw('count(ratings.id) as rated'),
-                DB::raw('coalesce(sum(ratings.rating), 0) as rating_sum'),
-            ]);
+            ->groupBy('people.id', 'people.provider', 'people.provider_ref');
+
+        // A person short of the minimum even before checking their roles
+        // cannot qualify. Keep their filmography out of the PHP pass.
+        if ($minRated > 0) {
+            $query->havingRaw('count(distinct ratings.media_item_id) >= ?', [$minRated]);
+        }
+
+        if ($acting) {
+            return $this->actors($query, $user->preferredLocale(), $minRated);
+        }
+
+        $rows = $query->toBase()->get([
+            'people.provider',
+            'people.provider_ref',
+            DB::raw('count(*) as finished'),
+            DB::raw('count(ratings.id) as rated'),
+            DB::raw('coalesce(sum(ratings.rating), 0) as rating_sum'),
+        ]);
 
         $standings = [];
 
@@ -79,6 +94,40 @@ final readonly class PeopleWork
                 QueryRow::int($row, 'rated'),
                 QueryRow::int($row, 'rating_sum'),
             );
+        }
+
+        return $standings;
+    }
+
+    /**
+     * A film can credit both a character and a self appearance. Keep each
+     * role until it has been checked against the actor's names, then count
+     * the film once. Unrated films still count as finished.
+     *
+     * @param  EloquentBuilder<Person>  $query
+     * @return list<PersonStanding>
+     */
+    private function actors(EloquentBuilder $query, string $locale, int $minRated): array
+    {
+        $rows = $query->select('people.provider', 'people.provider_ref', 'people.name', 'people.metadata')
+            ->selectRaw("json_group_array(json_object('id', films.media_item_id, 'role', films.role, 'rating', ratings.rating)) as appearances")
+            ->cursor();
+
+        $standings = [];
+        foreach ($rows as $row) {
+            $names = [$row->name, ...PersonMetadata::fromStored($row->metadata)->alsoKnownAs];
+            $appearances = json_decode(QueryRow::text($row, 'appearances'), true, flags: JSON_THROW_ON_ERROR);
+            $films = [];
+            foreach (Payload::rows($appearances) as $credit) {
+                if (! SelfAppearance::is(Payload::string($credit, 'role'), $names, $locale)) {
+                    $films[Numbers::intOrFail($credit['id'])] = Payload::int($credit, 'rating');
+                }
+            }
+
+            $ratings = array_filter($films, fn (?int $rating): bool => $rating !== null);
+            if ($films !== [] && count($ratings) >= $minRated) {
+                $standings[] = new PersonStanding($row->provider, $row->provider_ref, count($films), count($ratings), array_sum($ratings));
+            }
         }
 
         return $standings;
