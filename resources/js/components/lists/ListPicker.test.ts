@@ -11,6 +11,29 @@ const LISTS: UserList[] = [
 const picker = (on: number[] = [], waiting = false) => mount(ListPicker, { props: { lists: LISTS, on, waiting } });
 
 describe('ListPicker', () => {
+    it('keeps focus on the same button through a pending tick and its result', async () => {
+        const wrapper = mount(ListPicker, { attachTo: document.body, props: { lists: LISTS, on: [] } });
+        const row = wrapper.get<HTMLButtonElement>('button[aria-pressed]');
+        row.element.focus();
+        await wrapper.setProps({ waiting: true });
+        expect(document.activeElement).toBe(row.element);
+        await wrapper.setProps({ waiting: false, on: [1] });
+        expect(document.activeElement).toBe(row.element);
+        expect(row.attributes('aria-pressed')).toBe('true');
+        expect(row.classes()).toContain('focus-visible:-outline-offset-2');
+        wrapper.unmount();
+    });
+
+    it('keeps the typed title without submitting it while waiting', async () => {
+        const wrapper = picker([], true);
+        await wrapper.get('input').setValue('Shortlist');
+        await wrapper.get('form').trigger('submit');
+        expect(wrapper.emitted('create')).toBeUndefined();
+        await wrapper.setProps({ waiting: false });
+        await wrapper.get('form').trigger('submit');
+        expect(wrapper.emitted('create')).toEqual([['Shortlist']]);
+    });
+
     it('ticks the lists the thing is on, each saying how much it holds', () => {
         const rows = picker([2]).findAll('button[aria-pressed]');
 

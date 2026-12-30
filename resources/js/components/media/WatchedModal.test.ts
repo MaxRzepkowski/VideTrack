@@ -321,6 +321,22 @@ describe('a status that changes while the dialog is open', () => {
 });
 
 describe('the steps', () => {
+    it('focuses the active status, the next field and each originating row on the way back', async () => {
+        await open(game, { status: 'in_progress', progress: 60 });
+        await row('Change status').trigger('click');
+        await flushPromises();
+        expect(document.activeElement).toBe(row('In progress').element);
+        await row('Dropped').trigger('click');
+        await flushPromises();
+        expect(document.activeElement).toBe(screen().get('input[type="number"]').element);
+        await back();
+        await flushPromises();
+        expect(document.activeElement).toBe(row('Dropped').element);
+        await back();
+        await flushPromises();
+        expect(document.activeElement).toBe(row('Change status').element);
+    });
+
     it('opens a list and a step from it, names them, and comes back the way it went without writing', async () => {
         await open(game, { status: 'in_progress', progress: 60 });
 

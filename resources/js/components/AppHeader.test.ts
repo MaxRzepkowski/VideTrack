@@ -65,6 +65,17 @@ afterEach(() => {
 });
 
 describe('AppHeader', () => {
+    it('keeps the home logo and mobile search independently focusable', () => {
+        mounted = header(0);
+        const home = mounted.get<HTMLAnchorElement>('a[href="/dashboard"]');
+        const search = mounted.get<HTMLAnchorElement>('a[href="/search"][aria-label="Search"]');
+        expect(home.get('img').attributes()).toMatchObject({ alt: 'VideTrack', width: '162', height: '27', loading: 'lazy' });
+        home.element.focus();
+        expect(document.activeElement).toBe(home.element);
+        search.element.focus();
+        expect(document.activeElement).toBe(search.element);
+    });
+
     it('has nothing axe finds wrong', { timeout: AXE_TIMEOUT }, async () => {
         recent = [notificationEntry(), notificationEntry({ id: 'n2', readAt: '2026-10-09T10:00:00+00:00', imagePath: null })];
         setPageProps({ unreadNotifications: 1 });

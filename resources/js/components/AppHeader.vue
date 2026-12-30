@@ -100,7 +100,7 @@ async function openNotification(item: NotificationEntry, event: MouseEvent): Pro
                      and the search box need about 1150px. -->
                 <MenuDrawer />
 
-                <Link :href="route('dashboard')" class="shrink-0">
+                <Link :href="route('dashboard')" class="flex min-h-11 min-w-0 items-center xl:shrink-0">
                     <AppLogo />
                 </Link>
                 <MainMenu class="hidden xl:block" />

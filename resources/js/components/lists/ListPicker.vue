@@ -10,7 +10,7 @@ import { ref, useId } from 'vue';
  * holds, and a new list made with the thing already on it. Ticking writes at
  * once; the dialog holding the picker owns the writes.
  */
-defineProps<{
+const props = defineProps<{
     lists: UserList[];
     /** The lists the thing is on now. */
     on: number[];
@@ -29,7 +29,7 @@ const count = (list: UserList): string => countLabel('lists.count_items', list.i
 function create(): void {
     const title = newTitle.value.trim();
 
-    if (title !== '') {
+    if (!props.waiting && title !== '') {
         emit('create', title);
         newTitle.value = '';
     }
@@ -58,7 +58,7 @@ function create(): void {
             >
                 <span
                     class="flex size-5.5 shrink-0 items-center justify-center rounded-md transition-colors duration-150"
-                    :class="on.includes(list.id) ? 'bg-action-watchlist' : 'border-line-strong border-2'"
+                    :class="on.includes(list.id) ? 'bg-action-watchlist' : 'border-line-control border-2'"
                     aria-hidden="true"
                 >
                     <Check v-if="on.includes(list.id)" class="text-on-bright size-4" :stroke-width="3" />

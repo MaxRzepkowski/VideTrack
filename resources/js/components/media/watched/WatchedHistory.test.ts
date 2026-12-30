@@ -26,6 +26,66 @@ function history(plays: PlayEntry[], media: MediaSummary = game, withProgress = 
 }
 
 describe('WatchedHistory', () => {
+    it.each([0, 2])('moves from removed entry %i to the next entry or the previous one at the end', async (index) => {
+        const plays = [play(), play({ id: 8 }), play({ id: 9 })];
+        const list = mount(WatchedHistory, { attachTo: document.body, props: { media: game, plays, withProgress: true } });
+        const remove = list.findAll<HTMLButtonElement>('[aria-label="Remove this play"]')[index]!;
+        const neighbour = list.findAll('[aria-label="Edit hours"]')[1]!;
+        remove.element.focus();
+        await remove.trigger('click');
+        await flushPromises();
+        await list.setProps({ plays: plays.filter((_, i) => i !== index) });
+        expect(document.activeElement).toBe(neighbour.element);
+        list.unmount();
+    });
+
+    it('keeps the row until the closing confirmation returns focus', async () => {
+        const list = mount(WatchedHistory, { attachTo: document.body, props: { media: game, plays: [play(), play({ id: 8 })], withProgress: true } });
+        const closing = document.createElement('div');
+        closing.setAttribute('role', 'dialog');
+        closing.dataset.state = 'closed';
+        const animation = new Animation();
+        const finished = Promise.withResolvers<Animation>();
+        Object.defineProperty(animation, 'finished', { value: finished.promise });
+        closing.getAnimations = () => [animation];
+        document.body.append(closing);
+
+        const remove = list.get<HTMLButtonElement>('[aria-label="Remove this play"]');
+        await remove.trigger('click');
+        await flushPromises();
+        expect(list.emitted('changed')).toBeUndefined();
+        closing.remove();
+        remove.element.focus();
+        finished.resolve(animation);
+        await vi.waitFor(() => expect(list.emitted('changed')).toHaveLength(1));
+        expect(document.activeElement).toBe(list.findAll('[aria-label="Edit hours"]')[1]!.element);
+        list.unmount();
+    });
+
+    it('leaves focus where the user moved it during deletion', async () => {
+        const list = mount(WatchedHistory, { attachTo: document.body, props: { media: game, plays: [play(), play({ id: 8 })], withProgress: true } });
+        const buttons = list.findAll<HTMLButtonElement>('[aria-label="Remove this play"]');
+        buttons[0]!.element.focus();
+        const removal = buttons[0]!.trigger('click');
+        buttons[1]!.element.focus();
+        await removal;
+        await flushPromises();
+        expect(document.activeElement).toBe(buttons[1]!.element);
+        list.unmount();
+    });
+
+    it('moves to the field and returns to the same entry when Enter saves it', async () => {
+        const list = mount(WatchedHistory, { attachTo: document.body, props: { media: game, plays: [play(), play({ id: 8 })], withProgress: true } });
+        await list.findAll('[aria-label="Edit hours"]')[1]!.trigger('click');
+        const field = list.get('input');
+        expect(document.activeElement).toBe(field.element);
+        await field.trigger('keyup', { key: 'Enter' });
+        expect(document.activeElement).toBe(field.element);
+        await field.trigger('keydown', { key: 'Enter' });
+        expect(document.activeElement).toBe(list.findAll('[aria-label="Edit hours"]')[1]!.element);
+        list.unmount();
+    });
+
     it('says what each attempt was: dropped ones, a later cycle, the hours it took', () => {
         const list = history([play(), play({ id: 8, outcome: 'dropped', amount: null, cycle: 2 })]);
 
@@ -43,7 +103,7 @@ describe('WatchedHistory', () => {
 
         await list.find('[aria-label="Edit hours"]').trigger('click');
         await list.find('input[type="number"]').setValue('12');
-        await list.find('input[type="number"]').trigger('keyup', { key: 'Enter' });
+        await list.find('input[type="number"]').trigger('keydown', { key: 'Enter' });
         await flushPromises();
 
         expect(sent).toEqual([{ url: '/ui.plays.update/7', method: 'PATCH', body: { amount: 720 } }]);
@@ -73,7 +133,7 @@ describe('WatchedHistory', () => {
         const input = list.get('input');
         await input.setValue('2');
         await input.setValue('1');
-        await input.trigger('keyup', { key: 'Enter' });
+        await input.trigger('keydown', { key: 'Enter' });
         await flushPromises();
 
         expect(sent).toEqual([]);

@@ -29,6 +29,7 @@ function tint(row: StatusRowItem<string>): Record<string, string> {
         <template v-for="row in rows" :key="row.id">
             <MenuRow
                 inset="dialog"
+                :data-status-row="row.id"
                 :href="row.href"
                 :disabled="blocked === row.id || undefined"
                 :icon="row.look.icon"

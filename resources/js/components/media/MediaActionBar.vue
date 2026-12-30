@@ -23,6 +23,15 @@ const props = defineProps<{
 const { stateOf, toggleFavorite, markWatchedShortcut, toggleWatchlist } = useMediaActions();
 const { openWatched, openRate, openLists } = useMediaModals();
 
+// Let the menu return focus to its trigger first. Its items disappear on close,
+// so a dialog opened from an item would have nowhere to return focus to.
+let afterMenu: ((media: MediaSummary) => void) | undefined;
+
+function openFromMenu(): void {
+    afterMenu?.(props.media);
+    afterMenu = undefined;
+}
+
 const state = stateOf(() => props.media);
 
 const inList = computed(() => state.value.listIds.length > 0);
@@ -132,13 +141,26 @@ const listsState = computed(() => onListsText(state.value.listIds.length) ?? tra
                     sticky="always"
                     :prioritize-position="true"
                     class="border-line-strong bg-surface w-64 max-w-[calc(100vw-1.5rem)] overflow-visible rounded-xl px-0 py-1.5 shadow-lg"
+                    @close-auto-focus="openFromMenu"
                 >
                     <!-- Each row wears the colour of the mark it sets and says where the title stands with it. -->
                     <DropdownMenuItem as-child>
-                        <MenuRow :icon="Star" :label="ratingTitle" :description="ratingState" :style="rowTint('rating')" @click="openRate(media)" />
+                        <MenuRow
+                            :icon="Star"
+                            :label="ratingTitle"
+                            :description="ratingState"
+                            :style="rowTint('rating')"
+                            @click="afterMenu = openRate"
+                        />
                     </DropdownMenuItem>
                     <DropdownMenuItem as-child>
-                        <MenuRow :icon="List" :label="listsTitle" :description="listsState" :style="rowTint('watchlist')" @click="openLists(media)" />
+                        <MenuRow
+                            :icon="List"
+                            :label="listsTitle"
+                            :description="listsState"
+                            :style="rowTint('watchlist')"
+                            @click="afterMenu = openLists"
+                        />
                     </DropdownMenuItem>
                     <DropdownMenuItem as-child>
                         <MenuRow
