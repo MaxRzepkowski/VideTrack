@@ -6,6 +6,7 @@ use App\Catalog\MediaTypeRegistry;
 use App\Enums\MediaUserStatus;
 use App\Enums\PositionStatus;
 use App\Http\Requests\Concerns\ReadsAmount;
+use App\Library\DateWord;
 use App\Library\LoggedSessions;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -38,8 +39,8 @@ class UpdateMediaStatusRequest extends MediaRequest
             // Hours sunk into the dropped attempt (progress types) — the
             // drop freezes them into the play entry.
             'amount' => $this->hasIssues() || $this->isIssue() ? ['prohibited'] : $this->amountRule(),
-            // The drop is a dated history entry — same 'now' | 'release' |
-            // explicit date convention as logging a play.
+            // The drop is a history entry — same 'now' | 'release' | 'unknown'
+            // | explicit date convention as logging a play.
             'dropped_at' => ['nullable', 'string', $this->timestampRule()],
             // Clearing the status resumes the attempt by default; this asks
             // to throw it away instead, logged sessions included.
@@ -65,26 +66,28 @@ class UpdateMediaStatusRequest extends MediaRequest
     /**
      * When the drop happened: absent, null or 'now' stamp it now; 'release'
      * stamps the item's release date (or now, for an item without one,
-     * resolved by the action, which knows the item); an ISO moment is taken
-     * as given.
+     * resolved by the action, which knows the item); 'unknown' keeps the drop
+     * without a date; an ISO moment is taken as given.
      */
     public function droppedAt(MediaItem $item): WatchedAt
     {
         $value = (string) $this->string('dropped_at');
+        $word = $value === '' ? DateWord::Now : DateWord::tryFrom($value);
 
         // A part can be skipped now before it airs. For a title, only an
         // unknown release date can fall back to now.
-        if ($value === 'release'
+        if ($word === DateWord::Release
             && app(MediaTypeRegistry::class)->get($item->type)->isRoot()
             && ($item->release_date !== null || $item->release_time !== null)
             && ! $item->hasAired($this->viewerCalendar()->today())) {
             throw ValidationException::withMessages(['dropped_at' => __('app.pick_a_valid_date_no_later')]);
         }
 
-        return match ($value) {
-            '', 'now' => WatchedAt::now(),
-            'release' => WatchedAt::releaseDateOrNow(),
-            default => WatchedAt::at($this->validatedMoment($value)),
+        return match ($word) {
+            DateWord::Now => WatchedAt::now(),
+            DateWord::Release => WatchedAt::releaseDateOrNow(),
+            DateWord::Unknown => WatchedAt::unknown(),
+            null => WatchedAt::at($this->validatedMoment($value)),
         };
     }
 

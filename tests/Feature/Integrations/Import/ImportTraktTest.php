@@ -186,6 +186,23 @@ test('a viewing an import stamped on the UTC clock is still the one Trakt names,
     expect($user->plays()->where('media_item_id', $movie->id)->count())->toBe(1);
 });
 
+test('a viewing Trakt keeps at the epoch has no date here, however often and on whatever clock it is imported', function (string $zone) {
+    instanceTimezone($zone);
+    $user = User::factory()->create();
+    $movie = MediaItem::factory()->movie()->create(['provider_ref' => '603']);
+    $watch = fn (string $at): array => ['watched_at' => $at, 'action' => 'watch', 'type' => 'movie', 'movie' => ['title' => 'The Matrix', 'ids' => ['tmdb' => 603]]];
+    $files = [
+        'user-profile.json' => ['username' => 'tester'],
+        'watched-history-1.json' => [$watch('2025-01-10T20:00:00.000Z'), $watch('1970-01-01T00:00:00.000Z')],
+    ];
+
+    runTraktImport($user, $files, ['categories' => ['history']]);
+    runTraktImport($user, $files, ['categories' => ['history']]);
+
+    expect($user->plays()->where('media_item_id', $movie->id)->newestFirst()->get()->map(fn (Play $play): bool => $play->watched_at !== null)->all())
+        ->toBe([true, false]);
+})->with(['UTC', 'Europe/Warsaw', 'America/New_York']);
+
 test('a movie Trakt knows only by its imdb id still lands', function () {
     $user = User::factory()->create();
     MediaItem::factory()->movie()->create(['provider_ref' => '603']);

@@ -34,7 +34,7 @@ use Generator;
  * for (anime; games when IGDB is not configured) are skipped and tallied.
  *
  * Semantics per row type:
- * - episode: one play at end_date (fallback: start date, air date, now);
+ * - episode: one play at end_date (fallback: start date, else no date);
  * - movie: "Completed" logs a play; score → rating; status mapped below;
  * - tv / season: score → rating; watched state comes from episode rows,
  *   so "Completed" / "In progress" import nothing on the container itself;
@@ -158,7 +158,8 @@ final readonly class YamtrackSource implements ReadsFile
         $status = Payload::enum($row, 'status', YamtrackStatus::class);
         $lastViewing = $lastViewings["{$row['source']}:{$row['media_id']}"] ?? null;
         // The status a show is in stands over the viewings the file lists.
-        $statusAt = $lastViewing !== null && ($trackedAt === null || $lastViewing->gt($trackedAt)) ? $lastViewing : $trackedAt;
+        $afterViewing = $lastViewing !== null && ($trackedAt === null || $lastViewing->gt($trackedAt)) ? $lastViewing : null;
+        $statusAt = $afterViewing ?? $trackedAt;
 
         // Yamtrack's progress column carries the counter the registry counts
         // (books: pages, manga: chapters), a game's time written out as
@@ -193,7 +194,7 @@ final readonly class YamtrackSource implements ReadsFile
             // container. Here a dropped season MEANS a skipped one and settles
             // every episode inside it — importing it reads a show abandoned at
             // 25 episodes as 79 of 79.
-            drop: $status === YamtrackStatus::Dropped && $definition->isRoot() ? new ImportDrop($statusAt, $progress) : null,
+            drop: $status === YamtrackStatus::Dropped && $definition->isRoot() ? ImportDrop::onDateOrListed($afterViewing, $trackedAt, $progress) : null,
             watchlist: $status === YamtrackStatus::Planning && $definition->isRoot() ? new ImportMark($trackedAt) : null,
         );
     }
@@ -232,9 +233,8 @@ final readonly class YamtrackSource implements ReadsFile
     }
 
     /**
-     * The play timestamp: Yamtrack's end_date, else start_date; null leaves
-     * the item's own release date (MarkWatched's "release date" mode) to
-     * the runner.
+     * The play timestamp: Yamtrack's end_date, else start_date; null when
+     * the file has neither, and the viewing is kept without a date.
      *
      * @param  array<string, string>  $row
      */

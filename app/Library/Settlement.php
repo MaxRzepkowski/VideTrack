@@ -19,7 +19,7 @@ final readonly class Settlement
 {
     /**
      * @param  array<int, int>  $completions  leaf id => its completed entries in the cycle; a leaf with any entry is present
-     * @param  array<int, mixed>  $drops  container id => its drop in the cycle
+     * @param  array<int, true>  $drops  container id => its drop in the cycle
      */
     public function __construct(
         private array $completions,

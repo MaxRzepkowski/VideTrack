@@ -12,7 +12,7 @@ use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
 use App\Library\IssueReadings;
 use App\Library\MutationContext;
-use App\Library\WatchedAt;
+use App\Library\PlayDating;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
@@ -36,8 +36,10 @@ use Illuminate\Support\Facades\Event;
  *   library held before the batch).
  * A pause set before it closes with it, as dropping does; an attempt opened
  * after it stays open on top, the drop its history. A drop without a date
- * says neither, so it never closes an attempt open here; it stands on the
- * release date (or now) when the position holds no drop yet.
+ * says neither, so it never closes an attempt open here; it is kept without
+ * one when the position holds no drop yet and no dated viewing. One the source
+ * only says when it was told of ({@see PlayDating::Listed}) is kept without a
+ * date as well, but weighed by that moment.
  */
 final readonly class BackfillDrop
 {
@@ -50,22 +52,23 @@ final readonly class BackfillDrop
     ) {}
 
     /**
-     * @param  CarbonImmutable|null  $droppedAt  null when the source gives no date
+     * @param  CarbonImmutable|null  $at  null when the source gives no date
      * @param  int|null  $amount  what the attempt had cost, in the type's progress unit
+     * @param  PlayDating  $dating  whether $at is when it was given up
      */
-    public function execute(User $user, MediaItem $item, ?CarbonImmutable $droppedAt, BackfillBatch $batch, ?int $amount = null): BackfillOutcome
+    public function execute(User $user, MediaItem $item, ?CarbonImmutable $at, BackfillBatch $batch, ?int $amount = null, PlayDating $dating = PlayDating::Viewing): BackfillOutcome
     {
-        return DB::transaction(function () use ($user, $item, $droppedAt, $batch, $amount): BackfillOutcome {
+        return DB::transaction(function () use ($user, $item, $at, $batch, $amount, $dating): BackfillOutcome {
             if ($this->issues->hasIndividualHistory($user, $item)) {
                 return BackfillOutcome::Differs;
             }
 
-            $at = $droppedAt ?? WatchedAt::releaseDateOrNow()->of($item, $user);
+            $droppedAt = $dating->kept($at);
             $root = $this->hierarchy->rootOf($item);
             $cycleId = $this->rules->cycleAt($user, $root, $at);
             $kept = $this->rules->amount($item, $amount);
 
-            $drop = $droppedAt === null ? $this->anyDrop($user, $item) : $this->heldDrop($user, $item, $cycleId, $at);
+            $drop = $droppedAt === null ? $this->anyDrop($user, $item) : $this->heldDrop($user, $item, $cycleId, $droppedAt);
 
             if ($drop !== null) {
                 // The drop exists — but a missing frozen counter may still
@@ -79,7 +82,7 @@ final readonly class BackfillDrop
             }
 
             $refused = $droppedAt === null
-                ? $this->anyTakenBack($user, $item) || $this->attempts->isOpen($user, $item)
+                ? $this->takenBackHere($user, $item, $at) || ($at === null && $this->attempts->isOpen($user, $item))
                 : $this->takenBackSince($user, $item, $droppedAt) || $this->completedInPlace($user, $item, $cycleId, $droppedAt);
 
             if ($refused || $this->rules->completedAfter($user, $item, $cycleId, $at, $batch)) {
@@ -90,17 +93,19 @@ final readonly class BackfillDrop
                 'user_id' => $user->id,
                 'media_item_id' => $item->id,
                 'watch_cycle_id' => $cycleId,
-                'watched_at' => $at,
+                'watched_at' => $droppedAt,
                 'outcome' => PlayOutcome::Dropped,
                 'source' => $this->mutations->current()->value(),
                 'amount' => $kept,
             ]);
 
-            MediaUserState::query()
-                ->where('user_id', $user->id)
-                ->where('media_item_id', $item->id)
-                ->where('updated_at', '<', $at)
-                ->delete();
+            if ($at !== null) {
+                MediaUserState::query()
+                    ->where('user_id', $user->id)
+                    ->where('media_item_id', $item->id)
+                    ->where('updated_at', '<', $at)
+                    ->delete();
+            }
 
             $batch->added($play);
             Event::dispatch(PlayRecorded::of($user->id, $this->mutations->current(), $item, $root, [$play]));
@@ -146,12 +151,16 @@ final readonly class BackfillDrop
             ->first();
     }
 
-    /** Whether the user took back any drop of the position: one without a date cannot say which. */
-    private function anyTakenBack(User $user, MediaItem $item): bool
+    /**
+     * Whether the user took back a drop of the position since the source was
+     * told of this one; a source that never says when cannot have been told later.
+     */
+    private function takenBackHere(User $user, MediaItem $item, ?CarbonImmutable $toldAt): bool
     {
         return UndoneDrop::query()
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
+            ->when($toldAt !== null, fn (Builder $since) => $since->where('undone_at', '>=', $toldAt))
             ->exists();
     }
 

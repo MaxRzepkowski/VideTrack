@@ -6,6 +6,7 @@ use App\Accounts\UserCalendar;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
 use App\Library\PlayCost;
+use App\Library\PlayDatePrecision;
 use App\Models\Play;
 use App\Models\User;
 use App\Support\QueryRow;
@@ -21,7 +22,8 @@ use App\Users\Statistics\Data\HistoryEntry;
  * through something finished, or, for a type whose every attempt counts (a
  * game, a book), through any attempt, dropped ones too. Time is what PlayCost
  * prices each entry at, dropped viewings included. An open attempt with no
- * dated entry yet belongs to no period.
+ * entry yet belongs to no period, and an entry without a date only to the
+ * whole history: it comes first and falls on no day.
  *
  * The page reads the whole history rather than one period: the year axis
  * counts every year, and a title is new in the period it first counted in.
@@ -55,7 +57,7 @@ final readonly class UserHistory
             ->orderBy('plays.calendar_at')
             ->orderBy('plays.id')
             ->selectRaw('plays.calendar_at, plays.outcome as outcome, plays.amount as amount')
-            ->addSelect('plays.prior_attempt', 'plays.issues_mapped')
+            ->addSelect('plays.date_precision', 'plays.prior_attempt', 'plays.issues_mapped')
             ->selectRaw('media_items.id as item_id, media_items.type as item_type, media_items.runtime as runtime')
             ->selectRaw('coalesce(roots.id, media_items.id) as root_id, coalesce(roots.type, media_items.type) as root_type, roots.runtime as title_runtime')
             ->get();
@@ -84,7 +86,8 @@ final readonly class UserHistory
             // counter. A status alone remains just a mark on the series.
             $attempt = $definition->playable
                 || ($definition->countsEveryAttempt() && ($cost !== null || $outcome === PlayOutcome::Completed));
-            $at = $calendar->moment(QueryRow::moment($row, 'calendar_at'));
+            $stored = QueryRow::momentOrNull($row, 'calendar_at');
+            $at = $stored === null ? null : $calendar->moment($stored);
 
             $entries[] = new HistoryEntry(
                 itemId: QueryRow::int($row, 'item_id'),
@@ -98,7 +101,8 @@ final readonly class UserHistory
                     || ($outcome === PlayOutcome::Completed && QueryRow::int($row, 'issues_mapped') === 1)),
                 cost: $cost,
                 at: $at,
-                day: $at->toDateString(),
+                day: $at?->toDateString(),
+                hour: QueryRow::text($row, 'date_precision') === PlayDatePrecision::Day->value ? null : $at?->hour,
             );
         }
 

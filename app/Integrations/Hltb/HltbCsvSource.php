@@ -127,13 +127,13 @@ final class HltbCsvSource implements ExplainsSetup, ReadsFile
         return new MediaRow(
             MediaSubject::external(MediaKind::Game, [], $label, byTitle: new TitleQuery($title, exactTitle: true)),
             plays: $status === HltbStatus::Completed
-                ? [$completed === null ? new ImportPlay($updated, amount: $minutes, dating: PlayDating::Activity) : ImportPlay::onDay($completed, $minutes)]
+                ? [ImportPlay::onDayOrListed($completed, $updated, $minutes)]
                 : [],
             rating: $rating === null ? null : new ImportRating($rating, $updated),
             status: in_array($status, [HltbStatus::Playing, HltbStatus::Replay], true)
                 ? new ImportStatus(MediaUserStatus::InProgress, $started ?? $updated, $minutes)
                 : null,
-            drop: $status === HltbStatus::Retired ? new ImportDrop($updated, $minutes) : null,
+            drop: $status === HltbStatus::Retired ? new ImportDrop($updated, $minutes, PlayDating::Listed) : null,
             watchlist: $status === HltbStatus::Backlog ? new ImportMark($this->date($row, 'added')) : null,
         );
     }

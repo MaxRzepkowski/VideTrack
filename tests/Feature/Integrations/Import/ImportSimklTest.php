@@ -490,6 +490,29 @@ test('a status on hold or dropped lands on the show, not on its episodes', funct
         ->and($user->mediaStates()->where('media_item_id', $items['got']->id)->value('status'))->not->toBe(MediaUserStatus::InProgress);
 });
 
+test('an episode Simkl gives no day for is seen, without a date', function () {
+    Http::fake([
+        'api.simkl.com/sync/activities*' => Http::response(['all' => '2026-05-15T00:20:00Z']),
+        'api.simkl.com/sync/all-items/shows*' => Http::response(['shows' => [
+            [
+                'status' => 'watching',
+                'last_watched_at' => '2026-05-15T00:13:18Z',
+                'show' => ['title' => 'Game of Thrones', 'year' => 2011, 'ids' => ['tmdb' => '1399']],
+                'seasons' => [['number' => 1, 'episodes' => [['number' => 1], ['number' => 2, 'watched_at' => '2026-05-15T00:13:18Z']]]],
+            ],
+        ]]),
+        'api.simkl.com/sync/all-items/*' => Http::response([]),
+        ...simklTmdbFakes(),
+    ]);
+    $items = simklCatalog();
+    $user = User::factory()->create();
+
+    runConnectionImport(simklConnection($user), 'simkl');
+
+    expect($user->plays()->where('media_item_id', episodeOf($items['got'], 1, 1)->id)->sole()->watched_at)->toBeNull()
+        ->and($user->plays()->where('media_item_id', episodeOf($items['got'], 1, 2)->id)->sole()->watched_at?->toDateString())->toBe('2026-05-15');
+});
+
 test('activities without their moment stop the run and keep the position, rather than reading everything', function () {
     Http::fake([
         ...simklLibraryFakes(),

@@ -23,7 +23,7 @@ final readonly class HistoryFacts
      * @param  array<int, PlayTally>  $history  item id => its plays across every cycle
      * @param  array<int, PlayTally>  $current  item id => its plays in the cycle its root is in now
      * @param  array<string, array<int, PlayTally>>  $byCycle  cycle key => item id => its plays in that cycle
-     * @param  array<int, string>  $drops  container id => when it was dropped in the current cycle
+     * @param  array<int, string|null>  $drops  ids of the containers dropped in the current cycle => when, null when nobody knows
      * @param  array<string, array<int, true>>  $dropsByCycle  cycle key => ids of the containers dropped in it
      * @param  array<int, MediaUserState>  $openStates  item id => its open attempt, the positions' roots included
      * @param  array<int, true>  $sideTrips  ids of the roots asked for whose cycle under way holds a viewing outside their progression (a special)
@@ -62,7 +62,7 @@ final readonly class HistoryFacts
     /** What the cycle each root is in now has settled. */
     public function settlement(): Settlement
     {
-        return new Settlement(array_map(fn (PlayTally $tally): int => $tally->completions, $this->current), array_diff_key($this->drops, $this->roots));
+        return new Settlement(array_map(fn (PlayTally $tally): int => $tally->completions, $this->current), array_fill_keys(array_keys(array_diff_key($this->drops, $this->roots)), true));
     }
 
     /** What one cycle settled, by its key. */

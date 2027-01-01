@@ -14,6 +14,8 @@ use App\Models\Play;
 use App\Models\User;
 use App\Support\Numbers;
 use App\Support\QueryRow;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use stdClass;
 
@@ -124,6 +126,22 @@ final readonly class Attempts
     public static function counted(?int $progress): ?int
     {
         return $progress === 0 ? null : $progress;
+    }
+
+    /**
+     * The date of an entry rewritten in place. Handed back the moment shown
+     * for a day without an hour, the entry keeps that day; anything else is a
+     * moment of its own, or no date at all.
+     *
+     * @return array{watched_at: CarbonInterface|null, date_precision: PlayDatePrecision}
+     */
+    public static function redated(Play $play, ?CarbonImmutable $at, UserCalendar $calendar): array
+    {
+        $kept = $at !== null && $play->date_precision->shown($play->watched_at, $calendar)?->equalTo($at) === true;
+
+        return $kept && $play->date_precision === PlayDatePrecision::Day
+            ? ['watched_at' => $play->watched_at, 'date_precision' => PlayDatePrecision::Day]
+            : ['watched_at' => $at, 'date_precision' => PlayDatePrecision::Exact];
     }
 
     /** Whether an attempt at the position is open: in progress or on hold. */

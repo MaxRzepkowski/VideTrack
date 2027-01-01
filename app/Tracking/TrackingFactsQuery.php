@@ -9,6 +9,7 @@ use App\Enums\PlayOutcome;
 use App\Library\WatchCycleResolver;
 use App\Models\MediaItem;
 use App\Models\MediaList;
+use App\Models\Play;
 use App\Models\User;
 use App\Support\QueryRow;
 use App\Tracking\Data\TrackingFacts;
@@ -198,7 +199,7 @@ final readonly class TrackingFactsQuery
                 .'and not exists (select 1 from plays as later where later.user_id = plays.user_id '
                 .'and later.media_item_id = plays.media_item_id and later.outcome = ? and later.issues_mapped = 0 '
                 .'and coalesce(later.watch_cycle_id, 0) = coalesce(plays.watch_cycle_id, 0) '
-                .'and (later.watched_at > plays.watched_at or (later.watched_at = plays.watched_at and later.id > plays.id))) '
+                .'and '.Play::orderKeySql('later').' > '.Play::orderKeySql().') '
                 .'and not exists (select 1 from media_user_states as open where open.user_id = plays.user_id '
                 .'and open.media_item_id = plays.media_item_id) '
                 .'then ? else ? end as trace',

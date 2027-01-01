@@ -35,7 +35,7 @@ use stdClass;
  * keys. The Following page does not use it — follows point at people and
  * companies, not at logged media.
  *
- * @phpstan-type GroupRow array{groupId: int, at: string, added: string|null}
+ * @phpstan-type GroupRow array{groupId: int, at: string|null, added: string|null}
  */
 final readonly class ActivityFeed
 {
@@ -121,7 +121,7 @@ final readonly class ActivityFeed
      * memory and far cheaper than re-joining the containers for every sort.
      *
      * @return array{
-     *     groups: list<array{item: MediaItem, at: string, day: string|null}>,
+     *     groups: list<array{item: MediaItem, at: string|null, day: string|null}>,
      *     pagination: PageInfo,
      * }
      */
@@ -156,8 +156,8 @@ final readonly class ActivityFeed
 
         $sorted = $rows
             ->filter(fn (array $row): bool => $items->has($row['groupId']))
-            // The next stable sort leaves the latest entry first on ties.
-            ->sortByDesc(fn (array $row): string => $row['at']);
+            // The next stable sort leaves the latest entry first on ties; one without a date comes last.
+            ->sortByDesc(fn (array $row): ?string => $row['at']);
 
         if ($filters->group !== ActivityGrouping::Day) {
             $sorted = $sorted->sortBy(
@@ -183,7 +183,7 @@ final readonly class ActivityFeed
             ? $this->sliceDays($sorted, $days, $page)
             : $this->sliceEntries($sorted, $page);
 
-        /** @var list<array{item: MediaItem, at: string, day: string|null}> $groups */
+        /** @var list<array{item: MediaItem, at: string|null, day: string|null}> $groups */
         $groups = [];
 
         foreach ($rowsOfPage as $row) {
@@ -195,7 +195,7 @@ final readonly class ActivityFeed
 
             $groups[] = [
                 'item' => $item,
-                'at' => StoredTime::read($row['at'])->toIso8601String(),
+                'at' => $row['at'] === null ? null : StoredTime::read($row['at'])->toIso8601String(),
                 'day' => $filters->group === ActivityGrouping::Day ? ($days[$row['groupId']] ?? null) : null,
             ];
         }
@@ -209,8 +209,8 @@ final readonly class ActivityFeed
     /**
      * The groups the database answered, each read once. A row whose chain
      * holds no container of that type (a movie play under a "shows" filter)
-     * groups into a null bucket, dropped here. The latest entry is a max()
-     * over a column every write stamps, so a group always has one.
+     * groups into a null bucket, dropped here. The latest entry is a max():
+     * null only when none of the group's entries has a date.
      *
      * @param  Support<int, stdClass>  $rows
      * @return Support<int, GroupRow>
@@ -223,7 +223,7 @@ final readonly class ActivityFeed
             $groupId = QueryRow::intOrNull($row, 'group_id');
 
             if ($groupId !== null) {
-                $groups[] = ['groupId' => $groupId, 'at' => QueryRow::text($row, 'at_value'), 'added' => QueryRow::textOrNull($row, 'added_value')];
+                $groups[] = ['groupId' => $groupId, 'at' => QueryRow::textOrNull($row, 'at_value'), 'added' => QueryRow::textOrNull($row, 'added_value')];
             }
         }
 
@@ -231,7 +231,7 @@ final readonly class ActivityFeed
     }
 
     /**
-     * The day each container belongs to — the day of its latest entry.
+     * The day each container belongs to — of its latest entry, empty without a date.
      *
      * @param  Support<int, GroupRow>  $rows
      * @return array<int, string> group id => day key
@@ -241,7 +241,7 @@ final readonly class ActivityFeed
         $days = [];
 
         foreach ($rows as $row) {
-            $days[$row['groupId']] = $calendar->dayOfStored($row['at']);
+            $days[$row['groupId']] = $row['at'] === null ? '' : $calendar->dayOfStored($row['at']);
         }
 
         return $days;

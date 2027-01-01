@@ -64,6 +64,13 @@ describe('MediaStatusPanel', () => {
         expect(statusRow('movie', { watched: true, plays: 2, completedCycles: 2, watchedAt: '2026-10-01T20:00:00Z' })).toContain('2 plays');
     });
 
+    it('says so where the date of a viewing or a drop is not known', () => {
+        expect(statusRow('movie', { watched: true, plays: 1, watchedAt: null })).toContain('Date unknown');
+        expect(statusRow('movie', { watched: true, plays: 2, watchedAt: null })).not.toContain('Date unknown');
+        expect(statusRow('movie', { status: 'dropped', droppedAt: null })).toContain('Date unknown');
+        expect(statusRow('movie', {})).not.toContain('Date unknown');
+    });
+
     it('keeps the hours sunk into a dropped game beside it, and when it was dropped', () => {
         const row = statusRow('game', { status: 'dropped', droppedAmount: 150, droppedAt: '2026-09-20T18:00:00Z' });
 

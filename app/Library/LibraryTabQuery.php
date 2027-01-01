@@ -53,7 +53,8 @@ final readonly class LibraryTabQuery
             LibraryTab::History => $query
                 ->joinSub($this->history($userId, $type, $grouping), 'history', 'history.media_item_id', '=', 'media_items.id')
                 ->select('media_items.*')
-                ->orderByDesc('history.last_played_at'),
+                ->orderByDesc('history.last_played_at')
+                ->orderByDesc('media_items.id'),
             LibraryTab::Ratings => $query
                 ->whereIn('id', Rating::query()->where('user_id', $userId)->select('media_item_id'))
                 ->orderByDesc(Rating::query()

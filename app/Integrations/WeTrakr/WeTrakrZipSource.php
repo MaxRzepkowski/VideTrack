@@ -41,7 +41,7 @@ use Generator;
  * own IMDb id, else by its show's name and its numbers.
  *
  * A viewing WeTrakr kept no date for (one it brought over from elsewhere)
- * still counts, on the title's release date: the export has nothing truer.
+ * still counts, without a date.
  * A season's rating and a season on a list are left out: the export does
  * not say which season they are.
  */

@@ -3,6 +3,7 @@
 namespace App\Integrations\VideTrack\Backup;
 
 use App\Enums\PlayOutcome;
+use App\Integrations\Trakt\TraktZipSource;
 use App\Library\MutationSource;
 use App\Library\PlayDatePrecision;
 use App\Support\Payload;
@@ -15,7 +16,8 @@ use Carbon\CarbonImmutable;
  * leaves the key out, so a file without cycles reads the same; an entry whose
  * origin was never kept leaves the source out, and so does any older file. An
  * entry dated by its day alone says so; one dated to the moment, as every
- * entry of an older file, leaves the key out.
+ * entry of an older file, leaves the key out. An entry nobody knows the date
+ * of says so with a null date; one without the key is broken.
  */
 final readonly class BackupPlay implements BackupEntry
 {
@@ -25,7 +27,7 @@ final readonly class BackupPlay implements BackupEntry
      */
     public function __construct(
         public BackupPosition $position,
-        public CarbonImmutable $watchedAt,
+        public ?CarbonImmutable $watchedAt,
         public PlayOutcome $outcome,
         public ?int $amount,
         public int $cycle,
@@ -46,7 +48,7 @@ final readonly class BackupPlay implements BackupEntry
     {
         return [
             ...$this->position->toArray(),
-            'watched_at' => $this->watchedAt->toIso8601String(),
+            'watched_at' => $this->watchedAt?->toIso8601String(),
             'outcome' => $this->outcome->value,
             'amount' => $this->amount,
             ...($this->cycle >= 2 ? ['cycle' => $this->cycle] : []),
@@ -84,21 +86,32 @@ final readonly class BackupPlay implements BackupEntry
         if ($prior && ($entry['prior_attempt'] !== true || $outcome !== PlayOutcome::Dropped || $refs !== [] || $pending !== [])) {
             throw InvalidBackupEntry::because('import.skip_backup_issue_refs', $entry);
         }
-        $precision = Payload::enum($entry, 'date_precision', PlayDatePrecision::class) ?? PlayDatePrecision::Exact;
         $date = $entry['watched_at'] ?? null;
+        $precision = $date === null ? PlayDatePrecision::Exact : Payload::enum($entry, 'date_precision', PlayDatePrecision::class) ?? PlayDatePrecision::Exact;
         $watchedAt = match ($precision) {
             PlayDatePrecision::Day => Payload::calendarDay($date),
             PlayDatePrecision::Exact => Payload::instant($date),
         };
 
+        if ($watchedAt === null && ($date !== null || ! array_key_exists('watched_at', $entry))) {
+            throw InvalidBackupEntry::because('import.skip_no_watched_at', $entry);
+        }
+
+        $source = MutationSource::tryFromValue(Payload::string($entry, 'source'));
+
+        // A backup from a version that kept Trakt's word for an unknown date.
+        if ($watchedAt !== null && $source?->value() === MutationSource::import(TraktZipSource::CODE)->value()) {
+            $watchedAt = TraktZipSource::known($watchedAt);
+        }
+
         return new self(
             $position,
-            $watchedAt ?? throw InvalidBackupEntry::because('import.skip_no_watched_at', $entry),
+            $watchedAt,
             $outcome ?? throw InvalidBackupEntry::because('import.skip_backup_no_outcome', $entry),
             Payload::positiveInt($entry, 'amount'),
             Payload::positiveInt($entry, 'cycle') ?? 1,
             // One this version cannot read restores as the backup's own.
-            MutationSource::tryFromValue(Payload::string($entry, 'source')),
+            $source,
             $precision,
             $refs,
             $pending,

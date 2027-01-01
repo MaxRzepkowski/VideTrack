@@ -258,7 +258,9 @@ export function visibleCompletion(state: UserMediaState, plays: PlayEntry[]): Pl
         return null;
     }
 
-    if (!state.watchedAt || Date.parse(latest.watchedAt) !== Date.parse(state.watchedAt)) {
+    const moment = (at: string | null): number | null => (at === null ? null : Date.parse(at));
+
+    if (moment(latest.watchedAt) !== moment(state.watchedAt)) {
         return null;
     }
 

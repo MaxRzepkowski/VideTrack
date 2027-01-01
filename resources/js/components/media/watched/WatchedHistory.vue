@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { viewingDate } from '@/lib/viewingDate';
 import { confirm } from '@/composables/useConfirm';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { cursorAfterRemoval } from '@/lib/removalFocus';
 import { historyRemoval } from '@/lib/statusWindowText';
-import { formatDateTime } from '@/lib/format';
 import { formatProgress, positionText, progressFromInput, progressInputMax, progressInputStep, progressToInput } from '@/lib/progress';
 import type { MediaSummary, PlayEntry } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -113,7 +113,7 @@ async function remove(play: PlayEntry, event: MouseEvent): Promise<void> {
     <div ref="history" class="mt-1 flex max-h-[34dvh] flex-col overflow-y-auto">
         <div v-for="play in plays" :key="play.id" :data-play-row="play.id" class="border-line-subtle group flex items-center gap-3 border-b py-2.5">
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm wrap-anywhere">
-                <span class="text-ink-secondary tabular-nums">{{ formatDateTime(play.watchedAt) }}</span>
+                <span class="text-ink-secondary tabular-nums">{{ viewingDate(play.watchedAt) }}</span>
                 <span v-if="play.outcome === 'dropped'" class="text-status-dropped font-semibold">{{ trans('common.dropped') }}</span>
                 <!-- Which cycle the attempt belongs to. The first one is the norm
                  and goes unsaid. -->

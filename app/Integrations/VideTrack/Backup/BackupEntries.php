@@ -134,7 +134,7 @@ final readonly class BackupEntries
                 }
                 yield new BackupPlay(
                     BackupPosition::of($play->mediaItem),
-                    CarbonImmutable::instance($play->watched_at),
+                    $play->watched_at?->toImmutable(),
                     $play->outcome,
                     $play->amount ?? ($earlier ? null : $counter?->count),
                     $play->cycleNumber(),

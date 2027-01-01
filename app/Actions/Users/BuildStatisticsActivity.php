@@ -61,6 +61,11 @@ final readonly class BuildStatisticsActivity
         $index = array_flip($buckets);
 
         foreach ($scope->completions as $entry) {
+            // What has no date still counts above, in the period's totals.
+            if ($entry->at === null || $entry->day === null) {
+                continue;
+            }
+
             $bucket = $this->bucketOf($size, $entry->day, $firstWeekday);
 
             if (isset($index[$bucket])) {
@@ -71,7 +76,10 @@ final readonly class BuildStatisticsActivity
             $month = substr($entry->day, 0, 7);
             $perMonth[$month] = ($perMonth[$month] ?? 0) + 1;
             $weekdays[$entry->at->dayOfWeekIso - 1]++;
-            $hours[$entry->at->hour]++;
+
+            if ($entry->hour !== null) {
+                $hours[$entry->hour]++;
+            }
         }
 
         return new StatisticsActivity(

@@ -40,36 +40,36 @@ final readonly class StatisticsScope
         array $everything,
         public string $today,
     ) {
-        $this->everything = array_values(array_filter($everything, fn (HistoryEntry $entry): bool => $entry->day <= $today));
+        $this->everything = array_values(array_filter($everything, fn (HistoryEntry $entry): bool => $entry->day === null || $entry->day <= $today));
         $this->entries = $type === null ? $this->everything : array_values(array_filter($this->everything, fn (HistoryEntry $entry): bool => $entry->rootType === $type));
-        $this->inPeriod = array_values(array_filter($this->everything, fn (HistoryEntry $entry): bool => $period->contains($entry->day)));
+        $this->inPeriod = array_values(array_filter($this->everything, fn (HistoryEntry $entry): bool => $this->includes($entry->day)));
         $this->shown = $type === null ? $this->inPeriod : array_values(array_filter($this->inPeriod, fn (HistoryEntry $entry): bool => $entry->rootType === $type));
         $this->completions = array_values(array_filter($this->shown, fn (HistoryEntry $entry): bool => $entry->completed));
         $this->counted = array_values(array_filter($this->shown, fn (HistoryEntry $entry): bool => $entry->countsTitle));
     }
 
-    /** Marks such as holds can come from outside the dated plays. */
-    public function includes(string $day): bool
+    /** Marks such as holds can come from outside the dated plays. One without a day belongs to the whole history alone. */
+    public function includes(?string $day): bool
     {
-        return $day <= $this->today && $this->period->contains($day);
+        return $day === null ? $this->period->kind === PeriodKind::All : $day <= $this->today && $this->period->contains($day);
     }
 
-    /** The chosen type's first finished entry ever. */
-    public function firstCompletion(): ?HistoryEntry
+    /** The day (Y-m-d) of the chosen type's first finished entry with a date. */
+    public function firstDay(): ?string
     {
         foreach ($this->entries as $entry) {
-            if ($entry->completed) {
-                return $entry;
+            if ($entry->completed && $entry->day !== null) {
+                return $entry->day;
             }
         }
 
         return null;
     }
 
-    /** The period with its days: the whole history starts at its first finished entry and runs to today. */
+    /** The period with its days: the whole history starts at its first dated finish and runs to today. */
     public function span(): PeriodSpan
     {
-        $from = $this->period->from ?? $this->firstCompletion()?->day;
+        $from = $this->period->from ?? $this->firstDay();
         $to = $this->period->to ?? $this->today;
         $until = min($to, $this->today);
 

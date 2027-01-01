@@ -139,7 +139,7 @@ final class AnimePlanetJsonSource implements ExplainsSetup, ReadsFile
                 AnimePlanetStatus::Stalled => new ImportStatus(MediaUserStatus::OnHold, $started, $chapters),
                 default => null,
             },
-            drop: $status === AnimePlanetStatus::Dropped ? new ImportDrop($completed ?? $started, $chapters) : null,
+            drop: $status === AnimePlanetStatus::Dropped ? ImportDrop::onDateOrListed($completed, $started, $chapters) : null,
             watchlist: $status === AnimePlanetStatus::WantToRead ? new ImportMark : null,
         );
     }

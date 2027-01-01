@@ -186,6 +186,27 @@ test('reading the same library again adds nothing', function () {
         ->and($again->summary)->toContain('plays: 0', 'ratings: 0', 'statuses: 0', 'list items: 0');
 });
 
+test('a book given up with no last read date is dropped on a day nobody knows, once', function () {
+    $books = hardcoverBooks();
+    $user = User::factory()->create();
+    $connection = hardcoverConnection($user);
+    $library = jsonFixture('transfer/hardcover/library');
+    $library['data']['me'][0]['user_books'] = array_map(
+        fn (array $book): array => $book['book_id'] === 105 ? [...$book, 'last_read_date' => null] : $book,
+        $library['data']['me'][0]['user_books'],
+    );
+
+    Http::fake(['api.hardcover.app/v1/graphql' => Http::response($library)]);
+
+    runConnectionImport($connection, HardcoverLibrarySource::CODE);
+    runConnectionImport($connection, HardcoverLibrarySource::CODE);
+
+    $drop = $user->plays()->where('media_item_id', $books[105]->id)->sole();
+
+    expect($drop->outcome)->toBe(PlayOutcome::Dropped)
+        ->and($drop->watched_at)->toBeNull();
+});
+
 test('a book resumed here after the import keeps being read when the library is read again', function () {
     $books = hardcoverBooks();
     $user = User::factory()->create();

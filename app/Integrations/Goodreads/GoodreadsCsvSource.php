@@ -26,6 +26,7 @@ use App\Integrations\Import\OwnLists;
 use App\Integrations\Import\Rows\ListRow;
 use App\Integrations\Import\Rows\MediaRow;
 use App\Integrations\Import\Rows\SkipRow;
+use App\Library\PlayDating;
 use App\Library\RatingScale;
 use App\Support\Payload;
 use Carbon\CarbonImmutable;
@@ -183,16 +184,17 @@ final class GoodreadsCsvSource implements ExplainsSetup, ReadsFile
     private function shelved(array $row, GoodreadsShelf $shelf): MediaRow
     {
         $added = $this->date($row, 'date added');
+        $read = $this->date($row, 'date read');
         $rating = $this->rating($row);
 
         return new MediaRow(
             $this->subject($row),
             plays: $shelf === GoodreadsShelf::Read
-                ? [ImportPlay::onDay($this->date($row, 'date read') ?? $added, $this->pages($row))]
+                ? [ImportPlay::onDayOrListed($read, $added, $this->pages($row))]
                 : [],
-            rating: $rating === null ? null : new ImportRating($rating, $this->date($row, 'date read') ?? $added),
+            rating: $rating === null ? null : new ImportRating($rating, $read ?? $added),
             status: $shelf === GoodreadsShelf::CurrentlyReading ? new ImportStatus(MediaUserStatus::InProgress, $added) : null,
-            drop: $shelf === GoodreadsShelf::DidNotFinish ? new ImportDrop($added) : null,
+            drop: $shelf === GoodreadsShelf::DidNotFinish ? new ImportDrop($added, dating: PlayDating::Listed) : null,
             watchlist: $shelf === GoodreadsShelf::ToRead ? new ImportMark($added) : null,
         );
     }

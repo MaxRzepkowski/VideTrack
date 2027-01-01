@@ -218,6 +218,19 @@ describe('grouped by day', () => {
         expect(wrapper.text()).toMatch(/Time watched:\s*4h 50min.*Playtime:\s*1h 30min.*285 pages/);
     });
 
+    it('heads what has no date with its own group, and says so under each card', () => {
+        const entries = [...DAYS, entry({ id: 4, at: null, day: '', media: mediaSummary({ ref: '4', title: 'Alien' }) })];
+        const byDay = panel({ filters: filters({ group: 'day' }), entries });
+
+        expect(byDay.findAll('h2').map((heading) => heading.text())).toEqual([
+            'Friday, October 9, 2026',
+            'Thursday, October 8, 2026',
+            'Date unknown',
+        ]);
+        expect(byDay.findAllComponents(ActivityCaption).at(-1)?.text()).toContain('Date unknown');
+        expect(panel({ filters: filters(), entries }).findAll('h2')).toHaveLength(0);
+    });
+
     it('switches to the grid with a visit, and stays put when the grouping is already on', async () => {
         const wrapper = panel({ filters: filters({ group: 'day' }), entries: DAYS });
         await buttonNamed(wrapper, 'Grouped by day').trigger('click');

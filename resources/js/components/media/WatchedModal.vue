@@ -190,10 +190,8 @@ const showEpisodes = computed(() => !isStep.value && media.value !== null && !is
 
 const releaseUnavailable = computed(() => media.value !== null && !canUseReleaseDate(media.value));
 
-const historySummary = computed(() => ({
-    count: plays.value.length,
-    last: plays.value.reduce<string | null>((latest, play) => (latest === null || play.watchedAt > latest ? play.watchedAt : latest), null),
-}));
+/** The server lists the newest entry first; the ones without a date come last. */
+const historySummary = computed(() => ({ count: plays.value.length, last: plays.value[0]?.watchedAt ?? null }));
 
 const rows = computed(() =>
     media.value && state.value

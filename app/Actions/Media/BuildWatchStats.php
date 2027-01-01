@@ -15,6 +15,7 @@ use App\Models\Play;
 use App\Models\User;
 use App\Support\QueryRow;
 use App\Support\StoredTime;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -121,7 +122,8 @@ final readonly class BuildWatchStats
         $calendar = UserCalendar::of($user);
         $plays = Play::query()->onCalendar($calendar)
             ->where('plays.user_id', $user->id)
-            ->where('plays.calendar_at', '<', StoredTime::of($calendar->today()->addDay()->startOfDay()))
+            ->where(fn (EloquentBuilder $query) => $query->whereNull('plays.calendar_at')
+                ->orWhere('plays.calendar_at', '<', StoredTime::of($calendar->today()->addDay()->startOfDay())))
             ->join('media_items', 'media_items.id', '=', 'plays.media_item_id')
             ->toBase();
 

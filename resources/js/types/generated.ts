@@ -320,6 +320,7 @@ export type DataSourceCredit = {
     readonly licenseUrl: string | null;
 };
 export type DatePrecision = 'day' | 'month' | 'quarter' | 'year';
+export type DateWord = 'now' | 'release' | 'unknown';
 export type DayCount = {
     readonly day: string;
     readonly count: number;
@@ -994,7 +995,7 @@ export type PlatformRelease = {
 };
 export type PlayEntry = {
     readonly id: number;
-    readonly watchedAt: string;
+    readonly watchedAt: string | null;
     readonly outcome: PlayOutcome;
     readonly amount: number | null;
     readonly cycle: number;

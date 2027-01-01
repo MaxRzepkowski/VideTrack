@@ -12,18 +12,19 @@ use App\Support\Payload;
 use Carbon\CarbonImmutable;
 
 /**
- * One closed attempt. Without a date the play lands on the title's release
- * date, else now — MarkWatched's "release date" mode. $amount is the cost
+ * One closed attempt, kept without a date when the source gives none.
+ * $amount is the cost
  * in the type's progress unit. $cycle is the cycle as the source numbers it
  * (1 the first, 2 and up a rewatch); null places the play in the cycle under
- * way on its date.
+ * way on its date, the first without one.
  *
  * $record says what the entry comes from, and so what a completed viewing
  * is weighed against: one another source already logged a few hours off
  * stands for it ({@see RecordKind}).
  *
- * $dating says what $at is: the viewing's moment, or only the source's last
- * activity on the title — which moves from one export to the next. A source
+ * $dating says what $at is: the viewing's moment, only the source's last
+ * activity on the title, which moves from one export to the next, or only
+ * when the source was told, which leaves the play without a date. A source
  * that dates by day alone says so by {@see self::onDay()}: the same viewing
  * logged elsewhere with its hour is that day's, not one around its noon.
  *
@@ -54,5 +55,11 @@ final readonly class ImportPlay
     public static function onDay(?CarbonImmutable $at, ?int $amount = null): self
     {
         return new self($at, amount: $amount, precision: PlayDatePrecision::Day);
+    }
+
+    /** A viewing on its day where the source gives one, else only listed there by $listedAt ({@see PlayDating::Listed}). */
+    public static function onDayOrListed(?CarbonImmutable $day, ?CarbonImmutable $listedAt, ?int $amount = null): self
+    {
+        return $day === null ? new self($listedAt, amount: $amount, dating: PlayDating::Listed) : self::onDay($day, $amount);
     }
 }

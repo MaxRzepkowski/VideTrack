@@ -271,10 +271,11 @@ final class LibraryProjector
     }
 
     /**
-     * Per item with any entry of its own: when its latest one was logged.
+     * Per item with any entry of its own: when its latest one was logged,
+     * null when none of them has a date.
      *
      * @param  list<int>  $itemIds
-     * @return array<int, string> item id => the latest entry's moment
+     * @return array<int, string|null> item id => the latest entry's moment
      */
     private function logged(User $user, array $itemIds): array
     {
@@ -288,9 +289,7 @@ final class LibraryProjector
         $logged = [];
 
         foreach ($latest as $itemId => $at) {
-            if (is_string($at)) {
-                $logged[(int) $itemId] = $at;
-            }
+            $logged[(int) $itemId] = is_string($at) ? $at : null;
         }
 
         return $logged;
@@ -303,7 +302,7 @@ final class LibraryProjector
      * specials included.
      *
      * @param  Collection<int, MediaItem>  $items
-     * @param  array<int, string>  $logged
+     * @param  array<int, string|null>  $logged
      * @return array<int, array{played: bool, last_played_at: string|null}>
      */
     private function activity(Collection $items, array $logged): array
@@ -326,7 +325,7 @@ final class LibraryProjector
                 $last = $activity[$nodeId]['last_played_at'];
                 $activity[$nodeId] = [
                     'played' => true,
-                    'last_played_at' => $countsTime && ($last === null || $at > $last) ? $at : $last,
+                    'last_played_at' => $countsTime && $at !== null && ($last === null || $at > $last) ? $at : $last,
                 ];
                 $parentId = $parentOf[$nodeId];
                 $nodeId = $parentId !== null && isset($activity[$parentId]) ? $parentId : null;

@@ -3,6 +3,7 @@
 namespace App\Http\Mcp\Tools;
 
 use App\Accounts\TokenAbility;
+use App\Library\DateWord;
 use App\Support\Payload;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request as HttpRequest;
@@ -34,7 +35,7 @@ final class MarkWatched extends LibraryTool
     {
         return [
             ...$this->position($schema),
-            'watched_at' => $schema->string()->description('When: "now", "release" (the day it came out), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
+            'watched_at' => $schema->string()->description('When: "now", "release" (the day it came out), "unknown" (the user does not remember), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'next_episode' => $schema->boolean()->description('On a show or a season: mark only the episode the user is at.'),
             ...($this->supportsIssues() ? [
                 'next_issue' => $schema->boolean()->description('On a comic, send true to mark only the first unread, unskipped issue.'),
@@ -55,7 +56,7 @@ final class MarkWatched extends LibraryTool
         }
 
         $answer = $this->api->call($http, 'POST', 'media.plays.store', $at, [
-            'watched_at' => $request->string('watched_at', 'now')->toString(),
+            'watched_at' => $request->string('watched_at', DateWord::Now->value)->toString(),
             ...$input,
         ]);
 

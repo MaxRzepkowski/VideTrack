@@ -3,7 +3,9 @@
 namespace App\Library\Data;
 
 use App\Library\HistoryFactsQuery;
+use App\Models\Play;
 use App\Support\QueryRow;
+use Closure;
 use stdClass;
 
 /** What one position's plays add up to — within one viewing cycle, or merged across them. */
@@ -13,15 +15,15 @@ final readonly class PlayTally
         /** Every entry: completions, skips and drops alike. */
         public int $entries,
         public int $completions,
-        public ?string $lastWatchedAt,
-        public ?string $lastDroppedAt,
-        /** Sortable (watched_at, id) of the newest completion, so equal timestamps tiebreak on creation order. */
-        public ?string $lastWatchedKey,
-        public ?string $lastDroppedKey,
+        public ?string $lastWatchedAt = null,
+        public ?string $lastDroppedAt = null,
+        /** {@see Play::orderKeySql()} of the newest completion. */
+        public ?string $lastWatchedKey = null,
+        public ?string $lastDroppedKey = null,
         /** The newest drop's frozen counter. */
-        public ?int $droppedAmount,
+        public ?int $droppedAmount = null,
         /** Every entry's recorded cost, drops included: those hours were really played. */
-        public ?int $totalAmount,
+        public ?int $totalAmount = null,
     ) {}
 
     /** One row of the per-cycle aggregate {@see HistoryFactsQuery} selects. */
@@ -45,18 +47,16 @@ final readonly class PlayTally
     public static function merge(array $tallies): self
     {
         $amounts = array_filter(array_column($tallies, 'totalAmount'), fn (?int $amount): bool => $amount !== null);
-        $lastDrop = array_reduce(
-            $tallies,
-            fn (?self $newest, self $tally): ?self => $tally->lastDroppedKey !== null && ($newest === null || $tally->lastDroppedKey > $newest->lastDroppedKey) ? $tally : $newest,
-        );
+        $lastWatched = self::newest($tallies, fn (self $tally): ?string => $tally->lastWatchedKey);
+        $lastDrop = self::newest($tallies, fn (self $tally): ?string => $tally->lastDroppedKey);
 
         return new self(
             entries: array_sum(array_column($tallies, 'entries')),
             completions: array_sum(array_column($tallies, 'completions')),
-            lastWatchedAt: self::latest(array_column($tallies, 'lastWatchedAt')),
-            lastDroppedAt: self::latest(array_column($tallies, 'lastDroppedAt')),
-            lastWatchedKey: self::latest(array_column($tallies, 'lastWatchedKey')),
-            lastDroppedKey: self::latest(array_column($tallies, 'lastDroppedKey')),
+            lastWatchedAt: $lastWatched?->lastWatchedAt,
+            lastDroppedAt: $lastDrop?->lastDroppedAt,
+            lastWatchedKey: $lastWatched?->lastWatchedKey,
+            lastDroppedKey: $lastDrop?->lastDroppedKey,
             droppedAmount: $lastDrop?->droppedAmount,
             totalAmount: $amounts === [] ? null : array_sum($amounts),
         );
@@ -74,12 +74,16 @@ final readonly class PlayTally
     }
 
     /**
-     * @param  list<string|null>  $values
+     * The tally with the newest entry by that key; null when none has one.
+     *
+     * @param  non-empty-list<self>  $tallies
+     * @param  Closure(self): (string|null)  $key
      */
-    private static function latest(array $values): ?string
+    private static function newest(array $tallies, Closure $key): ?self
     {
-        $values = array_filter($values, fn (?string $value): bool => $value !== null && $value !== '');
-
-        return $values === [] ? null : max($values);
+        return array_reduce(
+            $tallies,
+            fn (?self $newest, self $tally): ?self => $key($tally) !== null && ($newest === null || $key($tally) > $key($newest)) ? $tally : $newest,
+        );
     }
 }

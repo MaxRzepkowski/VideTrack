@@ -300,6 +300,16 @@ test('a film rated but never played exports without a watch date', function () {
     expect($content)->toContain('Sicario,2015,9,,273481');
 });
 
+test('a film watched on a day nobody remembers is exported without one', function () {
+    $user = User::factory()->create();
+    $movie = MediaItem::factory()->movie()->create(['title' => 'Sicario', 'provider_ref' => '273481', 'year' => 2015]);
+    app(MarkWatched::class)->execute($user, $movie, WatchedAt::unknown());
+    $this->actingAs($user);
+
+    expect($this->get(route('settings.export.download', 'letterboxd'))->assertOk()->streamedContent())->toContain('Sicario,2015,,,273481')
+        ->and($this->get(route('settings.export.download', 'history'))->assertOk()->streamedContent())->toMatch('/^movie,tmdb,273481,Sicario,(.*,)?$/m');
+});
+
 test('an unknown export service is a 404', function () {
     $this->actingAs(User::factory()->create())
         ->get('/settings/export/facebook')

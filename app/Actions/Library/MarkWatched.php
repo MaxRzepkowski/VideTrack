@@ -128,7 +128,7 @@ final readonly class MarkWatched
                     // The completion is what this traffic reports; the drop it
                     // replaces came from wherever it came.
                     'source' => $this->mutations->current()->value(),
-                    'watched_at' => $at,
+                    ...Attempts::redated($latest, $at, UserCalendar::of($user)),
                     'amount' => $definition->progressUnit === null
                         ? null
                         : $amount ?? $this->totals->of($item) ?? ($policy === AttemptPolicy::ReopenDropped ? Attempts::counted($latest->amount) : null),
@@ -187,7 +187,7 @@ final readonly class MarkWatched
      * RETURNING identifies the exact rows even when several readings share
      * a timestamp. Preserve traversal order for consumers of the one event.
      *
-     * @param  array<int, CarbonImmutable>  $moments  item id => time
+     * @param  array<int, CarbonImmutable|null>  $moments  item id => time, null when it is not known
      * @return list<Play>
      */
     private function recordParts(User $user, ?int $cycleId, PlayOutcome $outcome, array $moments): array

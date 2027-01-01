@@ -31,7 +31,7 @@ class HistoryEntryResource extends ApiResource
     public function toArray(Request $request): array
     {
         return [
-            ...PlayEntry::of($this->play)->jsonSerialize(),
+            ...PlayEntry::of($this->play, $this->viewerCalendar($request))->jsonSerialize(),
             'media' => MediaSummaryResource::withState($this->media, $this->states),
         ];
     }

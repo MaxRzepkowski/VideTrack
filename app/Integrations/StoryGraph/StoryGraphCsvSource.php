@@ -40,8 +40,7 @@ use Generator;
  * stands only on the reader's own tags, which come over as lists, opt-in.
  *
  * "Read Count" says how often a book was read, never when the earlier reads
- * were, so a book read twice is one play: an undated read would land on the
- * book's release day. Books are placed by ISBN (an ISBN-10 converted; the
+ * were, so a book read twice is the one play the export dates. Books are placed by ISBN (an ISBN-10 converted; the
  * column holds an ASIN for some ebooks, which leads nowhere), then by title
  * and the first author.
  */
@@ -181,19 +180,19 @@ final class StoryGraphCsvSource implements ExplainsSetup, ReadsFile
     private function book(array $row, StoryGraphStatus $status): MediaRow
     {
         $added = $this->date($row, 'date added');
-        $read = $this->date($row, 'last date read') ?? $added;
+        $read = $this->date($row, 'last date read');
         $rating = $this->rating($row);
 
         return new MediaRow(
             $this->subject($row),
-            plays: $status === StoryGraphStatus::Read ? [ImportPlay::onDay($read)] : [],
-            rating: $rating === null ? null : new ImportRating($rating, $read),
+            plays: $status === StoryGraphStatus::Read ? [ImportPlay::onDayOrListed($read, $added)] : [],
+            rating: $rating === null ? null : new ImportRating($rating, $read ?? $added),
             status: match ($status) {
                 StoryGraphStatus::CurrentlyReading => new ImportStatus(MediaUserStatus::InProgress, $added),
                 StoryGraphStatus::Paused => new ImportStatus(MediaUserStatus::OnHold, $added),
                 default => null,
             },
-            drop: $status === StoryGraphStatus::DidNotFinish ? new ImportDrop($read) : null,
+            drop: $status === StoryGraphStatus::DidNotFinish ? ImportDrop::onDateOrListed($read, $added) : null,
             watchlist: $status === StoryGraphStatus::ToRead ? new ImportMark($added) : null,
         );
     }

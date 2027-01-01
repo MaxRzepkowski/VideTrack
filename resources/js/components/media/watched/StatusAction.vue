@@ -12,8 +12,8 @@ import { computed, useId } from 'vue';
 /**
  * The dialog's one action, in the colour of its kind of write. A write that
  * happens on a day (a play, a drop) splits the button: its right side picks
- * when — now, the release date, or a moment of your own, which opens a field
- * under the button.
+ * when — now, the release date, a moment of your own, which opens a field
+ * under the button, or a day you no longer remember.
  */
 const props = defineProps<{
     label: string;
@@ -77,7 +77,7 @@ const when = computed(() => {
         return picked ? formatShortDay(picked) : trans('media.specific_date');
     }
 
-    return trans('media.now');
+    return mode.value === 'unknown' ? trans('media.i_dont_remember') : trans('media.now');
 });
 
 const options = computed(() => [
@@ -85,6 +85,7 @@ const options = computed(() => [
     { value: 'release' as const, label: trans('common.release_date'), disabled: props.releaseUnavailable },
     { value: 'custom' as const, label: trans('media.specific_date'), disabled: false },
     ...(props.recordedAt ? [{ value: 'recorded' as const, label: trans('media.original_date'), disabled: false }] : []),
+    { value: 'unknown' as const, label: trans('media.i_dont_remember'), disabled: false },
 ]);
 </script>
 

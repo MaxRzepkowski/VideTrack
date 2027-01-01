@@ -49,7 +49,7 @@ test('an export of a list offers it as a list named as the file was', function (
         ->assertJsonPath('lists.0.itemCount', 2);
 });
 
-test('iCheckMovies checks come over dated by the check, with favorites and the watchlist', function () {
+test('iCheckMovies checks come over without a date, with favorites and the watchlist', function () {
     fakeICheckMoviesLookups();
 
     $user = User::factory()->create();
@@ -60,7 +60,7 @@ test('iCheckMovies checks come over dated by the check, with favorites and the w
 
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
         ->and($taskRun->errors)->toBe(['Nowhere (2020): no match for an entry without ids, nor by name.'])
-        ->and($user->plays()->where('media_item_id', $matrix->id)->value('watched_at')?->toDateString())->toBe('2015-10-12')
+        ->and($user->plays()->where('media_item_id', $matrix->id)->sole()->watched_at)->toBeNull()
         ->and($user->favorites()->pluck('media_item_id')->all())->toBe([$matrix->id])
         ->and($user->watchlist()->items()->pluck('media_item_id')->all())->toBe([$shawshank->id]);
 });

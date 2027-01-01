@@ -572,4 +572,7 @@ return [
     'choose_occurrence' => 'Wybierz wystąpienie',
     'first_occurrence' => 'Pierwsze (:offset)',
     'second_occurrence' => 'Drugie (:offset)',
+    'i_dont_remember' => 'Nie pamiętam',
+    'without_a_date' => 'Bez daty',
+    'resumes_without_a_date' => 'Wznawia, bez daty',
 ];

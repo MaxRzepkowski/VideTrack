@@ -27,10 +27,10 @@ final class LibrarySqliteConnector extends SQLiteConnector
 
         // SQLite has no IANA zones. Keep day-only entries on the reader's
         // calendar even when sorting or filtering before pagination.
-        $database->createFunction('calendar_noon', static function (string $stamp, string $zone): string {
-            $noon = new DateTimeImmutable(substr($stamp, 0, 10).' 12:00:00', new DateTimeZone($zone));
+        $database->createFunction('calendar_day_start', static function (string $stamp, string $zone): string {
+            $start = new DateTimeImmutable(substr($stamp, 0, 10).' 00:00:00', new DateTimeZone($zone));
 
-            return StoredTime::of($noon)->toDateTimeString();
+            return StoredTime::of($start)->toDateTimeString();
         }, 2);
 
         return $database;

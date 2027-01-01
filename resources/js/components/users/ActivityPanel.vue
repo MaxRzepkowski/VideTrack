@@ -166,6 +166,7 @@ function clearFilters(): void {
 
 // ---- Day groups (server-computed keys, so grouping matches pagination) ----
 
+// Entries without a date share the group under the empty day, which the server sends last.
 const dayGroups = computed(() => {
     const groups = new Map<string, ActivityEntry[]>();
 
@@ -323,14 +324,14 @@ function subtitle(entry: ActivityEntry): string | null {
         />
 
         <div v-else data-results tabindex="-1" class="outline-none">
-            <div v-for="group in filters.group === 'day' ? dayGroups : [{ day: '', entries }]" :key="group.day" class="mb-10">
+            <div v-for="group in filters.group === 'day' ? dayGroups : [{ day: null, entries }]" :key="group.day ?? 'grid'" class="mb-10">
                 <!-- The rule runs under the whole heading, setting the date and
                      the day's totals apart from their cards. -->
                 <div
-                    v-if="group.day"
+                    v-if="group.day !== null"
                     class="border-line-subtle/40 mb-5 flex flex-col items-start gap-x-4 gap-y-2 border-b pb-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                    <h2 class="text-ink text-lg font-semibold">{{ formatDayKey(group.day) }}</h2>
+                    <h2 class="text-ink text-lg font-semibold">{{ group.day === '' ? trans('common.date_unknown') : formatDayKey(group.day) }}</h2>
                     <div class="text-ink-muted flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold sm:w-auto">
                         <span
                             v-for="segment in daySegments[group.day] ?? []"

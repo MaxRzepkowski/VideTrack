@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property int $media_item_id
  * @property int|null $watch_cycle_id
- * @property Carbon $dropped_at the moment the drop taken back was dated
+ * @property Carbon|null $dropped_at the moment the drop taken back was dated; null for one without a date
  * @property Carbon $undone_at
  */
 class UndoneDrop extends Model

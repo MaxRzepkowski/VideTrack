@@ -86,6 +86,14 @@ describe('WatchedHistory', () => {
         list.unmount();
     });
 
+    it('says an attempt has no date instead of leaving its place empty', () => {
+        expect(
+            history([play(), play({ id: 8, watchedAt: null })])
+                .findAll('[data-play-row]')
+                .map((row) => row.get('.tabular-nums').text()),
+        ).toEqual(['Oct 1, 2026, 8:00 PM', 'Date unknown']);
+    });
+
     it('says what each attempt was: dropped ones, a later cycle, the hours it took', () => {
         const list = history([play(), play({ id: 8, outcome: 'dropped', amount: null, cycle: 2 })]);
 

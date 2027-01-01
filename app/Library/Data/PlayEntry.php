@@ -2,6 +2,7 @@
 
 namespace App\Library\Data;
 
+use App\Accounts\UserCalendar;
 use App\Enums\PlayOutcome;
 use App\Models\Play;
 use JsonSerializable;
@@ -17,7 +18,8 @@ final readonly class PlayEntry implements JsonSerializable
 {
     public function __construct(
         public int $id,
-        public string $watchedAt,
+        /** Null when nobody knows when it was. */
+        public ?string $watchedAt,
         public PlayOutcome $outcome,
         /** In the type's progress unit; null where none was kept. */
         public ?int $amount,
@@ -26,11 +28,11 @@ final readonly class PlayEntry implements JsonSerializable
         public ?string $source,
     ) {}
 
-    public static function of(Play $play): self
+    public static function of(Play $play, UserCalendar $calendar): self
     {
         return new self(
             id: $play->id,
-            watchedAt: $play->watched_at->toIso8601String(),
+            watchedAt: $play->date_precision->shown($play->watched_at, $calendar)?->toIso8601String(),
             outcome: $play->outcome,
             amount: $play->amount,
             cycle: $play->cycleNumber(),
@@ -41,7 +43,7 @@ final readonly class PlayEntry implements JsonSerializable
     /**
      * @return array{
      *     id: int,
-     *     watchedAt: string,
+     *     watchedAt: string|null,
      *     outcome: value-of<PlayOutcome>,
      *     amount: int|null,
      *     cycle: int,

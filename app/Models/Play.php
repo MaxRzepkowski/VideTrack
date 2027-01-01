@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  * @property int $user_id
  * @property int $media_item_id
  * @property int|null $watch_cycle_id null denotes the implicit initial cycle
- * @property Carbon $watched_at moment the attempt closed
+ * @property Carbon|null $watched_at moment the attempt closed; null when nobody knows it, which orders the entry before every dated one
  * @property PlayDatePrecision $date_precision how much of that moment the date tells
  * @property PlayOutcome $outcome
  * @property int|null $amount real cost of the attempt in the type's progress unit (games: minutes)
@@ -121,8 +121,9 @@ class Play extends Model
     }
 
     /**
-     * A diary day has no instant to convert. Give it noon on this calendar
-     * for ordering and range comparisons, leaving the original stamp intact.
+     * A diary day has no instant to convert. Give it the day's start on this
+     * calendar for reading, ordering and range comparisons, leaving the
+     * original stamp intact. An entry without a date has none here either.
      *
      * @param  Builder<Play>  $query
      * @return Builder<Play>
@@ -130,7 +131,7 @@ class Play extends Model
     public function scopeOnCalendar(Builder $query, UserCalendar $calendar): Builder
     {
         $dated = DB::table('plays')->select('plays.*')
-            ->selectRaw('case when date_precision = ? then calendar_noon(watched_at, ?) else watched_at end as calendar_at', [
+            ->selectRaw('case when date_precision = ? then calendar_day_start(watched_at, ?) else watched_at end as calendar_at', [
                 PlayDatePrecision::Day->value, $calendar->timezone,
             ]);
 
@@ -159,5 +160,32 @@ class Play extends Model
     public function scopeNewestFirst(Builder $query): Builder
     {
         return $query->orderByDesc('plays.watched_at')->orderByDesc('plays.id');
+    }
+
+    /**
+     * The same order as one value an aggregate can take the newest of. An
+     * entry without a date sorts before every dated one.
+     *
+     * @param  literal-string  $table
+     * @return literal-string
+     */
+    public static function orderKeySql(string $table = 'plays'): string
+    {
+        return "coalesce({$table}.watched_at, '') || printf('%020d', {$table}.id)";
+    }
+
+    /**
+     * Inside an aggregate: one column of the newest entry that meets a
+     * condition, riding on its order key. Null when it holds none.
+     *
+     * @param  literal-string  $condition
+     * @param  literal-string  $column
+     * @return literal-string
+     */
+    public static function ofNewestSql(string $condition, string $column): string
+    {
+        $newest = "max(case when {$condition} then ".self::orderKeySql()." || '|' || coalesce({$column}, '') end)";
+
+        return "nullif(substr({$newest}, instr({$newest}, '|') + 1), '')";
     }
 }

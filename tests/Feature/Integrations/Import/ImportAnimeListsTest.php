@@ -188,6 +188,35 @@ test('a dropped season keeps its drop after the watched episodes', function () {
         ->and($user->plays()->where('media_item_id', $show->id)->where('outcome', PlayOutcome::Dropped->value)->exists())->toBeTrue();
 });
 
+test('what a list keeps no day for comes over without a date, and a second run adds nothing', function () {
+    enableMangaModule();
+    seedAnimeIdMap();
+
+    Http::fake([
+        '*/users/tester/animelist*' => Http::response(['data' => [
+            malItem(16498, 'Shingeki no Kyojin', ['status' => 'completed', 'num_episodes_watched' => 2], ['num_episodes' => 2]),
+            malItem(164, 'Mononoke Hime', ['status' => 'completed']),
+        ], 'paging' => []]),
+        '*/users/tester/mangalist*' => Http::response(['data' => [
+            malItem(44347, 'One Punch-Man', ['status' => 'dropped', 'num_chapters_read' => 12]),
+        ], 'paging' => []]),
+        ...tmdbAnimeFakes(),
+    ]);
+
+    ['film' => $film] = animeCatalog();
+    $manga = MediaItem::factory()->manga()->create(['provider_ref' => '44347']);
+    $user = User::factory()->create();
+
+    runListImport($user, 'mal', 'tester');
+    runListImport($user, 'mal', 'tester');
+
+    expect($user->plays()->count())->toBe(4)
+        ->and($user->plays()->whereNull('watched_at')->count())->toBe(4)
+        ->and($user->plays()->where('media_item_id', $film->id)->sole()->outcome)->toBe(PlayOutcome::Completed)
+        ->and($user->plays()->where('media_item_id', $manga->id)->sole()->outcome)->toBe(PlayOutcome::Dropped)
+        ->and($user->plays()->where('media_item_id', $manga->id)->sole()->amount)->toBe(12);
+});
+
 test('an unknown MyAnimeList user ends the run with the reason, after one request', function () {
     enableMangaModule();
     seedAnimeIdMap();

@@ -25,7 +25,7 @@ use App\Users\Statistics\TitleMark;
 /**
  * The top of the statistics page for one period and type: the year axis and
  * the type picker, the period's card, the tiles, what became of its titles,
- * and its first and last finished entry. Counted from the user's own history
+ * and its first and last finished entry with a date. Counted from the user's own history
  * only.
  */
 final readonly class BuildStatisticsPage
@@ -43,18 +43,18 @@ final readonly class BuildStatisticsPage
         $time = PeriodTime::forEntries($scope->shown, $this->types, new ReadingTime($viewer->preferences));
         $rated = $this->lookups->periodRatings($viewer, $marks);
         $ratings = $rated->ratings;
-        $completions = $scope->completions;
+        $dated = array_values(array_filter($scope->completions, fn (HistoryEntry $entry): bool => $entry->day !== null));
 
         return new StatisticsPage(
             period: $scope->span(),
             type: $scope->type,
             years: $this->years($scope->entries),
             types: $this->typeOptions($scope),
-            earliest: $scope->firstCompletion()?->day,
+            earliest: $scope->firstDay(),
             summary: new PeriodSummary(
                 time: new TypeTally(array_sum($time->minutes), TypeCount::inOrder($time->minutes, $this->types)),
                 readingMinutes: $time->readingMinutes(),
-                activeDays: count(array_unique(array_map(fn (HistoryEntry $entry): string => $entry->day, $completions))),
+                activeDays: count(array_unique(array_map(fn (HistoryEntry $entry): ?string => $entry->day, $dated))),
                 ratings: count($ratings),
                 averageRating: $this->average($ratings),
                 ratingCounts: $this->ratingCounts($ratings),
@@ -63,8 +63,8 @@ final readonly class BuildStatisticsPage
             ),
             tiles: $this->tiles($scope, $marks, $time),
             titles: $this->titles($marks),
-            first: $this->bookend($completions[0] ?? null),
-            last: $this->bookend($completions === [] ? null : $completions[array_key_last($completions)]),
+            first: $this->bookend($dated[0] ?? null),
+            last: $this->bookend($dated === [] ? null : $dated[array_key_last($dated)]),
         );
     }
 
@@ -77,7 +77,7 @@ final readonly class BuildStatisticsPage
         $years = [];
 
         foreach ($entries as $entry) {
-            if ($entry->completed) {
+            if ($entry->completed && $entry->day !== null) {
                 $years[(int) substr($entry->day, 0, 4)] = true;
             }
         }
@@ -177,7 +177,7 @@ final readonly class BuildStatisticsPage
 
     private function bookend(?HistoryEntry $entry): ?Bookend
     {
-        if ($entry === null) {
+        if ($entry?->at === null) {
             return null;
         }
 

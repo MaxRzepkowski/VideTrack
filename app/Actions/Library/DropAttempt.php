@@ -121,7 +121,7 @@ final readonly class DropAttempt
         $completion->update([
             'outcome' => PlayOutcome::Dropped,
             'source' => $this->mutations->current()->value(),
-            'watched_at' => $droppedAt->of($item, $user),
+            ...Attempts::redated($completion, $droppedAt->of($item, $user), UserCalendar::of($user)),
             'amount' => $this->types->get($item->type)->progressUnit === null ? null : $amount ?? $completion->amount,
         ]);
 

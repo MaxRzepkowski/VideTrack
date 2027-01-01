@@ -2,8 +2,11 @@
 
 namespace App\Library;
 
+use App\Accounts\UserCalendar;
 use App\Support\Payload;
+use App\Support\StoredTime;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * How much of a viewing's moment its stored date tells. A history that dates
@@ -24,5 +27,16 @@ enum PlayDatePrecision: string
     public function stamp(CarbonImmutable $at): CarbonImmutable
     {
         return $this === self::Day ? Payload::day($at->year, $at->month, $at->day) : $at;
+    }
+
+    /**
+     * The moment a reader is shown, none for an entry without a date: a day
+     * starts on their calendar, for the hour it is kept at is not the viewing's.
+     *
+     * @return ($stamp is null ? null : CarbonImmutable)
+     */
+    public function shown(?CarbonInterface $stamp, UserCalendar $calendar): ?CarbonImmutable
+    {
+        return $this === self::Day && $stamp !== null ? StoredTime::of($calendar->startOf($stamp->toDateString())) : $stamp?->toImmutable();
     }
 }

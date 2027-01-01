@@ -81,7 +81,7 @@ final readonly class WatchCycleSummaryResolver
             airedParents: $airedParents,
             stats: $stats[WatchCycleResolver::key(null)] ?? new Collection,
             active: $activeCycleId === null,
-            legacy: $this->calculator->counterStates($counters)[$root->id] ?? null,
+            legacy: $this->calculator->counterStates($user, $counters)[$root->id] ?? null,
             undated: $issues === [] ? [] : UndatedIssueReads::resolved($user, [$root->id => $issues], array_keys($counters)),
         );
 
@@ -111,11 +111,11 @@ final readonly class WatchCycleSummaryResolver
             $itemId = QueryRow::int($row, 'media_item_id');
             $entries = QueryRow::int($row, 'entry_count');
             $plays += $entries;
-            // min() and max() over watched_at, NOT NULL, in a non-empty group.
-            $first = QueryRow::text($row, 'first_play_at');
-            $last = QueryRow::text($row, 'last_play_at');
-            $firstPlayAt = $firstPlayAt === null ? $first : min($firstPlayAt, $first);
-            $lastPlayAt = $lastPlayAt === null ? $last : max($lastPlayAt, $last);
+            // Null when no entry of the group has a date.
+            $first = QueryRow::textOrNull($row, 'first_play_at');
+            $last = QueryRow::textOrNull($row, 'last_play_at');
+            $firstPlayAt = $first === null ? $firstPlayAt : min($firstPlayAt ?? $first, $first);
+            $lastPlayAt = $last === null ? $lastPlayAt : max($lastPlayAt ?? $last, $last);
 
             if ($entries > 0) {
                 $completions[$itemId] = QueryRow::int($row, 'completed_count');

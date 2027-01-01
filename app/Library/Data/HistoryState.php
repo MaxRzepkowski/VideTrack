@@ -24,6 +24,8 @@ final readonly class HistoryState
         public ?CarbonImmutable $watchedAt = null,
         public ?CarbonImmutable $droppedAt = null,
         public int $plays = 0,
+        /** Whether the position has an entry of its own or one below it, with a date or without; a container's is known only once stored. */
+        public bool $played = false,
         public int $cycle = 1,
         /** Read alongside the projection. Only the cycle number is stored on the entry. */
         public ?int $cycleId = null,
@@ -87,7 +89,7 @@ final readonly class HistoryState
         }
 
         if ($definition->playable) {
-            return $this->plays > 0 || $this->droppedAt !== null;
+            return $this->played;
         }
 
         return $definition->isRoot()
@@ -111,6 +113,7 @@ final readonly class HistoryState
             watchedAt: $entry->watched_at,
             droppedAt: $entry->dropped_at,
             plays: $entry->plays,
+            played: $entry->played,
             cycle: $entry->cycle,
             cycleId: $cycleId,
             completedCycles: $entry->completed_cycles,

@@ -143,8 +143,11 @@ Use `GET media/comic/{ref}?issue_number=500` to look up a printed number. Only t
 - A write that changes a title also returns `states`: every state the write touched, keyed
   `type:ref`. Marking an episode watched returns the episode, its season and its show.
 - Times in answers are ISO 8601 with their offset, on the instance's clock (`APP_TIMEZONE`).
+- `watchedAt` of a play and of a `state`, `droppedAt` and a history entry's own time are `null` when nobody
+  knows the date. Such an entry is older than every dated one. Where only the day is known, the time is that
+  day's start on your calendar.
 - A field that takes a time (`watched_at` of a play, `dropped_at` of a status) accepts `now`,
-  `release` (the title's release date), a time with its offset (`2026-11-29T20:30:00Z`,
+  `release` (the title's release date), `unknown` (kept without a date), a time with its offset (`2026-11-29T20:30:00Z`,
   `2026-11-29T21:30+01:00`), or a time or a day without one (`2026-11-29T21:30`, `2026-11-29`), read
   on your own clock: the time zone in Settings → Preferences, else the one your browser last reported,
   else the instance's. Seconds are optional, a day means its start, times are kept to the minute and

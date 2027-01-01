@@ -26,6 +26,7 @@ use App\Integrations\Import\Rows\PersonListRow;
 use App\Integrations\Import\Rows\SkipRow;
 use App\Support\Numbers;
 use App\Support\Payload;
+use Carbon\CarbonImmutable;
 use Generator;
 
 /**
@@ -40,6 +41,8 @@ use Generator;
 final class TraktZipSource implements ExplainsSetup, ReadsFile
 {
     public const CODE = 'trakt';
+
+    private const SECONDS_PER_DAY = 86_400;
 
     public function code(): string
     {
@@ -158,9 +161,18 @@ final class TraktZipSource implements ExplainsSetup, ReadsFile
 
             yield $this->media($entry, fn (MediaSubject $subject) => new MediaRow(
                 $subject,
-                plays: [new ImportPlay($watchedAt)],
+                plays: [new ImportPlay(self::known($watchedAt))],
             ));
         }
+    }
+
+    /**
+     * The moment of a viewing as Trakt tells it: one nobody dated stands at
+     * the Unix epoch, whatever clock has carried it since.
+     */
+    public static function known(CarbonImmutable $watchedAt): ?CarbonImmutable
+    {
+        return abs($watchedAt->getTimestamp()) < self::SECONDS_PER_DAY ? null : $watchedAt;
     }
 
     /**
