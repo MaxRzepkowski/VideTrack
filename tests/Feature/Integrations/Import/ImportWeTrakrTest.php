@@ -100,9 +100,9 @@ test('a WeTrakr export brings over the history, ratings, watchlist, drops, favor
             'Mystery: nothing in the export says which title this is.',
         ]);
 
-    // A viewing WeTrakr kept no date for lands on the title's release day.
+    // A viewing WeTrakr kept no date for has none here.
     expect($user->plays()->where('media_item_id', $matrix->id)->firstOrFail()->watched_at->toDateString())->toBe('2024-01-05')
-        ->and($user->plays()->where('media_item_id', $dune->id)->firstOrFail()->watched_at->toDateString())->toBe('2021-10-22')
+        ->and($user->plays()->where('media_item_id', $dune->id)->firstOrFail()->watched_at)->toBeNull()
         ->and($user->plays()->where('media_item_id', $pilot->id)->firstOrFail()->watched_at->toDateString())->toBe('2024-02-25')
         ->and($user->ratings()->pluck('rating', 'media_item_id')->all())->toBe([$matrix->id => 9, $pilot->id => 8])
         ->and($user->watchlist()->items()->pluck('media_item_id')->all())->toBe([$witch->id])

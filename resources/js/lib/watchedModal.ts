@@ -18,7 +18,7 @@ import { trans } from 'laravel-vue-i18n';
  */
 
 /** When the play happened, as the date line offers it; `recorded` keeps the date of the entry a step turns into another. */
-export type WhenMode = 'now' | 'custom' | 'release' | 'recorded';
+export type WhenMode = 'now' | 'custom' | 'release' | 'recorded' | 'unknown';
 
 /** The line under the title: where it stands, in the status card's words and colour. */
 export interface StatusCaption {

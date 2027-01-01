@@ -34,7 +34,7 @@ final class StartOver extends LibraryTool
         return [
             ...$this->position($schema),
             'status' => $schema->string()->enum(array_column(AttemptStatus::cases(), 'value'))->description('Omit for shows, seasons and comics. "in_progress" only for a title that counts its progress.'),
-            'watched_at' => $schema->string()->description('A completed or dropped attempt, when: "now", "release" (the day it came out), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
+            'watched_at' => $schema->string()->description('A completed or dropped attempt, when: "now", "release" (the day it came out), "unknown" (the user does not remember), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'amount' => $schema->integer()->min(1)->description('A completed or dropped attempt, what it took in the type\'s unit (a game: minutes played).'),
         ];
     }

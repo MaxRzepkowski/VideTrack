@@ -17,6 +17,7 @@ use App\Support\Numbers;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as BaseCollection;
 
 /**
  * The user's anime shows as MyAnimeList entries. MyAnimeList has no show,
@@ -57,9 +58,10 @@ final readonly class MalSeasonEntries
             ->whereNull('gone_at')
             ->orderBy('number')->get(['id', 'parent_id', 'number', 'title']);
         $seasonIds = $seasons->modelKeys();
+        $calendar = UserCalendar::of($user);
         $episodeRows = MediaItem::query()->whereIn('parent_id', $seasonIds)->whereNotNull('number')
             ->whereNull('gone_at')
-            ->select(['id', 'parent_id', 'number'])->withAiredFlag(UserCalendar::of($user)->today())->get();
+            ->select(['id', 'parent_id', 'number'])->withAiredFlag($calendar->today())->get();
         $episodes = $episodeRows->groupBy('parent_id');
 
         // Watched and when last, as the projection reads each episode; when
@@ -67,8 +69,9 @@ final readonly class MalSeasonEntries
         $watched = LibraryEntry::query()->where('user_id', $user->id)->whereIn('media_item_id', $episodeRows->modelKeys())
             ->where('plays', '>', 0)->get(['media_item_id', 'watched_at'])->keyBy('media_item_id');
         $firstViewings = Play::query()->where('user_id', $user->id)->where('outcome', PlayOutcome::Completed->value)
-            ->whereIn('media_item_id', $watched->keys()->all())->orderBy('watched_at')->get(['media_item_id', 'watched_at'])
-            ->unique('media_item_id')->keyBy('media_item_id');
+            ->whereIn('media_item_id', $watched->keys()->all())->orderBy('watched_at')->get(['media_item_id', 'watched_at', 'date_precision'])
+            ->unique('media_item_id')->keyBy('media_item_id')
+            ->toBase()->map(fn (Play $play): ?CarbonImmutable => $play->date_precision->shown($play->watched_at, $calendar));
         $states = LibraryEntry::query()->where('user_id', $user->id)->whereIn('media_item_id', $seasonIds)->get()->keyBy('media_item_id');
         $ratings = Rating::query()->where('user_id', $user->id)->whereIn('media_item_id', $seasonIds)->get()->keyBy('media_item_id');
         $backlog = array_flip(Numbers::ints($user->watchlist()->items()->whereIn('media_item_id', $seasonIds)->pluck('media_item_id')));
@@ -107,10 +110,10 @@ final readonly class MalSeasonEntries
     /**
      * @param  Collection<int, MediaItem>  $range
      * @param  Collection<int, LibraryEntry>  $watched  the episodes watched, by id
-     * @param  Collection<int, Play>  $firstViewings  each watched episode's first viewing, by id
+     * @param  BaseCollection<(int|string), CarbonImmutable|null>  $firstViewings  when each watched episode was first seen, by id; null when nobody knows
      * @param  SeasonMarks|null  $marks  what the library keeps of the season, when the part is all of it
      */
-    private function entry(string $title, MalSeasonPart $part, Collection $range, Collection $watched, Collection $firstViewings, ?PositionStatus $seasonStatus, ?array $marks): ?AnimeListEntry
+    private function entry(string $title, MalSeasonPart $part, Collection $range, Collection $watched, BaseCollection $firstViewings, ?PositionStatus $seasonStatus, ?array $marks): ?AnimeListEntry
     {
         $seen = $range->filter(fn (MediaItem $episode): bool => $watched->has($episode->id));
         $completed = $range->isNotEmpty() && $seen->count() === $range->count()
@@ -121,7 +124,7 @@ final readonly class MalSeasonEntries
             return null;
         }
 
-        $started = $seen->map(fn (MediaItem $episode): ?CarbonImmutable => $firstViewings->get($episode->id)?->watched_at->toImmutable())->filter()->sort();
+        $started = $seen->map(fn (MediaItem $episode): ?CarbonImmutable => $firstViewings->get($episode->id))->filter()->sort();
         $finished = $seen->map(fn (MediaItem $episode): ?CarbonImmutable => $watched->get($episode->id)?->watched_at)->filter()->sort();
 
         return new AnimeListEntry(

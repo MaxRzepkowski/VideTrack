@@ -24,10 +24,12 @@ final readonly class HistoryEntry
         public bool $priorReading,
         /** Null when it cost nothing countable. */
         public ?EntryCost $cost,
-        /** On the user's clock. */
-        public CarbonImmutable $at,
+        /** On the user's clock; null when nobody knows when it was. */
+        public ?CarbonImmutable $at,
         /** Y-m-d of `$at`. */
-        public string $day,
+        public ?string $day,
+        /** The hour of `$at`; null too when only the day is known. */
+        public ?int $hour,
     ) {}
 
     /** The minutes it took as logged, watched or played; nothing for an entry counted in a unit that is read. */

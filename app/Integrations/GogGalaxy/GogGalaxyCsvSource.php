@@ -34,7 +34,7 @@ use Generator;
  * Galaxy knows what a user owns and how long they played, never whether a
  * game was finished: every game goes on a "GOG Galaxy" list, with the user's
  * stars, and a game with play time is played once, as Steam's are: one play
- * carrying the total time on the day it was last played (the release date
+ * carrying the total time on the day it was last played (without a date
  * when Galaxy never noted one). The user changes it to dropped where that is
  * the truth. The script exports no store ids, so games are found by name and
  * release year.

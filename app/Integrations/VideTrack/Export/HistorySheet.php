@@ -7,7 +7,7 @@ use App\Integrations\Export\ExportShelf;
 use App\Integrations\VideTrack\Backup\BackupEntries;
 use App\Models\User;
 
-/** Every play, in the order it happened, as a flat sheet. */
+/** Every play, in the order it happened, as a flat sheet; one without a date comes first, its date empty. */
 final class HistorySheet extends CsvExport
 {
     public const CODE = 'history';
@@ -37,7 +37,7 @@ final class HistorySheet extends CsvExport
     protected function rows(User $user): iterable
     {
         foreach ($this->entries->plays($user) as $play) {
-            yield [...$play->position->sheetColumns(), $play->watchedAt->toIso8601String()];
+            yield [...$play->position->sheetColumns(), $play->watchedAt?->toIso8601String()];
         }
     }
 }

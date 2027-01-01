@@ -44,7 +44,7 @@ final readonly class TitleRecords
             ->groupBy('media_item_id')
             ->toBase()
             ->get()
-            ->mapWithKeys(fn (stdClass $row): array => [QueryRow::int($row, 'media_item_id') => QueryRow::moment($row, 'watched_at')]);
+            ->mapWithKeys(fn (stdClass $row): array => [QueryRow::int($row, 'media_item_id') => QueryRow::momentOrNull($row, 'watched_at')]);
 
         $items = MediaItem::query()
             ->whereIn('type', $types)

@@ -205,6 +205,19 @@ test('a film goes as one episode watched, with its rating and day', function () 
     ]);
 });
 
+test('a title finished on a day nobody remembers carries the empty day MyAnimeList writes', function () {
+    seedExportAnimeMap();
+    $user = User::factory()->create();
+    $film = MediaItem::factory()->movie()->create(['metadata' => ['imdbId' => 'tt0119698']]);
+    $show = exportedShow('Frieren', '9100', 100, [1 => ['2023-09-29', '2023-10-06']]);
+    app(MarkWatched::class)->execute($user, $film, WatchedAt::unknown());
+    app(MarkWatched::class)->execute($user, $show, WatchedAt::unknown());
+
+    foreach (malDownload($user, MalAnimeExport::CODE)['entries'] as $entry) {
+        expect($entry)->toMatchArray(['my_status' => 'Completed', 'my_start_date' => '0000-00-00', 'my_finish_date' => '0000-00-00']);
+    }
+});
+
 test('the day is the viewer\'s own', function () {
     seedExportAnimeMap();
     $user = User::factory()->create(['preferences' => ['timezone' => 'Pacific/Auckland']]);

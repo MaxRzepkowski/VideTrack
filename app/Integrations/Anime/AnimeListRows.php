@@ -67,7 +67,7 @@ final readonly class AnimeListRows
                 ListStatus::OnHold => new ImportStatus(MediaUserStatus::OnHold, $entry->updatedAt, $progress),
                 default => null,
             },
-            drop: $entry->status === ListStatus::Dropped ? new ImportDrop($entry->updatedAt, $progress) : null,
+            drop: $entry->status === ListStatus::Dropped ? new ImportDrop($entry->updatedAt, $progress, PlayDating::Listed) : null,
             watchlist: $entry->status === ListStatus::Planned ? new ImportMark($entry->updatedAt) : null,
         );
     }
@@ -128,7 +128,7 @@ final readonly class AnimeListRows
      * Completed: the day it was finished. Otherwise the day it was started —
      * and never on or after the day it was dropped, or the drop would read
      * as older than the viewing and not stand. A list that kept neither day
-     * has only its last update. Lists keep those days without an hour.
+     * says only when it was last edited. Lists keep those days without an hour.
      *
      * @return array{CarbonImmutable|null, PlayDating, PlayDatePrecision}
      */
@@ -144,20 +144,18 @@ final readonly class AnimeListRows
 
         return [
             $entry->status === ListStatus::Dropped ? $entry->updatedAt?->subMinute() : $entry->updatedAt,
-            PlayDating::Activity,
+            PlayDating::Listed,
             PlayDatePrecision::Exact,
         ];
     }
 
     /**
-     * The completed viewing, on the day the list says it ended; a list that
-     * kept no such day has only its last update, which moves with every edit.
+     * The completed viewing, on the day the list says it ended; one that kept
+     * no such day says only when it was last edited.
      */
     private function finished(AnimeListEntry $entry, ?int $amount = null): ImportPlay
     {
-        return $entry->finishedAt !== null
-            ? ImportPlay::onDay($entry->finishedAt, $amount)
-            : new ImportPlay($entry->updatedAt, amount: $amount, dating: PlayDating::Activity);
+        return ImportPlay::onDayOrListed($entry->finishedAt, $entry->updatedAt, $amount);
     }
 
     private function film(AnimeListEntry $entry, string $imdb, string $label): MediaRow
@@ -180,7 +178,7 @@ final readonly class AnimeListRows
         return [
             'rating' => $this->rating($entry),
             'status' => $entry->status === ListStatus::OnHold ? new ImportStatus(MediaUserStatus::OnHold, $entry->updatedAt) : null,
-            'drop' => $entry->status === ListStatus::Dropped ? new ImportDrop($entry->updatedAt) : null,
+            'drop' => $entry->status === ListStatus::Dropped ? new ImportDrop($entry->updatedAt, dating: PlayDating::Listed) : null,
             'watchlist' => $entry->status === ListStatus::Planned ? new ImportMark($entry->updatedAt) : null,
         ];
     }

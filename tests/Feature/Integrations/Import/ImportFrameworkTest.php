@@ -212,7 +212,7 @@ test('a title nobody can place is skipped with the ids that were tried', functio
         ]);
 });
 
-test('a play without a date lands on the release date', function () {
+test('a play the source gives no date for is kept without one', function () {
     $user = User::factory()->create();
     MediaItem::factory()->movie()->create(['provider_ref' => '603', 'release_date' => '1999-03-31']);
 
@@ -220,7 +220,7 @@ test('a play without a date lands on the release date', function () {
         new MediaRow(MediaSubject::direct('movie', 'tmdb', '603', 'The Matrix'), plays: [new ImportPlay]),
     ]);
 
-    expect($user->plays()->firstOrFail()->watched_at->toDateString())->toBe('1999-03-31');
+    expect($user->plays()->sole()->watched_at)->toBeNull();
 });
 
 test('a declared list exists after the run even when empty, and a list named twice is made once', function () {

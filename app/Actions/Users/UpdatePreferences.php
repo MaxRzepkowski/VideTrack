@@ -4,7 +4,10 @@ namespace App\Actions\Users;
 
 use App\Accounts\Preferences\UserPreferences;
 use App\Catalog\MediaTypeRegistry;
+use App\Library\LibraryProjector;
+use App\Library\PlayDatePrecision;
 use App\Models\User;
+use App\Support\Numbers;
 use App\Support\Payload;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +22,7 @@ final readonly class UpdatePreferences
     /** A write that lost the race to another one reads the row again and goes again. */
     private const ATTEMPTS = 3;
 
-    public function __construct(private MediaTypeRegistry $types) {}
+    public function __construct(private MediaTypeRegistry $types, private LibraryProjector $projector) {}
 
     /**
      * @param  array<string, mixed>  $changes  validated, keyed as stored
@@ -28,8 +31,16 @@ final readonly class UpdatePreferences
     {
         $preferences = DB::transaction(function () use ($user, $changes) {
             $stored = User::query()->findOrFail($user->id);
+            $zone = $stored->preferences->effectiveTimezone();
             $stored->preferences = $stored->preferences->merge($this->keepingAbsentProviders($stored->preferences, $this->keepingAbsentKinds($stored->preferences, $changes)));
             $stored->save();
+
+            // A day kept without its hour starts at another moment on the new clock.
+            if ($stored->preferences->effectiveTimezone() !== $zone) {
+                $this->projector->projectItems($stored, Numbers::ints(
+                    $stored->plays()->where('date_precision', PlayDatePrecision::Day->value)->distinct()->pluck('media_item_id'),
+                ));
+            }
 
             return $stored->preferences;
         }, self::ATTEMPTS);

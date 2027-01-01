@@ -31,9 +31,9 @@ function markImportedPlaysDatedByDay(): Migration
 
 test('a viewing a history dated by day alone, on its noon, is marked a day', function (string $code) {
     $play = Play::factory()->create(['source' => MutationSource::import($code)->value(), 'watched_at' => '2024-03-01 12:00:00']);
-    projectEveryLibrary();
 
     markImportedPlaysDatedByDay()->up();
+    projectEveryLibrary();
 
     expect($play->refresh()->date_precision)->toBe(PlayDatePrecision::Day);
 })->with([
@@ -49,7 +49,6 @@ test('any other viewing stays a moment, and going back makes every one a moment 
     $withHour = Play::factory()->create(['source' => $diary, 'watched_at' => '2024-03-01 21:00:00']);
     $eitherAge = Play::factory()->create(['source' => MutationSource::import(YamtrackSource::CODE)->value(), 'watched_at' => '2024-03-01 12:00:00']);
     $click = Play::factory()->create(['source' => MutationSource::ui()->value(), 'watched_at' => '2024-03-01 12:00:00']);
-    projectEveryLibrary();
 
     $migration = markImportedPlaysDatedByDay();
     $migration->up();
@@ -62,6 +61,7 @@ test('any other viewing stays a moment, and going back makes every one a moment 
     ]);
 
     $migration->down();
+    projectEveryLibrary();
 
     expect(Play::query()->where('date_precision', PlayDatePrecision::Day->value)->exists())->toBeFalse();
 });

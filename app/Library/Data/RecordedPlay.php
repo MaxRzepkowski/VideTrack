@@ -11,7 +11,8 @@ final readonly class RecordedPlay
     public function __construct(
         public int $playId,
         public int $itemId,
-        public string $watchedAt,
+        /** Null when nobody knows when it was. */
+        public ?string $watchedAt,
         public PlayOutcome $outcome,
         /** The attempt's cost in the type's progress unit (games: minutes, books: pages). */
         public ?int $amount,
@@ -22,8 +23,7 @@ final readonly class RecordedPlay
         return new self(
             playId: $play->id,
             itemId: $play->media_item_id,
-            // toISOString()'s own shape, which may not be null: every play is dated.
-            watchedAt: $play->watched_at->toImmutable()->utc()->format('Y-m-d\TH:i:s.u\Z'),
+            watchedAt: $play->watched_at?->toISOString(),
             outcome: $play->outcome,
             amount: $play->amount,
         );

@@ -66,7 +66,7 @@ final readonly class LibraryStateCalculator
                 || collect($leaves)->contains(fn (CascadeLeaf $leaf): bool => isset($facts->current[$leaf->id]));
         }
 
-        $states = $this->counterStates(array_diff_key($counters, $facts->cycles), $facts);
+        $states = $this->counterStates($user, array_diff_key($counters, $facts->cycles), $facts);
         foreach (array_diff_key($byId, $states) as $id => $item) {
             $states[$id] = $this->types->get($item->type)->playable
                 ? $this->playableState($item, $facts)
@@ -82,13 +82,14 @@ final readonly class LibraryStateCalculator
      * @param  array<int, array{read: int, total: ?int, play: ?Play}>  $counters
      * @return array<int, HistoryState>
      */
-    public function counterStates(array $counters, ?HistoryFacts $facts = null): array
+    public function counterStates(User $user, array $counters, ?HistoryFacts $facts = null): array
     {
+        $calendar = UserCalendar::of($user);
         $states = [];
         foreach ($counters as $id => ['read' => $count, 'total' => $total, 'play' => $last]) {
             $state = new HistoryState(
                 watched: $last?->outcome === PlayOutcome::Completed,
-                watchedAt: $last?->outcome === PlayOutcome::Completed ? $last->watched_at->toImmutable() : null,
+                watchedAt: $last?->outcome === PlayOutcome::Completed ? $last->date_precision->shown($last->watched_at, $calendar) : null,
                 droppedAt: $this->moment($facts->drops[$id] ?? null),
                 status: $facts === null ? null : $this->containerStatus($id, $facts),
                 progress: $count ?: null,
@@ -170,6 +171,7 @@ final readonly class LibraryStateCalculator
             watchedAt: $this->moment($history?->lastWatchedAt),
             droppedAt: $this->moment($current?->lastDroppedAt),
             plays: $plays,
+            played: $history !== null,
             cycle: $facts->cycleOf($item),
             completedCycles: $plays,
             // The displayed status prefers the open state; with none, the
@@ -296,7 +298,7 @@ final readonly class LibraryStateCalculator
     /** A hold can be imported over a past drop in the same cycle. */
     private function containerStatus(int $itemId, HistoryFacts $facts): ?PositionStatus
     {
-        return $this->openStatus($itemId, $facts) ?? (isset($facts->drops[$itemId]) ? PositionStatus::Dropped : null);
+        return $this->openStatus($itemId, $facts) ?? (array_key_exists($itemId, $facts->drops) ? PositionStatus::Dropped : null);
     }
 
     private function openStatus(int $itemId, HistoryFacts $facts): ?PositionStatus

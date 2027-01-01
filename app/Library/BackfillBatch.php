@@ -24,8 +24,11 @@ final class BackfillBatch
     /** @var array<string, array<int, Play>> unpaired local attempts in export order */
     private array $remaining = [];
 
-    /** @var array<string, true> any further inserts at this moment must wait in file order too */
+    /** @var array<string, true> moment => any further inserts at it must wait in file order too */
     private array $waiting = [];
+
+    /** @var array<int, list<int>> item id => the entries this batch already told of */
+    private array $told = [];
 
     private bool $matchingExact = true;
 
@@ -60,20 +63,39 @@ final class BackfillBatch
     /** Called inside the transaction that creates the play. */
     public function added(Play $play): void
     {
+        $this->met($play);
+
         if ($this->taskId !== null) {
             DB::table('import_plays')->insert(['task_run_id' => $this->taskId, 'play_id' => $play->id]);
         }
+    }
+
+    /** An entry the library held already, told again by this batch. */
+    public function met(Play $play): void
+    {
+        $this->told[$play->media_item_id][] = $play->id;
+    }
+
+    /**
+     * The entries on the item this batch told of so far: another viewing in
+     * the same file is none of them.
+     *
+     * @return list<int>
+     */
+    public function toldOf(MediaItem $item): array
+    {
+        return $this->told[$item->id] ?? [];
     }
 
     /** Attempts in this group are paired in file order after exact matches. */
     public static function tieKey(
         MediaItem $item,
         ?int $cycleId,
-        CarbonImmutable $at,
+        ?CarbonImmutable $at,
         PlayDatePrecision $precision,
         PlayOutcome $outcome,
     ): string {
-        return implode('|', [$item->id, $cycleId, $at->toDateTimeString(), $precision->value, $outcome->value]);
+        return implode('|', [$item->id, $cycleId, $at?->toDateTimeString(), $precision->value, $outcome->value]);
     }
 
     /**
@@ -85,13 +107,13 @@ final class BackfillBatch
         User $user,
         MediaItem $item,
         ?int $cycleId,
-        CarbonImmutable $at,
+        ?CarbonImmutable $at,
         PlayDatePrecision $precision,
         PlayOutcome $outcome,
         ?int $amount,
         ?MutationSource $source,
     ): Play|BackfillOutcome|null {
-        $stamp = $at->toDateTimeString();
+        $stamp = $at?->toDateTimeString() ?? 'undated';
         $key = self::tieKey($item, $cycleId, $at, $precision, $outcome);
 
         // A retry must pair attempts it wrote on an earlier pass through the file.

@@ -92,8 +92,8 @@ test('played games come over finished, with their time and last launch', functio
         ->and($play->amount)->toBe(2710)
         ->and($play->watched_at->toIso8601String())->toBe('2024-01-01T00:00:00+00:00');
 
-    // No last launch recorded: the play takes the release date.
-    expect($user->plays()->where('media_item_id', $tf2->id)->sole()->watched_at->toDateString())->toBe('2007-10-10');
+    // No last launch recorded: when it was played is not known.
+    expect($user->plays()->where('media_item_id', $tf2->id)->sole()->watched_at)->toBeNull();
 
     // Never started, box not ticked: nothing at all.
     expect($user->plays()->where('media_item_id', $silksong->id)->exists())->toBeFalse()

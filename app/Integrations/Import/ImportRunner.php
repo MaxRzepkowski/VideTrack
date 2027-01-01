@@ -8,7 +8,6 @@ use App\Actions\Library\BackfillCycle;
 use App\Actions\Library\BackfillDrop;
 use App\Actions\Library\BackfillFollow;
 use App\Actions\Library\BackfillIssueReads;
-use App\Actions\Library\BackfillPlay;
 use App\Actions\Library\BackfillRating;
 use App\Actions\Library\BackfillStatus;
 use App\Actions\Library\CreateList;
@@ -18,11 +17,11 @@ use App\Catalog\Creators\CreatorPages;
 use App\Catalog\Creators\CreatorRef;
 use App\Catalog\Creators\Creators;
 use App\Catalog\Creators\UnknownCreator;
-use App\Enums\PlayOutcome;
 use App\Integrations\Import\Contracts\ImportSource;
 use App\Integrations\Import\Data\ImportInput;
 use App\Integrations\Import\Data\ImportListRef;
 use App\Integrations\Import\Data\ImportOutcome;
+use App\Integrations\Import\Data\ImportPlay;
 use App\Integrations\Import\Data\ImportSelection;
 use App\Integrations\Import\Rows\CompanyListRow;
 use App\Integrations\Import\Rows\CreatorFollowRow;
@@ -41,8 +40,6 @@ use App\Library\Data\IssueReadMapping;
 use App\Library\Data\ListTarget;
 use App\Library\LibraryProjector;
 use App\Library\RatingScale;
-use App\Library\RecordKind;
-use App\Library\ScrobbleDedup;
 use App\Models\MediaList;
 use App\Models\TaskRun;
 use App\Models\User;
@@ -70,10 +67,8 @@ final readonly class ImportRunner
         private ImportIssueHistory $readings,
         private Creators $creators,
         private CreatorPages $pages,
-        private ScrobbleDedup $dedup,
         private BackfillCycle $cycle,
         private BackfillIssueReads $issueReads,
-        private BackfillPlay $play,
         private ImportPlays $plays,
         private BackfillDrop $drop,
         private BackfillRating $rate,
@@ -212,7 +207,7 @@ final readonly class ImportRunner
 
         if ($row->drop !== null) {
             $drop = $row->drop;
-            $run->afterHistory(fn () => $run->record(ImportedKind::Drops, $this->drop->execute($user, $item, $drop->at, $run->batch, $drop->amount)));
+            $run->afterHistory(fn () => $run->record(ImportedKind::Drops, $this->drop->execute($user, $item, $drop->at, $run->batch, $drop->amount, $drop->dating)));
         }
 
         if ($row->watchlist !== null) {
@@ -299,8 +294,7 @@ final readonly class ImportRunner
                 return;
             }
 
-            $run->record(ImportedKind::Plays, $this->dedup->heldOutcome($run->user, $item, $row->at, $row->dating, $row->precision, PlayOutcome::Completed, RecordKind::History)
-                ?? $this->play->execute($run->user, $item, $row->at, dating: $row->dating, precision: $row->precision, batch: $run->batch));
+            $this->plays->write($run, $item, $row->label, [new ImportPlay($row->at, dating: $row->dating, precision: $row->precision)]);
         }
     }
 

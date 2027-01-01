@@ -134,9 +134,9 @@ final class ImportRun
 
     private function firstCycleTie(MediaItem $series, ImportPlay $play): string
     {
-        $at = $play->at ?? throw new LogicException('A backup must date every closed attempt.');
+        $at = $play->at === null ? null : $play->precision->stamp($play->at);
 
-        return BackfillBatch::tieKey($series, null, $play->precision->stamp($at), $play->precision, $play->outcome);
+        return BackfillBatch::tieKey($series, null, $at, $play->precision, $play->outcome);
     }
 
     /** @return list<int> */

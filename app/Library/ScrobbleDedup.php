@@ -5,6 +5,7 @@ namespace App\Library;
 use App\Accounts\UserCalendar;
 use App\Catalog\Hierarchy;
 use App\Enums\PlayOutcome;
+use App\Library\Data\HeldViewing;
 use App\Models\MediaItem;
 use App\Models\Play;
 use App\Models\User;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
  * different time. Per user, not per source: that is the whole point.
  *
  * A held entry is taken at its stamp, whatever dated it: a play placed on a
- * release date or on a source's last activity can stand for a viewing near
+ * release date by hand or on a source's last activity can stand for a viewing near
  * that moment, which is rare and costs one entry, never a duplicate. An entry
  * dated by day alone ({@see PlayDatePrecision::Day}) stands for any moment of
  * that day on the user's calendar, and for the window past its midnight: a
@@ -72,7 +73,7 @@ final readonly class ScrobbleDedup
     }
 
     /**
-     * What becomes of an imported viewing the library already holds, null
+     * The viewing the library already holds for an imported one, null
      * when it holds none, weighed as the kind of record it comes from says
      * ({@see RecordKind}). Only a finished viewing stands for another. A
      * viewing held at the entry's very moment is the same entry met again,
@@ -87,7 +88,7 @@ final readonly class ScrobbleDedup
      * the moment. A playback log is weighed against every finished viewing
      * in the window, as a media server's report is.
      */
-    public function heldOutcome(User $user, MediaItem $item, ?CarbonImmutable $at, PlayDating $dating, PlayDatePrecision $precision, PlayOutcome $outcome, RecordKind $record): ?BackfillOutcome
+    public function held(User $user, MediaItem $item, ?CarbonImmutable $at, PlayDating $dating, PlayDatePrecision $precision, PlayOutcome $outcome, RecordKind $record): ?HeldViewing
     {
         $weighed = $outcome === PlayOutcome::Completed && $at !== null && match ($record) {
             RecordKind::History => $dating === PlayDating::Viewing,
@@ -101,19 +102,21 @@ final readonly class ScrobbleDedup
 
         $at = $precision->stamp($at);
 
-        $around = $this->finishedAround($user, $item, $at, $precision)->get(['watched_at', 'source']);
-        $atTheMoment = fn (Play $play): bool => BackfillRules::isStampOf($play->watched_at, $at);
-        $held = $record === RecordKind::PlaybackLog
-            ? $around->isNotEmpty()
+        $around = $this->finishedAround($user, $item, $at, $precision)->get(['id', 'media_item_id', 'watched_at', 'source']);
+        $atTheMoment = fn (Play $play): bool => $play->watched_at !== null && BackfillRules::isStampOf($play->watched_at, $at);
+        $apart = $record === RecordKind::PlaybackLog
+            ? $around->first()
             // The very moment is the same entry again: the import's own write
             // knows it, and fills in what it lacked.
-            : $around->reject($atTheMoment)->contains(fn (Play $play): bool => $play->source !== $this->mutations->current()->value());
+            : $around->reject($atTheMoment)->first(fn (Play $play): bool => $play->source !== $this->mutations->current()->value());
 
-        if (! $held) {
+        if ($apart === null) {
             return null;
         }
 
-        return $around->contains($atTheMoment) ? BackfillOutcome::Present : BackfillOutcome::Duplicate;
+        $same = $around->first($atTheMoment);
+
+        return $same === null ? new HeldViewing($apart, BackfillOutcome::Duplicate) : new HeldViewing($same, BackfillOutcome::Present);
     }
 
     /**

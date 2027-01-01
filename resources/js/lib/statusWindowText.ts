@@ -142,11 +142,20 @@ export function rowText(row: WindowRow, media: MediaSummary, state: UserMediaSta
         case 'history':
             return {
                 label: trans('common.history'),
-                description: countLabel(reading ? 'media.readings_last_on_date' : 'media.count_plays_last_on_date', history.count, {
-                    date: formatDateTime(history.last) ?? '',
-                }),
+                description: historyDescription(reading, history),
             };
     }
+}
+
+/** How many entries, and when the last one was; none of them has a date when the last one has none. */
+function historyDescription(reading: boolean, history: HistorySummary): string {
+    const date = formatDateTime(history.last);
+
+    if (date === null) {
+        return countLabel(reading ? 'media.count_reading' : 'media.count_play', history.count);
+    }
+
+    return countLabel(reading ? 'media.readings_last_on_date' : 'media.count_plays_last_on_date', history.count, { date });
 }
 
 /** Everything left in a show or a season, under the one episode the action takes. */
@@ -186,6 +195,10 @@ function wholeRunDescription(media: MediaSummary, state: UserMediaState, mode: W
     const resumes = at === 'dropped' || at === 'hold';
     if (mode === 'release') {
         return resumes ? trans('media.resumes_with_release_dates') : trans('media.with_release_dates');
+    }
+
+    if (mode === 'unknown') {
+        return resumes ? trans('media.resumes_without_a_date') : trans('media.without_a_date');
     }
 
     return resumes ? trans('media.resumes_with_the_same_date') : trans('media.with_the_same_date');

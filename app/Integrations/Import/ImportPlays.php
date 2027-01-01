@@ -13,6 +13,7 @@ use App\Library\Data\ReportedPlayback;
 use App\Library\Playback;
 use App\Library\PlaybackCompletion;
 use App\Library\PlaybackReports;
+use App\Library\PlayDating;
 use App\Library\RecordKind;
 use App\Library\ScrobbleDedup;
 use App\Models\MediaItem;
@@ -40,11 +41,15 @@ final readonly class ImportPlays
     public function write(ImportRun $run, MediaItem $item, string $label, array $plays): void
     {
         foreach ($plays as $play) {
-            $held = $this->dedup->heldOutcome($run->user, $item, $play->at, $play->dating, $play->precision, $play->outcome, $play->record);
+            // A viewing without a date is one the rows with a date do not
+            // tell of, wherever they stand in the file.
+            if ($play->at === null && $play->playback === null && $play->record !== RecordKind::Backup && $play->dating === PlayDating::Viewing) {
+                $run->afterHistory(fn () => $this->writePlay($run, $item, $play));
 
-            if ($held !== null) {
-                $run->record(ImportedKind::Plays, $held);
+                continue;
+            }
 
+            if ($this->held($run, $item, $play)) {
                 // A duplicate can still tell us when the previous episode ended.
                 if ($play->playback?->began !== null) {
                     $this->report($run, $item, ReportedPlayback::playing($play->playback->began));
@@ -133,15 +138,28 @@ final readonly class ImportPlays
             foreach ($recorded->counted as $stop) {
                 $play = new ImportPlay($stop->at, record: RecordKind::PlaybackLog);
 
-                $held = $this->dedup->heldOutcome($run->user, $stop->episode, $play->at, $play->dating, $play->precision, $play->outcome, $play->record);
-
-                $held === null
-                    ? $this->writePlay($run, $stop->episode, $play)
-                    : $run->record(ImportedKind::Plays, $held);
+                if (! $this->held($run, $stop->episode, $play)) {
+                    $this->writePlay($run, $stop->episode, $play);
+                }
             }
 
             return $recorded;
         });
+    }
+
+    /** Whether the library holds the viewing already, which the report then counts. */
+    private function held(ImportRun $run, MediaItem $item, ImportPlay $play): bool
+    {
+        $held = $this->dedup->held($run->user, $item, $play->at, $play->dating, $play->precision, $play->outcome, $play->record);
+
+        if ($held === null) {
+            return false;
+        }
+
+        $run->batch->met($held->play);
+        $run->record(ImportedKind::Plays, $held->outcome);
+
+        return true;
     }
 
     private function writePlay(ImportRun $run, MediaItem $item, ImportPlay $play): void

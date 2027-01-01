@@ -63,9 +63,11 @@ final readonly class PeriodMarks
             }
         }
 
-        $mark = function (int $rootId, string $type, TitleMark $mark, CarbonImmutable $at) use (&$titles): void {
-            if ($at->getTimestamp() >= ($titles[$rootId]['at'] ?? PHP_INT_MIN)) {
-                $titles[$rootId] = ['type' => $type, 'mark' => $mark, 'at' => $at->getTimestamp()];
+        $mark = function (int $rootId, string $type, TitleMark $mark, ?CarbonImmutable $at) use (&$titles): void {
+            // A mark without a date is older than every dated one.
+            $stamp = $at?->getTimestamp() ?? PHP_INT_MIN;
+            if ($stamp >= ($titles[$rootId]['at'] ?? PHP_INT_MIN)) {
+                $titles[$rootId] = ['type' => $type, 'mark' => $mark, 'at' => $stamp];
             }
         };
 
@@ -79,13 +81,13 @@ final readonly class PeriodMarks
         $calendar = UserCalendar::of($viewer);
 
         foreach ($this->finishedContainers($viewer, $scope->type) as $rootId => [$type, $at]) {
-            if ($scope->includes($calendar->moment($at)->toDateString())) {
+            if ($scope->includes($calendar->day($at))) {
                 $mark($rootId, $type, TitleMark::Completed, $at);
             }
         }
 
         foreach ($this->holds($viewer, $scope->type) as $rootId => [$type, $at]) {
-            if ($scope->includes($calendar->moment($at)->toDateString())) {
+            if ($scope->includes($calendar->day($at))) {
                 $mark($rootId, $type, TitleMark::OnHold, $at);
             }
         }
@@ -107,9 +109,9 @@ final readonly class PeriodMarks
 
     /**
      * Titles watched part by part that the library has as watched through,
-     * with the moment their last part was finished.
+     * with the moment their last part was finished, null when no part has a date.
      *
-     * @return array<int, array{0: string, 1: CarbonImmutable}> root id => [type, when]
+     * @return array<int, array{0: string, 1: CarbonImmutable|null}> root id => [type, when]
      */
     private function finishedContainers(User $viewer, ?string $type): array
     {
@@ -122,7 +124,6 @@ final readonly class PeriodMarks
         // A date-only entry can trade places with a timed one on the
         // viewer's clock. Maximise after dating the current cycle's parts.
         $finished = LibraryEntry::query()->finishedTitlesOf($viewer)
-            ->whereNotNull('library_entries.watched_at')
             ->join('media_items', 'media_items.id', '=', 'library_entries.root_id')
             ->whereIn('media_items.type', $containers)
             ->select('library_entries.root_id', 'media_items.type');
@@ -150,7 +151,7 @@ final readonly class PeriodMarks
     /**
      * Titles on hold today, with the moment they were put there.
      *
-     * @return array<int, array{0: string, 1: CarbonImmutable}> root id => [type, when]
+     * @return array<int, array{0: string, 1: CarbonImmutable|null}> root id => [type, when]
      */
     private function holds(User $viewer, ?string $type): array
     {
@@ -168,14 +169,14 @@ final readonly class PeriodMarks
 
     /**
      * @param  Collection<int, stdClass>  $rows  with `root_id`, `type` and `at`
-     * @return array<int, array{0: string, 1: CarbonImmutable}>
+     * @return array<int, array{0: string, 1: CarbonImmutable|null}>
      */
     private function moments(Collection $rows): array
     {
         $moments = [];
 
         foreach ($rows as $row) {
-            $moments[QueryRow::int($row, 'root_id')] = [QueryRow::text($row, 'type'), QueryRow::moment($row, 'at')];
+            $moments[QueryRow::int($row, 'root_id')] = [QueryRow::text($row, 'type'), QueryRow::momentOrNull($row, 'at')];
         }
 
         return $moments;

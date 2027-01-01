@@ -2,6 +2,7 @@
 
 namespace App\Integrations\OutgoingWebhooks;
 
+use App\Accounts\UserCalendar;
 use App\Catalog\MediaItemSummaries;
 use App\Catalog\PublicShapes;
 use App\Library\Data\ListTarget;
@@ -119,6 +120,8 @@ final readonly class WebhookMessages
 
         $items = $this->items([$event->itemId, ...array_map(fn (RecordedPlay $play): int => $play->itemId, $event->plays)]);
 
+        $calendar = UserCalendar::of(User::query()->findOrFail($event->userId));
+
         // A skip may have been completed in place while the worker was
         // waiting. Both events share an id, but each has its own outcome.
         $entries = [];
@@ -126,7 +129,7 @@ final readonly class WebhookMessages
             $record = $records[$play->id];
             $entry = new PlayEntry(
                 id: $record->playId,
-                watchedAt: StoredTime::of(CarbonImmutable::parse($record->watchedAt))->toIso8601String(),
+                watchedAt: $play->date_precision->shown($record->watchedAt === null ? null : StoredTime::of(CarbonImmutable::parse($record->watchedAt)), $calendar)?->toIso8601String(),
                 outcome: $record->outcome,
                 amount: $record->amount,
                 cycle: $play->cycleNumber(),

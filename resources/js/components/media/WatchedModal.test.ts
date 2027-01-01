@@ -113,6 +113,19 @@ describe('completing', () => {
         expect(nth(writes(), 0).body).toMatchObject({ watched_at: 'release' });
     });
 
+    it('marks a film watched on a day nobody remembers', async () => {
+        await open(movie);
+
+        await pickWhen("I don't remember");
+
+        expect(screen().find('button[aria-label="Change the date"]').text()).toBe("I don't remember");
+        expect(screen().find('input[type="datetime-local"]').exists()).toBe(false);
+
+        await button('Mark as watched').trigger('click');
+
+        expect(nth(writes(), 0).body).toEqual({ watched_at: 'unknown', amount: null });
+    });
+
     it('waits for a date of its own while the field is empty, and takes the one typed then', async () => {
         await open(movie);
         await pickWhen('Specific date');
@@ -626,6 +639,20 @@ describe('changing the status', () => {
         await button('Drop this title').trigger('click');
 
         expect(nth(writes(), 0).body).toEqual({ status: 'dropped', amount: null, dropped_at: '2026-03-01T20:00:00.000Z', play_id: 7 });
+    });
+
+    it('offers no original date of a completion without one, and can drop it without a date', async () => {
+        history.plays = [{ ...playthrough, watchedAt: null }];
+        await open(game, { ...finished, watchedAt: null, playedAmount: playthrough.amount });
+        await row('Change status').trigger('click');
+        await row('Dropped').trigger('click');
+        await pickWhen("I don't remember");
+
+        expect(screen().text()).not.toContain('Original date');
+
+        await button('Drop this title').trigger('click');
+
+        expect(nth(writes(), 0).body).toEqual({ status: 'dropped', amount: null, dropped_at: 'unknown', play_id: 7 });
     });
 
     it('leaves the original date in its step: another dated step starts from now', async () => {

@@ -155,7 +155,7 @@ class SteamSource implements ExplainsSetup, ReadsCredentials
 
     /**
      * Steam's last launch, a Unix time; 0 or absent when it never recorded
-     * one (very old play time) — then the play takes the game's release date.
+     * one (very old play time) — then the play is kept without a date.
      *
      * @param  array<array-key, mixed>  $game
      */

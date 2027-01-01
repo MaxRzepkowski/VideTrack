@@ -114,7 +114,7 @@ final readonly class BuildStatisticsRecords
         $date = CarbonImmutable::parse($busiest->day);
         $start = UserCalendar::weekStart($date, $firstWeekday);
         $end = $start->addDays(6)->toDateString();
-        $finished = array_filter($scope->entries, fn (HistoryEntry $entry): bool => $entry->completed && $entry->day >= $start->toDateString() && $entry->day <= $end);
+        $finished = array_filter($scope->entries, fn (HistoryEntry $entry): bool => $entry->completed && $entry->day !== null && $entry->day >= $start->toDateString() && $entry->day <= $end);
         $counts = DailyCounts::of(array_values($finished))->counts;
 
         $week = [];
@@ -138,7 +138,7 @@ final readonly class BuildStatisticsRecords
         $days = [];
 
         foreach ($completions as $entry) {
-            if ($entry->itemId === $entry->rootId) {
+            if ($entry->day === null || $entry->itemId === $entry->rootId) {
                 continue;
             }
 

@@ -91,12 +91,12 @@ test('a Yamtrack CSV imports history, ratings and statuses', function () {
     expect($taskRun->status)->toBe(TaskRunStatus::Success)
         ->and($taskRun->summary)->toContain('Processed 5 entries.', 'plays: 3', 'ratings: 3', 'drops: 1', 'unrecognized entries: 0, skipped for another reason: 0');
 
-    // The movie play uses Yamtrack's end_date; the dateless episode falls
-    // back to its air date. Yamtrack's progress column (movie: the 0/1
-    // flag, show: episode tallies) never leaks into play amounts — only
-    // progress-unit types carry counters.
-    expect($user->plays()->pluck('watched_at')->map->toDateString()->all())
-        ->toContain('2026-01-10', '2026-01-11', '2011-04-24')
+    // The movie play uses Yamtrack's end_date; the dateless episode is kept
+    // without a date. Yamtrack's progress column (movie: the 0/1 flag, show:
+    // episode tallies) never leaks into play amounts — only progress-unit
+    // types carry counters.
+    expect($user->plays()->pluck('watched_at')->map(fn ($at) => $at?->toDateString())->all())
+        ->toContain('2026-01-10', '2026-01-11', null)
         ->and($user->plays()->whereNotNull('amount')->count())->toBe(0);
 
     $season = MediaItem::query()->where(['type' => 'season', 'parent_id' => $show->id])->firstOrFail();
@@ -132,6 +132,19 @@ test('a viewing an older Yamtrack dated by day alone is kept as that day, a newe
 
     expect($user->plays()->orderBy('watched_at')->get()->map(fn (Play $play): PlayDatePrecision => $play->date_precision)->all())
         ->toBe([PlayDatePrecision::Day, PlayDatePrecision::Exact]);
+});
+
+test('a drop Yamtrack only dates by when the entry was last touched is kept without a date', function () {
+    $user = User::factory()->create();
+    MediaItem::factory()->movie()->create(['provider_ref' => '603']);
+
+    runYamtrackImport($user, YAMTRACK_HEADER."\n"
+        ."\"603\",\"tmdb\",\"movie\",\"The Matrix\",\"img\",\"\",\"\",\"\",\"0\",\"Dropped\",\"\",\"\",\"\",\"2025-11-02 08:00:00+00:00\",\"\"\n");
+
+    $drop = $user->plays()->sole();
+
+    expect($drop->outcome)->toBe(PlayOutcome::Dropped)
+        ->and($drop->watched_at)->toBeNull();
 });
 
 test('a Dropped season row imports no season skip', function () {

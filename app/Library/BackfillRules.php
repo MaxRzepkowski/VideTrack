@@ -12,6 +12,7 @@ use App\Models\WatchCycle;
 use App\Support\Numbers;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * What a dated fact from elsewhere (an import, a restored backup) needs to
@@ -28,14 +29,15 @@ final readonly class BackfillRules
 
     /**
      * The cycle of the item's root that was under way on that day: the latest
-     * one started by then, else the implicit first. Only shows and other
+     * one started by then, else the implicit first, which also takes an entry
+     * without a date. Only shows and other
      * container roots are watched again; anything else has one cycle.
      */
-    public function cycleAt(User $user, MediaItem $root, CarbonImmutable $at): ?int
+    public function cycleAt(User $user, MediaItem $root, ?CarbonImmutable $at): ?int
     {
         $definition = $this->types->get($root->type);
 
-        if (! $definition->isRoot() || $definition->childType === null) {
+        if ($at === null || ! $definition->isRoot() || $definition->childType === null) {
             return null;
         }
 
@@ -75,14 +77,15 @@ final readonly class BackfillRules
      * before the batch. A file telling a film finished after it was dropped
      * means the user went on; one telling a show's episodes and that the show
      * is dropped says what the show is now. A state set at the very moment
-     * of a viewing is the later of the two and stands.
+     * of a viewing is the later of the two and stands. A moment nobody knows
+     * comes before every dated viewing.
      */
-    public function completedAfter(User $user, MediaItem $item, ?int $cycleId, CarbonImmutable $at, BackfillBatch $batch, RecordKind $record = RecordKind::History): bool
+    public function completedAfter(User $user, MediaItem $item, ?int $cycleId, ?CarbonImmutable $at, BackfillBatch $batch, RecordKind $record = RecordKind::History): bool
     {
         $plays = Play::query()
             ->where('user_id', $user->id)
             ->where('outcome', PlayOutcome::Completed->value)
-            ->where('watched_at', '>', $at)
+            ->when($at === null, fn (Builder $query) => $query->whereNotNull('watched_at'), fn (Builder $query) => $query->where('watched_at', '>', $at))
             ->inCycle($cycleId);
 
         if (! $this->types->get($item->type)->playable) {

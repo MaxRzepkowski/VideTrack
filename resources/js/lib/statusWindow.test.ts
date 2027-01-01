@@ -115,6 +115,23 @@ describe('the window of each state', () => {
         expect(said(episode, { watched: true, plays: 1 })).toEqual(['Another viewing, the progress stays as it is', 'The episode becomes unwatched']);
     });
 
+    it('says a whole run nobody dates is kept without a date', () => {
+        const said = (state: Partial<UserMediaState>) =>
+            rowItems(show, userState(state), { history: false, cycles: false }, { count: 0, last: null }, 'unknown')[0]?.description;
+
+        expect(said({})).toBe('Without a date');
+        expect(said({ ...midway, status: 'dropped', canStartOver: true })).toBe('Resumes, without a date');
+    });
+
+    it('sums the history up by its last entry, and by its count alone when no entry has a date', () => {
+        const summary = (media: MediaSummary, count: number, last: string | null) =>
+            rowItems(media, userState({ watched: true, plays: count }), { history: true, cycles: false }, { count, last }).at(-1)?.description;
+
+        expect(summary(movie, 2, '2026-10-01T20:00:00Z')).toBe('2 plays, last on Oct 1, 2026, 8:00 PM');
+        expect(summary(movie, 2, null)).toBe('2 plays');
+        expect(summary(mediaSummary({ type: 'issue' }), 1, null)).toBe('1 reading');
+    });
+
     it('lists the cycles of a show started over, and its history once there is one', () => {
         expect(labels(show, { cycle: 2, inProgress: true, watchedEpisodes: 0, airedEpisodes: 10, nextEpisode: pointer(1) }, true)).toEqual([
             'Watch all 10 episodes',
@@ -271,6 +288,14 @@ describe('the completion shown in the status window', () => {
         expect(visibleCompletion(finished, [{ ...completion, watchedAt: '2026-04-01T20:00:00Z' }])).toBeNull();
         expect(visibleCompletion(finished, [completion, { ...completion, id: 3, amount: null }])).toBeNull();
         expect(visibleCompletion(finished, [{ ...completion, id: 9, outcome: 'dropped', amount: null }, completion])).toBeNull();
+    });
+
+    it('recognises a completion without a date as the one on the card, and no dated one in its place', () => {
+        const undated = { ...completion, watchedAt: null };
+
+        expect(visibleCompletion({ ...finished, watchedAt: null }, [undated])).toEqual(undated);
+        expect(visibleCompletion({ ...finished, watchedAt: null }, [completion])).toBeNull();
+        expect(visibleCompletion(finished, [undated])).toBeNull();
     });
 
     it('leaves exact minutes and older page counts on the entry unless edited', () => {

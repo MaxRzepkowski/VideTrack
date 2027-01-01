@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { viewingDate } from '@/lib/viewingDate';
 import MetaLine from '@/components/MetaLine.vue';
 import ProgressHint from '@/components/media/ProgressHint.vue';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { countLabel } from '@/lib/counts';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
 import { backlogOf } from '@/lib/lists';
 import { episodeShare, formatProgress, hasProgress, isPositionCounter, playActionLabels, timesFinished } from '@/lib/progress';
 import { shownStatus, shownStatusVisual, STATUS_VISUALS } from '@/lib/status';
@@ -154,8 +155,8 @@ const statusValue = computed<(string | null)[]>(() => {
         return sessionHours.value ? [sessionHours.value] : [];
     }
 
-    if (state.value.status === 'dropped' && state.value.droppedAt) {
-        return [count, formatDateTime(state.value.droppedAt)];
+    if (state.value.status === 'dropped') {
+        return [count, viewingDate(state.value.droppedAt)];
     }
 
     if (count) {
@@ -166,7 +167,7 @@ const statusValue = computed<(string | null)[]>(() => {
         return [];
     }
 
-    return [formatDateTime(state.value.watchedAt)];
+    return [viewingDate(state.value.watchedAt)];
 });
 
 // ---- Containers: the episode progress bar (the "watch next" shortcut is

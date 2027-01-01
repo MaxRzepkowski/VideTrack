@@ -184,15 +184,16 @@ final class BookWyrmCsvSource implements ExplainsSetup, ReadsFile
     private function book(array $row, BookWyrmShelf $shelf): MediaRow
     {
         $shelved = $this->date($row, 'shelf_date');
-        $finished = $this->date($row, 'finish_date') ?? $shelved;
+        $finished = $this->date($row, 'finish_date');
+        $stopped = $this->date($row, 'stopped_date');
         $rating = RatingScale::readStars(Payload::text($row, 'rating'));
 
         return new MediaRow(
             $this->subject($row),
-            plays: $shelf === BookWyrmShelf::Read ? [ImportPlay::onDay($finished)] : [],
-            rating: $rating === null ? null : new ImportRating($rating, $finished),
+            plays: $shelf === BookWyrmShelf::Read ? [ImportPlay::onDayOrListed($finished, $shelved)] : [],
+            rating: $rating === null ? null : new ImportRating($rating, $finished ?? $shelved),
             status: $shelf === BookWyrmShelf::Reading ? new ImportStatus(MediaUserStatus::InProgress, $this->date($row, 'start_date') ?? $shelved) : null,
-            drop: $shelf === BookWyrmShelf::StoppedReading ? new ImportDrop($this->date($row, 'stopped_date') ?? $shelved) : null,
+            drop: $shelf === BookWyrmShelf::StoppedReading ? ImportDrop::onDateOrListed($stopped, $shelved) : null,
             watchlist: $shelf === BookWyrmShelf::ToRead ? new ImportMark($shelved) : null,
         );
     }

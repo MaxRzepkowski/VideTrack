@@ -6,7 +6,7 @@ use App\Users\Statistics\Data\DayCount;
 use App\Users\Statistics\Data\HistoryEntry;
 
 /**
- * How many entries fell on each day of the user's clock, and which day had
+ * How many dated entries fell on each day of the user's clock, and which day had
  * the most: the earliest of the busiest, so a tie names the day it first
  * happened on.
  */
@@ -25,7 +25,9 @@ final readonly class DailyCounts
         $counts = [];
 
         foreach ($entries as $entry) {
-            $counts[$entry->day] = ($counts[$entry->day] ?? 0) + 1;
+            if ($entry->day !== null) {
+                $counts[$entry->day] = ($counts[$entry->day] ?? 0) + 1;
+            }
         }
 
         return new self($counts);

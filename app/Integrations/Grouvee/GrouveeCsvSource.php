@@ -180,8 +180,8 @@ final class GrouveeCsvSource implements ExplainsSetup, ReadsFile
     }
 
     /**
-     * A play per playthrough with a finish date; without any, one play dated
-     * by when the game went on the shelf.
+     * A play per playthrough with a finish date; without any, one play
+     * without a date: the shelf says only when the game was put on it.
      *
      * @param  list<array{started: CarbonImmutable|null, finished: CarbonImmutable|null, minutes: int|null}>  $runs
      * @return list<ImportPlay>
@@ -202,7 +202,7 @@ final class GrouveeCsvSource implements ExplainsSetup, ReadsFile
 
         $minutes = array_filter(array_column($runs, 'minutes'));
 
-        return [new ImportPlay($shelved, amount: $minutes === [] ? null : max($minutes), dating: PlayDating::Activity)];
+        return [new ImportPlay($shelved, amount: $minutes === [] ? null : max($minutes), dating: PlayDating::Listed)];
     }
 
     /**

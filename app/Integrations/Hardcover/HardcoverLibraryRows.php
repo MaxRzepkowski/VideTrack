@@ -71,7 +71,7 @@ final class HardcoverLibraryRows
                 HardcoverReadingStatus::Paused => new ImportStatus(MediaUserStatus::OnHold, $started, $progress),
                 default => null,
             },
-            drop: $status === HardcoverReadingStatus::DidNotFinish ? new ImportDrop($lastRead ?? $started, $progress) : null,
+            drop: $status === HardcoverReadingStatus::DidNotFinish ? ImportDrop::onDateOrListed($lastRead, $started, $progress) : null,
             watchlist: $status === HardcoverReadingStatus::WantToRead ? new ImportMark(Payload::instant($book['date_added'] ?? null)) : null,
         );
     }

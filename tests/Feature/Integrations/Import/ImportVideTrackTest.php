@@ -7,6 +7,7 @@ use App\Actions\Library\MarkWatched;
 use App\Actions\Library\ResumeAttempt;
 use App\Actions\Library\SetFollow;
 use App\Actions\Library\StartRewatch;
+use App\Actions\Library\UndoDrop;
 use App\Actions\Tracking\HideEvent;
 use App\Catalog\Data\MediaSummary;
 use App\Catalog\MatureContent;
@@ -465,17 +466,18 @@ test('entries without a matching provider are skipped and tallied', function () 
         ->and($user->favorites()->count())->toBe(0);
 });
 
-test('a play without a watched_at is skipped, not dated to the import', function () {
+test('a play whose watched_at is missing or broken is skipped, neither dated to the import nor kept without a date', function () {
     $user = User::factory()->create();
     $movie = MediaItem::factory()->movie()->create();
 
     $taskRun = runVideTrackImport($user, videTrackExportFile([
         'plays' => [
             ['type' => 'movie', 'provider' => 'tmdb', 'ref' => $movie->provider_ref, 'watched_at' => ''],
+            ['type' => 'movie', 'provider' => 'tmdb', 'ref' => $movie->provider_ref],
         ],
     ]));
 
-    expect($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 1')
+    expect($taskRun->summary)->toContain('unrecognized entries: 0, skipped for another reason: 2')
         ->and($user->plays()->count())->toBe(0);
 });
 
@@ -565,6 +567,43 @@ test('a viewing dated by its day alone round-trips as a day, one dated to the mo
     runVideTrackImport($target, $export);
     expect($target->plays()->orderBy('watched_at')->get()->map(fn (Play $play): PlayDatePrecision => $play->date_precision)->all())
         ->toBe([PlayDatePrecision::Day, PlayDatePrecision::Exact]);
+});
+
+test('a viewing an older backup kept at Trakt\'s word for an unknown date comes back without one', function () {
+    $owner = User::factory()->create();
+    $movie = MediaItem::factory()->movie()->create();
+    Play::factory()->create(['user_id' => $owner->id, 'media_item_id' => $movie->id, 'watched_at' => null, 'source' => 'import:trakt']);
+    projectLibrary($owner);
+
+    $export = backupOf($owner);
+    $export['plays'][0]['watched_at'] = '1970-01-01T00:00:00+00:00';
+
+    runVideTrackImport($owner, $export);
+
+    expect($owner->plays()->sole()->watched_at)->toBeNull();
+});
+
+test('entries without a date round-trip as they are, once, and a drop of them taken back stays gone', function () {
+    $owner = User::factory()->create();
+    [$movie, $dropped] = MediaItem::factory()->movie()->count(2)->create();
+    Play::factory()->count(2)->create(['user_id' => $owner->id, 'media_item_id' => $movie->id, 'watched_at' => null]);
+    Play::factory()->dropped()->create(['user_id' => $owner->id, 'media_item_id' => $dropped->id, 'watched_at' => null]);
+    projectLibrary($owner);
+    $export = backupOf($owner);
+
+    expect(collect($export['plays'])->pluck('watched_at')->all())->toBe([null, null, null]);
+
+    $target = User::factory()->create();
+    runVideTrackImport($target, $export);
+    runVideTrackImport($target, $export);
+
+    expect($target->plays()->where('media_item_id', $movie->id)->whereNull('watched_at')->count())->toBe(2)
+        ->and($target->plays()->where('media_item_id', $dropped->id)->sole()->outcome)->toBe(PlayOutcome::Dropped);
+
+    app(UndoDrop::class)->execute($target, $dropped);
+    runVideTrackImport($target, $export);
+
+    expect($target->plays()->where('media_item_id', $dropped->id)->exists())->toBeFalse();
 });
 
 test('the profile and the settings the owner chose round-trip into a fresh account', function () {

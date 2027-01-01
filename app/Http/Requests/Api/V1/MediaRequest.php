@@ -7,6 +7,7 @@ use App\Catalog\MediaTypeRegistry;
 use App\Catalog\TitleStore;
 use App\Http\Requests\Concerns\ReadsViewerCalendar;
 use App\Library\Data\ExpectedCycle;
+use App\Library\DateWord;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\WatchCycle;
@@ -27,7 +28,7 @@ use LogicException;
  *
  * Used as is where the target is all there is (reading, clearing a
  * rating); the writes that take fields extend it. Timestamp fields share the
- * 'now' | 'release' | explicit-date convention of logging a play.
+ * 'now' | 'release' | 'unknown' | explicit-date convention of logging a play.
  */
 class MediaRequest extends FormRequest
 {
@@ -104,12 +105,12 @@ class MediaRequest extends FormRequest
     }
 
     /**
-     * Validation closure for a 'now' | 'release' | date field.
+     * Validation closure for a field that takes a date or a {@see DateWord}.
      */
     protected function timestampRule(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) {
-            if (in_array($value, ['now', 'release'], true)) {
+            if (is_string($value) && DateWord::tryFrom($value) !== null) {
                 return;
             }
 
@@ -121,13 +122,14 @@ class MediaRequest extends FormRequest
         };
     }
 
-    /** When a viewing happened, from a value {@see timestampRule()} let through: 'now', 'release' or a moment. */
+    /** When a viewing happened, from a value {@see timestampRule()} let through: a {@see DateWord} or a moment. */
     protected function viewingMoment(string $value): WatchedAt
     {
-        return match ($value) {
-            'now' => WatchedAt::now(),
-            'release' => WatchedAt::releaseDate(),
-            default => WatchedAt::at($this->validatedMoment($value)),
+        return match (DateWord::tryFrom($value)) {
+            DateWord::Now => WatchedAt::now(),
+            DateWord::Release => WatchedAt::releaseDate(),
+            DateWord::Unknown => WatchedAt::unknown(),
+            null => WatchedAt::at($this->validatedMoment($value)),
         };
     }
 

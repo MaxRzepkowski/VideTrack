@@ -61,10 +61,10 @@ final readonly class TitleStanding
         return $this->memberships->contains(fn (ListItem $membership): bool => $membership->list?->system_key === MediaList::SYSTEM_WATCHLIST);
     }
 
-    /** The first the library saw of the title being taken up: its oldest play, or the day an attempt was opened. */
+    /** The first the library saw of the title being taken up: its oldest dated play, or the day an attempt was opened. */
     public function startedAt(): ?CarbonImmutable
     {
-        $moments = array_filter([$this->plays->first()?->watched_at, $this->opened?->created_at]);
+        $moments = array_filter([$this->plays->firstWhere('watched_at', '!=', null)?->watched_at, $this->opened?->created_at]);
 
         return $moments === [] ? null : CarbonImmutable::instance(min($moments));
     }

@@ -572,4 +572,7 @@ return [
     'choose_occurrence' => 'Choose which time',
     'first_occurrence' => 'First time (:offset)',
     'second_occurrence' => 'Second time (:offset)',
+    'i_dont_remember' => "I don't remember",
+    'without_a_date' => 'Without a date',
+    'resumes_without_a_date' => 'Resumes, without a date',
 ];

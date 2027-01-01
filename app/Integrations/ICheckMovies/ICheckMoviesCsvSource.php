@@ -33,8 +33,8 @@ use Generator;
  * An iCheckMovies export (CSV, comma- or semicolon-separated as the account
  * sets it): the films of the user's checks, favorites, watchlist, or of one
  * list. Every row says the same about its film: when it was checked, and
- * yes or no to favorite and watchlist. A check is dated by when it was
- * made, not when the film was seen.
+ * yes or no to favorite and watchlist. A check says when it was
+ * made, not when the film was seen, so its viewing has no date.
  *
  * An export of a list ranks its films; it comes over as a list of its own,
  * named as the file was. Films are placed by their IMDb id, then by title
@@ -142,7 +142,7 @@ final class ICheckMoviesCsvSource implements ExplainsSetup, ReadsFile
             }
 
             if ($selection->has(ImportCategory::History->value) && $this->checked($row)) {
-                yield new MediaRow($subject, plays: [new ImportPlay($this->checkedAt($row), dating: PlayDating::Activity)]);
+                yield new MediaRow($subject, plays: [new ImportPlay($this->checkedAt($row), dating: PlayDating::Listed)]);
             }
 
             if ($selection->has(ImportCategory::Favorites->value) && Payload::flag($row, 'favorite')) {

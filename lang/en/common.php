@@ -187,4 +187,5 @@ return [
     'way_back' => 'The way back',
     'scroll_forward' => 'Scroll forward',
     'scroll_back' => 'Scroll back',
+    'date_unknown' => 'Date unknown',
 ];

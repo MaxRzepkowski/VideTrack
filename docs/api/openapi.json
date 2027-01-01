@@ -7698,7 +7698,10 @@
                         "type": "integer"
                     },
                     "watchedAt": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "outcome": {
                         "$ref": "#/components/schemas/PlayOutcome"
@@ -9153,7 +9156,10 @@
                         "type": "integer"
                     },
                     "watchedAt": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "outcome": {
                         "$ref": "#/components/schemas/PlayOutcome"
@@ -9805,7 +9811,7 @@
                 "properties": {
                     "watched_at": {
                         "type": "string",
-                        "description": "'now' | 'release' (each play stamped with the item's own\nrelease date) | explicit date, optionally with time, not in\nthe future."
+                        "description": "'now' | 'release' (each play stamped with the item's own\nrelease date) | 'unknown' (kept without a date) | explicit\ndate, optionally with time, not in the future."
                     },
                     "amount": {
                         "type": [
@@ -10384,7 +10390,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The drop is a dated history entry \u2014 same 'now' | 'release' |\nexplicit date convention as logging a play."
+                        "description": "The drop is a history entry \u2014 same 'now' | 'release' | 'unknown'\n| explicit date convention as logging a play."
                     },
                     "discard_progress": {
                         "type": "boolean",

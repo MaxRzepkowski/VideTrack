@@ -165,6 +165,14 @@ test('an open re-read is currently-reading, and a finished read outweighs a late
         ->and(goodreadsRow($rows, 'Dropped on the second go'))->toMatchArray(['Exclusive Shelf' => 'read', 'Date Added' => '2026/01/01']);
 });
 
+test('a book read on a day nobody remembers is on the read shelf without a date', function () {
+    enableBooksModule();
+    $user = User::factory()->create();
+    app(MarkWatched::class)->execute($user, exportedBook('Dune', '44767458'), WatchedAt::unknown());
+
+    expect(goodreadsRow(goodreadsRows($user), 'Dune'))->toMatchArray(['Exclusive Shelf' => 'read', 'Date Read' => '', 'Read Count' => '1']);
+});
+
 test('a book only rated is read, a book only on a list waits on to-read', function () {
     enableBooksModule();
     $user = User::factory()->create();

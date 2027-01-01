@@ -33,7 +33,7 @@ final class SetStatus extends LibraryTool
             ...$this->position($schema),
             'status' => $schema->string()->enum([PositionStatus::Dropped->value, PositionStatus::OnHold->value, PositionStatus::InProgress->value, self::CLEARED])->description('"none" clears the status.')->required(),
             'play_id' => $schema->integer()->min(1)->description('Required to change a completion to dropped, on hold or in progress. Use the latest completion id from `get_history`. Omit for an open attempt.'),
-            'dropped_at' => $schema->string()->description('When it was dropped: "now", "release", a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
+            'dropped_at' => $schema->string()->description('When it was dropped: "now", "release", "unknown" (the user does not remember), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'discard_progress' => $schema->boolean()->description('With "none": throw away what was logged of the paused attempt.'),
             'cycle' => $schema->integer()->min(1)->description('Only with "none" and discard_progress true. The cycle the user confirmed, initially 1.'),
             'cycle_id' => $this->cycleId($schema),

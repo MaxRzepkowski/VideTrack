@@ -68,11 +68,12 @@ test('a Letterboxd export brings over the diary, ratings, watchlist, likes and a
         ->and($taskRun->summary)->toContain('plays: 5', 'ratings: 3', 'favorites: 1', 'list items: 3', 'unrecognized entries: 1, skipped for another reason: 0')
         ->and($taskRun->errors)->toBe(['Nowhere Film (2020): no match for an entry without ids, nor by name.']);
 
-    // A rewatch is a second viewing; a diary entry without a watched date is dated when it was logged.
+    // A rewatch is a second viewing; a diary entry without a watched date only says when it was logged.
     expect($user->plays()->where('media_item_id', $films['matrix']->id)->orderBy('watched_at')->get()->map(fn ($play) => $play->watched_at->toDateString())->all())
         ->toBe(['2024-01-05', '2025-03-01'])
-        ->and($user->plays()->where('media_item_id', $films['royalBlue']->id)->firstOrFail()->watched_at->toDateString())->toBe('2024-05-20')
-        ->and($user->plays()->where('media_item_id', $films['amelie']->id)->count())->toBe(1)
+        ->and($user->plays()->where('media_item_id', $films['royalBlue']->id)->sole()->watched_at)->toBeNull()
+        // Only marked watched: Letterboxd knows the day it was marked, not the day it was seen.
+        ->and($user->plays()->where('media_item_id', $films['amelie']->id)->sole()->watched_at)->toBeNull()
         // The diary knows the day, never the hour.
         ->and($user->plays()->where('media_item_id', $films['matrix']->id)->pluck('date_precision')->all())->toBe([PlayDatePrecision::Day, PlayDatePrecision::Day])
         // Half a star is the bottom of the scale, not nothing.
@@ -97,6 +98,24 @@ test('a film in the file is looked for among adult titles too, whatever the owne
 
     Http::assertSent(fn ($request) => str_contains($request->url(), 'search/multi'));
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'search/multi') && ($request->data()['include_adult'] ?? null) !== true);
+});
+
+test('a diary rewatch without a watched date is a viewing of its own, once', function () {
+    fakeLetterboxdSearch();
+    $user = User::factory()->create();
+    $films = letterboxdFilms();
+    $zip = fn (): string => putZip([
+        'watched.csv' => "Date,Name,Year,Letterboxd URI\n2024-01-06,The Matrix,1999,https://boxd.it/1a2B3c\n",
+        'diary.csv' => "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n"
+            ."2025-03-02,The Matrix,1999,https://boxd.it/1a2B3d,,Yes,,\n"
+            ."2024-01-06,The Matrix,1999,https://boxd.it/1a2B3c,,,,2024-01-05\n",
+    ]);
+
+    runImportFile($user, 'letterboxd', $zip(), new ImportSelection(['history']));
+    runImportFile($user, 'letterboxd', $zip(), new ImportSelection(['history']));
+
+    expect($user->plays()->where('media_item_id', $films['matrix']->id)->newestFirst()->get()->map(fn ($play) => $play->watched_at?->toDateString())->all())
+        ->toBe(['2024-01-05', null]);
 });
 
 test('importing the same Letterboxd export twice adds nothing', function () {

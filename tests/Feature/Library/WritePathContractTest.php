@@ -102,7 +102,7 @@ function librarySnapshot(User $user, array $items): array
         'plays' => $user->plays()->with(['mediaItem', 'watchCycle'])->get()
             ->map(fn (Play $play) => [
                 $key($play->mediaItem),
-                $play->watched_at->toIso8601String(),
+                $play->watched_at?->toIso8601String(),
                 $play->outcome->value,
                 $play->amount === null ? null : (int) $play->amount,
                 $play->cycleNumber(),
@@ -367,16 +367,16 @@ function bothWays(array $items, Closure $clicks, array $rows): array
     return [librarySnapshot($clicked, $items), librarySnapshot($imported, $items)];
 }
 
-test('a drop without a date lands on the release date either way', function () {
+test('a drop without a date is kept without one either way', function () {
     $movie = MediaItem::factory()->movie()->create(['release_date' => '2024-05-01']);
 
     [$clicked, $imported] = bothWays(
         [$movie],
-        fn (User $user) => app(DropAttempt::class)->execute($user, $movie, WatchedAt::releaseDateOrNow()),
+        fn (User $user) => app(DropAttempt::class)->execute($user, $movie, WatchedAt::unknown()),
         [new MediaRow(subjectOf($movie), drop: new ImportDrop)],
     );
 
-    expect($clicked['plays'][0][1])->toBe('2024-05-01T00:00:00+00:00')
+    expect($clicked['plays'][0][1])->toBeNull()
         ->and($imported)->toBe($clicked);
 });
 

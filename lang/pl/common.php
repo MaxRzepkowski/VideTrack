@@ -187,4 +187,5 @@ return [
     'way_back' => 'Droga powrotu',
     'scroll_forward' => 'Przewiń dalej',
     'scroll_back' => 'Przewiń wstecz',
+    'date_unknown' => 'Data nieznana',
 ];

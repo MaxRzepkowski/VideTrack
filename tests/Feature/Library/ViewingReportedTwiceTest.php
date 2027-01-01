@@ -88,7 +88,7 @@ test('a date that is only the source\'s last activity, or none, says nothing abo
 
     $weigh = fn (?CarbonImmutable $at, PlayDating $dating): bool => app(MutationContext::class)->run(
         MutationSource::import(FakeImportSource::CODE),
-        fn (): bool => app(ScrobbleDedup::class)->heldOutcome($user, $movie, $at, $dating, PlayDatePrecision::Exact, PlayOutcome::Completed, RecordKind::History) !== null,
+        fn (): bool => app(ScrobbleDedup::class)->held($user, $movie, $at, $dating, PlayDatePrecision::Exact, PlayOutcome::Completed, RecordKind::History) !== null,
     );
 
     expect($weigh($held->addHour(), PlayDating::Viewing))->toBeTrue()
@@ -124,7 +124,7 @@ test('a viewing held already is the same entry at its very moment, else a duplic
 
     $weigh = fn (CarbonImmutable $at, RecordKind $record): ?BackfillOutcome => app(MutationContext::class)->run(
         MutationSource::import(FakeImportSource::CODE),
-        fn (): ?BackfillOutcome => app(ScrobbleDedup::class)->heldOutcome($user, $movie, $at, PlayDating::Viewing, PlayDatePrecision::Exact, PlayOutcome::Completed, $record),
+        fn (): ?BackfillOutcome => app(ScrobbleDedup::class)->held($user, $movie, $at, PlayDating::Viewing, PlayDatePrecision::Exact, PlayOutcome::Completed, $record)?->outcome,
     );
 
     // A history's very moment alone is its own entry, which the import's write finds; a log's is held already.

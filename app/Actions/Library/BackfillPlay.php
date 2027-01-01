@@ -20,7 +20,6 @@ use App\Library\PlayDatePrecision;
 use App\Library\PlayDating;
 use App\Library\RecordKind;
 use App\Library\UndatedIssueReads;
-use App\Library\WatchedAt;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
@@ -38,14 +37,13 @@ use Illuminate\Support\Facades\Event;
  *   order and leaves the account's open attempts and drops alone;
  * - for other sources the same entry again (item, moment, cycle) is not added twice, so a file
  *   imports any number of times; a counter the first import lacked fills in;
- *   an entry without a date, or dated only by the source's last activity
- *   ({@see PlayDating}), is any entry of its outcome the item holds, whichever
- *   cycle: the release date it stands on (or now) can be gained or moved by
- *   the provider later, and the last activity moves with each export, so
- *   either would make a second entry, or carry an old viewing into a rewatch
- *   begun since; it lands in the cycle of that date only when the item holds
- *   none;
- * - it lands in the cycle under way on its date, or in the cycle its source
+ *   an entry without a date, or dated only by what the source last did or was
+ *   told ({@see PlayDating}), is any entry of its outcome the item holds, whichever
+ *   cycle: neither tells one viewing from another, and the source's own date
+ *   moves with each export, so it would make a second entry, or carry an old viewing
+ *   into a rewatch begun since; it is added only when the item holds none. A viewing
+ *   without a date is still one of its own beside the others in its file;
+ * - it lands in the cycle under way on its date (the first without one), or in the cycle its source
  *   numbers explicitly (a backup: 1 is the first cycle, whatever began after
  *   it; a later cycle is made — and announced — by its first viewing when the
  *   file did not bring the cycle itself);
@@ -53,7 +51,9 @@ use Illuminate\Support\Facades\Event;
  *   happened: an earlier pause closes, an earlier drop of the show (or of a
  *   season, once the season is fully watched, as a click lifts it) lifts,
  *   its logged sessions frozen into the viewing as a click freezes them;
- *   anything newer stands;
+ *   anything newer stands. An entry without a date, older than all the
+ *   dated ones, settles nothing, unless the source says when it was told of
+ *   it ({@see PlayDating::Listed}): that is then the moment it is weighed by;
  * - unlike a click it never reopens a dropped attempt of the item itself:
  *   the history keeps both entries ({@see MarkWatched} completes in place).
  */
@@ -76,7 +76,7 @@ final readonly class BackfillPlay
      * @param  int|null  $cycle  the cycle's number as the source gives it; null places the entry by its date
      * @param  PlayDating  $dating  whether $at tells this entry from another
      * @param  MutationSource|null  $source  where the entry first came in, when the history being restored still knows (a backup); null stamps the traffic writing it now
-     * @param  PlayDatePrecision  $precision  how much of $at the source knows; a date it did not give is a moment, as a click's
+     * @param  PlayDatePrecision  $precision  how much of $at the source knows
      */
     public function execute(
         User $user,
@@ -119,42 +119,45 @@ final readonly class BackfillPlay
             return BackfillOutcome::Differs;
         }
 
-        $undated = $at === null || $dating === PlayDating::Activity;
-        $precision = $at === null ? PlayDatePrecision::Exact : $precision;
-        $at = $at === null ? WatchedAt::releaseDateOrNow()->of($item, $user) : $precision->stamp($at);
+        $undated = $at === null || $dating !== PlayDating::Viewing;
+        $at = $at === null ? null : $precision->stamp($at);
+        $date = $dating->kept($at);
+        $precision = $date === null ? PlayDatePrecision::Exact : $precision;
         $chain = $this->hierarchy->ancestry($item);
         $root = $chain[count($chain) - 1];
         $cycleId = match (true) {
             $cycle === null => $this->rules->cycleAt($user, $root, $at),
-            $cycle >= 2 => $this->numberedCycle($user, $root, $cycle, $at),
+            $cycle >= 2 => $this->numberedCycle($user, $root, $cycle, $at ?? CarbonImmutable::now()),
             // The first cycle is the implicit one, whatever began after it.
             default => null,
         };
-        $kept = $this->rules->amount($item, $amount);
+        $counted = $this->rules->amount($item, $amount);
 
         $existing = $backup === null
-            ? $this->existingPlay($user, $item, $undated ? null : $at, $outcome, $cycle, $cycleId)
-            : $backup->matchPlay($user, $item, $cycleId, $at, $precision, $outcome, $kept, $source);
+            ? $this->existingPlay($user, $item, $undated ? null : $at, $outcome, $cycle, $cycleId, $dating === PlayDating::Viewing ? $batch?->toldOf($item) ?? [] : [])
+            : $backup->matchPlay($user, $item, $cycleId, $at, $precision, $outcome, $counted, $source);
 
         if ($existing instanceof BackfillOutcome) {
             return $existing;
         }
 
-        if ($existing !== null && $backup !== null && (($kept !== null && $existing->amount !== null && $existing->amount !== $kept)
+        if ($existing !== null && $backup !== null && (($counted !== null && $existing->amount !== null && $existing->amount !== $counted)
             || ($source !== null && $existing->source !== $source->value()))) {
             return BackfillOutcome::Differs;
         }
 
         if ($existing !== null) {
+            $batch?->met($existing);
+
             if ($backup !== null && $undatedIssues !== null) {
                 $this->issueReads->execute($user, $item, $undatedIssues, $existing, $backup);
             }
 
             // Filling a missing counter is not overwriting: a re-import fills a
             // counter an earlier import lacked.
-            if ($existing->amount === null && $kept !== null) {
-                $existing->update(['amount' => $kept]);
-                Event::dispatch(new PlayAmountChanged(userId: $user->id, source: $this->mutations->current(), itemId: $item->id, rootId: $root->id, playId: $existing->id, amount: $kept, previous: null));
+            if ($existing->amount === null && $counted !== null) {
+                $existing->update(['amount' => $counted]);
+                Event::dispatch(new PlayAmountChanged(userId: $user->id, source: $this->mutations->current(), itemId: $item->id, rootId: $root->id, playId: $existing->id, amount: $counted, previous: null));
             }
 
             return BackfillOutcome::Present;
@@ -163,8 +166,7 @@ final readonly class BackfillPlay
         // A backup contains every historical attempt. Only the exact drop
         // explicitly undone here is stale, never other attempts on the title.
         if ($backup !== null && $outcome === PlayOutcome::Dropped && ! $undatedIssues?->priorAttempt
-            && UndoneDrop::query()->where('user_id', $user->id)->where('media_item_id', $item->id)
-                ->where('watch_cycle_id', $cycleId)->whereIn('dropped_at', BackfillRules::stampsOf($at))->exists()) {
+            && $this->takenBack($user, $item, $cycleId, $at)) {
             if ($undatedIssues !== null && $undatedIssues->issues !== []) {
                 $this->recoverPendingIssues($user, $item, $undatedIssues, $backup);
             }
@@ -176,15 +178,15 @@ final readonly class BackfillPlay
             'user_id' => $user->id,
             'media_item_id' => $item->id,
             'watch_cycle_id' => $cycleId,
-            'watched_at' => $at,
+            'watched_at' => $date,
             'date_precision' => $precision,
             'outcome' => $outcome,
             'source' => ($source ?? $this->mutations->current())->value(),
-            'amount' => $kept,
+            'amount' => $counted,
         ];
 
         $play = $backup === null && $outcome === PlayOutcome::Completed
-            ? $this->settlingOlder($user, $item, $root, $chain, $cycleId, $at, $row)
+            ? $this->completed($user, $item, $root, $chain, $cycleId, $at, $row)
             : Play::query()->create($row);
 
         $batch?->added($play);
@@ -207,7 +209,8 @@ final readonly class BackfillPlay
         }
     }
 
-    private function existingPlay(User $user, MediaItem $item, ?CarbonImmutable $at, PlayOutcome $outcome, ?int $cycle, ?int $cycleId): ?Play
+    /** @param  list<int>  $told  entries the same file told of already, which a viewing without a date is not */
+    private function existingPlay(User $user, MediaItem $item, ?CarbonImmutable $at, PlayOutcome $outcome, ?int $cycle, ?int $cycleId, array $told): ?Play
     {
         $plays = Play::query()->where('user_id', $user->id)->where('media_item_id', $item->id);
 
@@ -217,8 +220,33 @@ final readonly class BackfillPlay
         }
 
         return $at === null
-            ? $plays->where('outcome', $outcome->value)->first()
+            ? $plays->where('outcome', $outcome->value)->whereKeyNot($told)->orderBy('watched_at')->orderBy('id')->first()
             : $plays->whereIn('watched_at', BackfillRules::stampsOf($at))->first();
+    }
+
+    /** Whether the user took back exactly this drop, in the cycle it stood in. */
+    private function takenBack(User $user, MediaItem $item, ?int $cycleId, ?CarbonImmutable $at): bool
+    {
+        $undone = UndoneDrop::query()->where('user_id', $user->id)->where('media_item_id', $item->id)->where('watch_cycle_id', $cycleId);
+
+        return ($at === null ? $undone->whereNull('dropped_at') : $undone->whereIn('dropped_at', BackfillRules::stampsOf($at)))->exists();
+    }
+
+    /**
+     * @param  list<MediaItem>  $chain  the item and its ancestors
+     * @param  array<string, mixed>  $row
+     */
+    private function completed(User $user, MediaItem $item, MediaItem $root, array $chain, ?int $cycleId, ?CarbonImmutable $at, array $row): Play
+    {
+        // A service may confirm the whole volume without reporting a count.
+        // Freeze today's total so the next issue is still unread when added.
+        if ($this->types->hasIssues($item->type)) {
+            $row['amount'] ??= $this->totals->of($item);
+        }
+
+        return $at === null
+            ? Play::query()->create($row)
+            : $this->settlingOlder($user, $item, $root, $chain, $cycleId, $at, $row);
     }
 
     /**
@@ -250,10 +278,8 @@ final readonly class BackfillPlay
             ->where('updated_at', '<', $at)
             ->get(['id', 'media_item_id', 'progress']);
 
-        // A service may confirm the whole volume without reporting a count.
-        // Freeze today's total so the next issue is still unread when added.
         $row['amount'] ??= $this->types->hasIssues($item->type)
-            ? $this->totals->of($item)
+            ? null
             : $this->rules->amount($item, $states->firstWhere('media_item_id', $item->id)?->progress);
 
         $containers = array_values(array_filter($chain, fn (MediaItem $node): bool => $node->id !== $item->id && ! $this->types->get($node->type)->playable));

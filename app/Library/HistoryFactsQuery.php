@@ -124,7 +124,7 @@ final readonly class HistoryFactsQuery
         // A legacy counter settles the base cycle without inventing a dated
         // history entry. An explicit reading or skip takes precedence.
         foreach (UndatedIssueReads::resolved($user, $series, $counterOnly) as $id) {
-            $tally = new PlayTally(0, 1, null, null, null, null, null, null);
+            $tally = new PlayTally(0, 1);
             $byCycle[WatchCycleResolver::key(null)][$id] ??= $tally;
             if (($cycleIdOf[$id] ?? null) === null) {
                 $current[$id] ??= $tally;
@@ -312,9 +312,9 @@ final readonly class HistoryFactsQuery
     {
         $completed = "outcome = '".PlayOutcome::Completed->value."'";
         $dropped = "outcome = '".PlayOutcome::Dropped->value."'";
-        $lastDrop = "max(case when {$dropped} then watched_at || printf('%020d', id) || '|' || coalesce(amount, '') end)";
+        $order = Play::orderKeySql();
 
-        $rows = Play::query()
+        $rows = Play::query()->onCalendar(UserCalendar::of($user))
             ->where('user_id', $user->id)
             ->whereIn('media_item_id', $itemIds)
             ->selectRaw(implode(', ', [
@@ -322,16 +322,17 @@ final readonly class HistoryFactsQuery
                 'watch_cycle_id',
                 'count(*) as entry_count',
                 "sum(case when {$completed} then 1 else 0 end) as play_count",
-                "max(case when {$completed} then watched_at end) as last_watched_at",
-                "max(case when {$dropped} then watched_at end) as last_dropped_at",
+                // The newest entry's own moment: a day without its hour reads as its
+                // start, before an hour of that day the entry is newer than.
+                Play::ofNewestSql($completed, 'calendar_at').' as last_watched_at',
+                Play::ofNewestSql($dropped, 'calendar_at').' as last_dropped_at',
                 // Sortable (watched_at, id) key per outcome so "which entry is
                 // latest" tiebreaks on creation order, not a bare timestamp —
                 // a completion sharing an explicit date with a drop must win.
-                "max(case when {$completed} then watched_at || printf('%020d', id) end) as last_watched_key",
-                "substr({$lastDrop}, 1, instr({$lastDrop}, '|') - 1) as last_dropped_key",
-                // The newest drop's amount rides on its key: the frozen hours
-                // are the last attempt's, not the largest of every attempt.
-                "cast(nullif(substr({$lastDrop}, instr({$lastDrop}, '|') + 1), '') as integer) as dropped_amount",
+                "max(case when {$completed} then {$order} end) as last_watched_key",
+                "max(case when {$dropped} then {$order} end) as last_dropped_key",
+                // The frozen hours are the last attempt's, not the largest of every attempt.
+                'cast('.Play::ofNewestSql($dropped, 'amount').' as integer) as dropped_amount',
                 'sum(amount) as total_amount',
             ]))
             ->groupBy('media_item_id', 'watch_cycle_id')
@@ -359,24 +360,25 @@ final readonly class HistoryFactsQuery
     }
 
     /**
-     * When each container was dropped, in the cycle it is in now and in
-     * every cycle by key.
+     * The containers standing dropped in the cycle they are in now, each with
+     * when that was (null when nobody knows), and in every cycle by key.
      *
      * @param  array<int, int>  $containerIds
      * @param  array<int, int|null>  $cycleIdOf
-     * @return array{array<int, string>, array<string, array<int, true>>}
+     * @return array{array<int, string|null>, array<string, array<int, true>>}
      */
     private function drops(User $user, array $containerIds, array $cycleIdOf): array
     {
-        $rows = Play::query()
+        $order = Play::orderKeySql();
+        $rows = Play::query()->onCalendar(UserCalendar::of($user))
             ->where('user_id', $user->id)
             ->forCurrentAttempt()
             ->whereIn('media_item_id', $containerIds)
             // A volume could have several dated attempts before it had children.
             // Compare time and id just as Play::newestFirst does.
             ->groupBy('media_item_id', 'watch_cycle_id')
-            ->selectRaw('media_item_id, watch_cycle_id, max(watched_at) as dropped_at')
-            ->havingRaw("max(case when outcome = ? then watched_at || printf('%020d', id) end) = max(watched_at || printf('%020d', id))", [PlayOutcome::Dropped->value])
+            ->selectRaw('media_item_id, watch_cycle_id, max(calendar_at) as dropped_at')
+            ->havingRaw("max(case when outcome = ? then {$order} end) = max({$order})", [PlayOutcome::Dropped->value])
             ->toBase()
             ->get();
 
@@ -389,7 +391,7 @@ final readonly class HistoryFactsQuery
             $byCycle[WatchCycleResolver::key($cycleId)][$itemId] = true;
 
             if (($cycleIdOf[$itemId] ?? null) === $cycleId) {
-                $drops[$itemId] = QueryRow::text($row, 'dropped_at');
+                $drops[$itemId] = QueryRow::textOrNull($row, 'dropped_at');
             }
         }
 

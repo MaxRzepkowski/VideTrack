@@ -61,8 +61,8 @@ test('a game with play time is played once, with its time, on the day it was las
     expect($play->outcome)->toBe(PlayOutcome::Completed)
         ->and($play->amount)->toBe(1820)
         ->and($play->watched_at->toDateTimeString())->toBe('2024-03-09 23:02:13')
-        // Galaxy never noted a launch: the play takes the release date.
-        ->and($user->plays()->where('media_item_id', $silksong->id)->sole()->watched_at->toDateString())->toBe('2025-09-04')
+        // Galaxy never noted a launch: when it was played is not known.
+        ->and($user->plays()->where('media_item_id', $silksong->id)->sole()->watched_at)->toBeNull()
         ->and($user->mediaStates()->where('status', MediaUserStatus::InProgress)->exists())->toBeFalse()
         ->and($user->lists()->where('title', 'GOG Galaxy')->exists())->toBeFalse();
 });

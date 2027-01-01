@@ -109,16 +109,16 @@ final class LetterboxdZipSource implements ExplainsSetup, ReadsFile
             foreach ($this->diary($archive)->entries() as $row) {
                 yield $row instanceof SkipRow ? $row : $this->film($row, fn (MediaSubject $subject): MediaRow => new MediaRow(
                     $subject,
-                    plays: [ImportPlay::onDay(Payload::instant($row['Watched Date']) ?? Payload::instant($row['Date']))],
+                    plays: [ImportPlay::onDay(Payload::instant($row['Watched Date']))],
                 ));
             }
 
-            // The day a film was marked watched is not the day it was seen:
-            // a play that stands for the viewing, not one more of them.
+            // The day a film was marked watched is not the day it was seen, and
+            // Letterboxd keeps no other for a film outside the diary.
             foreach ($this->undiarized($archive) as $row) {
                 yield $row instanceof SkipRow ? $row : $this->film($row, fn (MediaSubject $subject): MediaRow => new MediaRow(
                     $subject,
-                    plays: [new ImportPlay(Payload::instant($row['Date']), dating: PlayDating::Activity)],
+                    plays: [new ImportPlay(Payload::instant($row['Date']), dating: PlayDating::Listed)],
                 ));
             }
         }

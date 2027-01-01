@@ -6,6 +6,7 @@ use App\Catalog\MediaTypeDefinition;
 use App\Catalog\MediaTypeRegistry;
 use App\Http\Requests\Concerns\ReadsAmount;
 use App\Library\AttemptStatus;
+use App\Library\DateWord;
 use App\Library\WatchedAt;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -41,7 +42,7 @@ class StartOverRequest extends MediaRequest
 
     public function watchedAt(): WatchedAt
     {
-        return $this->viewingMoment($this->filled('watched_at') ? (string) $this->string('watched_at') : 'now');
+        return $this->viewingMoment($this->filled('watched_at') ? (string) $this->string('watched_at') : DateWord::Now->value);
     }
 
     /**

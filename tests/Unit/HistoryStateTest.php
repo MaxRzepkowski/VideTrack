@@ -17,10 +17,11 @@ test('whether a new attempt can open beside the history', function (MediaTypeDef
     expect($state->startsOver($definition))->toBe($startsOver);
 })->with([
     'a film never watched' => [$movie, new HistoryState, false],
-    'a film watched' => [$movie, new HistoryState(watched: true, plays: 1), true],
-    'a film dropped' => [$movie, new HistoryState(droppedAt: $at, status: PositionStatus::Dropped, latestDropped: true), true],
-    'a film started over from a drop, the drop under it' => [$movie, new HistoryState(droppedAt: $at, status: PositionStatus::OnHold), true],
-    'an episode watched' => [$episode, new HistoryState(watched: true, plays: 1), false],
+    'a film watched' => [$movie, new HistoryState(watched: true, plays: 1, played: true), true],
+    'a film dropped' => [$movie, new HistoryState(droppedAt: $at, played: true, status: PositionStatus::Dropped, latestDropped: true), true],
+    'a film started over from a drop, the drop under it' => [$movie, new HistoryState(droppedAt: $at, played: true, status: PositionStatus::OnHold), true],
+    'a film started over from a drop nobody dated' => [$movie, new HistoryState(played: true, status: PositionStatus::OnHold), true],
+    'an episode watched' => [$episode, new HistoryState(watched: true, plays: 1, played: true), false],
     'a show half way' => [$show, new HistoryState(watchedEpisodes: 3), false],
     'a show watched to its end' => [$show, new HistoryState(watched: true, watchedEpisodes: 10), true],
     'a show dropped after an episode' => [$show, new HistoryState(status: PositionStatus::Dropped, watchedEpisodes: 3), true],

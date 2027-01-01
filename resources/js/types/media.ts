@@ -16,6 +16,7 @@ import type {
     CountdownEntry,
     CreatorLink,
     CreditData,
+    DateWord,
     DiscoverFilter,
     DiscoverFilterKind,
     DiscoverFilterOption,
@@ -108,8 +109,8 @@ export type MediaPosition = Pick<MediaSummary, 'type' | 'ref'>;
 /** A universal instant as `Date.prototype.toISOString()` writes it. */
 export type IsoInstant = `${string}T${string}Z`;
 
-/** When a play or a drop happened, as API v1 takes it: now, on the release date, or at an instant. */
-export type WatchedAtChoice = 'now' | 'release' | IsoInstant;
+/** When a play or a drop happened, as API v1 takes it: now, on the release date, on a date nobody remembers, or at an instant. */
+export type WatchedAtChoice = DateWord | IsoInstant;
 
 /**
  * Discover filters. The provider describes them, the page renders

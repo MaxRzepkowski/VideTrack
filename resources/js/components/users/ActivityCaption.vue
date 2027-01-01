@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { viewingDate } from '@/lib/viewingDate';
 import { countLabel } from '@/lib/counts';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
 import { shownStatusLabel, shownStatusVisual, type ShownStatus } from '@/lib/status';
 import type { ActivityEntry } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
@@ -69,7 +70,7 @@ const ownerRating = computed(() =>
                 <component :is="outcome.icon" class="text-ink-secondary size-4" aria-hidden="true" />
                 <span class="sr-only">{{ outcome.label }}</span>
             </span>
-            <span>{{ formatDateTime(entry.at) }}</span>
+            <span>{{ viewingDate(entry.at) }}</span>
         </template>
         <!-- The page asks before the entry goes. -->
         <button

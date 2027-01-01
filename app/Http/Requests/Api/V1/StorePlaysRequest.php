@@ -21,8 +21,8 @@ class StorePlaysRequest extends MediaRequest
 
         return [
             // 'now' | 'release' (each play stamped with the item's own
-            // release date) | explicit date, optionally with time, not in
-            // the future.
+            // release date) | 'unknown' (kept without a date) | explicit
+            // date, optionally with time, not in the future.
             'watched_at' => ['required', 'string', $this->timestampRule()],
             // Real cost of the completion in the type's progress unit
             // (games: minutes played); ignored for types without one.

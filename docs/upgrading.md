@@ -54,6 +54,17 @@ The first sync after upgrading can show a release twice or mark it unread again 
 still holds the old identifiers. The subscription address stays the same. If duplicate calendar
 entries persist, remove the subscription from your calendar app and add it again using the same address.
 
+## Viewings without a date
+
+A viewing, a reading or a drop can now be kept without a date. API v1, the outgoing webhook and the MCP
+server then send `null` as its `watchedAt` or `droppedAt`, also for a title that is watched or dropped. Where
+only the day is known, they send that day's start on your calendar instead of 12:00 UTC. Check that your
+scripts and automations accept both.
+
+Imports no longer make a date up. An entry the service gives no date for, or only the day it was ticked off
+on a list, arrives without one. Entries imported earlier keep their dates, except viewings from Trakt dated
+January 1, 1970: that is how Trakt writes an unknown date, and the upgrade clears it.
+
 ## Choosing when to upgrade
 
 `compose.yaml` follows `latest`, the newest release. To upgrade only when you decide, pin a

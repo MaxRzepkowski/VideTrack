@@ -39,8 +39,9 @@ describe('the caption under the title', () => {
 });
 
 describe('the moment to write', () => {
-    it('passes now and release through, and a picked wall time as an instant', () => {
+    it('passes now, release and a day nobody remembers through, and a picked wall time as an instant', () => {
         expect(watchedAtChoice('now', '')).toBe('now');
+        expect(watchedAtChoice('unknown', '2026-10-09T14:05')).toBe('unknown');
         expect(watchedAtChoice('release', '')).toBe('release');
         expect(watchedAtChoice('custom', '2026-10-09T14:05')).toBe(new Date(2026, 9, 9, 14, 5).toISOString());
     });
