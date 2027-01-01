@@ -25,9 +25,9 @@ export interface MediaTypeMeta {
     /** The heading over how many of them a collection holds ("Number of games"); absent for parts of a series. */
     countHeading?: () => string;
     icon: LucideIcon;
-    /** Tailwind utility for a solid fill of the type colour (badges). */
+    /** Tailwind utility for the ground of a badge: the type's hue, dark enough for a light label. */
     background: string;
-    /** `var(--color-media-*)` — bind it, don't inline the hex. */
+    /** `var(--color-media-*)`, for a glyph, a bar or a line — bind it, don't inline the hex. */
     color: string;
     /** What a release of a title of this type is called on a release card; absent for parts of a series. */
     release?: () => string;
@@ -48,7 +48,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         count: (count) => countLabel('common.count_movie', count),
         countHeading: () => trans('lists.number_of_movies'),
         icon: Clapperboard,
-        background: 'bg-media-movie',
+        background: 'bg-media-movie-fill',
         color: 'var(--color-media-movie)',
         release: () => trans('calendar.movie_release'),
         maker: { label: () => trans('media.studio'), icon: Building2 },
@@ -64,7 +64,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         count: (count) => countLabel('dashboard.count_show', count),
         countHeading: () => trans('lists.number_of_shows'),
         icon: Tv,
-        background: 'bg-media-tv',
+        background: 'bg-media-tv-fill',
         color: 'var(--color-media-tv)',
         upcomingHeading: () => trans('discover.on_the_air'),
     },
@@ -73,7 +73,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         plural: () => trans('media.seasons'),
         count: (count) => countLabel('media.count_season', count),
         icon: Tv,
-        background: 'bg-media-tv',
+        background: 'bg-media-tv-fill',
         color: 'var(--color-media-tv)',
     },
     episode: {
@@ -81,7 +81,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         plural: () => trans('media.episodes'),
         count: (count) => countLabel('common.count_episode', count),
         icon: Tv,
-        background: 'bg-media-tv',
+        background: 'bg-media-tv-fill',
         color: 'var(--color-media-tv)',
     },
     game: {
@@ -90,7 +90,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         count: (count) => countLabel('dashboard.count_game', count),
         countHeading: () => trans('lists.number_of_games'),
         icon: Gamepad2,
-        background: 'bg-media-game',
+        background: 'bg-media-game-fill',
         color: 'var(--color-media-game)',
         paddedGlyph: true,
         release: () => trans('calendar.game_release'),
@@ -102,7 +102,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         count: (count) => countLabel('dashboard.count_book', count),
         countHeading: () => trans('lists.number_of_books'),
         icon: BookOpen,
-        background: 'bg-media-book',
+        background: 'bg-media-book-fill',
         color: 'var(--color-media-book)',
         release: () => trans('calendar.book_release'),
     },
@@ -112,7 +112,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         count: (count) => countLabel('dashboard.count_manga', count),
         countHeading: () => trans('lists.number_of_manga'),
         icon: BookOpenText,
-        background: 'bg-media-manga',
+        background: 'bg-media-manga-fill',
         color: 'var(--color-media-manga)',
         release: () => trans('calendar.manga_release'),
     },
@@ -121,7 +121,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         plural: () => trans('media.issues'),
         count: (count) => countLabel('common.count_issue', count),
         icon: BookImage,
-        background: 'bg-media-comic',
+        background: 'bg-media-comic-fill',
         color: 'var(--color-media-comic)',
     },
     comic: {
@@ -130,7 +130,7 @@ export const MEDIA_TYPE_META: Record<string, MediaTypeMeta | undefined> = {
         count: (count) => countLabel('dashboard.count_comic', count),
         countHeading: () => trans('lists.number_of_comics'),
         icon: BookImage,
-        background: 'bg-media-comic',
+        background: 'bg-media-comic-fill',
         color: 'var(--color-media-comic)',
         release: () => trans('calendar.comic_release'),
     },

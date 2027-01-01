@@ -14,6 +14,7 @@ import {
     usesIssues,
 } from '@/lib/mediaTypes';
 import { MEDIA_TYPES, mediaSummary, useMediaTypes } from '@/test/factories';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 beforeEach(() => useMediaTypes());
@@ -37,6 +38,30 @@ describe('mediaTypeMeta', () => {
 
     it('falls back to the show entry for a type it does not know', () => {
         expect(mediaTypeMeta('podcast')).toBe(MEDIA_TYPE_META.show);
+    });
+});
+
+describe('the ground of a type badge', () => {
+    const css = readFileSync('resources/css/app.css', 'utf8');
+
+    function luminance(token: string): number {
+        const hex = new RegExp(`--color-${token}: #([0-9a-f]{6});`).exec(css)?.[1];
+
+        if (hex === undefined) {
+            throw new Error(`No colour token named ${token}`);
+        }
+
+        const [red = 0, green = 0, blue = 0] = [0, 2, 4]
+            .map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
+            .map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    }
+
+    it.each(MEDIA_TYPES.map(({ code }) => code))('keeps the light label of a %s readable', (code) => {
+        const ground = luminance(mediaTypeMeta(code).background.replace(/^bg-/, ''));
+
+        expect((luminance('ink') + 0.05) / (ground + 0.05)).toBeGreaterThanOrEqual(4.5);
     });
 });
 

@@ -53,7 +53,7 @@ describe('CreatorCard', () => {
         });
 
         expect(wrapper.text()).toContain('Developer / publisher');
-        expect(wrapper.find('.bg-media-game').exists()).toBe(true);
+        expect(wrapper.find('.bg-media-game-fill').exists()).toBe(true);
 
         const studio = mount(CreatorCard, {
             props: { media: mediaSummary({ type: 'company', ref: '174', title: 'Warner Bros.', extra: { makes: 'movie' } }) },
@@ -61,6 +61,6 @@ describe('CreatorCard', () => {
         });
 
         expect(studio.text()).toContain('Studio');
-        expect(studio.find('.bg-media-movie').exists()).toBe(true);
+        expect(studio.find('.bg-media-movie-fill').exists()).toBe(true);
     });
 });

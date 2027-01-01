@@ -82,7 +82,7 @@ const GAME_TYPE_LABELS: Record<GameKind, () => string> = {
 export function gameTypeBadge(media: MediaSummary): EpisodeBadge | null {
     const kind = media.extra.gameType;
 
-    return kind ? { label: GAME_TYPE_LABELS[kind](), color: 'var(--color-media-game)' } : null;
+    return kind ? { label: GAME_TYPE_LABELS[kind](), color: 'var(--color-media-game-fill)' } : null;
 }
 
 // The server's book kinds → their label; a plain book has none.
@@ -107,7 +107,7 @@ export function bookKindLabel(kind: BookKind): string {
 export function bookKindBadge(media: MediaSummary): EpisodeBadge | null {
     const kind = media.extra.bookKind;
 
-    return kind ? { label: bookKindLabel(kind), color: 'var(--color-media-book)' } : null;
+    return kind ? { label: bookKindLabel(kind), color: 'var(--color-media-book-fill)' } : null;
 }
 
 /** The corner chip a card shows: an episode premiere/finale, else a game subtype or a book kind. */

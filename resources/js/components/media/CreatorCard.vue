@@ -64,7 +64,7 @@ const subtitle = computed(() => {
 // "studio".
 const kindBadge = computed(() => {
     if (creator.value.kind === 'network') {
-        return { label: trans('media.network'), icon: RadioTower, background: 'bg-media-tv' };
+        return { label: trans('media.network'), icon: RadioTower, background: 'bg-media-tv-fill' };
     }
 
     const makes = props.media.extra.makes;
@@ -74,7 +74,7 @@ const kindBadge = computed(() => {
         return { label: meta.maker.label(), icon: meta.maker.icon, background: meta.background };
     }
 
-    return { label: trans('media.studio'), icon: Building2, background: 'bg-media-movie' };
+    return { label: trans('media.studio'), icon: Building2, background: 'bg-media-movie-fill' };
 });
 </script>
 
@@ -140,15 +140,13 @@ const kindBadge = computed(() => {
                     type="button"
                     :aria-pressed="followed"
                     class="flex min-w-0 flex-1 items-center justify-center py-2.5 transition-colors duration-150"
-                    :class="followed ? 'bg-brand' : 'hover:bg-highlight/5'"
+                    :class="followed ? 'bg-action-follow' : 'hover:bg-highlight/5'"
                     @click="toggleFollow"
                 >
-                    <!-- White on the fill, not `surface-base`: the bell's
-                         purple is dark, unlike the list button's cyan. -->
                     <component
                         :is="followed ? BellRing : Bell"
                         class="size-6 transition-colors duration-150"
-                        :class="followed ? 'text-on-accent' : 'text-brand-soft'"
+                        :class="followed ? 'text-surface-base' : 'text-action-follow'"
                         :stroke-width="2.2"
                     />
                 </button>

@@ -68,8 +68,6 @@ const rows = computed(() => [
         // different from the filled list/favorite icons): yellow when
         // unrated, black on the amber row once rated.
         iconClass: 'text-action-rating',
-        activeIconClass: 'text-surface-base',
-        activeTextClass: 'text-surface-base',
         strokeWidth: 2,
         opensDialog: true,
         onClick: () => openRate(props.media),
@@ -81,8 +79,6 @@ const rows = computed(() => [
         active: inList.value,
         background: 'var(--color-action-watchlist)',
         iconClass: 'text-action-watchlist',
-        activeIconClass: 'text-surface-base',
-        activeTextClass: 'text-surface-base',
         strokeWidth: 2.2,
         opensDialog: true,
         onClick: () => openLists(props.media),
@@ -95,8 +91,6 @@ const rows = computed(() => [
         active: state.value.favorite,
         background: 'var(--color-action-favorite)',
         iconClass: 'text-action-favorite',
-        activeIconClass: 'text-surface-base',
-        activeTextClass: 'text-surface-base',
         strokeWidth: 2.2,
         opensDialog: false,
         onClick: () => toggleFavorite(props.media),
@@ -108,10 +102,8 @@ const rows = computed(() => [
                   label: followRow.value.label,
                   ratingValue: null,
                   active: followRow.value.active,
-                  background: 'var(--color-brand)',
-                  iconClass: 'text-brand',
-                  activeIconClass: 'text-on-photo',
-                  activeTextClass: 'text-on-photo',
+                  background: 'var(--color-action-follow)',
+                  iconClass: 'text-action-follow',
                   strokeWidth: 2.2,
                   opensDialog: false,
                   onClick: () => cycleFollow(props.media),
@@ -148,12 +140,12 @@ function onRowContextMenu(row: { onRightClick?: () => void }, event: MouseEvent)
             <component
                 :is="row.icon"
                 class="size-6 shrink-0 transition-colors duration-150"
-                :class="row.active ? row.activeIconClass : row.iconClass"
+                :class="row.active ? 'text-surface-base' : row.iconClass"
                 :stroke-width="row.strokeWidth"
             />
             <span
                 class="flex-1 text-left text-base font-semibold transition-colors duration-150"
-                :class="row.active ? row.activeTextClass : 'text-ink-muted'"
+                :class="row.active ? 'text-surface-base' : 'text-ink-muted'"
             >
                 {{ row.label }}
             </span>

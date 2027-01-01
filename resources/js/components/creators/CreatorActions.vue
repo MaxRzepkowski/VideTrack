@@ -49,18 +49,18 @@ const { followed, busy, toggle } = useEntityFollow(() => props.creator);
             type="button"
             :aria-pressed="followed"
             class="flex items-center gap-3 rounded-xl px-4 py-3.5 transition-colors duration-150"
-            :class="followed ? 'bg-brand' : 'hover:bg-highlight/5'"
+            :class="followed ? 'bg-action-follow' : 'hover:bg-highlight/5'"
             @click="toggle"
         >
             <component
                 :is="followed ? BellRing : Bell"
                 class="size-6 shrink-0 transition-colors duration-150"
-                :class="followed ? 'text-on-accent' : 'text-brand'"
+                :class="followed ? 'text-surface-base' : 'text-action-follow'"
                 :stroke-width="2.2"
             />
             <span
                 class="flex-1 text-left text-base font-semibold transition-colors duration-150"
-                :class="followed ? 'text-on-accent' : 'text-ink-muted'"
+                :class="followed ? 'text-surface-base' : 'text-ink-muted'"
             >
                 {{ followed ? trans('common.following_active') : trans('common.follow_releases') }}
             </span>
