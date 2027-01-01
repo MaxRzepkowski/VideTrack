@@ -35,7 +35,7 @@ import {
     withCount,
     yearsBetween,
 } from '@/lib/format';
-import { dateTimeInputOptions } from '@/lib/localTime';
+import { dateTimeInputOptions, localTimeInput } from '@/lib/localTime';
 import { setPageProps } from '@/test/page';
 import { loadLanguageAsync } from 'laravel-vue-i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -141,6 +141,13 @@ describe('datetime-local fields', () => {
         // Either side of the clock change, each day with its own offset.
         expect(dateTimeInputInstant('2026-11-01T00:30')?.toISOString()).toBe('2026-11-01T04:30:00.000Z');
         expect(dateTimeInputInstant('2026-11-01T12:00')?.toISOString()).toBe('2026-11-01T17:00:00.000Z');
+    });
+
+    it('tells which of two repeated minutes a moment was, and nothing more for any other', () => {
+        prefer({ timezone: 'Europe/Warsaw' });
+        expect(localTimeInput(new Date('2026-10-25T00:30:10Z'))).toEqual({ local: '2026-10-25T02:30', occurrence: '2026-10-25T00:30:00.000Z' });
+        expect(localTimeInput(new Date('2026-10-25T01:30:10Z'))).toEqual({ local: '2026-10-25T02:30', occurrence: '2026-10-25T01:30:00.000Z' });
+        expect(localTimeInput(new Date('2026-10-10T12:05:59Z'))).toEqual({ local: '2026-10-10T14:05' });
     });
 
     it('rejects gaps and distinguishes both instants of a repeated minute', () => {

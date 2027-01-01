@@ -20,6 +20,7 @@ use App\Library\PlayDatePrecision;
 use App\Library\PlayDating;
 use App\Library\RecordKind;
 use App\Library\UndatedIssueReads;
+use App\Models\EarlierPlayDate;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
@@ -36,7 +37,8 @@ use Illuminate\Support\Facades\Event;
  * - a backup lists every attempt, including ties. It restores each in
  *   order and leaves the account's open attempts and drops alone;
  * - for other sources the same entry again (item, moment, cycle) is not added twice, so a file
- *   imports any number of times; a counter the first import lacked fills in;
+ *   imports any number of times, whatever date the user has given the entry since
+ *   ({@see EarlierPlayDate}); a counter the first import lacked fills in;
  *   an entry without a date, or dated only by what the source last did or was
  *   told ({@see PlayDating}), is any entry of its outcome the item holds, whichever
  *   cycle: neither tells one viewing from another, and the source's own date
@@ -219,9 +221,11 @@ final readonly class BackfillPlay
             $plays->inCycle($cycleId);
         }
 
-        return $at === null
-            ? $plays->where('outcome', $outcome->value)->whereKeyNot($told)->orderBy('watched_at')->orderBy('id')->first()
-            : $plays->whereIn('watched_at', BackfillRules::stampsOf($at))->first();
+        if ($at === null) {
+            return $plays->where('outcome', $outcome->value)->whereKeyNot($told)->orderBy('watched_at')->orderBy('id')->first();
+        }
+
+        return BackfillRules::toldAt($plays, $at);
     }
 
     /** Whether the user took back exactly this drop, in the cycle it stood in. */

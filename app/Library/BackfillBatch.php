@@ -27,6 +27,12 @@ final class BackfillBatch
     /** @var array<string, true> moment => any further inserts at it must wait in file order too */
     private array $waiting = [];
 
+    /** @var array<string, int> tie key => how many of the file's entries wait for the exact matches */
+    private array $deferred = [];
+
+    /** @var list<int> entries spoken for by a row of the file, which no other row tells by an earlier date */
+    private array $spokenFor = [];
+
     /** @var array<int, list<int>> item id => the entries this batch already told of */
     private array $told = [];
 
@@ -135,23 +141,57 @@ final class BackfillBatch
             }
 
             unset($this->remaining[$key][$index]);
+            $this->spokenFor[] = $play->id;
 
             // Local edits can arrive while a conflict waits for the file to finish.
             return $this->matchingExact ? $play : $play->fresh();
         }
 
-        if ($this->matchingExact && ($this->remaining[$key] !== [] || isset($this->waiting[$stamp]))) {
+        $redated = $this->redatedSince($user, $item, $cycleId, $at, $outcome);
+
+        if ($this->matchingExact && ($this->remaining[$key] !== [] || $redated !== null || isset($this->waiting[$stamp]))) {
             $this->waiting[$stamp] = true;
+            $this->deferred[$key] = ($this->deferred[$key] ?? 0) + 1;
 
             return BackfillOutcome::Deferred;
         }
 
-        return null;
+        if ($redated !== null) {
+            $this->spokenFor[] = $redated->id;
+        }
+
+        return $redated;
     }
 
-    /** All exact matches are spoken for. Pair the rest in export order. */
+    /**
+     * The entry that stood at this moment when the backup was taken, and was
+     * given another date since. It waits for every row at an entry's present
+     * date: the backup may tell it by that one as well, and the row at the
+     * earlier date is then another attempt.
+     */
+    private function redatedSince(User $user, MediaItem $item, ?int $cycleId, ?CarbonImmutable $at, PlayOutcome $outcome): ?Play
+    {
+        return Play::query()
+            ->where('id', '<=', $this->attemptStart)
+            ->where('user_id', $user->id)
+            ->where('media_item_id', $item->id)
+            ->inCycle($cycleId)
+            ->where('outcome', $outcome->value)
+            ->whereKeyNot($this->spokenFor)
+            ->onceDated([$at])
+            ->orderBy('id')
+            ->first();
+    }
+
+    /** All exact matches are spoken for. Pair the rest in export order, each row at an entry's present date before any at an earlier one. */
     public function finishExactMatches(): void
     {
+        foreach ($this->deferred as $key => $rows) {
+            foreach (array_slice($this->remaining[$key], 0, $rows) as $play) {
+                $this->spokenFor[] = $play->id;
+            }
+        }
+
         $this->matchingExact = false;
     }
 

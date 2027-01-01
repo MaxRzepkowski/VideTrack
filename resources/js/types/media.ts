@@ -113,6 +113,16 @@ export type IsoInstant = `${string}T${string}Z`;
 export type WatchedAtChoice = DateWord | IsoInstant;
 
 /**
+ * What a history entry is corrected to, as API v1 takes it.
+ *
+ * @view
+ */
+export interface PlayCorrection {
+    watched_at?: WatchedAtChoice;
+    amount?: number | null;
+}
+
+/**
  * Discover filters. The provider describes them, the page renders
  * them generically — adding a filter is a backend-only change.
  */

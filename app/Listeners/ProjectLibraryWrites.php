@@ -11,6 +11,7 @@ use App\Library\Events\MediaStatusChanged;
 use App\Library\Events\PartHistoryMoved;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
+use App\Library\Events\PlayRedated;
 use App\Library\Events\PlayRemoved;
 use App\Library\Events\ProgressLogged;
 use App\Library\Events\RewatchCancelled;
@@ -30,7 +31,7 @@ final readonly class ProjectLibraryWrites
     public function __construct(private LibraryProjector $projector) {}
 
     public function handle(
-        PlayRecorded|PlayRemoved|PlayAmountChanged|PartHistoryMoved|RewatchStarted|RewatchCancelled|ProgressLogged|MediaStatusChanged|IssueReadsRestored|IssueReadsRemoved|TitlePersisted|TitleRefreshed|EpisodesRetimed $event,
+        PlayRecorded|PlayRemoved|PlayRedated|PlayAmountChanged|PartHistoryMoved|RewatchStarted|RewatchCancelled|ProgressLogged|MediaStatusChanged|IssueReadsRestored|IssueReadsRemoved|TitlePersisted|TitleRefreshed|EpisodesRetimed $event,
     ): void {
         if ($event instanceof TitlePersisted || $event instanceof TitleRefreshed || $event instanceof EpisodesRetimed) {
             $this->projectTitle($event->itemId, $event->readers ?? []);

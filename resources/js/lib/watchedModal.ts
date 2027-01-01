@@ -17,7 +17,7 @@ import { trans } from 'laravel-vue-i18n';
  * server last sent. Its rows and lists are `statusWindow`.
  */
 
-/** When the play happened, as the date line offers it; `recorded` keeps the date of the entry a step turns into another. */
+/** When the play happened, as the date line offers it; `recorded` keeps the date of the entry a step corrects or turns into another. */
 export type WhenMode = 'now' | 'custom' | 'release' | 'recorded' | 'unknown';
 
 /** The line under the title: where it stands, in the status card's words and colour. */

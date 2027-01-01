@@ -463,6 +463,113 @@ describe('the history', () => {
     });
 });
 
+describe('correcting an entry of the history', () => {
+    const entry = (overrides: object = {}) => ({
+        id: 7,
+        watchedAt: '2016-01-01T12:00:41Z',
+        outcome: 'completed',
+        amount: null,
+        cycle: 1,
+        source: null,
+        ...overrides,
+    });
+
+    async function edit(media: MediaSummary, play: object, label: string): Promise<void> {
+        history.plays = [play];
+        await open(media, { watched: true, plays: 1, canStartOver: true });
+        await row('History').trigger('click');
+        await screen().find(`button[aria-label="${label}"]`).trigger('click');
+        await flushPromises();
+    }
+
+    const when = () => screen().find('button[aria-label="Change the date"]').text();
+
+    it('opens a step like the one that adds a viewing, on the date the entry has', async () => {
+        await edit(movie, entry(), 'Change the date');
+
+        expect(screen().text()).toContain('Jan 1, 2016, 12:00 PM');
+        expect(when()).toBe('Jan 1');
+
+        await pickWhen('Specific date');
+        const field = screen().find<HTMLInputElement>('input[type="datetime-local"]');
+        expect(field.element.value).toBe('2016-01-01T12:00');
+        await field.setValue('2017-07-14T20:30');
+        await button('Save').trigger('click');
+        await flushPromises();
+
+        expect(writes()).toEqual([{ url: '/ui.plays.update/7', method: 'PATCH', body: { watched_at: '2017-07-14T20:30:00.000Z' } }]);
+        expect(useMediaModals().modals.watched).toBeNull();
+    });
+
+    it.each([
+        ['Release date', 'release'],
+        ["I don't remember", 'unknown'],
+    ])('moves the entry to "%s"', async (option, word) => {
+        await edit(movie, entry(), 'Change the date');
+
+        await pickWhen(option);
+        await button('Save').trigger('click');
+
+        expect(writes()).toEqual([{ url: '/ui.plays.update/7', method: 'PATCH', body: { watched_at: word } }]);
+    });
+
+    it.each([entry(), entry({ watchedAt: null })])('writes nothing for an entry left as it was', async (play) => {
+        await edit(movie, play, 'Change the date');
+
+        await button('Save').trigger('click');
+
+        expect(writes()).toEqual([]);
+        expect(useMediaModals().modals.watched).toBeNull();
+    });
+
+    it('corrects the hours alone, and clears them when the field is emptied', async () => {
+        await edit(game, entry({ amount: 600 }), 'Edit entry');
+        await screen().find('input[type="number"]').setValue('12');
+        await button('Save').trigger('click');
+        expect(nth(writes(), 0).body).toEqual({ amount: 720 });
+
+        useMediaModals().close();
+        await flushPromises();
+        await edit(game, entry({ amount: 2 }), 'Edit entry');
+        await screen().find('input[type="number"]').setValue('');
+        await button('Save').trigger('click');
+        expect(nth(writes(), 1).body).toEqual({ amount: null });
+    });
+
+    it.each([2, 59, 61, 90])('leaves %i recorded minutes alone when only the date changes', async (amount) => {
+        await edit(game, entry({ amount }), 'Edit entry');
+
+        await pickWhen("I don't remember");
+        await button('Save').trigger('click');
+
+        expect(nth(writes(), 0).body).toEqual({ watched_at: 'unknown' });
+    });
+
+    it('goes back to the entry it came from, and leaves its date out of the next step', async () => {
+        await edit(movie, entry(), 'Change the date');
+        await pickWhen('Specific date');
+
+        await back();
+        await flushPromises();
+        expect(document.activeElement?.getAttribute('data-status-row')).toBe('play-7');
+
+        await row('Add a viewing').trigger('click');
+        await row('Watched again').trigger('click');
+        await flushPromises();
+        expect(when()).toBe('Now');
+    });
+
+    it('knows which of two repeated hours the entry was in', async () => {
+        setPreferences({ timezone: 'Europe/Warsaw' });
+        await edit(movie, entry({ watchedAt: '2025-10-26T01:30:10Z' }), 'Change the date');
+
+        await pickWhen('Specific date');
+        await button('Save').trigger('click');
+
+        expect(nth(writes(), 0).body).toEqual({ watched_at: '2025-10-26T01:30:00.000Z' });
+    });
+});
+
 describe('changing the status', () => {
     const viewing = { id: 7, watchedAt: '2026-03-01T20:00:00+00:00', outcome: 'completed', amount: null, cycle: 1, source: null };
     const finished = { watched: true, plays: 1, watchedAt: viewing.watchedAt };

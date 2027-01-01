@@ -26,7 +26,7 @@ const props = defineProps<{
     releasePrecision?: DatePrecision;
     /** A playable without a release date cannot be dated to it. */
     releaseUnavailable: boolean;
-    /** The date of the entry the write turns into another, offered to keep. */
+    /** The date of the entry the write corrects or turns into another, offered to keep. */
     recordedAt?: string | null;
     /** Nothing to write yet: the date or the count is missing. When stays pickable. */
     disabled: boolean;

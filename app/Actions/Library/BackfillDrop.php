@@ -114,18 +114,16 @@ final readonly class BackfillDrop
         });
     }
 
-    /** The drop at that moment, or the one the title still stands dropped by. */
+    /** The drop at that moment, under its present date or an earlier one, or the one the title still stands dropped by. */
     private function heldDrop(User $user, MediaItem $item, ?int $cycleId, CarbonImmutable $at): ?Play
     {
-        $same = Play::query()
+        $drops = Play::query()
             ->where('user_id', $user->id)
             ->where('media_item_id', $item->id)
             ->where('outcome', PlayOutcome::Dropped->value)
-            ->whereIn('watched_at', BackfillRules::stampsOf($at))
-            ->inCycle($cycleId)
-            ->first();
+            ->inCycle($cycleId);
 
-        return $same ?? ($this->attempts->closedByDrop($user, $item) ? $this->attempts->current($user, $item) : null);
+        return BackfillRules::toldAt($drops, $at) ?? ($this->attempts->closedByDrop($user, $item) ? $this->attempts->current($user, $item) : null);
     }
 
     /** Whether the position was finished at that very moment: the drop completed in place, on its own date. */

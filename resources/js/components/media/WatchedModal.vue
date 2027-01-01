@@ -12,15 +12,15 @@ import { confirm } from '@/composables/useConfirm';
 import { shownState, stateKey, useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { usePlayHistory } from '@/composables/usePlayHistory';
+import { useStepAmount } from '@/composables/useStepAmount';
 import { useWatchedSteps } from '@/composables/useWatchedSteps';
-import { localDateTimeInput, type LocalTimeInput } from '@/lib/localTime';
-import { hasProgress, parseDecimal, playActionLabels, positionText, progressFromInput, progressToInput } from '@/lib/progress';
+import { useWriteDate } from '@/composables/useWriteDate';
+import { entryCorrection } from '@/lib/entryCorrection';
+import { playActionLabels } from '@/lib/progress';
 import {
     choiceStatus,
     cycleSnapshot,
     dropAmount,
-    fieldAmount,
-    recordedMoment,
     primaryAction,
     removesCompletion,
     sameCycle,
@@ -30,17 +30,9 @@ import {
 } from '@/lib/statusWindow';
 import { attemptItems, choiceItems, rowItems, stepTitle } from '@/lib/statusWindowItems';
 import { addLabel, attemptText, completionRemovalWarning, unmarkConfirmation } from '@/lib/statusWindowText';
-import {
-    canUseReleaseDate,
-    nextPartAction,
-    sessionLabel,
-    statusCaption,
-    statusFacts,
-    watchedAtChoice,
-    type ActionTone,
-    type WhenMode,
-} from '@/lib/watchedModal';
+import { nextPartAction, sessionLabel, statusCaption, statusFacts, type ActionTone } from '@/lib/watchedModal';
 import { usesIssues } from '@/lib/mediaTypes';
+import { viewingDate } from '@/lib/viewingDate';
 import type { AttemptStatus } from '@/types/generated';
 import type { PlayEntry, WatchedAtChoice } from '@/types/media';
 import type { LucideIcon } from '@lucide/vue';
@@ -50,19 +42,25 @@ import { computed, ref, watch } from 'vue';
 
 // Status choices and labels are shared with the cards.
 const { modals, close } = useMediaModals();
-const { isPlayable, markWatched, markNextEpisodeWatched, unmarkWatched, startOver, logProgress, setStatus, discardProgress } = useMediaActions();
+const { isPlayable, markWatched, markNextEpisodeWatched, unmarkWatched, startOver, logProgress, setStatus, discardProgress, updatePlay } =
+    useMediaActions();
 
 const media = computed(() => modals.watched);
 const state = computed(() => (media.value ? shownState(stateKey(media.value)) : null));
 
 const { view, isStep, show, back, resetSteps } = useWatchedSteps();
 
-const mode = ref<WhenMode>('now');
-const customDate = ref<LocalTimeInput>({ local: '' });
+const { mode, customDate, recordedAt, pickedMoment, releaseUnavailable, startFromNow } = useWriteDate(
+    () => view.value,
+    () => media.value,
+    () => state.value,
+);
 
-// The amount model holds the INPUT unit (hours / pages) and converts on
-// submit; it holds a number once edited (type="number" inputs auto-apply .number).
-const amount = ref<string | number>('');
+const { amount, withProgress, position, adding, entered, counted, fillAmount } = useStepAmount(
+    () => view.value,
+    () => media.value,
+    () => state.value,
+);
 
 const unfolded = ref<WindowRow | null>(null);
 
@@ -71,22 +69,7 @@ const { plays, cycles, loadPlays, waitingForCompletion, changeStep, canChange } 
     () => state.value,
 );
 
-const withProgress = computed(() => media.value !== null && hasProgress(media.value));
-const position = computed(() => (media.value ? positionText(media.value) : null));
 const primaryKind = computed(() => (media.value && state.value ? primaryAction(media.value, state.value) : null));
-
-/** Each view fills the count field from its own source ({@see fieldAmount}); an original date belongs to its step. */
-function enterView(): void {
-    const current = media.value;
-
-    mode.value = mode.value === 'recorded' ? 'now' : mode.value;
-
-    if (current && state.value && hasProgress(current)) {
-        amount.value = progressToInput(current, fieldAmount(view.value, current, state.value));
-    }
-}
-
-watch(view, enterView);
 
 // At once as well: the modal mounts the first time it is asked for, already open.
 watch(
@@ -97,10 +80,9 @@ watch(
         }
 
         resetSteps();
-        mode.value = 'now';
-        customDate.value = { local: localDateTimeInput() };
+        startFromNow();
         unfolded.value = null;
-        enterView();
+        fillAmount();
     },
     { immediate: true },
 );
@@ -108,7 +90,7 @@ watch(
 const caption = computed(() => (media.value && state.value ? statusCaption(media.value, state.value, false) : null));
 const facts = computed(() => (media.value && state.value ? statusFacts(media.value, state.value, caption.value !== null) : []));
 
-const recordedAt = computed(() => (media.value && state.value ? recordedMoment(view.value, media.value, state.value) : null));
+const stepNote = computed(() => (view.value.name === 'edit' ? viewingDate(view.value.play.watchedAt) : 'note' in view.value ? view.value.note : ''));
 const stepName = computed(() => (media.value && state.value ? stepTitle(view.value, media.value, state.value) : null));
 
 /** The one action of the view: what it says and does, its colour, and whether it takes a date. */
@@ -138,6 +120,8 @@ const primary = computed<{ label: string; icon: LucideIcon; tone: ActionTone; da
                 dated: true,
                 act: () => drop(at.newAttempt, at.completion),
             };
+        case 'edit':
+            return { label: trans('common.save'), icon: Check, tone: 'progress', dated: true, act: () => correctEntry(at.play) };
         case 'correct':
             return { label: trans('common.save'), icon: Check, tone: 'progress', dated: false, act: saveCounter };
         case 'main':
@@ -174,21 +158,10 @@ const primary = computed<{ label: string; icon: LucideIcon; tone: ActionTone; da
 const counterShown = computed(
     () =>
         withProgress.value &&
-        ((view.value.name === 'main' && primaryKind.value === 'session') || ['complete', 'drop', 'correct'].includes(view.value.name)),
+        ((view.value.name === 'main' && primaryKind.value === 'session') || ['complete', 'drop', 'edit', 'correct'].includes(view.value.name)),
 );
 
-/** The session field adds a game's hours; every other count overwrites. */
-const adding = computed(() => view.value.name === 'main' && !position.value);
-
-/** What the field logs, where zero is a real position (back to the start) but no session to add; null for nothing. */
-const counted = computed(() => (!adding.value && parseDecimal(amount.value) === 0 ? 0 : parseAmount(amount.value)));
-
-/** The moment the action's side picked; null while the picked date is not a date. */
-const pickedMoment = computed(() => watchedAtChoice(mode.value, customDate.value.local, recordedAt.value, customDate.value.occurrence));
-
 const showEpisodes = computed(() => !isStep.value && media.value !== null && !isPlayable(media.value) && (state.value?.watchedEpisodes ?? 0) > 0);
-
-const releaseUnavailable = computed(() => media.value !== null && !canUseReleaseDate(media.value));
 
 /** The server lists the newest entry first; the ones without a date come last. */
 const historySummary = computed(() => ({ count: plays.value.length, last: plays.value[0]?.watchedAt ?? null }));
@@ -318,10 +291,6 @@ function pressAttempt(status: AttemptStatus): void {
 
 // ---- Writes ----
 
-function parseAmount(value: string | number): number | null {
-    return media.value ? progressFromInput(media.value, value) : null;
-}
-
 /** A write that happens once, and is done. */
 function writeAndClose(write: () => void): void {
     write();
@@ -338,7 +307,7 @@ function writeDated(write: (when: WatchedAtChoice) => void): void {
 
 function complete(newAttempt: boolean): void {
     const current = media.value;
-    const count = withProgress.value ? parseAmount(amount.value) : null;
+    const count = entered.value;
 
     if (current) {
         writeDated((when) =>
@@ -368,6 +337,16 @@ function logSession(): void {
     if (current && logged !== null) {
         writeAndClose(() => logProgress(current, position.value ? { set: logged } : { add: logged }));
     }
+}
+
+/** Puts one history entry right, in place. */
+function correctEntry(play: PlayEntry): void {
+    const current = media.value;
+
+    writeDated((at) => {
+        const correction = current && entryCorrection(current, play, { mode: mode.value, at }, amount.value);
+        if (correction) void updatePlay(current, play.id, correction);
+    });
 }
 
 /** The counter correction alone: overwrite the total and close. */
@@ -440,7 +419,7 @@ async function confirmRemoval(row: 'unmark' | 'removeProgress'): Promise<void> {
             <template v-else>
                 <div v-if="primary || counterShown || showEpisodes" class="flex flex-col gap-3 px-5 pb-4">
                     <!-- What the step does to this title, said before the button. -->
-                    <p v-if="(view.name === 'complete' || view.name === 'drop') && view.note" class="text-ink-muted m-0 text-sm">{{ view.note }}</p>
+                    <p v-if="stepNote" class="text-ink-muted m-0 text-sm">{{ stepNote }}</p>
 
                     <EpisodeProgress
                         v-if="showEpisodes"
@@ -478,7 +457,14 @@ async function confirmRemoval(row: 'unmark' | 'removeProgress'): Promise<void> {
                     >
                         <template #unfolded>
                             <div class="px-5 pb-2">
-                                <WatchedHistory :media="media" :plays="plays" :with-progress="withProgress" @changed="loadPlays" @emptied="close" />
+                                <WatchedHistory
+                                    :media="media"
+                                    :plays="plays"
+                                    :with-progress="withProgress"
+                                    @edit="(play) => show({ name: 'edit', play }, `play-${play.id}`)"
+                                    @changed="loadPlays"
+                                    @emptied="close"
+                                />
                             </div>
                         </template>
                     </StatusRows>

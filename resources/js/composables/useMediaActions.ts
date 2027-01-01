@@ -9,7 +9,7 @@ import { nextFollowMode } from '@/lib/tracking';
 import { absorbUserStates, displayedState, isBusyKey, settledState, stateKey, writeState } from '@/stores/library';
 import type { SharedData } from '@/types';
 import type { AttemptStatus, EpisodeChoice, UserMediaState } from '@/types/generated';
-import type { MediaPosition, MediaSummary, UserStatesMap, WatchedAtChoice } from '@/types/media';
+import type { MediaPosition, MediaSummary, PlayCorrection, UserStatesMap, WatchedAtChoice } from '@/types/media';
 import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { watch, type ComputedRef, type MaybeRefOrGetter } from 'vue';
@@ -169,9 +169,9 @@ export function useMediaActions() {
         void send(media, 'ui.media.cycles.destroy', { method: 'DELETE', body: cycleTarget(media, cycle) });
     };
 
-    /** Correct the recorded cost of one history entry (games: minutes). */
-    const updatePlay = (media: MediaSummary, playId: number, amount: number | null): Promise<boolean> =>
-        writeState(media, () => jsonFetch(route('ui.plays.update', { play: playId }), { method: 'PATCH', body: { amount } }));
+    /** Correct one history entry; what the correction leaves out stays. */
+    const updatePlay = (media: MediaSummary, playId: number, correction: PlayCorrection): Promise<boolean> =>
+        writeState(media, () => jsonFetch(route('ui.plays.update', { play: playId }), { method: 'PATCH', body: correction }));
 
     /** Remove one history entry, not the whole title. */
     const deletePlay = (media: MediaSummary, playId: number): Promise<boolean> =>

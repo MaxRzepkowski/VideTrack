@@ -33,6 +33,15 @@ export function localDateTimeInput(date: Date = new Date()): string {
     return `${year}-${month}-${day}T${hour}:${minute}`;
 }
 
+/** The same, telling the two apart where a clock change repeats the minute. */
+export function localTimeInput(date: Date): LocalTimeInput {
+    const local = localDateTimeInput(date);
+    const options = dateTimeInputOptions(local);
+    const occurrence = options.length > 1 ? options.findLast((option) => option <= date) : undefined;
+
+    return occurrence ? { local, occurrence: occurrence.toISOString() } : { local };
+}
+
 /** How far the viewer's clock runs ahead of UTC at this moment, in milliseconds. */
 function zoneOffset(at: number): number {
     const { year, month, day, hour, minute, second } = wallTime(new Date(at));

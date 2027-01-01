@@ -62,6 +62,7 @@ export type WindowStep =
     | { name: 'change'; completion?: PlayEntry }
     | { name: 'add' }
     | { name: 'complete' | 'drop'; newAttempt: boolean; note: string; completion?: PlayEntry }
+    | { name: 'edit'; play: PlayEntry }
     | { name: 'correct' }
     | { name: 'cycles' };
 
@@ -330,9 +331,14 @@ export function unmarkCount(media: MediaSummary, state: UserMediaState): number 
 /**
  * The moment of the entry a step turns into another: a completion becoming a
  * drop, a drop becoming a completion. The attempt ended when it ended, so that
- * day is offered for the new entry; null where the step writes a new one.
+ * day is offered for the new entry. An entry being corrected offers the date
+ * it has; null where the step writes a new one.
  */
 export function recordedMoment(step: WindowStep, media: MediaSummary, state: UserMediaState): string | null {
+    if (step.name === 'edit') {
+        return step.play.watchedAt;
+    }
+
     const kind = windowKind(media);
 
     // Only a title of its own turns one entry into another; a new attempt writes its own.
@@ -375,6 +381,8 @@ export function fieldAmount(step: WindowStep, media: MediaSummary, state: UserMe
         }
         case 'drop':
             return step.newAttempt ? null : step.completion ? step.completion.amount : progress;
+        case 'edit':
+            return step.play.amount;
         case 'correct':
             return progress;
         default:

@@ -43,6 +43,7 @@ use App\Http\Mcp\Tools\SetStatus;
 use App\Http\Mcp\Tools\StartOver;
 use App\Http\Mcp\Tools\StartRewatch;
 use App\Http\Mcp\Tools\UnmarkWatched;
+use App\Http\Mcp\Tools\UpdateHistoryEntry;
 use App\Http\Mcp\Tools\UpdateList;
 use App\Models\MediaList;
 use Illuminate\Container\Attributes\Config;
@@ -82,6 +83,7 @@ final class LibraryServer extends Server
         GetNotifications::class,
         MarkWatched::class,
         UnmarkWatched::class,
+        UpdateHistoryEntry::class,
         DeleteHistoryEntry::class,
         Rate::class,
         RemoveRating::class,

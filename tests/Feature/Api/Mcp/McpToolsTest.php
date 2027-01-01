@@ -363,6 +363,21 @@ test('the history lists each viewing with the id that deletes it', function () {
         ->assertJsonPath('result.structuredContent.data.state.plays', 1);
 });
 
+test('an entry of the history is corrected by its id', function () {
+    $user = apiUser();
+    $movie = MediaItem::factory()->movie()->create();
+    app(MarkWatched::class)->execute($user, $movie, WatchedAt::at(CarbonImmutable::parse('2026-01-01')));
+    $play = $user->plays()->sole();
+
+    mcpTool('update_history_entry', ['play_id' => $play->id, 'watched_at' => '2025-06-01T20:00:00Z'])
+        ->assertJsonPath('result.isError', false)
+        ->assertJsonPath('result.structuredContent.data.watchedAt', '2025-06-01T20:00:00+00:00');
+
+    expect($play->refresh()->watched_at?->toDateString())->toBe('2025-06-01');
+    mcpRefusal(mcpTool('update_history_entry', ['play_id' => $play->id, 'watched_at' => '2031-01-01']));
+    mcpRefusal(mcpTool('update_history_entry', ['play_id' => $play->id]));
+});
+
 test('the history by title names each title once', function () {
     $user = apiUser(['read']);
     $show = makeShowTree([1 => ['2020-01-01', '2020-01-08']]);

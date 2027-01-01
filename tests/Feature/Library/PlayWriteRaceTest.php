@@ -1,8 +1,9 @@
 <?php
 
 use App\Actions\Library\DeletePlay;
-use App\Actions\Library\UpdatePlayAmount;
+use App\Actions\Library\UpdatePlay;
 use App\Exceptions\IssueProgressConflict;
+use App\Library\Data\PlayCorrection;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRemoved;
 use App\Library\LibraryStates;
@@ -57,7 +58,7 @@ test('a stale amount cannot turn a newly mapped reading back into a counter', fu
     $play = playBeforeIssueCapture(null);
     Event::fake([PlayAmountChanged::class]);
 
-    expect(fn () => app(UpdatePlayAmount::class)->execute($play->user, $play, null))->toThrow(IssueProgressConflict::class);
+    expect(fn () => app(UpdatePlay::class)->execute($play->user, $play, PlayCorrection::amount(null)))->toThrow(IssueProgressConflict::class);
     expect($play->fresh()->amount)->toBe(4);
     Event::assertNotDispatched(PlayAmountChanged::class);
 });
@@ -70,9 +71,9 @@ test('a stale correction uses the actual previous amount and a repeated correcti
     $play->update(['amount' => 320]);
     Event::fake([PlayAmountChanged::class]);
 
-    $update = app(UpdatePlayAmount::class);
-    $update->execute($reader, $stale, 400);
-    $update->execute($reader, $stale, 400);
+    $update = app(UpdatePlay::class);
+    $update->execute($reader, $stale, PlayCorrection::amount(400));
+    $update->execute($reader, $stale, PlayCorrection::amount(400));
 
     expect($play->refresh()->amount)->toBe(400);
     Event::assertDispatchedTimes(PlayAmountChanged::class, 1);
@@ -87,7 +88,7 @@ test('a play another tab already deleted cannot be announced or remembered again
     $play->delete();
     Event::fake([PlayAmountChanged::class, PlayRemoved::class]);
 
-    expect(fn () => app(UpdatePlayAmount::class)->execute($reader, $stale, 250))->toThrow(ModelNotFoundException::class)
+    expect(fn () => app(UpdatePlay::class)->execute($reader, $stale, PlayCorrection::amount(250)))->toThrow(ModelNotFoundException::class)
         ->and(fn () => app(DeletePlay::class)->execute($reader, $stale))->toThrow(ModelNotFoundException::class)
         ->and(UndoneDrop::query()->exists())->toBeFalse();
     Event::assertNotDispatched(PlayAmountChanged::class);

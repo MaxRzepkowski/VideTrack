@@ -84,7 +84,6 @@ export function positionText(media: MediaSummary): {
     shortUnit: string;
     totalField: string;
     correctCounter: string;
-    editAmounts: string;
     noneRecorded: string;
     noProgressYet: string;
     currentlyOn: (current: number) => string;
@@ -97,7 +96,6 @@ export function positionText(media: MediaSummary): {
                 shortUnit: trans('media.page'),
                 totalField: trans('media.total_pages_read_optional'),
                 correctCounter: trans('media.correct_the_page_counter'),
-                editAmounts: trans('media.edit_pages'),
                 noneRecorded: trans('media.no_pages_recorded'),
                 noProgressYet: trans('media.no_reading_progress_yet'),
                 currentlyOn: (current) => trans('media.currently_on_page_page', { page: formatNumber(current) }),
@@ -109,7 +107,6 @@ export function positionText(media: MediaSummary): {
                 shortUnit: trans('media.chapter'),
                 totalField: trans('media.total_chapters_read_optional'),
                 correctCounter: trans('media.correct_the_chapter_counter'),
-                editAmounts: trans('media.edit_chapters'),
                 noneRecorded: trans('media.no_chapters_recorded'),
                 noProgressYet: trans('media.no_reading_progress_yet'),
                 currentlyOn: (current) => trans('media.currently_on_chapter_chapter', { chapter: formatNumber(current) }),
@@ -122,7 +119,6 @@ export function positionText(media: MediaSummary): {
                 shortUnit: trans('media.issue'),
                 totalField: trans('media.total_issues_read_optional'),
                 correctCounter: trans('media.correct_the_issue_counter'),
-                editAmounts: trans('media.edit_issues'),
                 noneRecorded: trans('media.no_issues_recorded'),
                 noProgressYet: trans('media.no_reading_progress_yet'),
                 currentlyOn: (current) => trans('media.currently_on_issue_issue', { issue: formatNumber(current) }),

@@ -2,7 +2,7 @@ import type { StatusChoice, WindowRow, WindowStep } from '@/lib/statusWindow';
 import type { AttemptStatus } from '@/types/generated';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 
-type Origin = WindowRow | StatusChoice | AttemptStatus;
+type Origin = WindowRow | StatusChoice | AttemptStatus | `play-${number}`;
 
 /** The rows are recreated on Back, so keep their ids alongside the steps they opened. */
 export function useWatchedSteps() {
