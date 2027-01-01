@@ -81,9 +81,9 @@
     --color-brand-soft: #b794ff;
     --color-brand-strong: #4b1fb0;
 
-    --color-status-dropped: #ff5c5c;
-    --color-status-onhold: #ffa843;
-    --color-status-progress: #b794ff;
+    --color-status-dropped: #f44a4a;
+    --color-status-onhold: #f7922b;
+    --color-status-progress: #a17aff;
 
     /* Danger / destructive family (delete, drop, Danger Zone). */
     --color-danger: #e8a3ad;
@@ -91,7 +91,7 @@
     --color-danger-line: #3a2028;
     --color-danger-strong: #b3244a;
     /* The fill of a dialog's destructive action (delete, drop, remove), and the text on it. */
-    --color-remove: #ff5c5c;
+    --color-remove: #f44a4a;
     --color-on-remove: #0a0a0d;
     /* Text and glyphs on a bright fill: the green of a play, the orange of a hold, a light row square. */
     --color-on-bright: #0a0a0d;
@@ -103,10 +103,12 @@
     --color-success: #9fdcaa;
 
     /* Action colors (marking surfaces). */
-    --color-action-watched: #6aff5c;
-    --color-action-watchlist: #4dcaff;
-    --color-action-favorite: #ff4a90;
-    --color-action-rating: #ffc53d;
+    --color-action-watched: #34cb4b;
+    --color-action-watchlist: #22aef0;
+    --color-action-favorite: #f53d83;
+    --color-action-rating: #f4b81c;
+    /* The bell: the brand's hue, light enough for the dark ink the other marks carry. */
+    --color-action-follow: #8f63ff;
     /* A star of the rating scale not reached. */
     --color-rating-empty: #4a4a55;
 
@@ -123,7 +125,7 @@
     --color-nav-releases-ink: #0b3577;
 
     /* Events of the notifications: what is out now, and a date moved or announced. */
-    --color-event-out: #6aff5c;
+    --color-event-out: #34cb4b;
     --color-event-dated: #51a0ff;
 
     /* Media-type colors. */
@@ -133,6 +135,15 @@
     --color-media-book: #ff6900;
     --color-media-manga: #d946ef;
     --color-media-comic: #dc2626;
+    /* The same hues as the ground of a badge: as bright as they go with its
+       light label still at 4.5:1. The plain ones above are for glyphs, bars
+       and lines on a dark surface. */
+    --color-media-movie-fill: #006ccd;
+    --color-media-tv-fill: #8136ff;
+    --color-media-game-fill: #007c54;
+    --color-media-book-fill: #b94a02;
+    --color-media-manga-fill: #b818ce;
+    --color-media-comic-fill: #d61d20;
     /* Deep tints of the reading types, for the hero of a title with neither a
        backdrop nor a cover colour of its own. */
     --color-media-manga-shade: #47173f;

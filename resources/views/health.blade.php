@@ -4,7 +4,7 @@
     <div class="status">
         @if ($failed)
             {{-- lucide: circle-alert --}}
-            <svg viewBox="0 0 24 24" fill="none" stroke="#ff5c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#f44a4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" x2="12" y1="8" y2="12" />
                 <line x1="12" x2="12.01" y1="16" y2="16" />
@@ -12,7 +12,7 @@
             <h1>{{ __('app.videtrack_is_experiencing_problems') }}</h1>
         @else
             {{-- lucide: circle-check --}}
-            <svg viewBox="0 0 24 24" fill="none" stroke="#6aff5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#34cb4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <path d="m9 12 2 2 4-4" />
             </svg>

@@ -168,7 +168,11 @@ async function destroy(): Promise<void> {
             type="button"
             :aria-pressed="followState.active"
             class="flex h-10 items-center gap-2 rounded-xl border px-4 text-base font-semibold transition-colors duration-150 aria-busy:opacity-50"
-            :class="followState.active ? 'border-brand bg-brand text-on-accent' : 'border-line bg-surface text-ink hover:border-line-strong'"
+            :class="
+                followState.active
+                    ? 'border-action-follow bg-action-follow text-surface-base'
+                    : 'border-line bg-surface text-ink hover:border-line-strong'
+            "
             @click="toggleFollow"
         >
             <component :is="followState.icon" class="size-4" :stroke-width="2.2" />
