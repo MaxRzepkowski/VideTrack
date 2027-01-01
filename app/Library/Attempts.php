@@ -8,6 +8,7 @@ use App\Catalog\Hierarchy;
 use App\Catalog\MediaTypeRegistry;
 use App\Enums\PlayOutcome;
 use App\Exceptions\CompletionChanged;
+use App\Models\EarlierPlayDate;
 use App\Models\MediaItem;
 use App\Models\MediaUserState;
 use App\Models\Play;
@@ -142,6 +143,12 @@ final readonly class Attempts
         return $kept && $play->date_precision === PlayDatePrecision::Day
             ? ['watched_at' => $play->watched_at, 'date_precision' => PlayDatePrecision::Day]
             : ['watched_at' => $at, 'date_precision' => PlayDatePrecision::Exact];
+    }
+
+    /** Keeps the date an entry stands under before it gets another: a source read again still tells it by that one. */
+    public static function rememberDate(Play $play): void
+    {
+        EarlierPlayDate::query()->firstOrCreate(['play_id' => $play->id, 'watched_at' => $play->watched_at]);
     }
 
     /** Whether an attempt at the position is open: in progress or on hold. */

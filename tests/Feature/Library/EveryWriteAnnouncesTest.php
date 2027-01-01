@@ -42,7 +42,7 @@ use App\Actions\Library\SyncListMembership;
 use App\Actions\Library\UndoDrop;
 use App\Actions\Library\UnmarkWatched;
 use App\Actions\Library\UpdateList;
-use App\Actions\Library\UpdatePlayAmount;
+use App\Actions\Library\UpdatePlay;
 use App\Actions\Library\WithdrawCreatorBacking;
 use App\Catalog\Creators\CreatorKind;
 use App\Catalog\Creators\CreatorRef;
@@ -51,6 +51,7 @@ use App\Enums\MediaUserStatus;
 use App\Library\BackfillBatch;
 use App\Library\Data\IssueReadMapping;
 use App\Library\Data\ListTarget;
+use App\Library\Data\PlayCorrection;
 use App\Library\Events\CreatorBackingWithdrawn;
 use App\Library\Events\CreatorTitlesBacked;
 use App\Library\Events\DropsUndone;
@@ -210,11 +211,11 @@ function libraryWrites(): array
         }, fn (User $user, MediaItem $movie) => app(UndoDrop::class)->execute($user, $movie)],
         UnmarkWatched::class => [PlayRemoved::class, $watched, fn (User $user, MediaItem $movie) => app(UnmarkWatched::class)->execute($user, $movie)],
         UpdateList::class => [ListUpdated::class, fn (User $user) => app(CreateList::class)->execute($user, 'Old name'), fn (User $user, MediaList $list) => app(UpdateList::class)->execute($list, 'New name', null, false)],
-        UpdatePlayAmount::class => [PlayAmountChanged::class, function (User $user) use ($at): Play {
+        UpdatePlay::class => [PlayAmountChanged::class, function (User $user) use ($at): Play {
             app(MarkWatched::class)->execute($user, MediaItem::factory()->game()->create(), WatchedAt::at($at), 600);
 
             return Play::query()->firstOrFail();
-        }, fn (User $user, Play $play) => app(UpdatePlayAmount::class)->execute($user, $play, 900)],
+        }, fn (User $user, Play $play) => app(UpdatePlay::class)->execute($user, $play, PlayCorrection::amount(900))],
         WithdrawCreatorBacking::class => [CreatorBackingWithdrawn::class, function (User $user): Person {
             $person = Person::factory()->create();
             app(BackCreatorTitles::class)->execute($user, CreatorKind::Person, $person->id, [MediaItem::factory()->movie()->create()->id]);

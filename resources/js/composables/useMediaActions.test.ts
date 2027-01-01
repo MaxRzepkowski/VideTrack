@@ -354,7 +354,7 @@ describe('the requests', () => {
     it('corrects and removes one history entry by its own id', async () => {
         const actions = useMediaActions();
 
-        const corrected = actions.updatePlay(game(), 12, 90);
+        const corrected = actions.updatePlay(game(), 12, { amount: 90 });
         const removed = actions.deletePlay(game('g2'), 12);
 
         expect(calls.map((call) => [call.method, call.url, call.body])).toEqual([

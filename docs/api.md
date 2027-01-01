@@ -156,6 +156,9 @@ Use `GET media/comic/{ref}?issue_number=500` to look up a printed number. Only t
   `release` uses each item's release day on your calendar. A future release returns 422
   for a completion or a title drop. Skipping a part before it airs records the skip now.
   If the release date is unknown, `dropped_at` falls back to now and `watched_at` returns 422.
+- `PATCH plays/{play}` corrects one entry: `watched_at`, `amount`, or both. What you leave out stays as it is, and
+  a null `amount` clears it. The entry keeps its cycle whatever its new date. Importing the same history again
+  still recognizes the entry by the date it had before.
 - Statistics count entries through today in your time zone. A later day in a restored history
   stays in the history and starts counting on that day. Reading time is estimated from total
   pages, chapters or issues at your pace, rounded to minutes once per unit for each total.
@@ -223,6 +226,7 @@ without `write` sees only the reading tools.
 | Writing (`write`) | |
 |---|---|
 | `mark_watched`, `unmark_watched`, `delete_history_entry` | log a viewing (or the next episode of a show); take it back |
+| `update_history_entry` | the date of one viewing, or what it took |
 | `rate`, `remove_rating`, `set_favorite`, `set_status`, `log_progress` | rating, favorite, the status of the current attempt, pages or hours |
 | `follow_releases`, `follow_creator` | the release bell on a title, a person, a company, a network or a collection |
 | `start_rewatch`, `cancel_rewatch` | watch a show again from the start |

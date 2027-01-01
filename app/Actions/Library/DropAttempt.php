@@ -118,10 +118,15 @@ final readonly class DropAttempt
     /** The completion that closed the attempt turns into its drop, in place: one entry, as the attempt had. */
     private function dropCompletion(User $user, MediaItem $item, MediaItem $root, Play $completion, WatchedAt $droppedAt, ?int $amount): void
     {
+        $redated = Attempts::redated($completion, $droppedAt->of($item, $user), UserCalendar::of($user));
+        if ($completion->watched_at?->toDateTimeString() !== $redated['watched_at']?->toDateTimeString()) {
+            Attempts::rememberDate($completion);
+        }
+
         $completion->update([
             'outcome' => PlayOutcome::Dropped,
             'source' => $this->mutations->current()->value(),
-            ...Attempts::redated($completion, $droppedAt->of($item, $user), UserCalendar::of($user)),
+            ...$redated,
             'amount' => $this->types->get($item->type)->progressUnit === null ? null : $amount ?? $completion->amount,
         ]);
 

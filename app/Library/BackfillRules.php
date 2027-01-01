@@ -158,6 +158,19 @@ final readonly class BackfillRules
     }
 
     /**
+     * The entry a source tells by this moment: the one dated so, or else the
+     * one dated so before the user gave it another date.
+     *
+     * @param  Builder<Play>  $plays
+     */
+    public static function toldAt(Builder $plays, CarbonImmutable $at): ?Play
+    {
+        $stamps = self::stampsOf($at);
+
+        return $plays->clone()->whereIn('watched_at', $stamps)->first() ?? $plays->onceDated($stamps)->first();
+    }
+
+    /**
      * Whether a stored stamp is one of {@see stampsOf()}, compared as the
      * database compares a bound moment: by its wall clock.
      */

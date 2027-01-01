@@ -30,7 +30,7 @@ describe('WatchedHistory', () => {
         const plays = [play(), play({ id: 8 }), play({ id: 9 })];
         const list = mount(WatchedHistory, { attachTo: document.body, props: { media: game, plays, withProgress: true } });
         const remove = list.findAll<HTMLButtonElement>('[aria-label="Remove this play"]')[index]!;
-        const neighbour = list.findAll('[aria-label="Edit hours"]')[1]!;
+        const neighbour = list.findAll('[aria-label="Edit entry"]')[1]!;
         remove.element.focus();
         await remove.trigger('click');
         await flushPromises();
@@ -58,7 +58,7 @@ describe('WatchedHistory', () => {
         remove.element.focus();
         finished.resolve(animation);
         await vi.waitFor(() => expect(list.emitted('changed')).toHaveLength(1));
-        expect(document.activeElement).toBe(list.findAll('[aria-label="Edit hours"]')[1]!.element);
+        expect(document.activeElement).toBe(list.findAll('[aria-label="Edit entry"]')[1]!.element);
         list.unmount();
     });
 
@@ -71,18 +71,6 @@ describe('WatchedHistory', () => {
         await removal;
         await flushPromises();
         expect(document.activeElement).toBe(buttons[1]!.element);
-        list.unmount();
-    });
-
-    it('moves to the field and returns to the same entry when Enter saves it', async () => {
-        const list = mount(WatchedHistory, { attachTo: document.body, props: { media: game, plays: [play(), play({ id: 8 })], withProgress: true } });
-        await list.findAll('[aria-label="Edit hours"]')[1]!.trigger('click');
-        const field = list.get('input');
-        expect(document.activeElement).toBe(field.element);
-        await field.trigger('keyup', { key: 'Enter' });
-        expect(document.activeElement).toBe(field.element);
-        await field.trigger('keydown', { key: 'Enter' });
-        expect(document.activeElement).toBe(list.findAll('[aria-label="Edit hours"]')[1]!.element);
         list.unmount();
     });
 
@@ -106,77 +94,16 @@ describe('WatchedHistory', () => {
         expect(list.text()).not.toContain('Cycle 1');
     });
 
-    it('corrects the hours of an attempt and tells the dialog to read the list again', async () => {
-        const list = history([play()]);
+    it('hands an entry up to be corrected, whether the title counts progress or not', async () => {
+        const entry = play();
+        const counted = history([play({ id: 8 }), entry]);
+        await counted.findAll('[aria-label="Edit entry"]')[1]!.trigger('click');
+        expect(counted.emitted('edit')).toEqual([[entry]]);
 
-        await list.find('[aria-label="Edit hours"]').trigger('click');
-        await list.find('input[type="number"]').setValue('12');
-        await list.find('input[type="number"]').trigger('keydown', { key: 'Enter' });
-        await flushPromises();
-
-        expect(sent).toEqual([{ url: '/ui.plays.update/7', method: 'PATCH', body: { amount: 720 } }]);
-        expect(list.emitted('changed')).toHaveLength(1);
-    });
-
-    it.each([
-        { media: game, amount: 90 },
-        { media: game, amount: 2 },
-        { media: game, amount: 59 },
-        { media: game, amount: 60 },
-        { media: game, amount: 61 },
-        { media: mediaSummary({ type: 'book', progressTotal: 320 }), amount: 319 },
-        { media: mediaSummary({ type: 'book', progressTotal: 320 }), amount: 400 },
-    ])('preserves $amount units on saving an untouched $media.type entry', async ({ media, amount }) => {
-        const list = history([play({ amount })], media);
-
-        await list.get('button').trigger('click');
-        const original = list.get<HTMLInputElement>('input').element.value;
-        await list.get('[aria-label="Save"]').trigger('click');
-        await flushPromises();
-
+        const film = history([play({ amount: null })], mediaSummary({ type: 'movie' }), false);
+        await film.get('[aria-label="Change the date"]').trigger('click');
+        expect(film.emitted('edit')).toHaveLength(1);
         expect(sent).toEqual([]);
-        expect(list.emitted('changed')).toBeUndefined();
-        expect(list.find('input').exists()).toBe(false);
-        await list.get('button').trigger('click');
-        expect(list.get<HTMLInputElement>('input').element.value).toBe(original);
-        expect(list.props('plays')[0]?.amount).toBe(amount);
-    });
-
-    it('leaves the original minutes alone when the user types the rounded hours back and presses Enter', async () => {
-        const list = history([play({ amount: 61 })]);
-
-        await list.get('[aria-label="Edit hours"]').trigger('click');
-        const input = list.get('input');
-        await input.setValue('2');
-        await input.setValue('1');
-        await input.trigger('keydown', { key: 'Enter' });
-        await flushPromises();
-
-        expect(sent).toEqual([]);
-        expect(list.emitted('changed')).toBeUndefined();
-        expect(list.find('input').exists()).toBe(false);
-    });
-
-    it('can clear a short play even when the previous entry had an empty field', async () => {
-        const list = history([play({ amount: null }), play({ id: 8, amount: 2 })]);
-
-        await list.get('button[aria-label="Edit hours"]').trigger('click');
-        await list.get('button[aria-label="Edit hours"]').trigger('click');
-        expect(list.get('input').element.value).toBe('0');
-        await list.get('input').setValue('');
-        await list.get('[aria-label="Save"]').trigger('click');
-        await flushPromises();
-
-        expect(sent).toEqual([{ url: '/ui.plays.update/8', method: 'PATCH', body: { amount: null } }]);
-        expect(list.emitted('changed')).toHaveLength(1);
-    });
-
-    it('offers no correction where the title counts no progress', () => {
-        expect(
-            history([play({ amount: null })], mediaSummary({ type: 'movie' }), false)
-                .find('[aria-label="Edit hours"]')
-                .exists(),
-        ).toBe(false);
     });
 
     it('keeps an attempt the user did not confirm removing', async () => {

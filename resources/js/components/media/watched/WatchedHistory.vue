@@ -3,15 +3,15 @@ import { viewingDate } from '@/lib/viewingDate';
 import { confirm } from '@/composables/useConfirm';
 import { useMediaActions } from '@/composables/useMediaActions';
 import { cursorAfterRemoval } from '@/lib/removalFocus';
-import { historyRemoval } from '@/lib/statusWindowText';
-import { formatProgress, positionText, progressFromInput, progressInputMax, progressInputStep, progressToInput } from '@/lib/progress';
+import { entryEditLabel, historyRemoval } from '@/lib/statusWindowText';
+import { formatProgress, positionText } from '@/lib/progress';
 import type { MediaSummary, PlayEntry } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
-import { Check, Pencil, Trash2 } from '@lucide/vue';
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { Pencil, Trash2 } from '@lucide/vue';
+import { computed, useTemplateRef } from 'vue';
 
 // The attempt list: every completion and drop with its date, each one
-// correctable (the hours or pages it cost) and removable on its own.
+// removable on its own and correctable in a step of the window.
 const props = defineProps<{
     media: MediaSummary;
     plays: PlayEntry[];
@@ -20,51 +20,19 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    /** An entry changed or went: the list is stale. */
+    /** An entry is to be corrected: its date, and what it cost. */
+    edit: [play: PlayEntry];
+    /** An entry went: the list is stale. */
     changed: [];
     /** The last entry went: there is no history left to show. */
     emptied: [];
 }>();
 
-const { updatePlay, deletePlay } = useMediaActions();
+const { deletePlay } = useMediaActions();
 
 const position = computed(() => positionText(props.media));
 
-const editingId = ref<number | null>(null);
-const editAmount = ref<string | number>('');
-let initialInput = '';
-
 const history = useTemplateRef<HTMLElement>('history');
-
-watch(
-    editingId,
-    (id, previous) => {
-        const row = history.value?.querySelector(`[data-play-row="${id ?? previous}"]`);
-        row?.querySelector<HTMLElement>(id === null ? 'button' : 'input')?.focus();
-    },
-    { flush: 'post' },
-);
-
-function startEdit(play: PlayEntry): void {
-    editingId.value = play.id;
-    initialInput = progressToInput(props.media, play.amount);
-    editAmount.value = initialInput;
-}
-
-async function saveEdit(play: PlayEntry): Promise<void> {
-    editingId.value = null;
-
-    // Hours are rounded for display and today's page limit can be lower than the recorded count.
-    if (String(editAmount.value) === initialInput) {
-        return;
-    }
-
-    const edited = progressFromInput(props.media, editAmount.value);
-
-    if (edited !== play.amount && (await updatePlay(props.media, play.id, edited))) {
-        emit('changed');
-    }
-}
 
 const removal = computed(() => historyRemoval(props.media));
 
@@ -74,7 +42,7 @@ async function remove(play: PlayEntry, event: MouseEvent): Promise<void> {
     const move = cursorAfterRemoval(
         trigger,
         '[data-play-row]',
-        (row) => row.querySelector('input, button'),
+        (row) => row.querySelector('button'),
         () => null,
     );
     const confirmed = await confirm(removal.value);
@@ -122,62 +90,38 @@ async function remove(play: PlayEntry, event: MouseEvent): Promise<void> {
                 }}</span>
             </div>
 
-            <template v-if="editingId === play.id">
-                <input
-                    v-model="editAmount"
-                    type="number"
-                    min="0"
-                    :max="progressInputMax(media) ?? undefined"
-                    :step="progressInputStep(media)"
-                    :placeholder="position ? trans('media.e_g_250') : trans('media.e_g_40')"
-                    :aria-label="position?.editAmounts ?? trans('media.edit_hours')"
-                    class="border-line bg-surface text-ink focus:border-brand-soft ml-auto w-20 rounded-lg border px-2.5 py-1 text-base font-semibold tabular-nums [color-scheme:dark] focus:outline-none"
-                    @keydown.enter.prevent="saveEdit(play)"
-                />
+            <span v-if="withProgress" class="text-ink ml-auto text-sm font-semibold whitespace-nowrap tabular-nums">
+                <template v-if="formatProgress(media, play.amount) !== null">{{ formatProgress(media, play.amount) }}</template>
+                <!-- Nothing recorded reads as a dash; a screen reader hears the sentence, not "minus". -->
+                <template v-else>
+                    <span aria-hidden="true">–</span>
+                    <span class="sr-only">{{ position?.noneRecorded ?? trans('media.no_playtime_recorded') }}</span>
+                </template>
+            </span>
+            <span v-else class="ml-auto"></span>
+            <!-- Revealed on hover where there is one; a touch screen has
+                 none, so there they simply stay. -->
+            <span
+                class="flex shrink-0 gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+            >
                 <button
-                    v-tooltip="trans('common.save')"
+                    v-tooltip="entryEditLabel(media)"
+                    :data-status-row="`play-${play.id}`"
                     type="button"
-                    class="bg-brand text-on-accent flex size-7 shrink-0 items-center justify-center rounded-lg transition-opacity duration-150 hover:opacity-90"
-                    @click="saveEdit(play)"
+                    class="text-ink-faint hover:bg-surface-raised hover:text-ink flex size-7 items-center justify-center rounded-lg transition-colors duration-150"
+                    @click="emit('edit', play)"
                 >
-                    <Check class="size-4" :stroke-width="2.5" />
+                    <Pencil class="size-4" />
                 </button>
-            </template>
-
-            <template v-else>
-                <span v-if="withProgress" class="text-ink ml-auto text-sm font-semibold whitespace-nowrap tabular-nums">
-                    <template v-if="formatProgress(media, play.amount) !== null">{{ formatProgress(media, play.amount) }}</template>
-                    <!-- Nothing recorded reads as a dash; a screen reader hears the sentence, not "minus". -->
-                    <template v-else>
-                        <span aria-hidden="true">–</span>
-                        <span class="sr-only">{{ position?.noneRecorded ?? trans('media.no_playtime_recorded') }}</span>
-                    </template>
-                </span>
-                <span v-else class="ml-auto"></span>
-                <!-- Revealed on hover where there is one; a touch screen has
-                     none, so there they simply stay. -->
-                <span
-                    class="flex shrink-0 gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+                <button
+                    v-tooltip="removal.confirmLabel"
+                    type="button"
+                    class="text-ink-faint hover:bg-surface-raised hover:text-danger flex size-7 items-center justify-center rounded-lg transition-colors duration-150"
+                    @click="remove(play, $event)"
                 >
-                    <button
-                        v-if="withProgress"
-                        v-tooltip="position?.editAmounts ?? trans('media.edit_hours')"
-                        type="button"
-                        class="text-ink-faint hover:bg-surface-raised hover:text-ink flex size-7 items-center justify-center rounded-lg transition-colors duration-150"
-                        @click="startEdit(play)"
-                    >
-                        <Pencil class="size-4" />
-                    </button>
-                    <button
-                        v-tooltip="removal.confirmLabel"
-                        type="button"
-                        class="text-ink-faint hover:bg-surface-raised hover:text-danger flex size-7 items-center justify-center rounded-lg transition-colors duration-150"
-                        @click="remove(play, $event)"
-                    >
-                        <Trash2 class="size-4" />
-                    </button>
-                </span>
-            </template>
+                    <Trash2 class="size-4" />
+                </button>
+            </span>
         </div>
     </div>
 </template>

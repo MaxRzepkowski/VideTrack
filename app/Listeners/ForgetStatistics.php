@@ -9,6 +9,7 @@ use App\Library\Events\MediaStatusChanged;
 use App\Library\Events\PartHistoryMoved;
 use App\Library\Events\PlayAmountChanged;
 use App\Library\Events\PlayRecorded;
+use App\Library\Events\PlayRedated;
 use App\Library\Events\PlayRemoved;
 use App\Library\Events\ProgressLogged;
 use App\Library\Events\RatingChanged;
@@ -34,7 +35,7 @@ final readonly class ForgetStatistics
     public function __construct(private StatisticsCache $statistics) {}
 
     public function handle(
-        PlayRecorded|PlayRemoved|PlayAmountChanged|PartHistoryMoved|ProgressLogged|MediaStatusChanged|RatingChanged|RatingRemoved|RewatchStarted|RewatchCancelled|LibraryCleared|LibraryProjected|TitleRefreshed $event,
+        PlayRecorded|PlayRemoved|PlayRedated|PlayAmountChanged|PartHistoryMoved|ProgressLogged|MediaStatusChanged|RatingChanged|RatingRemoved|RewatchStarted|RewatchCancelled|LibraryCleared|LibraryProjected|TitleRefreshed $event,
     ): void {
         if ($event instanceof TitleRefreshed) {
             $userIds = LibraryEntry::query()->where('media_item_id', $event->itemId)->distinct()->pluck('user_id');

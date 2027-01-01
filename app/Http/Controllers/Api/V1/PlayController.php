@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Library\DeletePlay;
 use App\Actions\Library\MarkWatched;
 use App\Actions\Library\UnmarkWatched;
-use App\Actions\Library\UpdatePlayAmount;
+use App\Actions\Library\UpdatePlay;
 use App\Actions\Media\MarkNextPart;
 use App\Actions\Media\PrepareHistoryItem;
 use App\Catalog\TitleStore;
@@ -14,7 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\DestroyPlaysRequest;
 use App\Http\Requests\Api\V1\MediaRequest;
 use App\Http\Requests\Api\V1\StorePlaysRequest;
-use App\Http\Requests\Api\V1\UpdatePlayAmountRequest;
+use App\Http\Requests\Api\V1\UpdatePlayRequest;
 use App\Http\Resources\Api\V1\PlayResource;
 use App\Http\Responses\PositionWrites;
 use App\Http\Responses\PositionWritten;
@@ -111,17 +111,18 @@ class PlayController extends Controller
     }
 
     /**
-     * Corrects the recorded cost of one play (games: post-game content played
-     * after completing). Answers with the play and the states it moved.
+     * Corrects the date of one play, its recorded cost (games: post-game
+     * content played after completing), or both. Answers with the play and
+     * the states it moved.
      */
     public function update(
         #[CurrentUser] User $viewer,
-        UpdatePlayAmountRequest $request,
+        UpdatePlayRequest $request,
         Play $play,
-        UpdatePlayAmount $update,
+        UpdatePlay $update,
         AffectedStates $affected,
     ): JsonResponse {
-        $update->execute($viewer, $play, $request->amount());
+        $update->execute($viewer, $play, $request->correction());
 
         return response()->json([
             'data' => new PlayResource($play->refresh()),

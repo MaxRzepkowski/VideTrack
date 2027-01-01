@@ -6,11 +6,13 @@ use App\Accounts\UserCalendar;
 use App\Enums\PlayOutcome;
 use App\Library\MutationSource;
 use App\Library\PlayDatePrecision;
+use Carbon\CarbonImmutable;
 use Database\Factories\PlayFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -89,6 +91,16 @@ class Play extends Model
     }
 
     /**
+     * The dates it stood under before the user gave it another.
+     *
+     * @return HasMany<EarlierPlayDate, $this>
+     */
+    public function earlierDates(): HasMany
+    {
+        return $this->hasMany(EarlierPlayDate::class);
+    }
+
+    /**
      * Cycle one is implicit and carries no row of its own.
      */
     public function cycleNumber(): int
@@ -105,6 +117,23 @@ class Play extends Model
         return $cycleId === null
             ? $query->whereNull('watch_cycle_id')
             : $query->where('watch_cycle_id', $cycleId);
+    }
+
+    /**
+     * Entries that stood under one of these dates before the user corrected
+     * them: how a source read again still tells them.
+     *
+     * @param  Builder<Play>  $query
+     * @param  list<CarbonImmutable|null>  $stamps
+     * @return Builder<Play>
+     */
+    public function scopeOnceDated(Builder $query, array $stamps): Builder
+    {
+        return $query->whereHas('earlierDates', fn (Builder $earlier) => $earlier->where(function (Builder $dates) use ($stamps): void {
+            foreach ($stamps as $stamp) {
+                $dates->orWhere('watched_at', $stamp);
+            }
+        }));
     }
 
     /**

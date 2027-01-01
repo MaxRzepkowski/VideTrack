@@ -5797,7 +5797,7 @@
         "/plays/{play}": {
             "patch": {
                 "operationId": "v1.plays.update",
-                "summary": "Corrects the recorded cost of one play (games: post-game content played\nafter completing). Answers with the play and the states it moved",
+                "summary": "Corrects the date of one play, its recorded cost (games: post-game\ncontent played after completing), or both. Answers with the play and\nthe states it moved",
                 "tags": [
                     "Play"
                 ],
@@ -5813,11 +5813,10 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdatePlayAmountRequest"
+                                "$ref": "#/components/schemas/UpdatePlayRequest"
                             }
                         }
                     }
@@ -10409,10 +10408,13 @@
                 },
                 "title": "UpdateMediaStatusRequest"
             },
-            "UpdatePlayAmountRequest": {
+            "UpdatePlayRequest": {
                 "type": "object",
-                "description": "Corrects the recorded cost of one play (games: minutes of that\nplaythrough). Null clears it; zero is not a cost, so it is refused rather\nthan quietly read as \"clear\".",
+                "description": "Corrects one play: when it was, what it cost (games: minutes of that\nplaythrough), or both. A null amount clears it; zero is not a cost, so it\nis refused rather than quietly read as \"clear\".",
                 "properties": {
+                    "watched_at": {
+                        "type": "string"
+                    },
                     "amount": {
                         "type": [
                             "integer",
@@ -10422,10 +10424,7 @@
                         "maximum": 1000000
                     }
                 },
-                "required": [
-                    "amount"
-                ],
-                "title": "UpdatePlayAmountRequest"
+                "title": "UpdatePlayRequest"
             },
             "UpdateProgressRequest": {
                 "type": "object",

@@ -10,7 +10,7 @@ import {
     type WindowRow,
     type WindowStep,
 } from '@/lib/statusWindow';
-import { addLabel, attemptText, choiceText, cycleLabel, rowText, type HistorySummary, type WindowText } from '@/lib/statusWindowText';
+import { addLabel, attemptText, choiceText, cycleLabel, entryEditLabel, rowText, type HistorySummary, type WindowText } from '@/lib/statusWindowText';
 import { showUrlOf } from '@/lib/urls';
 import { TONE_LOOK, type ActionTone, type WhenMode } from '@/lib/watchedModal';
 import type { AttemptStatus, UserMediaState } from '@/types/generated';
@@ -175,6 +175,8 @@ export function stepTitle(step: WindowStep, media: MediaSummary, state: UserMedi
             };
         case 'drop':
             return { text: step.newAttempt ? attemptText('dropped', media).label : trans('media.drop'), color: lookColor(ATTEMPT_LOOK.dropped) };
+        case 'edit':
+            return { text: entryEditLabel(media), color: lookColor(ROW_LOOK.correctTotal) };
         case 'correct':
             return { text: trans('media.correct_the_total'), color: lookColor(ROW_LOOK.correctTotal) };
         case 'cycles':

@@ -2,10 +2,11 @@
 
 use App\Actions\Library\DropAttempt;
 use App\Actions\Library\LogProgress;
-use App\Actions\Library\UpdatePlayAmount;
+use App\Actions\Library\UpdatePlay;
 use App\Enums\PlayOutcome;
 use App\Integrations\Generic\GenericScrobbleSource;
 use App\Integrations\Scrobble\DeliveryNote;
+use App\Library\Data\PlayCorrection;
 use App\Library\ScrobbleDedup;
 use App\Library\WatchedAt;
 use App\Models\MediaItem;
@@ -47,7 +48,7 @@ test('a late pause cannot undo an intentional correction to an abandoned reading
     $earlier = now()->subHour();
     app(DropAttempt::class)->execute($this->user, $this->book, WatchedAt::now(), 120);
     $drop = $this->user->plays()->sole();
-    app(UpdatePlayAmount::class)->execute($this->user, $drop, 64);
+    app(UpdatePlay::class)->execute($this->user, $drop, PlayCorrection::amount(64));
     reportReading($this->reader, 'pause', $earlier, 80);
 
     expect($this->user->plays()->sole()->amount)->toBe(64)

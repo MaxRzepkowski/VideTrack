@@ -86,6 +86,11 @@ function holdDescription(media: MediaSummary): string {
     return hasProgress(media) ? trans('media.the_progress_stays') : trans('media.set_aside_for_later');
 }
 
+/** What the pencil of a history entry and its step say: the date, and the hours or pages where the title counts them. */
+export function entryEditLabel(media: MediaSummary): string {
+    return hasProgress(media) ? trans('media.edit_entry') : trans('media.change_the_date');
+}
+
 export function rowText(row: WindowRow, media: MediaSummary, state: UserMediaState, history: HistorySummary, mode: WhenMode): WindowText {
     const reading = usesIssues(media.type);
 
