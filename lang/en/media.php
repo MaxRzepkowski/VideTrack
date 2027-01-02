@@ -354,6 +354,7 @@ return [
     'video_bloopers' => 'Bloopers',
     'unmark_confirm' => 'This deletes the plays of :count episode from your history.|This deletes the plays of :count episodes from your history.',
     'unmark_cycle_confirm' => 'This deletes :count episode of this cycle from your history; earlier cycles stay.|This deletes :count episodes of this cycle from your history; earlier cycles stay.',
+    'mark_earlier_episodes' => 'Also mark the earlier episode (:range)|Also mark :count earlier episodes (:range)',
     'mark_as_unwatched' => 'Mark as unwatched',
     'manga_format_manga' => 'Manga',
     'manga_format_manhwa' => 'Manhwa',

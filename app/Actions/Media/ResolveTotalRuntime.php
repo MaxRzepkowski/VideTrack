@@ -2,11 +2,11 @@
 
 namespace App\Actions\Media;
 
-use App\Catalog\Contracts\SupportsHierarchy;
 use App\Catalog\Data\MediaDetails;
 use App\Catalog\Data\MediaSummary;
+use App\Catalog\Data\ResolvedMedia;
+use App\Catalog\HierarchyPath;
 use App\Catalog\MediaTypeRegistry;
-use App\Catalog\ProviderRegistry;
 use App\Catalog\TitleStore;
 use App\Models\MediaItem;
 
@@ -28,7 +28,7 @@ final readonly class ResolveTotalRuntime
 {
     public function __construct(
         private MediaTypeRegistry $types,
-        private ProviderRegistry $providers,
+        private HierarchyPath $path,
     ) {}
 
     /** @return int|null  minutes, NULL when nothing in the item carries a runtime */
@@ -61,26 +61,7 @@ final readonly class ResolveTotalRuntime
 
         // A show carries seasons only, so its episodes have to be fetched, in
         // as few requests as the provider can manage (TMDB: ceil(seasons/20)).
-        $provider = $this->providers->forType($definition);
-
-        if (! $provider instanceof SupportsHierarchy) {
-            return null;
-        }
-
-        // leaves() hands back every episode of the show, specials among them;
-        // each carries the season it came from, so they drop out here rather
-        // than costing a narrower request.
-        $leaves = $provider->leaves($type, $ref, $locale);
-        $specials = $definition->specialsChildNumber;
-
-        if ($specials !== null) {
-            $leaves = array_values(array_filter(
-                $leaves,
-                fn (MediaSummary $leaf): bool => $leaf->seasonNumber !== $specials,
-            ));
-        }
-
-        return $this->sum($this->childRuntimes($leaves));
+        return $this->sum($this->childRuntimes($this->path->regularEpisodes(new ResolvedMedia($type, $ref), $locale)));
     }
 
     private function stored(string $type, string $ref): ?MediaItem

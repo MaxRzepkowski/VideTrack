@@ -6,7 +6,7 @@ import { formatProgress, isPositionCounter, playActionLabels } from '@/lib/progr
 import { releaseDayOf } from '@/lib/releases';
 import { shownStatus, shownStatusVisual } from '@/lib/status';
 import type { RowTint } from '@/lib/ui';
-import type { EpisodePointer, UserMediaState } from '@/types/generated';
+import type { EarlierRun, EpisodePointer, UserMediaState } from '@/types/generated';
 import type { IsoInstant, MediaSummary, WatchedAtChoice } from '@/types/media';
 import { trans } from 'laravel-vue-i18n';
 
@@ -137,6 +137,13 @@ export function nextPartCode(next: EpisodePointer, season: number | null = null)
         return next.issueNumber ? '#' + next.issueNumber : null;
     }
     return episodeCode(next.seasonNumber ?? season ?? 0, next.number ?? 0);
+}
+
+/** The offer to mark the episodes before one along with it: how many, and from which to which. */
+export function earlierEpisodesLabel(run: EarlierRun): string {
+    const range = [...new Set([nextPartCode(run.first), nextPartCode(run.last)])].join('–');
+
+    return countLabel('media.mark_earlier_episodes', run.count, { range });
 }
 
 /** The episode a show or a season is at, as the button that watches it names it: "Watch S02E04". */

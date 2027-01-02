@@ -10,6 +10,8 @@ use App\Catalog\ProgressTotals;
 use App\Enums\PlayOutcome;
 use App\Library\AttemptPolicy;
 use App\Library\Attempts;
+use App\Library\EarlierEpisodes;
+use App\Library\EarlierParts;
 use App\Library\Events\PlayRecorded;
 use App\Library\IssueReadings;
 use App\Library\MutationContext;
@@ -52,6 +54,7 @@ final readonly class MarkWatched
         private MutationContext $mutations,
         private IssueReadings $issues,
         private IssueCatalog $catalog,
+        private EarlierEpisodes $episodes,
     ) {}
 
     /**
@@ -60,6 +63,8 @@ final readonly class MarkWatched
      *                            omitted, a title read to its end counts its
      *                            whole length, and anything else the counter
      *                            of the attempt it closes.
+     * @param  EarlierParts|null  $earlier  what becomes of the parts before a
+     *                                      playable one; left alone unless told
      * @return int number of plays created or completed in place
      */
     public function execute(
@@ -68,23 +73,24 @@ final readonly class MarkWatched
         WatchedAt $watchedAt,
         ?int $amount = null,
         AttemptPolicy $policy = AttemptPolicy::ReopenDropped,
-        int $dropEarlier = 0,
+        ?EarlierParts $earlier = null,
     ): int {
+        $earlier ??= EarlierParts::leave();
         $cards = $this->types->hasIssues($item->type) ? $this->catalog->complete($item) : [];
 
-        if ($dropEarlier > 0 && $this->issues->prepareOpeningGap($user, $item) !== $dropEarlier) {
-            $dropEarlier = 0;
+        if ($earlier->skipped > 0 && $this->issues->prepareOpeningGap($user, $item) !== $earlier->skipped) {
+            $earlier = EarlierParts::leave();
         }
 
         // The read of the latest attempt, the play write, and the up-chain
         // resume are one unit — a mid-sequence failure must not leave a play
         // without its state/drop cleanup.
-        return DB::transaction(function () use ($user, $item, $watchedAt, $amount, $policy, $dropEarlier, $cards): int {
+        return DB::transaction(function () use ($user, $item, $watchedAt, $amount, $policy, $earlier, $cards): int {
             if ($cards !== []) {
                 $this->catalog->refresh($item, $cards);
             }
 
-            return $this->run($user, $item, $watchedAt, $amount, $policy, $dropEarlier);
+            return $this->run($user, $item, $watchedAt, $amount, $policy, $earlier);
         });
     }
 
@@ -94,7 +100,7 @@ final readonly class MarkWatched
         WatchedAt $watchedAt,
         ?int $amount,
         AttemptPolicy $policy,
-        int $dropEarlier,
+        EarlierParts $earlier,
     ): int {
         $chain = $this->hierarchy->ancestry($item);
         $root = $chain[count($chain) - 1];
@@ -106,10 +112,7 @@ final readonly class MarkWatched
         if ($definition->playable) {
             $at = $watchedAt->of($item, $user);
 
-            $earlier = $dropEarlier > 0 ? $this->issues->openingGap($user, $item) : [];
-            $skips = count($earlier) === $dropEarlier
-                ? $this->recordParts($user, $cycleId, PlayOutcome::Dropped, array_fill_keys($earlier, $at))
-                : [];
+            $before = $this->recordEarlier($user, $item, $root, $cycleId, $watchedAt, $earlier);
 
             $latest = $this->attempts->latest($user, $item, $cycleId);
 
@@ -151,9 +154,9 @@ final readonly class MarkWatched
 
             $this->resumeAttempts($user, $item, $chain, $cycleId);
 
-            $this->announce($user, $item, $root, [...$skips, $play]);
+            $this->announce($user, $item, $root, [...$before, $play]);
 
-            return 1;
+            return 1 + ($earlier->marked ? count($before) : 0);
         }
 
         $today = UserCalendar::of($user)->today();
@@ -181,6 +184,32 @@ final readonly class MarkWatched
         }
 
         return count($plays);
+    }
+
+    /**
+     * The parts before the completed one, closed along with it: the episodes
+     * of a show watched up to here, each dated as this one was asked to be,
+     * or the issues a reader skips.
+     *
+     * @return list<Play>
+     */
+    private function recordEarlier(User $user, MediaItem $item, MediaItem $root, ?int $cycleId, WatchedAt $watchedAt, EarlierParts $earlier): array
+    {
+        if ($earlier->marked) {
+            $ids = array_column($this->episodes->before($user, $item, $root), 'id');
+            $moments = array_fill_keys($ids, null);
+            foreach (MediaItem::query()->whereIntegerInRaw('id', $ids)->get() as $episode) {
+                $moments[$episode->id] = $watchedAt->of($episode, $user);
+            }
+
+            return $this->recordParts($user, $cycleId, PlayOutcome::Completed, $moments);
+        }
+
+        $gap = $earlier->skipped > 0 ? $this->issues->openingGap($user, $item) : [];
+
+        return count($gap) === $earlier->skipped
+            ? $this->recordParts($user, $cycleId, PlayOutcome::Dropped, array_fill_keys($gap, $watchedAt->of($item, $user)))
+            : [];
     }
 
     /**

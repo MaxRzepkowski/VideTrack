@@ -30,6 +30,7 @@ final readonly class TitleStore
         private PartIdentity $parts,
         private StoredPositions $positions,
         private IssueCatalog $issues,
+        private HierarchyPath $path,
     ) {}
 
     public function persist(string $type, string $ref, string $locale, ?string $sourceId = null): MediaItem
@@ -46,7 +47,9 @@ final readonly class TitleStore
             return $this->issues->existing($existing);
         }
 
-        [$rootDefinition, $rootRef] = $this->rootOf($definition, $ref);
+        $top = $this->path->rootOf($type, $ref);
+        $rootDefinition = $this->types->get($top->type);
+        $rootRef = $top->ref;
 
         try {
             // A page of issue covers is never a complete tree.
@@ -114,31 +117,6 @@ final readonly class TitleStore
             'type' => $definition->code,
             'provider_ref' => $ref,
         ])->first();
-    }
-
-    /**
-     * @return array{MediaTypeDefinition, string}
-     */
-    private function rootOf(MediaTypeDefinition $definition, string $ref): array
-    {
-        while ($definition->parentType !== null) {
-            $provider = $this->providers->forType($definition);
-
-            if (! $provider instanceof SupportsHierarchy) {
-                break;
-            }
-
-            $parentRef = $provider->parentRef($definition->code, $ref);
-
-            if ($parentRef === null) {
-                break;
-            }
-
-            $definition = $this->types->get($definition->parentType);
-            $ref = $parentRef;
-        }
-
-        return [$definition, $ref];
     }
 
     /**

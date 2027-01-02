@@ -354,6 +354,7 @@ return [
     'video_bloopers' => 'Wpadki',
     'unmark_confirm' => '{1} To skasuje z historii obejrzenia :count odcinka.|[2,*] To skasuje z historii obejrzenia :count odcinków.',
     'unmark_cycle_confirm' => 'To skasuje z historii :count odcinek z tego cyklu; wcześniejsze cykle zostają.|To skasuje z historii :count odcinki z tego cyklu; wcześniejsze cykle zostają.|To skasuje z historii :count odcinków z tego cyklu; wcześniejsze cykle zostają.',
+    'mark_earlier_episodes' => 'Oznacz też wcześniejszy odcinek (:range)|Oznacz też :count wcześniejsze odcinki (:range)|Oznacz też :count wcześniejszych odcinków (:range)',
     'mark_as_unwatched' => 'Oznacz jako nieobejrzane',
     'manga_format_manga' => 'Manga',
     'manga_format_manhwa' => 'Manhwa',

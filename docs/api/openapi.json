@@ -2715,6 +2715,84 @@
                 }
             }
         },
+        "/media/{type}/{ref}/plays/earlier": {
+            "get": {
+                "operationId": "v1.media.plays.earlier",
+                "tags": [
+                    "EarlierEpisodes"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/EarlierRun"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/events/{provider}/{ref}/hidden": {
             "put": {
                 "operationId": "v1.events.hidden.update",
@@ -5570,7 +5648,7 @@
             },
             "post": {
                 "operationId": "v1.media.plays.store",
-                "summary": "Logs a completion. On a container this settles every unwatched aired\ndescendant, so `meta.created` says how many entries that turned out\nto be. The server resolves `next_episode` and `next_issue` at write time",
+                "summary": "Logs a completion. A container settles every unwatched aired descendant.\nAn episode sent with `mark_earlier`, the first entry in its show, takes\nalong every aired one before it. `meta.created` says how many entries\nthat turned out to be. The server resolves `next_episode` and\n`next_issue` at write time",
                 "tags": [
                     "Play"
                 ],
@@ -7496,6 +7574,26 @@
                     "upcoming"
                 ],
                 "title": "DiscoverSectionsResource"
+            },
+            "EarlierRun": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "first": {
+                        "$ref": "#/components/schemas/EpisodePointer"
+                    },
+                    "last": {
+                        "$ref": "#/components/schemas/EpisodePointer"
+                    }
+                },
+                "required": [
+                    "count",
+                    "first",
+                    "last"
+                ],
+                "title": "EarlierRun"
             },
             "EpisodeBadge": {
                 "type": "string",
@@ -9832,6 +9930,10 @@
                     "next_episode": {
                         "type": "boolean",
                         "description": "Containers only: mark the one episode the container stands at\ninstead of every episode under it. Which episode that is gets resolved\nserver-side \u2014 the client knows the show it clicked, not its tree."
+                    },
+                    "mark_earlier": {
+                        "type": "boolean",
+                        "description": "Episodes only: as the first entry in its show, it takes the aired\nones before it along, each dated by `watched_at`. Later entries\nleave the gaps alone."
                     },
                     "ask_earlier": {
                         "type": "boolean"

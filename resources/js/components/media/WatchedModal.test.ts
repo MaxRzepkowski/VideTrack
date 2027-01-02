@@ -8,13 +8,13 @@ import { episodePointer, mediaSummary, useMediaTypes, userState } from '@/test/f
 import { answerWith, sent } from '@/test/http';
 import { nth } from '@/test/lists';
 import { setPageProps, setPreferences } from '@/test/page';
-import type { UserMediaState, WatchCycleSummary } from '@/types/generated';
+import type { EarlierRun, UserMediaState, WatchCycleSummary } from '@/types/generated';
 import type { MediaSummary } from '@/types/media';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'vue-sonner';
 
-const history: { plays: unknown[]; cycles: WatchCycleSummary[] } = { plays: [], cycles: [] };
+const history: { plays: unknown[]; cycles: WatchCycleSummary[]; earlier: EarlierRun | null } = { plays: [], cycles: [], earlier: null };
 
 vi.mock('@/lib/http', () => import('@/test/http'));
 vi.mock('@/composables/useConfirm', () => import('@/test/confirm'));
@@ -27,8 +27,10 @@ beforeEach(() => {
     setPageProps({ auth: { user: { id: 1, name: 'Alex', username: 'alex', preferences: { timezone: 'UTC' } } } });
     history.plays = [];
     history.cycles = [];
+    history.earlier = null;
     // Reads answer with the history above; every write lands.
     answerWith((url) => {
+        if (url.includes('plays.earlier')) return new Response(JSON.stringify({ data: history.earlier }), { status: 200 });
         const data = url.includes('plays.index') ? history.plays : url.includes('cycles.index') ? history.cycles : {};
 
         return new Response(JSON.stringify({ data, states: {} }), { status: 200 });
@@ -1262,4 +1264,61 @@ it.each(['show', 'comic'])('offers only a hold or drop when every part of a %s i
     expect(row('Put on hold').exists()).toBe(true);
     expect(row('Drop').exists()).toBe(true);
     expect(writes()).toHaveLength(0);
+});
+
+describe('the episodes before one', () => {
+    const episode = mediaSummary({ type: 'episode', ref: '1:3:5', title: 'Five', number: 5, releaseDate: '2020-03-05', extra: { seasonNumber: 3 } });
+    const run = {
+        count: 27,
+        first: episodePointer({ ref: '1:1:1', seasonNumber: 1, number: 1 }),
+        last: episodePointer({ ref: '1:3:4', seasonNumber: 3, number: 4 }),
+    };
+    const offer = () => screen().find('[role="checkbox"]');
+
+    it('are offered by their count and range, and left alone unless asked for', async () => {
+        history.earlier = run;
+        await open(episode);
+
+        expect(offer().attributes('aria-checked')).toBe('false');
+        expect(offer().element.closest('label')?.textContent?.trim()).toBe('Also mark 27 earlier episodes (S01E01–S03E04)');
+
+        await button('Mark as watched').trigger('click');
+
+        expect(nth(writes(), 0).body).toEqual({ watched_at: 'now', amount: null });
+    });
+
+    it('are marked along with it under the date picked for it', async () => {
+        history.earlier = run;
+        await open(episode);
+
+        await offer().trigger('click');
+        await pickWhen('Release date');
+        await button('Mark as watched').trigger('click');
+
+        expect(writes()).toEqual([
+            { url: '/ui.media.plays.store/episode/1:3:5', method: 'POST', body: { watched_at: 'release', amount: null, mark_earlier: true } },
+        ]);
+    });
+
+    it('name a single one by its code alone', async () => {
+        history.earlier = { count: 1, first: run.last, last: run.last };
+        await open(episode);
+
+        expect(offer().element.closest('label')?.textContent?.trim()).toBe('Also mark the earlier episode (S03E04)');
+    });
+
+    it('are not asked about where there is no episode to mark', async () => {
+        history.earlier = run;
+        await open(episode, { watched: true, plays: 1 });
+        expect(offer().exists()).toBe(false);
+
+        useMediaModals().close();
+        await open(movie);
+        expect(offer().exists()).toBe(false);
+
+        useMediaModals().close();
+        await open(mediaSummary({ type: 'issue', ref: 'i9', number: 9 }));
+        expect(offer().exists()).toBe(false);
+        expect(reads('plays.earlier')).toEqual([]);
+    });
 });

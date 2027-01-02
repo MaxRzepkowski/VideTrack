@@ -27,6 +27,7 @@ use App\Integrations\OutgoingWebhooks\WebhookEventGroup;
 use App\Integrations\OutgoingWebhooks\WebhookMessages;
 use App\Library\Data\IssueReadMapping;
 use App\Library\Data\ListTarget;
+use App\Library\EarlierParts;
 use App\Library\MutationContext;
 use App\Library\MutationSource;
 use App\Library\WatchedAt;
@@ -139,7 +140,7 @@ test('a late first issue and its intentional skips travel in one webhook with pr
     }
 
     $mark = app(MarkWatched::class);
-    $mark->execute($webhook->user, $issues[2], WatchedAt::now(), dropEarlier: 2);
+    $mark->execute($webhook->user, $issues[2], WatchedAt::now(), earlier: EarlierParts::skip(2));
     Http::assertSentCount(1);
     [$message] = webhookMessages();
     $plays = $message['data']['plays'];
