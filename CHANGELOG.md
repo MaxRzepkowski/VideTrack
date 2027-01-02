@@ -2,6 +2,24 @@
 
 Written by release-please from the pull request titles on `main`. The first release is summarized by hand.
 
+## [0.10.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.9.0...v0.10.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* keep viewings without a date and stop imports from inventing one ([#305](https://github.com/MaxRzepkowski/VideTrack/issues/305))
+
+### Features
+
+* correct the date of a viewing in its history ([#307](https://github.com/MaxRzepkowski/VideTrack/issues/307)) ([7d8d0ca](https://github.com/MaxRzepkowski/VideTrack/commit/7d8d0cacdf09d781683eef8238ae6971ee0d4a39))
+* keep viewings without a date and stop imports from inventing one ([#305](https://github.com/MaxRzepkowski/VideTrack/issues/305)) ([572b078](https://github.com/MaxRzepkowski/VideTrack/commit/572b0786f333690bfd25f6cd93d661067beb16a2))
+* mark the earlier episodes along with the one you are at ([#309](https://github.com/MaxRzepkowski/VideTrack/issues/309)) ([001d890](https://github.com/MaxRzepkowski/VideTrack/commit/001d890e84b0b99e1a8e86462f94e34e65fb4fee))
+
+
+### Bug Fixes
+
+* make type badges easier to read and match the action colours ([#308](https://github.com/MaxRzepkowski/VideTrack/issues/308)) ([75a9ba5](https://github.com/MaxRzepkowski/VideTrack/commit/75a9ba584ebd2b6a1f569fd58eed9e693d354354))
+
 ## [0.9.0](https://github.com/MaxRzepkowski/VideTrack/compare/v0.8.0...v0.9.0) (2026-12-30)
 
 
