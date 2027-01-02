@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\CreatorCreditsController;
 use App\Http\Controllers\Api\V1\CreatorFollowController;
 use App\Http\Controllers\Api\V1\CreatorListsController;
 use App\Http\Controllers\Api\V1\DiscoverController;
+use App\Http\Controllers\Api\V1\EarlierEpisodesController;
 use App\Http\Controllers\Api\V1\EventVisibilityController;
 use App\Http\Controllers\Api\V1\LibraryController;
 use App\Http\Controllers\Api\V1\ListController;
@@ -95,6 +96,7 @@ Route::middleware('abilities:'.TokenAbility::Read->value)->group(function () {
         Route::get('media/{type}/{ref}', [MediaController::class, 'show'])->middleware('throttle:providers')->name('media.show');
         Route::get('media/{type}/{ref}/credits', [MediaController::class, 'credits'])->middleware('throttle:providers')->name('media.credits.index');
         Route::get('media/{type}/{ref}/plays', [PlayController::class, 'index'])->name('media.plays.index');
+        Route::get('media/{type}/{ref}/plays/earlier', EarlierEpisodesController::class)->middleware('throttle:providers')->name('media.plays.earlier');
         Route::get('media/{type}/{ref}/history', MediaHistoryController::class)->name('media.history.index');
         Route::get('media/{type}/{ref}/cycles', [WatchCycleController::class, 'index'])->name('media.cycles.index');
     });

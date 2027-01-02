@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1;
 
 use App\Http\Requests\Concerns\ReadsAmount;
 use App\Library\AttemptPolicy;
+use App\Library\EarlierParts;
 use App\Library\WatchedAt;
 
 class StorePlaysRequest extends MediaRequest
@@ -37,6 +38,10 @@ class StorePlaysRequest extends MediaRequest
             // instead of every episode under it. Which episode that is gets resolved
             // server-side — the client knows the show it clicked, not its tree.
             'next_episode' => ['sometimes', 'boolean', ...($reading ? ['prohibited'] : [])],
+            // Episodes only: as the first entry in its show, it takes the aired
+            // ones before it along, each dated by `watched_at`. Later entries
+            // leave the gaps alone.
+            'mark_earlier' => ['sometimes', 'boolean', ...($this->isEpisode() ? [] : ['prohibited'])],
             'ask_earlier' => ['sometimes', 'boolean', $issue ? 'prohibits:drop_earlier' : 'prohibited'],
             'drop_earlier' => ['sometimes', 'integer', 'min:1', $issue ? 'prohibits:ask_earlier' : 'prohibited'],
             'all_issues' => ['sometimes', 'boolean', 'accepted', $series ? 'prohibits:next_issue,next_episode,amount' : 'prohibited'],
@@ -56,6 +61,16 @@ class StorePlaysRequest extends MediaRequest
             $this->boolean('new_attempt') => AttemptPolicy::NewAttempt,
             $this->boolean('merge_hours', true) => AttemptPolicy::ReopenDropped,
             default => AttemptPolicy::ReopenFresh,
+        };
+    }
+
+    /** What becomes of the parts before the one marked. */
+    public function earlierParts(): EarlierParts
+    {
+        return match (true) {
+            $this->boolean('mark_earlier') => EarlierParts::mark(),
+            $this->filled('drop_earlier') => EarlierParts::skip($this->integer('drop_earlier')),
+            default => EarlierParts::leave(),
         };
     }
 

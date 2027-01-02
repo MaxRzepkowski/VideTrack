@@ -35,7 +35,7 @@ final readonly class PlayRecorded implements ShouldDispatchAfterCommit
     ) {}
 
     /**
-     * @param  list<Play>  $plays  closed on $item or below it
+     * @param  list<Play>  $plays  closed on $item, below it, or before it in the same title
      */
     public static function of(int $userId, MutationSource $source, MediaItem $item, MediaItem $root, array $plays): self
     {

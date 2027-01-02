@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import Hairline from '@/components/Hairline.vue';
+import EarlierOffer from '@/components/media/watched/EarlierOffer.vue';
 import EpisodeProgress from '@/components/media/watched/EpisodeProgress.vue';
 import StatusAction from '@/components/media/watched/StatusAction.vue';
 import StatusRows from '@/components/media/watched/StatusRows.vue';
 import WatchedCounter from '@/components/media/watched/WatchedCounter.vue';
 import WatchedCycles from '@/components/media/watched/WatchedCycles.vue';
 import WatchedHistory from '@/components/media/watched/WatchedHistory.vue';
-import MetaLine from '@/components/MetaLine.vue';
+import WindowStanding from '@/components/media/watched/WindowStanding.vue';
 import AppModal from '@/components/modal/AppModal.vue';
 import { confirm } from '@/composables/useConfirm';
+import { useEarlierEpisodes } from '@/composables/useEarlierEpisodes';
 import { shownState, stateKey, useMediaActions } from '@/composables/useMediaActions';
 import { useMediaModals } from '@/composables/useMediaModals';
 import { usePlayHistory } from '@/composables/usePlayHistory';
@@ -28,9 +29,9 @@ import {
     type StatusChoice,
     type WindowRow,
 } from '@/lib/statusWindow';
-import { attemptItems, choiceItems, rowItems, stepTitle } from '@/lib/statusWindowItems';
+import { attemptItems, choiceItems, rowItems } from '@/lib/statusWindowItems';
 import { addLabel, attemptText, completionRemovalWarning, unmarkConfirmation } from '@/lib/statusWindowText';
-import { nextPartAction, sessionLabel, statusCaption, statusFacts, type ActionTone } from '@/lib/watchedModal';
+import { nextPartAction, sessionLabel, type ActionTone } from '@/lib/watchedModal';
 import { usesIssues } from '@/lib/mediaTypes';
 import { viewingDate } from '@/lib/viewingDate';
 import type { AttemptStatus } from '@/types/generated';
@@ -71,6 +72,8 @@ const { plays, cycles, loadPlays, waitingForCompletion, changeStep, canChange } 
 
 const primaryKind = computed(() => (media.value && state.value ? primaryAction(media.value, state.value) : null));
 
+const { earlier, withEarlier } = useEarlierEpisodes(() => (primaryKind.value === 'mark' ? media.value : null));
+
 // At once as well: the modal mounts the first time it is asked for, already open.
 watch(
     [media, () => state.value?.cycle, () => state.value?.cycleId],
@@ -87,11 +90,7 @@ watch(
     { immediate: true },
 );
 
-const caption = computed(() => (media.value && state.value ? statusCaption(media.value, state.value, false) : null));
-const facts = computed(() => (media.value && state.value ? statusFacts(media.value, state.value, caption.value !== null) : []));
-
 const stepNote = computed(() => (view.value.name === 'edit' ? viewingDate(view.value.play.watchedAt) : 'note' in view.value ? view.value.note : ''));
-const stepName = computed(() => (media.value && state.value ? stepTitle(view.value, media.value, state.value) : null));
 
 /** The one action of the view: what it says and does, its colour, and whether it takes a date. */
 const primary = computed<{ label: string; icon: LucideIcon; tone: ActionTone; dated: boolean; act: () => void } | null>(() => {
@@ -311,7 +310,9 @@ function complete(newAttempt: boolean): void {
 
     if (current) {
         writeDated((when) =>
-            newAttempt ? startOver(current, { status: 'completed', watchedAt: when, amount: count }) : markWatched(current, when, { amount: count }),
+            newAttempt
+                ? startOver(current, { status: 'completed', watchedAt: when, amount: count })
+                : markWatched(current, when, { amount: count, withEarlier: withEarlier.value }),
         );
     }
 }
@@ -399,12 +400,7 @@ async function confirmRemoval(row: 'unmark' | 'removeProgress'): Promise<void> {
         </template>
 
         <template v-if="media && state" #meta>
-            <span v-if="stepName" class="font-medium" :style="{ color: stepName.color }">{{ stepName.text }}</span>
-            <template v-else>
-                <MetaLine v-if="caption" :parts="caption.parts" class="min-w-0 font-medium" :style="{ color: caption.color }" />
-                <Hairline v-if="caption && facts.length" class="mx-0" />
-                <MetaLine v-if="facts.length" :parts="facts" class="text-ink-muted min-w-0" />
-            </template>
+            <WindowStanding :media="media" :state="state" :view="view" />
         </template>
 
         <!-- Keyed by the title, so the parts holding a view of their own (the
@@ -445,6 +441,7 @@ async function confirmRemoval(row: 'unmark' | 'removeProgress'): Promise<void> {
                         :disabled="(primary.dated ? pickedMoment : counted) === null"
                         @act="primary.act()"
                     />
+                    <EarlierOffer v-if="earlier && view.name === 'main'" v-model="withEarlier" :run="earlier" />
                 </div>
 
                 <template v-if="view.name === 'main' && rows.length">

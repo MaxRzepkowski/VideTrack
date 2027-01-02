@@ -5,6 +5,8 @@ namespace App\Catalog\Data;
 use App\Catalog\ItemMetadata;
 use App\Models\MediaItem;
 use App\Support\QueryRow;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use stdClass;
 
 /**
@@ -70,6 +72,39 @@ final readonly class CascadeLeaf
             aired: $aired,
             path: $path,
         );
+    }
+
+    /**
+     * An episode as its provider lists it, for a show without a stored tree:
+     * no row stands behind it, so its ids name nothing.
+     */
+    public static function listed(MediaSummary $episode, CarbonInterface $today): self
+    {
+        return new self(
+            id: 0,
+            parentId: null,
+            type: $episode->type,
+            ref: $episode->ref,
+            title: $episode->title,
+            number: $episode->number,
+            runtime: $episode->runtime,
+            aired: MediaItem::airedBy($episode->releaseDate, $episode->releaseTime === null ? null : CarbonImmutable::parse($episode->releaseTime), $today),
+            path: [$episode->seasonNumber ?? 0, $episode->number ?? 0],
+        );
+    }
+
+    /**
+     * The aired leaves a progression passes on its way to one of them; none
+     * for a leaf it does not lead to (a special).
+     *
+     * @param  list<self>  $leaves  as a cascade reaches them, in hierarchy order
+     * @return list<self>
+     */
+    public static function airedBefore(array $leaves, string $ref): array
+    {
+        $at = array_find($leaves, fn (self $leaf): bool => $leaf->ref === $ref);
+
+        return $at === null ? [] : array_values(array_filter($leaves, fn (self $leaf): bool => $leaf->aired && self::compare($leaf, $at) < 0));
     }
 
     /** Hierarchy order: number by number from the top, a shorter path before the ones it starts. */

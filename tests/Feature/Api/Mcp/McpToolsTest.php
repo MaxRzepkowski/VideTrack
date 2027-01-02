@@ -487,6 +487,16 @@ test('the next episode of a show is marked alone', function () {
     expect(Play::query()->where('user_id', $user->id)->sole()->media_item_id)->toBe(episodeOf($show, 1, 1)->id);
 });
 
+test('an episode can be marked with every one before it', function () {
+    $user = apiUser();
+    $show = makeShowTree([1 => ['2020-01-01', '2020-01-08', '2020-01-15']]);
+
+    mcpTool('mark_watched', ['type' => 'episode', 'ref' => episodeOf($show, 1, 3)->provider_ref, 'mark_earlier' => true])
+        ->assertJsonPath('result.structuredContent.meta.created', 3);
+
+    expect(Play::query()->where('user_id', $user->id)->count())->toBe(3);
+});
+
 test('unmarking takes the viewing back', function () {
     $user = apiUser();
     $movie = MediaItem::factory()->movie()->create();

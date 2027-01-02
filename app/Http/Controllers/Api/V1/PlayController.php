@@ -52,9 +52,11 @@ class PlayController extends Controller
     }
 
     /**
-     * Logs a completion. On a container this settles every unwatched aired
-     * descendant, so `meta.created` says how many entries that turned out
-     * to be. The server resolves `next_episode` and `next_issue` at write time.
+     * Logs a completion. A container settles every unwatched aired descendant.
+     * An episode sent with `mark_earlier`, the first entry in its show, takes
+     * along every aired one before it. `meta.created` says how many entries
+     * that turned out to be. The server resolves `next_episode` and
+     * `next_issue` at write time.
      */
     public function store(
         #[CurrentUser] User $viewer,
@@ -86,7 +88,7 @@ class PlayController extends Controller
             $request->watchedAt(),
             $request->amount(),
             $request->attemptPolicy(),
-            $request->integer('drop_earlier'),
+            $request->earlierParts(),
         );
 
         return $written->of($viewer, $item, ['created' => $created], 201);

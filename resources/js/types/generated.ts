@@ -389,6 +389,11 @@ export type DiscoverFilterOption = {
     readonly label: string;
     readonly ascending?: string;
 };
+export type EarlierRun = {
+    readonly count: number;
+    readonly first: EpisodePointer;
+    readonly last: EpisodePointer;
+};
 export type EpisodeBadge = 'series_premiere' | 'season_premiere' | 'mid_season_finale' | 'series_finale' | 'season_finale';
 export type EpisodeChoice = {
     readonly id: number;

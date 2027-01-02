@@ -70,9 +70,18 @@ export function useMediaActions() {
     const nextPart = (media: MediaPosition, watchedAt: WatchedAtChoice) =>
         usesIssues(media.type) ? { watched_at: watchedAt, next_issue: true } : { watched_at: watchedAt, next_episode: true };
 
-    /** @param options.amount what the completion took: a game's hours, the position a reading reached */
-    const markWatched = (media: MediaPosition, watchedAt: WatchedAtChoice, { amount = null }: { amount?: number | null } = {}): void => {
-        void writeState(media, (stillHere) => postPlay(media, wholeTitle(media, watchedAt, amount), stillHere));
+    /**
+     * @param options.amount what the completion took: a game's hours, the position a reading reached
+     * @param options.withEarlier an episode alone, the first logged in its show: the ones before it are marked along with it
+     */
+    const markWatched = (
+        media: MediaPosition,
+        watchedAt: WatchedAtChoice,
+        { amount = null, withEarlier = false }: { amount?: number | null; withEarlier?: boolean } = {},
+    ): void => {
+        const body = { ...wholeTitle(media, watchedAt, amount), ...(withEarlier ? { mark_earlier: true } : {}) };
+
+        void writeState(media, (stillHere) => postPlay(media, body, stillHere));
     };
 
     /** An untouched series takes the whole run. After the first part, advance one gap at a time. */

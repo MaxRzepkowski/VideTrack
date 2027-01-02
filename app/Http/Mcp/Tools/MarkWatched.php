@@ -19,7 +19,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
  * everywhere, so the tool is not idempotent.
  */
 #[Name('mark_watched')]
-#[Description('Mark a title or a single part as watched (played, read). A show or season marks all unwatched aired episodes unless you use `next_episode`. A comic marks all unread issues unless you use `next_issue`. For one specific issue use its own type and ref. If `meta.earlierIssues` is returned, nothing was saved. Ask whether to skip those issues before retrying. Marking an episode or issue again records a repeat. Marking a dropped title finishes the dropped attempt (`start_over` keeps the drop beside a new one).')]
+#[Description('Mark a title or a single part as watched (played, read). A show or season marks all unwatched aired episodes unless you use `next_episode`. A comic marks all unread issues unless you use `next_issue`. For one specific issue use its own type and ref. If `meta.earlierIssues` is returned, nothing was saved. Ask whether to skip those issues before retrying. Marking an episode or issue again records a repeat. Marking a dropped title finishes the dropped attempt (`start_over` keeps the drop beside a new one). To log a show without any history from half way, mark the episode the user is at with `mark_earlier`.')]
 #[IsDestructive(false)]
 final class MarkWatched extends LibraryTool
 {
@@ -37,6 +37,7 @@ final class MarkWatched extends LibraryTool
             ...$this->position($schema),
             'watched_at' => $schema->string()->description('When: "now", "release" (the day it came out), "unknown" (the user does not remember), a day (YYYY-MM-DD) or a time (YYYY-MM-DDTHH:MM) on the user\'s clock, or a time with its offset, not in the future. Now when left out.'),
             'next_episode' => $schema->boolean()->description('On a show or a season: mark only the episode the user is at.'),
+            'mark_earlier' => $schema->boolean()->description('On an episode of a show with no history yet: also mark every aired episode before it, specials left out, all dated by watched_at. With any history in the show the episode is marked alone. meta.created counts them all; states carry only the marked episode, its season and its show.'),
             ...($this->supportsIssues() ? [
                 'next_issue' => $schema->boolean()->description('On a comic, send true to mark only the first unread, unskipped issue.'),
                 'all_issues' => $schema->boolean()->description('On a comic, send true to read all remaining issues. Omit next_issue.'),
@@ -50,7 +51,7 @@ final class MarkWatched extends LibraryTool
     protected function answer(Request $request, HttpRequest $http): ResponseFactory|Response
     {
         $at = self::at($request);
-        $input = $request->only(['next_episode', 'amount', 'next_issue', 'all_issues', 'ask_earlier', 'drop_earlier']);
+        $input = $request->only(['next_episode', 'mark_earlier', 'amount', 'next_issue', 'all_issues', 'ask_earlier', 'drop_earlier']);
         if ($this->types->isIssue($at['type']) && ! isset($input['drop_earlier'])) {
             $input['ask_earlier'] ??= true;
         }

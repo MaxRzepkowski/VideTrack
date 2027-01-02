@@ -71,6 +71,14 @@ class MediaRequest extends FormRequest
         return app(MediaTypeRegistry::class)->isIssue($this->mediaType());
     }
 
+    /** A part watched on its own with others before it: an episode of a show, not an issue of a comic. */
+    public function isEpisode(): bool
+    {
+        $type = app(MediaTypeRegistry::class)->get($this->mediaType());
+
+        return $type->playable && ! $type->isRoot() && ! $this->isIssue();
+    }
+
     /** The cycle the client saw before confirming a destructive change. */
     public function expectedCycle(): ?ExpectedCycle
     {

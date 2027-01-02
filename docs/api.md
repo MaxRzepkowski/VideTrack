@@ -110,6 +110,16 @@ amounts or neither returns 422 and leaves the attempt untouched. Reaching the la
 finishes the title once. On a finished title with no attempt open, reaching the end again records nothing.
 A reread starts below the end.
 
+### Earlier episodes
+
+A show can be logged from half way. While the user has no history in it, `GET media/{type}/{ref}/plays/earlier`
+on an episode answers how many aired episodes come before it (`count`), and the `first` and `last` of them. `data`
+is null when there are none, once the show has any entry (watched or skipped), or when the stored show does not
+hold the episode yet. Send `"mark_earlier": true` with that episode's `POST …/plays` to mark them along with it.
+`watched_at` dates them all: one moment for every episode, or each one's own release date with `release`. Specials
+are left out. In a show with history the episode is marked alone, and its gaps stay. `meta.created` counts every
+entry made. `states` carries the episode you named, its season and its show, not each earlier one.
+
 ### Comic issues
 
 Use `GET media/comic/{ref}?issue_number=500` to look up a printed number. Only this query adds
@@ -170,7 +180,7 @@ Use `GET media/comic/{ref}?issue_number=500` to look up a printed number. Only t
   configured) gets a 404. Taking a rating, plays, a status or a list off a title the instance has
   never stored is a 422 on `ref`: such a title carries none of them, and it is not fetched to find out.
 - The rate limit is 240 requests per minute per user, all of their tokens together. The reads a catalog
-  answers (`search`, `discover/{type}`, `GET media/{type}/{ref}` and its `credits`, `collections/{provider}/{ref}`,
+  answers (`search`, `discover/{type}`, `GET media/{type}/{ref}` and its `credits` and `plays/earlier`, `collections/{provider}/{ref}`,
   the credits of a person, a company or a network) also share a limit of 120 a minute. `lookup`,
   `lookup/ids` and adding titles to a list (`POST lists/{list}/items`) are also charged per title, since
   each title may be fetched from its catalog: 120 titles a minute each, counted apart, so looking titles
